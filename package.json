@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "postinstall": "node scripts/copy-maplibre-worker.mjs",
-    "discover": "tsx scripts/discover-clubs.ts"
+    "discover": "NODE_USE_ENV_PROXY=1 tsx scripts/discover-clubs.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
