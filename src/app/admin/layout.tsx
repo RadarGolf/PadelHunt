@@ -7,7 +7,8 @@ export const metadata = { title: "Admin", robots: { index: false } };
 const nav = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/clubs", label: "Clubs" },
-  { href: "/admin/partners", label: "Partners & scans", soon: "Stage 3" },
+  { href: "/admin/claims", label: "Claims" },
+  { href: "/admin/rewards", label: "Rewards" },
   { href: "/admin/quests", label: "Quests & badges", soon: "Stage 4" },
   { href: "/admin/reviews", label: "Reviews", soon: "Stage 5" },
   { href: "/admin/settings", label: "Settings" },

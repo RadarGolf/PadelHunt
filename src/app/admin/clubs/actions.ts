@@ -190,3 +190,49 @@ export async function reviewClubs(formData: FormData) {
   if (error) throw new Error(error.message);
   updateTag(CLUBS_TAG);
 }
+
+/** Switches partner status for the ticked clubs. Creates each club's QR code the first time. */
+async function setPartners(formData: FormData, active: boolean) {
+  await requireStaff(["editor"]);
+  const ids = formData
+    .getAll("ids")
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0);
+  const supabase = await createClient();
+  for (const id of ids) {
+    const { error } = await supabase.rpc("set_partner", { target_club: id, active });
+    if (error) throw new Error(error.message);
+  }
+  if (ids.length) updateTag(CLUBS_TAG);
+}
+
+// Separate actions: React replaces a button's name when it has its own formAction.
+export async function makePartners(formData: FormData) {
+  await setPartners(formData, true);
+}
+
+export async function pausePartners(formData: FormData) {
+  await setPartners(formData, false);
+}
+
+/** Merges a duplicate into the club that stays. Takes slugs, as shown in each club's web address. */
+export async function mergeClubs(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireStaff(["editor"]);
+  const clean = (v: FormDataEntryValue | null) =>
+    String(v ?? "")
+      .trim()
+      .replace(/^.*\/clubs\//, "")
+      .replace(/[/?#].*$/, "");
+  const keepSlug = clean(formData.get("keep"));
+  const removeSlug = clean(formData.get("remove"));
+  if (!keepSlug || !removeSlug) return { error: "Enter both clubs." };
+  const supabase = await createClient();
+  const { data } = await supabase.from("clubs").select("id, slug, name").in("slug", [keepSlug, removeSlug]);
+  const keep = data?.find((c) => c.slug === keepSlug);
+  const remove = data?.find((c) => c.slug === removeSlug);
+  if (!keep || !remove) return { error: "Couldn't find one of those clubs. Paste the club's page address or its slug." };
+  const { error } = await supabase.rpc("merge_clubs", { keep: keep.id, remove: remove.id });
+  if (error) return { error: error.message };
+  updateTag(CLUBS_TAG);
+  return { message: `Merged ${remove.name} into ${keep.name}.` };
+}

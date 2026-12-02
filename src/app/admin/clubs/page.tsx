@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { reviewClubs } from "./actions";
+import { makePartners, pausePartners, reviewClubs } from "./actions";
 import { ClubTools } from "./tools";
 
 const PAGE_SIZE = 50;
@@ -30,6 +30,7 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
   if (filter === "unclaimed") query = query.eq("status", "unclaimed");
   if (filter === "hidden") query = query.eq("status", "hidden");
   if (filter === "rejected") query = query.eq("status", "rejected");
+  if (filter === "partners") query = query.eq("partner_status", "active");
   const { data, count } = await query;
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
@@ -54,6 +55,7 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
           <option value="unclaimed">Unclaimed</option>
           <option value="hidden">Waiting for review</option>
           <option value="rejected">Rejected</option>
+          <option value="partners">Partners</option>
         </select>
         <button className="rounded-md border border-white/20 px-3 py-2">Search</button>
       </form>
@@ -77,6 +79,12 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
           </button>
           <button name="decision" value="hidden" className="rounded-md border border-white/20 px-3 py-1.5">
             Back to review
+          </button>
+          <button formAction={makePartners} className="rounded-md border border-lime-400/60 px-3 py-1.5 text-lime-300">
+            Make partner
+          </button>
+          <button formAction={pausePartners} className="rounded-md border border-white/20 px-3 py-1.5">
+            Pause partner
           </button>
         </div>
         <div className="overflow-x-auto">
@@ -102,6 +110,7 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
                     <Link href={`/clubs/${c.slug}`} className="hover:underline">
                       {c.name}
                     </Link>
+                    <span className="ml-2 text-xs text-white/40">{c.slug}</span>
                     {c.on_chappers_tour && <span className="ml-2 text-xs text-yellow-300">Tour</span>}
                     {c.website_url && (
                       <a
@@ -117,7 +126,14 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
                   <td className="py-2 pr-4 text-white/70">{c.town}</td>
                   <td className="py-2 pr-4">
                     {c.status}
-                    {c.partner_status === "active" && " · partner"}
+                    {c.partner_status === "active" && (
+                      <>
+                        {" · "}
+                        <Link href={`/manage/${c.slug}`} className="text-lime-300 underline">
+                          partner (QR stand)
+                        </Link>
+                      </>
+                    )}
                   </td>
                   <td className="py-2 pr-4">
                     {c.location_precision === "district" || c.location_precision === "town" ? (

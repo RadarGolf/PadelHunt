@@ -41,7 +41,7 @@ export async function getFacilities(): Promise<Facility[]> {
   const supabase = createPublicClient();
   const { data } = await supabase
     .from("facilities")
-    .select("slug, label, icon, category")
+    .select("id, slug, label, icon, category")
     .order("sort_order");
   return data ?? [];
 }

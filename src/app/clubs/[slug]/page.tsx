@@ -111,7 +111,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
         </section>
       )}
 
-      {claimed ? <ClaimedDetails club={club} facilities={facilities} /> : <UnclaimedPanel />}
+      {claimed ? <ClaimedDetails club={club} facilities={facilities} /> : <UnclaimedPanel slug={club.slug} pending={club.status === "claim_pending"} />}
 
       <section aria-label="Player ratings" className="rounded-lg border border-white/10 p-4">
         <h2 className="mb-1 font-semibold">Player ratings</h2>
@@ -150,7 +150,7 @@ function ClaimedDetails({ club, facilities }: { club: Club; facilities: { slug: 
 }
 
 /** Deliberately bare: the empty look is the reason for clubs to claim. */
-function UnclaimedPanel() {
+function UnclaimedPanel({ slug, pending }: { slug: string; pending: boolean }) {
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-dashed border-white/20 p-6 text-white/50">
       <p>No photos, opening hours or facilities yet.</p>
@@ -161,8 +161,18 @@ function UnclaimedPanel() {
       <div className="mt-2 rounded-md bg-white/5 p-4 text-white/80">
         <p className="font-semibold">Run this club?</p>
         <p className="text-sm">
-          Claim it free to add your details and join the PadelHunt map as a partner. Claiming opens soon.
+          Claim it free to add your details and join the PadelHunt map as a partner.
         </p>
+        {pending ? (
+          <p className="mt-2 text-sm text-amber-300">A claim for this club is being checked.</p>
+        ) : (
+          <Link
+            href={`/clubs/${slug}/claim`}
+            className="mt-3 inline-block rounded-md bg-lime-400 px-4 py-2 text-sm font-semibold text-black"
+          >
+            Claim this club
+          </Link>
+        )}
       </div>
     </section>
   );

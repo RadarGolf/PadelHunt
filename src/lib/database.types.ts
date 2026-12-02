@@ -89,6 +89,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"club_claims": {
+                  Row: {
+                    "club_id": number,"contact_name": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"domain_match": boolean,"id": number,"message": string | null,"phone": string | null,"role_at_club": string,"status": Database["public"]['Enums']["claim_status"],"user_id": string,"work_email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": number,"contact_name": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"domain_match"?: boolean,"id"?: never,"message"?: string | null,"phone"?: string | null,"role_at_club": string,"status"?: Database["public"]['Enums']["claim_status"],"user_id": string,"work_email": string
+                  }
+                  Update: {
+                    "club_id"?: number,"contact_name"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"domain_match"?: boolean,"id"?: never,"message"?: string | null,"phone"?: string | null,"role_at_club"?: string,"status"?: Database["public"]['Enums']["claim_status"],"user_id"?: string,"work_email"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_claims_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_claims_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"club_contacts": {
                   Row: {
                     "club_id": number,"contact_name": string | null,"email": string | null,"last_contacted_at": string | null,"notes": string | null,"phone": string | null,"updated_at": string
@@ -147,6 +173,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"club_hours": {
+                  Row: {
+                    "closed": boolean,"closes": string | null,"club_id": number,"opens": string | null,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed"?: boolean,"closes"?: string | null,"club_id": number,"opens"?: string | null,"weekday": number
+                  }
+                  Update: {
+                    "closed"?: boolean,"closes"?: string | null,"club_id"?: number,"opens"?: string | null,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_hours_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_hours_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"club_members": {
                   Row: {
                     "club_id": number,"created_at": string,"role": Database["public"]['Enums']["club_member_role"],"user_id": string
@@ -173,19 +225,83 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"clubs": {
+                },"club_perks": {
                   Row: {
-                    "address_line": string | null,"booking_url": string | null,"chappers_episode_url": string | null,"chappers_rating": number | null,"country_code": string,"courts_note": string | null,"created_at": string,"description": string | null,"google_place_id": string | null,"google_synced_at": string | null,"has_booking": boolean,"id": number,"indoor_courts": number | null,"instagram_handle": string | null,"location": unknown,"location_precision": Database["public"]['Enums']["location_precision"],"name": string,"on_chappers_tour": boolean,"osm_ref": string | null,"outdoor_courts": number | null,"partner_status": Database["public"]['Enums']["partner_status"],"postcode": string | null,"slug": string,"source": string,"status": Database["public"]['Enums']["club_status"],"tour_ref": string | null,"town": string | null,"updated_at": string,"website_url": string | null
+                    "active": boolean,"club_id": number,"created_at": string,"details": string | null,"first_scan_only": boolean,"id": number,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line"?: string | null,"booking_url"?: string | null,"chappers_episode_url"?: string | null,"chappers_rating"?: number | null,"country_code"?: string,"courts_note"?: string | null,"created_at"?: string,"description"?: string | null,"google_place_id"?: string | null,"google_synced_at"?: string | null,"has_booking"?: boolean,"id"?: never,"indoor_courts"?: number | null,"instagram_handle"?: string | null,"location": unknown,"location_precision"?: Database["public"]['Enums']["location_precision"],"name": string,"on_chappers_tour"?: boolean,"osm_ref"?: string | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"],"postcode"?: string | null,"slug": string,"source"?: string,"status"?: Database["public"]['Enums']["club_status"],"tour_ref"?: string | null,"town"?: string | null,"updated_at"?: string,"website_url"?: string | null
+                    "active"?: boolean,"club_id": number,"created_at"?: string,"details"?: string | null,"first_scan_only"?: boolean,"id"?: never,"title": string
                   }
                   Update: {
-                    "address_line"?: string | null,"booking_url"?: string | null,"chappers_episode_url"?: string | null,"chappers_rating"?: number | null,"country_code"?: string,"courts_note"?: string | null,"created_at"?: string,"description"?: string | null,"google_place_id"?: string | null,"google_synced_at"?: string | null,"has_booking"?: boolean,"id"?: never,"indoor_courts"?: number | null,"instagram_handle"?: string | null,"location"?: unknown,"location_precision"?: Database["public"]['Enums']["location_precision"],"name"?: string,"on_chappers_tour"?: boolean,"osm_ref"?: string | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"],"postcode"?: string | null,"slug"?: string,"source"?: string,"status"?: Database["public"]['Enums']["club_status"],"tour_ref"?: string | null,"town"?: string | null,"updated_at"?: string,"website_url"?: string | null
+                    "active"?: boolean,"club_id"?: number,"created_at"?: string,"details"?: string | null,"first_scan_only"?: boolean,"id"?: never,"title"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "club_perks_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_perks_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"club_scan_codes": {
+                  Row: {
+                    "club_id": number,"code": string,"created_at": string,"rotated_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": number,"code": string,"created_at"?: string,"rotated_at"?: string | null
+                  }
+                  Update: {
+                    "club_id"?: number,"code"?: string,"created_at"?: string,"rotated_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_scan_codes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_scan_codes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"clubs": {
+                  Row: {
+                    "address_line": string | null,"booking_url": string | null,"chappers_episode_url": string | null,"chappers_rating": number | null,"country_code": string,"courts_note": string | null,"created_at": string,"description": string | null,"google_place_id": string | null,"google_synced_at": string | null,"has_booking": boolean,"id": number,"indoor_courts": number | null,"instagram_handle": string | null,"location": unknown,"location_precision": Database["public"]['Enums']["location_precision"],"merged_into": number | null,"name": string,"on_chappers_tour": boolean,"osm_ref": string | null,"outdoor_courts": number | null,"partner_status": Database["public"]['Enums']["partner_status"],"postcode": string | null,"slug": string,"source": string,"status": Database["public"]['Enums']["club_status"],"tour_ref": string | null,"town": string | null,"updated_at": string,"website_url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_line"?: string | null,"booking_url"?: string | null,"chappers_episode_url"?: string | null,"chappers_rating"?: number | null,"country_code"?: string,"courts_note"?: string | null,"created_at"?: string,"description"?: string | null,"google_place_id"?: string | null,"google_synced_at"?: string | null,"has_booking"?: boolean,"id"?: never,"indoor_courts"?: number | null,"instagram_handle"?: string | null,"location": unknown,"location_precision"?: Database["public"]['Enums']["location_precision"],"merged_into"?: number | null,"name": string,"on_chappers_tour"?: boolean,"osm_ref"?: string | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"],"postcode"?: string | null,"slug": string,"source"?: string,"status"?: Database["public"]['Enums']["club_status"],"tour_ref"?: string | null,"town"?: string | null,"updated_at"?: string,"website_url"?: string | null
+                  }
+                  Update: {
+                    "address_line"?: string | null,"booking_url"?: string | null,"chappers_episode_url"?: string | null,"chappers_rating"?: number | null,"country_code"?: string,"courts_note"?: string | null,"created_at"?: string,"description"?: string | null,"google_place_id"?: string | null,"google_synced_at"?: string | null,"has_booking"?: boolean,"id"?: never,"indoor_courts"?: number | null,"instagram_handle"?: string | null,"location"?: unknown,"location_precision"?: Database["public"]['Enums']["location_precision"],"merged_into"?: number | null,"name"?: string,"on_chappers_tour"?: boolean,"osm_ref"?: string | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"],"postcode"?: string | null,"slug"?: string,"source"?: string,"status"?: Database["public"]['Enums']["club_status"],"tour_ref"?: string | null,"town"?: string | null,"updated_at"?: string,"website_url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clubs_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clubs_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"facilities": {
                   Row: {
@@ -197,6 +313,20 @@ isOneToOne: false
                   }
                   Update: {
                     "category"?: Database["public"]['Enums']["facility_category"],"icon"?: string | null,"id"?: never,"label"?: string,"slug"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"phone_verifications": {
+                  Row: {
+                    "phone_hash": string,"user_id": string,"verified_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "phone_hash": string,"user_id": string,"verified_at"?: string
+                  }
+                  Update: {
+                    "phone_hash"?: string,"user_id"?: string,"verified_at"?: string
                   }
                   Relationships: [
                     
@@ -218,6 +348,118 @@ isOneToOne: false
       columns: ["home_area_id"]
 isOneToOne: false
       referencedRelation: "areas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"retailers": {
+                  Row: {
+                    "active": boolean,"created_at": string,"id": number,"logo_path": string | null,"name": string,"website_url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"id"?: never,"logo_path"?: string | null,"name": string,"website_url"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"id"?: never,"logo_path"?: string | null,"name"?: string,"website_url"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"reward_codes": {
+                  Row: {
+                    "assigned_at": string | null,"assigned_to": string | null,"code": string,"id": number,"reward_id": number,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_at"?: string | null,"assigned_to"?: string | null,"code": string,"id"?: never,"reward_id": number,"source"?: string
+                  }
+                  Update: {
+                    "assigned_at"?: string | null,"assigned_to"?: string | null,"code"?: string,"id"?: never,"reward_id"?: number,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reward_codes_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "reward_stock"
+      referencedColumns: ["reward_id"]
+    },{
+      foreignKeyName: "reward_codes_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "rewards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"rewards": {
+                  Row: {
+                    "active": boolean,"created_at": string,"details": string | null,"expires_at": string | null,"id": number,"pro_only": boolean,"retailer_id": number,"terms": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"details"?: string | null,"expires_at"?: string | null,"id"?: never,"pro_only"?: boolean,"retailer_id": number,"terms"?: string | null,"title": string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"details"?: string | null,"expires_at"?: string | null,"id"?: never,"pro_only"?: boolean,"retailer_id"?: number,"terms"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rewards_retailer_id_fkey"
+      columns: ["retailer_id"]
+isOneToOne: false
+      referencedRelation: "retailers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"scan_requests": {
+                  Row: {
+                    "club_id": number,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": number,"reason": string,"short_code": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": number,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: never,"reason": string,"short_code": string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "club_id"?: number,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: never,"reason"?: string,"short_code"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scan_requests_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scan_requests_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"scans": {
+                  Row: {
+                    "accuracy_m": number | null,"club_id": number,"confirmed_by": string | null,"distance_m": number | null,"flag_reason": string | null,"flagged": boolean,"id": number,"method": Database["public"]['Enums']["scan_method"],"scan_day": string,"scanned_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"club_id": number,"confirmed_by"?: string | null,"distance_m"?: number | null,"flag_reason"?: string | null,"flagged"?: boolean,"id"?: never,"method": Database["public"]['Enums']["scan_method"],"scan_day"?: string,"scanned_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"club_id"?: number,"confirmed_by"?: string | null,"distance_m"?: number | null,"flag_reason"?: string | null,"flagged"?: boolean,"id"?: never,"method"?: Database["public"]['Enums']["scan_method"],"scan_day"?: string,"scanned_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scans_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
       referencedColumns: ["id"]
     }
                   ]
@@ -266,6 +508,42 @@ isOneToOne: false
                         Relationships: [
                     
                   ]
+                },"my_collection": {
+                  Row: {
+                    "club_id": number,"first_scanned_at": string | null,"name": string,"slug": string,"town": string | null,"visits": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "scans_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_rewards": {
+                  Row: {
+                    "assigned_at": string | null,"code": string,"details": string | null,"expires_at": string | null,"retailer": string,"terms": string | null,"title": string,"website_url": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"reward_stock": {
+                  Row: {
+                    "given": number | null,"remaining": number | null,"reward_id": number,"title": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Functions: {
@@ -276,6 +554,18 @@ isOneToOne: false
 { Args: { "lat": number,"lng": number,"radius_m"?: number }; Returns: {
               "distance_m": number,"id": number,"name": string,"slug": string,"town": string
             }[]
+                           },
+"decide_claim":
+{ Args: { "approve": boolean,"claim": number,"note"?: string }; Returns: undefined
+                           },
+"decide_scan_request":
+{ Args: { "confirm": boolean,"request": number }; Returns: Json
+                           },
+"email_domain_matches":
+{ Args: { "email": string,"website": string }; Returns: boolean
+                           },
+"grant_reward":
+{ Args: { "target_reward": number,"target_user": string }; Returns: Json
                            },
 "has_staff_role":
 { Args: { "wanted"?: (Database["public"]['Enums']["staff_role"])[] }; Returns: boolean
@@ -292,15 +582,36 @@ isOneToOne: false
 "link_club_areas_by_boundary":
 { Args: { "target_club": number }; Returns: undefined
                            },
+"merge_clubs":
+{ Args: { "keep": number,"remove": number }; Returns: undefined
+                           },
+"random_code":
+{ Args: { "len"?: number }; Returns: string
+                           },
+"record_scan":
+{ Args: { "accuracy_m"?: number,"club_slug": string,"lat"?: number,"lng"?: number,"scan_code": string }; Returns: Json
+                           },
 "review_clubs":
 { Args: { "decision": Database["public"]['Enums']["club_status"],"ids": (number)[] }; Returns: number
                            },
+"rotate_scan_code":
+{ Args: { "target_club": number }; Returns: string
+                           },
+"set_partner":
+{ Args: { "active": boolean,"target_club": number }; Returns: undefined
+                           },
+"setting_int":
+{ Args: { "fallback": number,"k": string }; Returns: number
+                           },
 "slugify":
 { Args: { "input": string }; Returns: string
+                           },
+"submit_claim":
+{ Args: { "contact_name": string,"message"?: string,"phone"?: string,"role_at_club": string,"target_club": number,"work_email": string }; Returns: number
                            }
           }
           Enums: {
-            "area_kind": "country"|"region"|"county"|"city","club_member_role": "owner"|"manager"|"staff","club_status": "unclaimed"|"claim_pending"|"claimed"|"hidden"|"closed"|"rejected","facility_category": "courts"|"format"|"facility"|"coaching","location_precision": "exact"|"postcode"|"district"|"town","partner_status": "none"|"invited"|"active"|"paused","staff_role": "admin"|"editor"|"moderator"
+            "area_kind": "country"|"region"|"county"|"city","claim_status": "pending"|"approved"|"rejected"|"withdrawn","club_member_role": "owner"|"manager"|"staff","club_status": "unclaimed"|"claim_pending"|"claimed"|"hidden"|"closed"|"rejected","facility_category": "courts"|"format"|"facility"|"coaching","location_precision": "exact"|"postcode"|"district"|"town","partner_status": "none"|"invited"|"active"|"paused","scan_method": "location"|"staff","staff_role": "admin"|"editor"|"moderator"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -420,7 +731,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "area_kind": ["country", "region", "county", "city"],"club_member_role": ["owner", "manager", "staff"],"club_status": ["unclaimed", "claim_pending", "claimed", "hidden", "closed", "rejected"],"facility_category": ["courts", "format", "facility", "coaching"],"location_precision": ["exact", "postcode", "district", "town"],"partner_status": ["none", "invited", "active", "paused"],"staff_role": ["admin", "editor", "moderator"]
+            "area_kind": ["country", "region", "county", "city"],"claim_status": ["pending", "approved", "rejected", "withdrawn"],"club_member_role": ["owner", "manager", "staff"],"club_status": ["unclaimed", "claim_pending", "claimed", "hidden", "closed", "rejected"],"facility_category": ["courts", "format", "facility", "coaching"],"location_precision": ["exact", "postcode", "district", "town"],"partner_status": ["none", "invited", "active", "paused"],"scan_method": ["location", "staff"],"staff_role": ["admin", "editor", "moderator"]
           }
         }
 } as const

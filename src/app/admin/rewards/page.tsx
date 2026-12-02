@@ -1,0 +1,158 @@
+import { Suspense } from "react";
+import { ActionForm } from "@/components/action-form";
+import { requireStaff } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { addRetailer, addReward, toggleReward, uploadCodes } from "./actions";
+
+const input = "rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm";
+const card = "flex flex-col gap-3 rounded-lg border border-white/10 p-4";
+
+async function Rewards() {
+  await requireStaff(["editor"]);
+  const supabase = await createClient();
+  const [{ data: retailers }, { data: rewards }, { data: stock }] = await Promise.all([
+    supabase.from("retailers").select("id, name, website_url, active").order("name"),
+    supabase.from("rewards").select("id, title, pro_only, active, expires_at, retailers ( name )").order("created_at", { ascending: false }),
+    supabase.from("reward_stock").select("reward_id, remaining, given"),
+  ]);
+  const stockBy = new Map((stock ?? []).map((s) => [s.reward_id, s]));
+
+  return (
+    <>
+      <p className="text-sm text-white/60">
+        Players earn these by finishing hunts. Each player gets one single-use code per reward, and needs a verified phone
+        number first so nobody can farm codes with extra accounts.
+      </p>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-white/50">
+            <tr>
+              <th className="py-2 pr-4 font-medium">Reward</th>
+              <th className="py-2 pr-4 font-medium">Retailer</th>
+              <th className="py-2 pr-4 font-medium">Codes left</th>
+              <th className="py-2 pr-4 font-medium">Given</th>
+              <th className="py-2 pr-4 font-medium">Live</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(rewards ?? []).map((r) => {
+              const s = stockBy.get(r.id);
+              const low = (s?.remaining ?? 0) < 20;
+              return (
+                <tr key={r.id} className="border-t border-white/5">
+                  <td className="py-2 pr-4">
+                    {r.title}
+                    {r.pro_only && <span className="ml-2 text-xs text-yellow-300">Pro</span>}
+                    {r.expires_at && (
+                      <span className="ml-2 text-xs text-white/40">
+                        ends {new Date(r.expires_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2 pr-4 text-white/70">{r.retailers?.name}</td>
+                  <td className={`py-2 pr-4 ${low ? "text-amber-300" : ""}`}>{s?.remaining ?? 0}</td>
+                  <td className="py-2 pr-4">{s?.given ?? 0}</td>
+                  <td className="py-2 pr-4">
+                    <form action={toggleReward}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <button
+                        name="active"
+                        value={r.active ? "off" : "on"}
+                        className={`rounded-full px-2 py-0.5 text-xs ${r.active ? "bg-lime-400 text-black" : "border border-white/20"}`}
+                      >
+                        {r.active ? "On" : "Off"}
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              );
+            })}
+            {!rewards?.length && (
+              <tr>
+                <td colSpan={5} className="py-3 text-white/50">
+                  No rewards yet. Add a retailer, then a reward, then upload its codes.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className={card}>
+          <h2 className="font-semibold">Upload codes</h2>
+          <ActionForm action={uploadCodes} submit="Add codes" pendingLabel="Adding…">
+            <select name="reward_id" required aria-label="Reward" className={`${input} bg-neutral-900`}>
+              <option value="">Pick a reward</option>
+              {(rewards ?? []).map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.retailers?.name}: {r.title}
+                </option>
+              ))}
+            </select>
+            <textarea name="codes" rows={5} placeholder="One code per line" aria-label="Codes" className={`${input} font-mono`} />
+            <input name="file" type="file" accept=".csv,.txt,text/csv,text/plain" aria-label="Codes file" className="text-sm" />
+          </ActionForm>
+        </section>
+
+        <section className={card}>
+          <h2 className="font-semibold">New reward</h2>
+          <ActionForm action={addReward} submit="Add reward">
+            <select name="retailer_id" required aria-label="Retailer" className={`${input} bg-neutral-900`}>
+              <option value="">Pick a retailer</option>
+              {(retailers ?? []).map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            <input name="title" required maxLength={80} placeholder="15% off at PDH Sports" aria-label="Title" className={input} />
+            <textarea name="details" rows={2} placeholder="How to use it (optional)" aria-label="Details" className={input} />
+            <textarea name="terms" rows={2} placeholder="Terms (optional)" aria-label="Terms" className={input} />
+            <label className="flex flex-col gap-1 text-sm">
+              Ends (optional)
+              <input name="expires_at" type="date" className={input} />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="pro_only" /> Hunter Pro only
+            </label>
+          </ActionForm>
+        </section>
+
+        <section className={card}>
+          <h2 className="font-semibold">Retailers</h2>
+          <ul className="flex flex-col gap-1 text-sm">
+            {(retailers ?? []).map((r) => (
+              <li key={r.id}>
+                {r.website_url ? (
+                  <a href={r.website_url} target="_blank" rel="noopener" className="underline">
+                    {r.name}
+                  </a>
+                ) : (
+                  r.name
+                )}
+              </li>
+            ))}
+            {!retailers?.length && <li className="text-white/50">None yet.</li>}
+          </ul>
+          <ActionForm action={addRetailer} submit="Add retailer">
+            <input name="name" required placeholder="PDH Sports" aria-label="Retailer name" className={input} />
+            <input name="website_url" placeholder="pdhsports.com" aria-label="Retailer website" className={input} />
+          </ActionForm>
+        </section>
+      </div>
+    </>
+  );
+}
+
+export default function AdminRewardsPage() {
+  return (
+    <section className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold">Rewards</h1>
+      <Suspense fallback={<p className="text-white/60">Loading rewards…</p>}>
+        <Rewards />
+      </Suspense>
+    </section>
+  );
+}
