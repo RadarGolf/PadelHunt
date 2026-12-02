@@ -1,0 +1,32 @@
+name: Grant staff role
+
+# Run by hand from the Actions tab after the person has signed in on the live site once.
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "Email the person signed in with"
+        required: true
+      role:
+        description: "Role"
+        type: choice
+        options: [admin, editor, moderator]
+        default: admin
+
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          EMAIL: ${{ inputs.email }}
+          ROLE: ${{ inputs.role }}
+        run: npx tsx scripts/grant-staff.ts "$EMAIL" "$ROLE"
