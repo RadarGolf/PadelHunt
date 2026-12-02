@@ -269,7 +269,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "clubs_near":
+            "club_is_listed":
+{ Args: { "s": Database["public"]['Enums']["club_status"] }; Returns: boolean
+                           },
+"clubs_near":
 { Args: { "lat": number,"lng": number,"radius_m"?: number }; Returns: {
               "distance_m": number,"id": number,"name": string,"slug": string,"town": string
             }[]
@@ -289,12 +292,15 @@ isOneToOne: false
 "link_club_areas_by_boundary":
 { Args: { "target_club": number }; Returns: undefined
                            },
+"review_clubs":
+{ Args: { "decision": Database["public"]['Enums']["club_status"],"ids": (number)[] }; Returns: number
+                           },
 "slugify":
 { Args: { "input": string }; Returns: string
                            }
           }
           Enums: {
-            "area_kind": "country"|"region"|"county"|"city","club_member_role": "owner"|"manager"|"staff","club_status": "unclaimed"|"claim_pending"|"claimed"|"hidden"|"closed","facility_category": "courts"|"format"|"facility"|"coaching","location_precision": "exact"|"postcode"|"district"|"town","partner_status": "none"|"invited"|"active"|"paused","staff_role": "admin"|"editor"|"moderator"
+            "area_kind": "country"|"region"|"county"|"city","club_member_role": "owner"|"manager"|"staff","club_status": "unclaimed"|"claim_pending"|"claimed"|"hidden"|"closed"|"rejected","facility_category": "courts"|"format"|"facility"|"coaching","location_precision": "exact"|"postcode"|"district"|"town","partner_status": "none"|"invited"|"active"|"paused","staff_role": "admin"|"editor"|"moderator"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -414,7 +420,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "area_kind": ["country", "region", "county", "city"],"club_member_role": ["owner", "manager", "staff"],"club_status": ["unclaimed", "claim_pending", "claimed", "hidden", "closed"],"facility_category": ["courts", "format", "facility", "coaching"],"location_precision": ["exact", "postcode", "district", "town"],"partner_status": ["none", "invited", "active", "paused"],"staff_role": ["admin", "editor", "moderator"]
+            "area_kind": ["country", "region", "county", "city"],"club_member_role": ["owner", "manager", "staff"],"club_status": ["unclaimed", "claim_pending", "claimed", "hidden", "closed", "rejected"],"facility_category": ["courts", "format", "facility", "coaching"],"location_precision": ["exact", "postcode", "district", "town"],"partner_status": ["none", "invited", "active", "paused"],"staff_role": ["admin", "editor", "moderator"]
           }
         }
 } as const

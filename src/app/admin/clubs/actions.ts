@@ -171,3 +171,22 @@ export async function refineLocations(): Promise<ActionState> {
     }`,
   };
 }
+
+/** Approve (list as unclaimed), reject, or send back to review the ticked clubs. */
+export async function reviewClubs(formData: FormData) {
+  await requireStaff(["editor"]);
+  const decision = String(formData.get("decision"));
+  if (!["unclaimed", "rejected", "hidden"].includes(decision)) return;
+  const ids = formData
+    .getAll("ids")
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0);
+  if (!ids.length) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("review_clubs", {
+    ids,
+    decision: decision as "unclaimed" | "rejected" | "hidden",
+  });
+  if (error) throw new Error(error.message);
+  updateTag(CLUBS_TAG);
+}

@@ -61,7 +61,7 @@ export async function getClub(slug: string) {
        club_areas ( areas ( slug, name, kind ) )`,
     )
     .eq("slug", slug)
-    .neq("status", "hidden")
+    .in("status", ["unclaimed", "claim_pending", "claimed"])
     .maybeSingle();
   if (!data) return null;
   const { data: pin } = await supabase

@@ -28,10 +28,12 @@ begin
   end if;
 
   for r in select * from jsonb_array_elements(rows) loop
-    if coalesce(r ->> 'name', '') = '' or (r ->> 'lat') is null or (r ->> 'lng') is null then
+    -- Skip rows that can't make a valid club (names must be 2 to 120 characters).
+    if char_length(trim(coalesce(r ->> 'name', ''))) < 2 or (r ->> 'lat') is null or (r ->> 'lng') is null then
       skipped := skipped + 1;
       continue;
     end if;
+    r := jsonb_set(r, '{name}', to_jsonb(left(trim(r ->> 'name'), 120)));
     loc := extensions.st_makepoint((r ->> 'lng')::float8, (r ->> 'lat')::float8)::extensions.geography;
 
     select id into existing_id from public.clubs c

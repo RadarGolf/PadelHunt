@@ -29,6 +29,13 @@ type PlacesResponse = {
 
 const POSTCODE_RE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/;
 
+/** Google leaves the country off UK addresses (regionCode GB) but names it for others. */
+export function isUkAddress(address: string): boolean {
+  const a = address.trim();
+  if (postcodeFromAddress(a) || /(UK|United Kingdom)$/i.test(a)) return true;
+  return !/,\s*(Ireland|France|Belgium|Netherlands|Isle of Man|Jersey|Guernsey|Norway|Denmark)$/i.test(a);
+}
+
 export function postcodeFromAddress(address: string | undefined): string | undefined {
   const m = address?.toUpperCase().match(POSTCODE_RE);
   return m ? `${m[1]} ${m[2]}` : undefined;
@@ -69,6 +76,8 @@ export async function searchRect(
     const body = (await res.json()) as PlacesResponse;
     for (const p of body.places ?? []) {
       if (!p.location || !p.displayName?.text) continue;
+      // The search grid overlaps the Republic of Ireland and France: keep UK addresses only.
+      if (p.formattedAddress && !isUkAddress(p.formattedAddress)) continue;
       venues.push({
         source: "google",
         sourceId: p.id,

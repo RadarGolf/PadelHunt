@@ -1,4 +1,5 @@
 import { distanceMetres } from "../geo";
+import { isUkAddress } from "./google";
 import type { FoundVenue } from "./types";
 
 /** Words that don't help tell two clubs apart. */
@@ -65,7 +66,9 @@ export function samePlace(
  */
 export function mergeVenues(venues: FoundVenue[]): MergedVenue[] {
   const merged: MergedVenue[] = [];
-  const ordered = [...venues].filter((v) => !v.closed).sort((a) => (a.source === "osm" ? -1 : 1));
+  const ordered = [...venues]
+    .filter((v) => !v.closed && !(v.address && v.source === "google" && !isUkAddress(v.address)))
+    .sort((a) => (a.source === "osm" ? -1 : 1));
   for (const v of ordered) {
     const match = merged.find((m) => samePlace(m, v));
     if (!match) {
@@ -92,11 +95,6 @@ export function mergeVenues(venues: FoundVenue[]): MergedVenue[] {
   return merged;
 }
 
-/** Google's text search also returns padel shops, bars and the odd unrelated business. */
-export function needsReview(v: MergedVenue): boolean {
-  return !v.sources.includes("osm") && !/padel/i.test(v.name);
-}
-
 export type ExistingClub = {
   slug: string;
   name: string;
@@ -106,16 +104,49 @@ export type ExistingClub = {
   approximate: boolean;
 };
 
-/** Name match that ignores the town, so "Pukka Padel Leeds" never matches "New Padel Leeds". */
-export function distinctiveMatch(a: string, b: string, town: string | null): boolean {
+const compact = (name: string, town: string | null) => {
+  const townTokens = new Set(
+    (town ?? "")
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean),
+  );
+  return name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t && t !== "the" && !townTokens.has(t))
+    .join("");
+};
+
+/**
+ * How well two names match once the town is ignored, so "Pukka Padel Leeds" never matches
+ * "New Padel Leeds". 2 = same name ("Driffield Padel Court" both sides), 1 = one name contains
+ * the other ("The Padel Hub RG1" / "PADELHUB") or they share their distinctive words, 0 = no match.
+ */
+export function nameMatchScore(a: string, b: string, town: string | null): 0 | 1 | 2 {
+  const ca = compact(a, town);
+  const cb = compact(b, town);
+  if (ca && ca === cb) return 2;
   const townTokens = nameTokens(town ?? "");
   const strip = (n: string) => new Set([...nameTokens(n)].filter((t) => !townTokens.has(t)));
   const ta = strip(a);
   const tb = strip(b);
-  if (!ta.size || !tb.size) return false;
+  // Containment only counts when the shorter name has a distinctive word, so the generic
+  // "The Padel Club Wilmslow" doesn't swallow "The Padel Club Handforth Dean".
+  const shorterIsDistinct = (ca.length <= cb.length ? ta : tb).size > 0;
+  if (shorterIsDistinct && Math.min(ca.length, cb.length) >= 6 && (ca.includes(cb) || cb.includes(ca)))
+    return 1;
+  if (!ta.size || !tb.size) return 0;
   let shared = 0;
   for (const t of ta) if (tb.has(t)) shared++;
-  return shared > 0 && shared / Math.min(ta.size, tb.size) >= 0.5;
+  return shared > 0 && shared / Math.min(ta.size, tb.size) >= 0.5 ? 1 : 0;
+}
+
+/** @deprecated kept for readability in tests: true when nameMatchScore > 0. */
+export function distinctiveMatch(a: string, b: string, town: string | null): boolean {
+  return nameMatchScore(a, b, town) > 0;
 }
 
 /**
@@ -124,11 +155,31 @@ export function distinctiveMatch(a: string, b: string, town: string | null): boo
  * accept up to 8 km but only when the distinctive part of the name matches.
  */
 export function matchExisting(v: MergedVenue, clubs: ExistingClub[]): ExistingClub | undefined {
-  let best: { club: ExistingClub; d: number } | undefined;
+  let best: { club: ExistingClub; score: number; d: number } | undefined;
   for (const c of clubs) {
     const d = distanceMetres(v, c);
-    const ok = c.approximate ? d < 8000 && distinctiveMatch(c.name, v.name, c.town) : samePlace(c, v);
-    if (ok && (!best || d < best.d)) best = { club: c, d };
+    let score = 0;
+    if (c.approximate) {
+      if (d < 8000) score = nameMatchScore(c.name, v.name, c.town);
+    } else if (samePlace(c, v)) {
+      score = 1;
+    }
+    if (score && (!best || score > best.score || (score === best.score && d < best.d)))
+      best = { club: c, score, d };
   }
   return best?.club;
+}
+
+/** Names that are usually a person, company or service rather than a place to play. */
+const NOT_A_VENUE =
+  /\b(coach(ing)?|holidays?|breaks|agency|shop|store|ltd|limited|consult\w*|marketing|events?|restring\w*|apparel|clothing|maintenance|install\w*|manufactur\w*|construction|builders?|surfaces?|suppl\w*)\b/i;
+
+/**
+ * Google's text search also returns tennis clubs, gyms, shops, coaches and companies.
+ * Anything without "padel" in its name, or that looks like a business rather than a venue,
+ * is loaded hidden for a person to approve in /admin/clubs. OSM venues are trusted.
+ */
+export function needsReview(v: MergedVenue): boolean {
+  if (v.sources.includes("osm")) return false;
+  return !/padel/i.test(v.name) || NOT_A_VENUE.test(v.name);
 }

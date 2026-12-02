@@ -149,3 +149,59 @@ describe("merging", () => {
     expect(matchExisting(v, existing)).toBeUndefined();
   });
 });
+
+describe("review rules", () => {
+  it("keeps UK addresses only", async () => {
+    const { isUkAddress } = await import("../google");
+    expect(isUkAddress("1 Road, Belfast BT1 1AA, UK")).toBe(true);
+    expect(isUkAddress("Leixlip, Co. Kildare, Ireland")).toBe(false);
+    expect(isUkAddress("Ancroft St, Glasgow G20 7HH")).toBe(true);
+    expect(isUkAddress("Some Road, Lisburn, Northern Ireland")).toBe(true);
+  });
+  it("sends coaches and companies to review", () => {
+    for (const name of [
+      "Myles Huart | Padel Coach",
+      "Padel Proof Agency",
+      "Carbon Padel Ltd",
+      "Padel Holidays",
+    ]) {
+      const [v] = mergeVenues([venue({ name })]);
+      expect(needsReview(v)).toBe(true);
+    }
+    const [club] = mergeVenues([venue({ name: "Padel District - Waltham Abbey" })]);
+    expect(needsReview(club)).toBe(false);
+  });
+});
+
+describe("tour club matching", () => {
+  it.each([
+    ["Driffield Padel Court", "Driffield Padel Court", "Driffield"],
+    ["The Padel Hub RG1 Reading", "PADELHUB Reading", "Reading"],
+    ["Wetherby Padel Club", "Wetherby Padel Club", "Wetherby"],
+  ])("matches %s to %s", async (tour, google, town) => {
+    const { nameMatchScore } = await import("../merge");
+    expect(nameMatchScore(tour, google, town)).toBeGreaterThan(0);
+  });
+  it("prefers the exact name over a longer one nearby", () => {
+    const [v] = mergeVenues([venue({ name: "The Padel Club Wilmslow", lat: 53.33, lng: -2.23 })]);
+    const existing = [
+      {
+        slug: "wilmslow",
+        name: "The Padel Club Wilmslow",
+        town: "Wilmslow",
+        lat: 53.32,
+        lng: -2.23,
+        approximate: true,
+      },
+    ];
+    expect(matchExisting(v, existing)?.slug).toBe("wilmslow");
+    const [handforth] = mergeVenues([
+      venue({ name: "The Padel Club Handforth Dean", lat: 53.34, lng: -2.21 }),
+    ]);
+    expect(matchExisting(handforth, existing)).toBeUndefined();
+  });
+  it("sends installers and manufacturers to review", () => {
+    const [v] = mergeVenues([venue({ name: "Padel Installation UK" })]);
+    expect(needsReview(v)).toBe(true);
+  });
+});
