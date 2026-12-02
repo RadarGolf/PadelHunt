@@ -17,6 +17,13 @@ on:
         description: "Load results into Supabase"
         type: boolean
         default: false
+      reuse_run_id:
+        description: "Optional: load the results saved by an earlier run (its run number) instead of searching again"
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   discover:
@@ -29,7 +36,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Reuse earlier results
+        if: ${{ inputs.reuse_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: discovery-${{ inputs.reuse_run_id }}
+          path: data/discovery/
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ github.token }}
       - name: Find venues
+        if: ${{ inputs.reuse_run_id == '' }}
         env:
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
         run: npm run discover -- ${{ inputs.sources }} --max-calls ${{ inputs.max_calls }}
@@ -40,6 +56,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: npm run discover -- --from "$(ls data/discovery/*.json | tail -1)" --apply
       - uses: actions/upload-artifact@v4
+        if: ${{ inputs.reuse_run_id == '' }}
         with:
           name: discovery-${{ github.run_id }}
           path: data/discovery/
