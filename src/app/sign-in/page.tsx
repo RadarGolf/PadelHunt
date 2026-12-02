@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { safeNext } from "@/lib/auth";
+import { publicEnv } from "@/lib/env";
 import { signInWithProvider } from "./actions";
 import { EmailForm } from "./email-form";
 
@@ -14,6 +15,7 @@ async function SignInForms({ searchParams }: { searchParams: PageProps<"/sign-in
   const params = await searchParams;
   const next = safeNext(typeof params.next === "string" ? params.next : "/");
   const error = typeof params.error === "string" ? errors[params.error] : undefined;
+  const providers = publicEnv.NEXT_PUBLIC_AUTH_PROVIDERS;
   return (
     <>
       {error && (
@@ -21,24 +23,19 @@ async function SignInForms({ searchParams }: { searchParams: PageProps<"/sign-in
           {error}
         </p>
       )}
-      <form action={signInWithProvider} className="flex flex-col gap-2">
-        <input type="hidden" name="next" value={next} />
-        <button
-          name="provider"
-          value="google"
-          className="rounded-md border border-white/20 px-4 py-2 font-medium"
-        >
-          Continue with Google
-        </button>
-        <button
-          name="provider"
-          value="apple"
-          className="rounded-md border border-white/20 px-4 py-2 font-medium"
-        >
-          Continue with Apple
-        </button>
-      </form>
-      <div className="text-center text-sm text-white/50">or</div>
+      {providers.length > 0 && (
+        <>
+          <form action={signInWithProvider} className="flex flex-col gap-2">
+            <input type="hidden" name="next" value={next} />
+            {providers.map((p) => (
+              <button key={p} name="provider" value={p} className="rounded-md border border-white/20 px-4 py-2 font-medium">
+                Continue with {p === "google" ? "Google" : "Apple"}
+              </button>
+            ))}
+          </form>
+          <div className="text-center text-sm text-white/50">or</div>
+        </>
+      )}
       <EmailForm next={next} />
     </>
   );
