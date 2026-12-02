@@ -30,6 +30,22 @@ insert into staff_roles (user_id, role)
 select id, 'admin' from auth.users where email = 'you@example.com';
 ```
 
+## Club data
+
+- Seed data (local only) is the 106 Chappers tour clubs from `supabase/data/tour-clubs.json`.
+  Regenerate `supabase/seed.sql` with `python3 scripts/build-seed.py`.
+  Their pins start at postcode-district accuracy ("approximate").
+- `/admin/clubs` imports clubs from CSV (name + postcode, or lat/lng) and has **Refine locations**,
+  which moves approximate pins onto their exact postcode and links clubs to their county (postcodes.io).
+- All imports go through one database function, `import_clubs`, which never duplicates a club
+  and never overwrites details a club has claimed.
+
+## Map
+
+MapLibre GL with OpenFreeMap's free dark style (no account or key). Set `NEXT_PUBLIC_MAP_STYLE_URL` to switch
+to another style (e.g. a custom Mapbox or MapTiler style) later. Filters live in `src/app/map/filters.ts`;
+facility filters come from the `facilities` table, so new ones need no code.
+
 ## Checks
 
 | Command             | What it does                                             |

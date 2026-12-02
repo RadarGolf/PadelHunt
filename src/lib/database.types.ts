@@ -175,28 +175,28 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "address_line": string | null,"booking_url": string | null,"chappers_episode_url": string | null,"chappers_rating": number | null,"country_code": string,"created_at": string,"description": string | null,"google_place_id": string | null,"id": number,"indoor_courts": number | null,"instagram_handle": string | null,"location": unknown,"name": string,"on_chappers_tour": boolean,"outdoor_courts": number | null,"partner_status": Database["public"]['Enums']["partner_status"],"postcode": string | null,"slug": string,"source": string,"status": Database["public"]['Enums']["club_status"],"town": string | null,"updated_at": string,"website_url": string | null
+                    "address_line": string | null,"booking_url": string | null,"chappers_episode_url": string | null,"chappers_rating": number | null,"country_code": string,"courts_note": string | null,"created_at": string,"description": string | null,"google_place_id": string | null,"has_booking": boolean,"id": number,"indoor_courts": number | null,"instagram_handle": string | null,"location": unknown,"location_precision": Database["public"]['Enums']["location_precision"],"name": string,"on_chappers_tour": boolean,"outdoor_courts": number | null,"partner_status": Database["public"]['Enums']["partner_status"],"postcode": string | null,"slug": string,"source": string,"status": Database["public"]['Enums']["club_status"],"tour_ref": string | null,"town": string | null,"updated_at": string,"website_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line"?: string | null,"booking_url"?: string | null,"chappers_episode_url"?: string | null,"chappers_rating"?: number | null,"country_code"?: string,"created_at"?: string,"description"?: string | null,"google_place_id"?: string | null,"id"?: never,"indoor_courts"?: number | null,"instagram_handle"?: string | null,"location": unknown,"name": string,"on_chappers_tour"?: boolean,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"],"postcode"?: string | null,"slug": string,"source"?: string,"status"?: Database["public"]['Enums']["club_status"],"town"?: string | null,"updated_at"?: string,"website_url"?: string | null
+                    "address_line"?: string | null,"booking_url"?: string | null,"chappers_episode_url"?: string | null,"chappers_rating"?: number | null,"country_code"?: string,"courts_note"?: string | null,"created_at"?: string,"description"?: string | null,"google_place_id"?: string | null,"has_booking"?: boolean,"id"?: never,"indoor_courts"?: number | null,"instagram_handle"?: string | null,"location": unknown,"location_precision"?: Database["public"]['Enums']["location_precision"],"name": string,"on_chappers_tour"?: boolean,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"],"postcode"?: string | null,"slug": string,"source"?: string,"status"?: Database["public"]['Enums']["club_status"],"tour_ref"?: string | null,"town"?: string | null,"updated_at"?: string,"website_url"?: string | null
                   }
                   Update: {
-                    "address_line"?: string | null,"booking_url"?: string | null,"chappers_episode_url"?: string | null,"chappers_rating"?: number | null,"country_code"?: string,"created_at"?: string,"description"?: string | null,"google_place_id"?: string | null,"id"?: never,"indoor_courts"?: number | null,"instagram_handle"?: string | null,"location"?: unknown,"name"?: string,"on_chappers_tour"?: boolean,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"],"postcode"?: string | null,"slug"?: string,"source"?: string,"status"?: Database["public"]['Enums']["club_status"],"town"?: string | null,"updated_at"?: string,"website_url"?: string | null
+                    "address_line"?: string | null,"booking_url"?: string | null,"chappers_episode_url"?: string | null,"chappers_rating"?: number | null,"country_code"?: string,"courts_note"?: string | null,"created_at"?: string,"description"?: string | null,"google_place_id"?: string | null,"has_booking"?: boolean,"id"?: never,"indoor_courts"?: number | null,"instagram_handle"?: string | null,"location"?: unknown,"location_precision"?: Database["public"]['Enums']["location_precision"],"name"?: string,"on_chappers_tour"?: boolean,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"],"postcode"?: string | null,"slug"?: string,"source"?: string,"status"?: Database["public"]['Enums']["club_status"],"tour_ref"?: string | null,"town"?: string | null,"updated_at"?: string,"website_url"?: string | null
                   }
                   Relationships: [
                     
                   ]
                 },"facilities": {
                   Row: {
-                    "icon": string | null,"id": number,"label": string,"slug": string,"sort_order": number
+                    "category": Database["public"]['Enums']["facility_category"],"icon": string | null,"id": number,"label": string,"slug": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "icon"?: string | null,"id"?: never,"label": string,"slug": string,"sort_order"?: number
+                    "category"?: Database["public"]['Enums']["facility_category"],"icon"?: string | null,"id"?: never,"label": string,"slug": string,"sort_order"?: number
                   }
                   Update: {
-                    "icon"?: string | null,"id"?: never,"label"?: string,"slug"?: string,"sort_order"?: number
+                    "category"?: Database["public"]['Enums']["facility_category"],"icon"?: string | null,"id"?: never,"label"?: string,"slug"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     
@@ -254,14 +254,14 @@ isOneToOne: false
           Views: {
             "club_map_pins": {
                   Row: {
-                    "chappers_rating": number | null,"id": number,"lat": number | null,"lng": number | null,"name": string,"on_chappers_tour": boolean,"partner_status": Database["public"]['Enums']["partner_status"],"slug": string,"status": Database["public"]['Enums']["club_status"],"town": string | null
+                    "areas": (string)[] | null,"chappers_rating": number | null,"facilities": (string)[] | null,"has_booking": boolean,"id": number,"indoor_courts": number | null,"lat": number | null,"lng": number | null,"location_precision": Database["public"]['Enums']["location_precision"],"name": string,"on_chappers_tour": boolean,"outdoor_courts": number | null,"partner_status": Database["public"]['Enums']["partner_status"],"slug": string,"status": Database["public"]['Enums']["club_status"],"total_courts": number | null,"town": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "chappers_rating"?: number | null,"id"?: number | null,"lat"?: never,"lng"?: never,"name"?: string | null,"on_chappers_tour"?: boolean | null,"partner_status"?: Database["public"]['Enums']["partner_status"] | null,"slug"?: string | null,"status"?: Database["public"]['Enums']["club_status"] | null,"town"?: string | null
+                           "areas"?: never,"chappers_rating"?: number | null,"facilities"?: never,"has_booking"?: boolean | null,"id"?: number | null,"indoor_courts"?: number | null,"lat"?: never,"lng"?: never,"location_precision"?: Database["public"]['Enums']["location_precision"] | null,"name"?: string | null,"on_chappers_tour"?: boolean | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"] | null,"slug"?: string | null,"status"?: Database["public"]['Enums']["club_status"] | null,"total_courts"?: never,"town"?: string | null
                          }
                         Update: {
-                           "chappers_rating"?: number | null,"id"?: number | null,"lat"?: never,"lng"?: never,"name"?: string | null,"on_chappers_tour"?: boolean | null,"partner_status"?: Database["public"]['Enums']["partner_status"] | null,"slug"?: string | null,"status"?: Database["public"]['Enums']["club_status"] | null,"town"?: string | null
+                           "areas"?: never,"chappers_rating"?: number | null,"facilities"?: never,"has_booking"?: boolean | null,"id"?: number | null,"indoor_courts"?: number | null,"lat"?: never,"lng"?: never,"location_precision"?: Database["public"]['Enums']["location_precision"] | null,"name"?: string | null,"on_chappers_tour"?: boolean | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"] | null,"slug"?: string | null,"status"?: Database["public"]['Enums']["club_status"] | null,"total_courts"?: never,"town"?: string | null
                          }
                         Relationships: [
                     
@@ -277,15 +277,24 @@ isOneToOne: false
 "has_staff_role":
 { Args: { "wanted"?: (Database["public"]['Enums']["staff_role"])[] }; Returns: boolean
                            },
+"import_clubs":
+{ Args: { "rows": Json }; Returns: Json
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_club_member":
 { Args: { "target_club": number }; Returns: boolean
+                           },
+"link_club_areas_by_boundary":
+{ Args: { "target_club": number }; Returns: undefined
+                           },
+"slugify":
+{ Args: { "input": string }; Returns: string
                            }
           }
           Enums: {
-            "area_kind": "country"|"region"|"county"|"city","club_member_role": "owner"|"manager"|"staff","club_status": "unclaimed"|"claim_pending"|"claimed"|"hidden"|"closed","partner_status": "none"|"invited"|"active"|"paused","staff_role": "admin"|"editor"|"moderator"
+            "area_kind": "country"|"region"|"county"|"city","club_member_role": "owner"|"manager"|"staff","club_status": "unclaimed"|"claim_pending"|"claimed"|"hidden"|"closed","facility_category": "courts"|"format"|"facility"|"coaching","location_precision": "exact"|"postcode"|"district"|"town","partner_status": "none"|"invited"|"active"|"paused","staff_role": "admin"|"editor"|"moderator"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -405,7 +414,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "area_kind": ["country", "region", "county", "city"],"club_member_role": ["owner", "manager", "staff"],"club_status": ["unclaimed", "claim_pending", "claimed", "hidden", "closed"],"partner_status": ["none", "invited", "active", "paused"],"staff_role": ["admin", "editor", "moderator"]
+            "area_kind": ["country", "region", "county", "city"],"club_member_role": ["owner", "manager", "staff"],"club_status": ["unclaimed", "claim_pending", "claimed", "hidden", "closed"],"facility_category": ["courts", "format", "facility", "coaching"],"location_precision": ["exact", "postcode", "district", "town"],"partner_status": ["none", "invited", "active", "paused"],"staff_role": ["admin", "editor", "moderator"]
           }
         }
 } as const

@@ -1,0 +1,426 @@
+"use client";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  GeoJSONSource,
+  getVersion,
+  Map as MapLibre,
+  NavigationControl,
+  Popup,
+  setWorkerUrl,
+  type MapLayerMouseEvent,
+} from "maplibre-gl";
+import type { Facility, MapPin } from "@/lib/data/types";
+import { formatMiles } from "@/lib/geo";
+import { geocodePlace } from "./actions";
+import {
+  applyFilters,
+  BASE_FILTERS,
+  chipCounts,
+  DISTANCE_OPTIONS_MILES,
+  EMPTY_FILTERS,
+  facilityFilter,
+  COURTS_MAX,
+  COURTS_MIN,
+  type FilterGroup,
+  type FilterState,
+  type PinResult,
+} from "./filters";
+
+const UK_CENTRE: [number, number] = [-2.5, 53.5];
+const COLOURS = { partner: "#a3e635", tour: "#facc15", club: "#94a3b8" };
+
+const GROUP_LABELS: Record<FilterGroup, string> = {
+  type: "Club type",
+  game: "Game",
+  courts: "Courts",
+  format: "Court type",
+  facility: "Facilities",
+  coaching: "Coaching",
+  players: "From players",
+};
+
+function toGeoJSON(pins: PinResult[]): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  return {
+    type: "FeatureCollection",
+    features: pins.map((p) => ({
+      type: "Feature",
+      id: p.id,
+      geometry: { type: "Point", coordinates: [p.lng, p.lat] },
+      properties: {
+        slug: p.slug,
+        name: p.name,
+        town: p.town ?? "",
+        kind: p.partner ? "partner" : p.chappersTour ? "tour" : "club",
+        approximate: p.approximate,
+      },
+    })),
+  };
+}
+
+export function ClubMap({
+  pins,
+  facilities,
+  styleUrl,
+}: {
+  pins: MapPin[];
+  facilities: Facility[];
+  styleUrl: string;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibre | null>(null);
+  const [ready, setReady] = useState(false);
+  const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
+  const [place, setPlace] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const [searching, startSearch] = useTransition();
+
+  const available = useMemo(
+    () => [...BASE_FILTERS, ...facilities.map((f) => facilityFilter(f.slug, f.label, f.category))],
+    [facilities],
+  );
+  const results = useMemo(() => applyFilters(pins, filters, available), [pins, filters, available]);
+  const counts = useMemo(() => chipCounts(pins, filters, available), [pins, filters, available]);
+
+  // Create the map once.
+  useEffect(() => {
+    if (!container.current) return;
+    setWorkerUrl(`/maplibre/worker-${getVersion()}.mjs`);
+    const map = new MapLibre({
+      container: container.current,
+      style: styleUrl,
+      center: UK_CENTRE,
+      zoom: 5.2,
+      minZoom: 4,
+      maxBounds: [
+        [-14, 48.5],
+        [5, 61.5],
+      ],
+      attributionControl: { compact: true },
+    });
+    map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    mapRef.current = map;
+    const el = container.current;
+    el.dataset.state = "loading";
+    map.on("error", (e) => {
+      el.dataset.state = `error: ${e.error?.message ?? "unknown"}`;
+    });
+
+    map.on("load", () => {
+      map.addSource("clubs", {
+        type: "geojson",
+        data: toGeoJSON([]),
+        cluster: true,
+        clusterRadius: 40,
+        clusterMaxZoom: 11,
+      });
+      map.addLayer({
+        id: "clusters",
+        type: "circle",
+        source: "clubs",
+        filter: ["has", "point_count"],
+        paint: {
+          "circle-color": "#0f172a",
+          "circle-stroke-color": COLOURS.partner,
+          "circle-stroke-width": 2,
+          "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26],
+        },
+      });
+      map.addLayer({
+        id: "cluster-count",
+        type: "symbol",
+        source: "clubs",
+        filter: ["has", "point_count"],
+        layout: {
+          "text-field": "{point_count_abbreviated}",
+          "text-size": 13,
+          "text-font": ["Noto Sans Bold"],
+        },
+        paint: { "text-color": "#ffffff" },
+      });
+      map.addLayer({
+        id: "pins",
+        type: "circle",
+        source: "clubs",
+        filter: ["!", ["has", "point_count"]],
+        paint: {
+          "circle-color": [
+            "match",
+            ["get", "kind"],
+            "partner",
+            COLOURS.partner,
+            "tour",
+            COLOURS.tour,
+            COLOURS.club,
+          ],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 5, 12, 9],
+          "circle-stroke-color": "#0a0a0a",
+          "circle-stroke-width": 2,
+          "circle-opacity": ["case", ["get", "approximate"], 0.75, 1],
+        },
+      });
+
+      map.on("click", "clusters", async (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        const source = map.getSource<GeoJSONSource>("clubs");
+        if (!feature || !source) return;
+        const zoom = await source.getClusterExpansionZoom(feature.properties.cluster_id);
+        map.easeTo({ center: (feature.geometry as GeoJSON.Point).coordinates as [number, number], zoom });
+      });
+      map.on("click", "pins", (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        if (!feature) return;
+        const { slug, name, town, approximate } = feature.properties as Record<string, string | boolean>;
+        const el = document.createElement("div");
+        const title = document.createElement("a");
+        title.href = `/clubs/${slug}`;
+        title.textContent = String(name);
+        title.className = "block font-semibold text-black underline";
+        const sub = document.createElement("p");
+        sub.textContent = `${town}${approximate ? " · approximate location" : ""}`;
+        sub.className = "text-xs text-neutral-600";
+        el.append(title, sub);
+        new Popup({ offset: 10 })
+          .setLngLat((feature.geometry as GeoJSON.Point).coordinates as [number, number])
+          .setDOMContent(el)
+          .addTo(map);
+      });
+      for (const layer of ["clusters", "pins"]) {
+        map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
+        map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
+      }
+      el.dataset.state = "ready";
+      setReady(true);
+    });
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, [styleUrl]);
+
+  // Push filtered pins to the map.
+  useEffect(() => {
+    if (!ready) return;
+    mapRef.current?.getSource<GeoJSONSource>("clubs")?.setData(toGeoJSON(results));
+  }, [ready, results]);
+
+  function flyTo(lat: number, lng: number, label: string) {
+    setFilters((f) => ({ ...f, origin: { lat, lng, label }, radiusMiles: f.radiusMiles ?? 25 }));
+    mapRef.current?.flyTo({ center: [lng, lat], zoom: 10 });
+  }
+
+  function searchPlace(e: React.FormEvent) {
+    e.preventDefault();
+    setMessage(null);
+    startSearch(async () => {
+      const res = await geocodePlace(place);
+      if (res.ok) flyTo(res.lat, res.lng, res.label);
+      else setMessage(res.message);
+    });
+  }
+
+  function nearMe() {
+    setMessage(null);
+    if (!navigator.geolocation) return setMessage("Your browser can't share your location.");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => flyTo(pos.coords.latitude, pos.coords.longitude, "your location"),
+      () => setMessage("Allow location access to find clubs near you."),
+      { enableHighAccuracy: false, timeout: 10_000 },
+    );
+  }
+
+  function toggleChip(id: string) {
+    setFilters((f) => ({
+      ...f,
+      chips: f.chips.includes(id) ? f.chips.filter((c) => c !== id) : [...f.chips, id],
+    }));
+  }
+
+  const groups = (Object.keys(GROUP_LABELS) as FilterGroup[])
+    .map((g) => ({ g, items: available.filter((f) => f.group === g) }))
+    .filter((x) => x.items.length > 0);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      <aside
+        aria-label="Search and filters"
+        className="order-2 flex max-h-[45vh] flex-col gap-4 overflow-y-auto border-white/10 bg-neutral-950 p-4 md:order-1 md:max-h-none md:w-96 md:border-r"
+      >
+        <form onSubmit={searchPlace} className="flex gap-2">
+          <label htmlFor="place" className="sr-only">
+            Postcode or town
+          </label>
+          <input
+            id="place"
+            value={place}
+            onChange={(e) => setPlace(e.target.value)}
+            placeholder="Postcode or town"
+            className="min-w-0 flex-1 rounded-md border border-white/20 bg-white/5 px-3 py-2"
+          />
+          <button disabled={searching} className="rounded-md bg-lime-400 px-3 py-2 font-semibold text-black">
+            {searching ? "…" : "Go"}
+          </button>
+        </form>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={nearMe} className="rounded-md border border-white/20 px-3 py-1.5 text-sm">
+            Near me
+          </button>
+          {filters.origin && (
+            <>
+              <label htmlFor="radius" className="sr-only">
+                Distance
+              </label>
+              <select
+                id="radius"
+                value={filters.radiusMiles ?? ""}
+                onChange={(e) =>
+                  setFilters((f) => ({ ...f, radiusMiles: e.target.value ? Number(e.target.value) : null }))
+                }
+                className="rounded-md border border-white/20 bg-neutral-900 px-2 py-1.5 text-sm"
+              >
+                {DISTANCE_OPTIONS_MILES.map((m) => (
+                  <option key={m} value={m}>
+                    Within {m} miles
+                  </option>
+                ))}
+                <option value="">Any distance</option>
+              </select>
+              <button
+                onClick={() => setFilters((f) => ({ ...f, origin: null, radiusMiles: null }))}
+                className="text-sm text-white/60 underline"
+              >
+                Clear {filters.origin.label}
+              </button>
+            </>
+          )}
+        </div>
+        {message && (
+          <p role="status" className="text-sm text-red-300">
+            {message}
+          </p>
+        )}
+
+        <div>
+          <label htmlFor="name-filter" className="sr-only">
+            Filter by club name
+          </label>
+          <input
+            id="name-filter"
+            value={filters.query}
+            onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+            placeholder="Filter by club name"
+            className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-sm"
+          />
+        </div>
+
+        {groups.map(({ g, items }) => (
+          <fieldset key={g}>
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/50">
+              {GROUP_LABELS[g]}
+            </legend>
+            {g === "courts" && (
+              <div className="mb-3">
+                <label htmlFor="min-courts" className="flex justify-between text-sm">
+                  <span>Number of courts</span>
+                  <span className="text-white/60" data-testid="courts-value">
+                    {filters.minCourts <= COURTS_MIN
+                      ? "Any"
+                      : filters.minCourts >= COURTS_MAX
+                        ? `${COURTS_MAX}+`
+                        : `${filters.minCourts}+`}
+                  </span>
+                </label>
+                <input
+                  id="min-courts"
+                  type="range"
+                  min={COURTS_MIN}
+                  max={COURTS_MAX}
+                  step={1}
+                  value={filters.minCourts}
+                  onChange={(e) => setFilters((f) => ({ ...f, minCourts: Number(e.target.value) }))}
+                  className="w-full accent-lime-400"
+                />
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {items.map((f) => {
+                const on = filters.chips.includes(f.id);
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleChip(f.id)}
+                    className={`rounded-full border px-3 py-1 text-sm ${
+                      on
+                        ? "border-lime-400 bg-lime-400 text-black"
+                        : "border-white/15 text-white/80 hover:border-white/40"
+                    }`}
+                  >
+                    {f.label} <span className={on ? "text-black/60" : "text-white/40"}>{counts[f.id]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+
+        <div className="flex items-center justify-between border-t border-white/10 pt-3 text-sm">
+          <span>
+            <strong data-testid="result-count">{results.length}</strong> clubs
+          </span>
+          {(filters.chips.length > 0 || filters.query || filters.minCourts > COURTS_MIN) && (
+            <button
+              onClick={() => setFilters((f) => ({ ...f, chips: [], query: "", minCourts: COURTS_MIN }))}
+              className="text-white/60 underline"
+            >
+              Reset filters
+            </button>
+          )}
+        </div>
+        <ul className="flex flex-col divide-y divide-white/5">
+          {results.slice(0, 50).map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 py-2">
+              <button
+                onClick={() => mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: 13 })}
+                className="text-left"
+              >
+                <span className="block font-medium">{p.name}</span>
+                <span className="text-xs text-white/50">
+                  {p.town}
+                  {p.distance != null && ` · ${formatMiles(p.distance)}`}
+                </span>
+              </button>
+              <Link href={`/clubs/${p.slug}`} className="shrink-0 text-sm text-lime-300">
+                View
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </aside>
+      <div className="relative order-1 min-h-[55vh] flex-1 md:order-2 md:min-h-0">
+        {/* MapLibre's CSS forces position: relative on the map element, so size it from a wrapper. */}
+        <div className="absolute inset-0">
+          <div ref={container} className="h-full w-full" data-testid="map" />
+        </div>
+        <div className="pointer-events-none absolute left-3 top-3 flex gap-3 rounded-md bg-black/70 px-3 py-2 text-xs">
+          <Legend colour={COLOURS.partner} label="Partner" />
+          <Legend colour={COLOURS.tour} label="Chappers Tour" />
+          <Legend colour={COLOURS.club} label="Club" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Legend({ colour, label }: { colour: string; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: colour }} />
+      {label}
+    </span>
+  );
+}
