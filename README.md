@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PadelHunt
 
-## Getting Started
+Hunt down every padel club in the UK. Players scan QR codes at partner clubs to collect them, complete quests and unlock rewards from partner retailers.
 
-First, run the development server:
+Plans: website plan, technical architecture and partner overview are Claude Docs shared with the team.
+
+## Stack
+
+- Next.js 16 (App Router, TypeScript, Tailwind) on Vercel
+- Supabase: Postgres + PostGIS, Auth, Storage (London region)
+- Everything game-related (quests, badges, rewards) is data in the database, edited from `/admin`
+
+## Run it locally
+
+Needs Node 22 and Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npx supabase start          # local database, auth and email inbox
+cp .env.example .env.local  # fill keys from `npx supabase status`
+npx supabase db reset       # apply migrations + seed data
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Sign-in emails land in the local inbox at http://127.0.0.1:54324.
+To make yourself an admin locally:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sql
+insert into staff_roles (user_id, role)
+select id, 'admin' from auth.users where email = 'you@example.com';
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Checks
 
-## Learn More
+| Command             | What it does                                             |
+| ------------------- | -------------------------------------------------------- |
+| `npm run lint`      | ESLint                                                   |
+| `npm run typecheck` | TypeScript, including generated route types              |
+| `npm test`          | Unit tests (Vitest)                                      |
+| `npm run test:db`   | Database security tests (pgTAP) against local Supabase   |
+| `npm run db:types`  | Regenerate `src/lib/database.types.ts` after a migration |
 
-To learn more about Next.js, take a look at the following resources:
+CI runs all of these on every pull request.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/app/            pages and routes (admin console under /admin)
+src/lib/supabase/   server, browser, service and proxy clients
+src/lib/auth.ts     getUserId, requireStaff, safeNext
+src/proxy.ts        refreshes the sign-in session on each request
+supabase/migrations database schema, row level security
+supabase/tests      pgTAP security tests
+```
 
-## Deploy on Vercel
+## Build stages
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Foundations (this) · 2. Club data and map · 3. Claiming, partners and scanning · 4. The game · 5. Reviews and moderation · 6. Launch readiness · 7. Paid plans · 8. Phone app
