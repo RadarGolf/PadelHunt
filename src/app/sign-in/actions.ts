@@ -26,7 +26,15 @@ export async function sendEmailLink(_prev: SignInState, formData: FormData): Pro
     email: parsed.data.email,
     options: { emailRedirectTo: callbackUrl(parsed.data.next ?? "/"), shouldCreateUser: true },
   });
-  if (error) return { status: "error", message: "We couldn't send the link. Please try again shortly." };
+  if (error) {
+    const limited = error.status === 429 || /rate limit/i.test(error.message);
+    return {
+      status: "error",
+      message: limited
+        ? "Too many sign-in emails were sent just now. Please wait a while and try again."
+        : "We couldn't send the link. Please try again shortly.",
+    };
+  }
   return { status: "sent", message: `Check ${parsed.data.email} for your sign-in link.` };
 }
 
