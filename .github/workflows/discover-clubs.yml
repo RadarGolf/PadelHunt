@@ -49,15 +49,15 @@ jobs:
         env:
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
         run: npm run discover -- ${{ inputs.sources }} --max-calls ${{ inputs.max_calls }}
-      - name: Load into Supabase
-        if: ${{ inputs.apply }}
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: npm run discover -- --from "$(ls data/discovery/*.json | tail -1)" --apply
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.reuse_run_id == '' }}
         with:
           name: discovery-${{ github.run_id }}
           path: data/discovery/
           retention-days: 30
+      - name: Load into Supabase
+        if: ${{ inputs.apply }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: npm run discover -- --from "$(ls data/discovery/*.json | tail -1)" --apply
