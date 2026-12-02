@@ -30,8 +30,9 @@ async function find(): Promise<FoundVenue[]> {
     found.push(...osm);
   }
   if (flag("google")) {
-    const key = process.env.GOOGLE_PLACES_API_KEY;
-    if (!key) throw new Error("GOOGLE_PLACES_API_KEY is not set");
+    // Without GOOGLE_PLACES_API_KEY we rely on a network proxy that adds the key header.
+    const key = process.env.GOOGLE_PLACES_API_KEY ?? "";
+    if (!key) console.log("GOOGLE_PLACES_API_KEY not set: expecting the network proxy to add the key");
     const maxCalls = Number(value("max-calls") ?? 3000);
     const step = Number(value("step") ?? 1);
     let calls = 0;
