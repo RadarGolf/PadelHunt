@@ -31,6 +31,9 @@ export async function getMapPins(): Promise<MapPin[]> {
     totalCourts: r.total_courts,
     facilities: r.facilities ?? [],
     areas: r.areas ?? [],
+    hasPerk: Boolean(r.has_perk),
+    inQuest: Boolean(r.in_quest),
+    collected: false,
   }));
 }
 

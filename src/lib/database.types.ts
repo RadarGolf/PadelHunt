@@ -57,6 +57,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"badges": {
+                  Row: {
+                    "created_at": string,"description": string | null,"id": number,"image_path": string | null,"name": string,"slug": string,"tier": Database["public"]['Enums']["badge_tier"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"id"?: never,"image_path"?: string | null,"name": string,"slug": string,"tier"?: Database["public"]['Enums']["badge_tier"]
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"id"?: never,"image_path"?: string | null,"name"?: string,"slug"?: string,"tier"?: Database["public"]['Enums']["badge_tier"]
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"club_areas": {
                   Row: {
                     "area_id": number,"club_id": number
@@ -351,6 +365,108 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"quest_clubs": {
+                  Row: {
+                    "club_id": number,"quest_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": number,"quest_id": number
+                  }
+                  Update: {
+                    "club_id"?: number,"quest_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quest_clubs_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quest_clubs_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quest_clubs_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "my_quests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quest_clubs_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "quests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quest_progress": {
+                  Row: {
+                    "completed_at": string | null,"progress": number,"quest_id": number,"reward_result": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string | null,"progress"?: number,"quest_id": number,"reward_result"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"progress"?: number,"quest_id"?: number,"reward_result"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quest_progress_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "my_quests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quest_progress_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "quests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quests": {
+                  Row: {
+                    "area_id": number | null,"badge_id": number | null,"cadence": Database["public"]['Enums']["quest_cadence"],"created_at": string,"description": string | null,"ends_at": string | null,"id": number,"kind": Database["public"]['Enums']["quest_kind"],"only_scans_in_window": boolean,"pro_only": boolean,"published": boolean,"reward_id": number | null,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"title": string,"updated_at": string,"quest_is_live": boolean | null
+                  }
+                  ComputedFields: "quest_is_live"
+                  Insert: {
+                    "area_id"?: number | null,"badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"id"?: never,"kind": Database["public"]['Enums']["quest_kind"],"only_scans_in_window"?: boolean,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"slug": string,"sort_order"?: number,"starts_at"?: string | null,"target": number,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "area_id"?: number | null,"badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"id"?: never,"kind"?: Database["public"]['Enums']["quest_kind"],"only_scans_in_window"?: boolean,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"slug"?: string,"sort_order"?: number,"starts_at"?: string | null,"target"?: number,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quests_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quests_badge_id_fkey"
+      columns: ["badge_id"]
+isOneToOne: false
+      referencedRelation: "badges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quests_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "reward_stock"
+      referencedColumns: ["reward_id"]
+    },{
+      foreignKeyName: "quests_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "rewards"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"retailers": {
                   Row: {
                     "active": boolean,"created_at": string,"id": number,"logo_path": string | null,"name": string,"website_url": string | null
@@ -491,19 +607,51 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"user_badges": {
+                  Row: {
+                    "badge_id": number,"earned_at": string,"quest_id": number | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "badge_id": number,"earned_at"?: string,"quest_id"?: number | null,"user_id": string
+                  }
+                  Update: {
+                    "badge_id"?: number,"earned_at"?: string,"quest_id"?: number | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_badges_badge_id_fkey"
+      columns: ["badge_id"]
+isOneToOne: false
+      referencedRelation: "badges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "user_badges_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "my_quests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "user_badges_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "quests"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             "club_map_pins": {
                   Row: {
-                    "areas": (string)[] | null,"chappers_rating": number | null,"facilities": (string)[] | null,"has_booking": boolean,"id": number,"indoor_courts": number | null,"lat": number | null,"lng": number | null,"location_precision": Database["public"]['Enums']["location_precision"],"name": string,"on_chappers_tour": boolean,"outdoor_courts": number | null,"partner_status": Database["public"]['Enums']["partner_status"],"slug": string,"status": Database["public"]['Enums']["club_status"],"total_courts": number | null,"town": string | null
+                    "areas": (string)[] | null,"chappers_rating": number | null,"facilities": (string)[] | null,"has_booking": boolean,"has_perk": boolean | null,"id": number,"in_quest": boolean | null,"indoor_courts": number | null,"lat": number | null,"lng": number | null,"location_precision": Database["public"]['Enums']["location_precision"],"name": string,"on_chappers_tour": boolean,"outdoor_courts": number | null,"partner_status": Database["public"]['Enums']["partner_status"],"slug": string,"status": Database["public"]['Enums']["club_status"],"total_courts": number | null,"town": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "areas"?: never,"chappers_rating"?: number | null,"facilities"?: never,"has_booking"?: boolean | null,"id"?: number | null,"indoor_courts"?: number | null,"lat"?: never,"lng"?: never,"location_precision"?: Database["public"]['Enums']["location_precision"] | null,"name"?: string | null,"on_chappers_tour"?: boolean | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"] | null,"slug"?: string | null,"status"?: Database["public"]['Enums']["club_status"] | null,"total_courts"?: never,"town"?: string | null
+                           "areas"?: never,"chappers_rating"?: number | null,"facilities"?: never,"has_booking"?: boolean | null,"has_perk"?: never,"id"?: number | null,"in_quest"?: never,"indoor_courts"?: number | null,"lat"?: never,"lng"?: never,"location_precision"?: Database["public"]['Enums']["location_precision"] | null,"name"?: string | null,"on_chappers_tour"?: boolean | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"] | null,"slug"?: string | null,"status"?: Database["public"]['Enums']["club_status"] | null,"total_courts"?: never,"town"?: string | null
                          }
                         Update: {
-                           "areas"?: never,"chappers_rating"?: number | null,"facilities"?: never,"has_booking"?: boolean | null,"id"?: number | null,"indoor_courts"?: number | null,"lat"?: never,"lng"?: never,"location_precision"?: Database["public"]['Enums']["location_precision"] | null,"name"?: string | null,"on_chappers_tour"?: boolean | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"] | null,"slug"?: string | null,"status"?: Database["public"]['Enums']["club_status"] | null,"total_courts"?: never,"town"?: string | null
+                           "areas"?: never,"chappers_rating"?: number | null,"facilities"?: never,"has_booking"?: boolean | null,"has_perk"?: never,"id"?: number | null,"in_quest"?: never,"indoor_courts"?: number | null,"lat"?: never,"lng"?: never,"location_precision"?: Database["public"]['Enums']["location_precision"] | null,"name"?: string | null,"on_chappers_tour"?: boolean | null,"outdoor_courts"?: number | null,"partner_status"?: Database["public"]['Enums']["partner_status"] | null,"slug"?: string | null,"status"?: Database["public"]['Enums']["club_status"] | null,"total_courts"?: never,"town"?: string | null
                          }
                         Relationships: [
                     
@@ -528,6 +676,14 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"my_quests": {
+                  Row: {
+                    "area_name": string | null,"badge_name": string | null,"badge_tier": Database["public"]['Enums']["badge_tier"] | null,"cadence": Database["public"]['Enums']["quest_cadence"],"completed_at": string | null,"description": string | null,"ends_at": string | null,"id": number,"kind": Database["public"]['Enums']["quest_kind"],"pro_only": boolean,"progress": number | null,"reward_result": string | null,"reward_title": string | null,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"title": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"my_rewards": {
                   Row: {
                     "assigned_at": string | null,"code": string,"details": string | null,"expires_at": string | null,"retailer": string,"terms": string | null,"title": string,"website_url": string | null
@@ -547,13 +703,19 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "club_is_listed":
+            "claim_pending_rewards":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"club_is_listed":
 { Args: { "s": Database["public"]['Enums']["club_status"] }; Returns: boolean
                            },
 "clubs_near":
 { Args: { "lat": number,"lng": number,"radius_m"?: number }; Returns: {
               "distance_m": number,"id": number,"name": string,"slug": string,"town": string
             }[]
+                           },
+"create_starter_quests":
+{ Args: { "min_partners"?: number }; Returns: Json
                            },
 "decide_claim":
 { Args: { "approve": boolean,"claim": number,"note"?: string }; Returns: undefined
@@ -563,6 +725,9 @@ isOneToOne: false
                            },
 "email_domain_matches":
 { Args: { "email": string,"website": string }; Returns: boolean
+                           },
+"give_quest_reward":
+{ Args: { "q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: string
                            },
 "grant_reward":
 { Args: { "target_reward": number,"target_user": string }; Returns: Json
@@ -585,11 +750,23 @@ isOneToOne: false
 "merge_clubs":
 { Args: { "keep": number,"remove": number }; Returns: undefined
                            },
+"public_profile":
+{ Args: { "profile_handle": string }; Returns: Json
+                           },
+"quest_is_live":
+{ Args: { "q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']> }; Returns: boolean
+                           },
+"quest_progress_for":
+{ Args: { "q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: number
+                           },
 "random_code":
 { Args: { "len"?: number }; Returns: string
                            },
 "record_scan":
 { Args: { "accuracy_m"?: number,"club_slug": string,"lat"?: number,"lng"?: number,"scan_code": string }; Returns: Json
+                           },
+"refresh_quest_progress":
+{ Args: { "target_user": string }; Returns: undefined
                            },
 "review_clubs":
 { Args: { "decision": Database["public"]['Enums']["club_status"],"ids": (number)[] }; Returns: number
@@ -611,7 +788,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "area_kind": "country"|"region"|"county"|"city","claim_status": "pending"|"approved"|"rejected"|"withdrawn","club_member_role": "owner"|"manager"|"staff","club_status": "unclaimed"|"claim_pending"|"claimed"|"hidden"|"closed"|"rejected","facility_category": "courts"|"format"|"facility"|"coaching","location_precision": "exact"|"postcode"|"district"|"town","partner_status": "none"|"invited"|"active"|"paused","scan_method": "location"|"staff","staff_role": "admin"|"editor"|"moderator"
+            "area_kind": "country"|"region"|"county"|"city","badge_tier": "bronze"|"silver"|"gold","claim_status": "pending"|"approved"|"rejected"|"withdrawn","club_member_role": "owner"|"manager"|"staff","club_status": "unclaimed"|"claim_pending"|"claimed"|"hidden"|"closed"|"rejected","facility_category": "courts"|"format"|"facility"|"coaching","location_precision": "exact"|"postcode"|"district"|"town","partner_status": "none"|"invited"|"active"|"paused","quest_cadence": "permanent"|"monthly"|"event"|"achievement","quest_kind": "area"|"clubs"|"total_clubs"|"counties","scan_method": "location"|"staff","staff_role": "admin"|"editor"|"moderator"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -731,7 +908,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "area_kind": ["country", "region", "county", "city"],"claim_status": ["pending", "approved", "rejected", "withdrawn"],"club_member_role": ["owner", "manager", "staff"],"club_status": ["unclaimed", "claim_pending", "claimed", "hidden", "closed", "rejected"],"facility_category": ["courts", "format", "facility", "coaching"],"location_precision": ["exact", "postcode", "district", "town"],"partner_status": ["none", "invited", "active", "paused"],"scan_method": ["location", "staff"],"staff_role": ["admin", "editor", "moderator"]
+            "area_kind": ["country", "region", "county", "city"],"badge_tier": ["bronze", "silver", "gold"],"claim_status": ["pending", "approved", "rejected", "withdrawn"],"club_member_role": ["owner", "manager", "staff"],"club_status": ["unclaimed", "claim_pending", "claimed", "hidden", "closed", "rejected"],"facility_category": ["courts", "format", "facility", "coaching"],"location_precision": ["exact", "postcode", "district", "town"],"partner_status": ["none", "invited", "active", "paused"],"quest_cadence": ["permanent", "monthly", "event", "achievement"],"quest_kind": ["area", "clubs", "total_clubs", "counties"],"scan_method": ["location", "staff"],"staff_role": ["admin", "editor", "moderator"]
           }
         }
 } as const

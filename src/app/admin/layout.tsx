@@ -9,7 +9,7 @@ const nav = [
   { href: "/admin/clubs", label: "Clubs" },
   { href: "/admin/claims", label: "Claims" },
   { href: "/admin/rewards", label: "Rewards" },
-  { href: "/admin/quests", label: "Quests & badges", soon: "Stage 4" },
+  { href: "/admin/quests", label: "Quests & badges" },
   { href: "/admin/reviews", label: "Reviews", soon: "Stage 5" },
   { href: "/admin/settings", label: "Settings" },
 ];

@@ -1,0 +1,49 @@
+name: Deploy database
+
+# Run by hand from the Actions tab. Applies new migrations to the live Supabase project.
+# Tick "Load starting data" the first time: facilities, settings, areas, the Chappers tour clubs
+# and starter quests (all safe to re-run; nothing is overwritten).
+#
+# Needs these repository secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD.
+on:
+  workflow_dispatch:
+    inputs:
+      include_seed:
+        description: "Load starting data (first deploy)"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Only show what would change"
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-database
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check secrets
+        run: |
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_ID SUPABASE_DB_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Missing repository secret $v"; exit 1; }
+          done
+      - name: Push migrations
+        run: |
+          args=(--remote="$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD" --yes)
+          [ "${{ inputs.include_seed }}" = "true" ] && args+=(--include-seed)
+          [ "${{ inputs.dry_run }}" = "true" ] && args+=(--dry-run)
+          npx supabase db push "${args[@]}"

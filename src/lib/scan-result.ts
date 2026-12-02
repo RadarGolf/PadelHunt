@@ -1,6 +1,22 @@
 /** What record_scan() returns. Kept in one place so the scan screen and tests agree. */
+export type CompletedQuest = {
+  title: string;
+  cadence: string;
+  badge: string | null;
+  badge_tier: "bronze" | "silver" | "gold" | null;
+  reward: string | null;
+  reward_result: string | null;
+};
+
 export type ScanResult =
-  | { result: "collected" | "visited"; club: string; collection_count: number; perk: { title: string; details: string | null } | null; flagged: boolean }
+  | {
+      result: "collected" | "visited";
+      club: string;
+      collection_count: number;
+      perk: { title: string; details: string | null } | null;
+      flagged: boolean;
+      completed?: CompletedQuest[];
+    }
   | { result: "already_today"; club: string }
   | { result: "needs_staff"; club: string; reason: "no_location" | "inaccurate" | "too_far"; short_code: string; distance_m: number | null }
   | { result: "invalid_code" | "not_partner"; club?: string }
@@ -13,6 +29,7 @@ export type ScanMessage = {
   body: string;
   code?: string;
   perk?: { title: string; details: string | null };
+  completed?: CompletedQuest[];
 };
 
 export function describeScan(r: ScanResult): ScanMessage {
@@ -25,6 +42,7 @@ export function describeScan(r: ScanResult): ScanMessage {
           r.flagged ? " We'll double-check this one, as you got here very fast." : ""
         }`,
         perk: r.perk ?? undefined,
+        completed: r.completed?.length ? r.completed : undefined,
       };
     case "visited":
       return {
@@ -32,6 +50,7 @@ export function describeScan(r: ScanResult): ScanMessage {
         title: `Welcome back to ${r.club}`,
         body: "Visit logged. It counts towards your quests.",
         perk: r.perk ?? undefined,
+        completed: r.completed?.length ? r.completed : undefined,
       };
     case "already_today":
       return { tone: "info", title: "Already scanned today", body: `You've already logged ${r.club} today. Come back tomorrow.` };

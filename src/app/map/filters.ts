@@ -21,6 +21,17 @@ export const BASE_FILTERS: ChipFilter[] = [
   { id: "chappers-rated", label: "Chappers Rated", group: "players", test: (p) => p.chappersRating != null },
 ];
 
+/** Game chips. "Collected" ones only appear for signed-in players. */
+export const GAME_FILTERS: ChipFilter[] = [
+  { id: "in-quest", label: "In a live quest", group: "game", test: (p) => p.inQuest },
+  { id: "has-perk", label: "Has a club perk", group: "game", test: (p) => p.hasPerk },
+];
+
+export const COLLECTION_FILTERS: ChipFilter[] = [
+  { id: "not-collected", label: "Not collected yet", group: "game", test: (p) => !p.collected },
+  { id: "collected", label: "Collected", group: "game", test: (p) => p.collected },
+];
+
 export const FACILITY_PREFIX = "facility:";
 
 export function facilityFilter(slug: string, label: string, category: FacilityCategory): ChipFilter {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { BadgePin } from "@/components/game";
 import { describeScan, type ScanMessage } from "@/lib/scan-result";
 import { recordScan } from "./actions";
 
@@ -42,6 +43,24 @@ export function ScanClient({ slug, code, clubName }: { slug: string; code: strin
         <h2 className="text-2xl font-black">{message.title}</h2>
         {message.code && <p className="font-mono text-6xl font-black tracking-[0.3em]">{message.code}</p>}
         <p className="text-white/80">{message.body}</p>
+        {message.completed?.map((q) => (
+          <div key={q.title} className="flex items-center gap-3 rounded-md bg-lime-400/15 p-3">
+            {q.badge && q.badge_tier && <BadgePin name={q.badge} tier={q.badge_tier} size="sm" />}
+            <div>
+              <p className="text-sm uppercase tracking-wide text-lime-300">{q.cadence === "achievement" ? "Badge earned" : "Quest complete"}</p>
+              <p className="font-bold">{q.title}</p>
+              {q.reward && (
+                <p className="text-sm text-white/80">
+                  {q.reward_result === "granted"
+                    ? `${q.reward} unlocked. Your code is on your PadelHunt page.`
+                    : q.reward_result === "needs_phone"
+                      ? `Check your phone number to unlock ${q.reward}.`
+                      : `${q.reward} is coming soon.`}
+                </p>
+              )}
+            </div>
+          </div>
+        ))}
         {message.perk && (
           <div className="rounded-md bg-black/30 p-3">
             <p className="text-sm uppercase tracking-wide text-lime-300">Club perk</p>

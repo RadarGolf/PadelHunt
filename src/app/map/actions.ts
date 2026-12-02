@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
 import { normalisePostcode } from "@/lib/geo";
 
 export type GeocodeResult =
@@ -39,4 +40,13 @@ export async function geocodePlace(input: string): Promise<GeocodeResult> {
   } catch {
     return { ok: false, message: "Location search is unavailable right now." };
   }
+}
+
+/** The signed-in player's collected club ids, or null when signed out. */
+export async function getMyCollectedClubIds(): Promise<number[] | null> {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) return null;
+  const { data } = await supabase.from("my_collection").select("club_id");
+  return (data ?? []).flatMap((r) => (r.club_id != null ? [r.club_id] : []));
 }

@@ -18,6 +18,9 @@ const pin = (over: Partial<MapPin>): MapPin => ({
   totalCourts: null,
   facilities: [],
   areas: [],
+  hasPerk: false,
+  inQuest: false,
+  collected: false,
   ...over,
 });
 

@@ -20,6 +20,11 @@ export type MapPin = {
   totalCourts: number | null;
   facilities: string[];
   areas: string[];
+  hasPerk: boolean;
+  /** Part of a live area or club-list quest. */
+  inQuest: boolean;
+  /** In the signed-in player's collection. Filled in on the client; false for signed-out visitors. */
+  collected: boolean;
 };
 
 export type FacilityCategory = Database["public"]["Enums"]["facility_category"];

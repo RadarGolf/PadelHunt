@@ -14,10 +14,12 @@ import {
 } from "maplibre-gl";
 import type { Facility, MapPin } from "@/lib/data/types";
 import { formatMiles } from "@/lib/geo";
-import { geocodePlace } from "./actions";
+import { geocodePlace, getMyCollectedClubIds } from "./actions";
 import {
   applyFilters,
   BASE_FILTERS,
+  COLLECTION_FILTERS,
+  GAME_FILTERS,
   chipCounts,
   DISTANCE_OPTIONS_MILES,
   EMPTY_FILTERS,
@@ -61,7 +63,7 @@ function toGeoJSON(pins: PinResult[]): GeoJSON.FeatureCollection<GeoJSON.Point> 
 }
 
 export function ClubMap({
-  pins,
+  pins: allPins,
   facilities,
   styleUrl,
 }: {
@@ -77,9 +79,31 @@ export function ClubMap({
   const [message, setMessage] = useState<string | null>(null);
   const [searching, startSearch] = useTransition();
 
+  const [collected, setCollected] = useState<Set<number> | null>(null);
+
+  // Signed-in players get their collection merged into the (cached, shared) pins.
+  useEffect(() => {
+    let live = true;
+    getMyCollectedClubIds()
+      .then((ids) => live && ids && setCollected(new Set(ids)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const pins = useMemo(
+    () => (collected ? allPins.map((p) => ({ ...p, collected: collected.has(p.id) })) : allPins),
+    [allPins, collected],
+  );
   const available = useMemo(
-    () => [...BASE_FILTERS, ...facilities.map((f) => facilityFilter(f.slug, f.label, f.category))],
-    [facilities],
+    () => [
+      ...BASE_FILTERS,
+      ...GAME_FILTERS,
+      ...(collected ? COLLECTION_FILTERS : []),
+      ...facilities.map((f) => facilityFilter(f.slug, f.label, f.category)),
+    ],
+    [facilities, collected],
   );
   const results = useMemo(() => applyFilters(pins, filters, available), [pins, filters, available]);
   const counts = useMemo(() => chipCounts(pins, filters, available), [pins, filters, available]);

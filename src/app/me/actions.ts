@@ -5,6 +5,7 @@ import { getUserId } from "@/lib/auth";
 import type { FormState } from "@/lib/forms";
 import { checkCode, hashPhone, normaliseUkMobile, sendCode, twilioConfig } from "@/lib/phone";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 export type PhoneState = FormState & { phone?: string };
 
@@ -48,6 +49,38 @@ export async function confirmPhoneCode(_: PhoneState, form: FormData): Promise<P
       ? { error: "That number is already linked to another PadelHunt account." }
       : { phone, error: "Couldn't save. Try again." };
   }
+  // Hand out any quest rewards that were waiting for this check.
+  const supabase = await createClient();
+  const { data: given } = await supabase.rpc("claim_pending_rewards");
   refresh();
-  return { ok: true, message: "Number checked. You can now unlock rewards." };
+  return {
+    ok: true,
+    message: given ? `Number checked. ${given} reward${given === 1 ? "" : "s"} unlocked!` : "Number checked. You can now unlock rewards.",
+  };
+}
+
+/** Tries again for rewards that were held back (e.g. the shop's codes had run out). */
+export async function retryRewards(): Promise<FormState> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("claim_pending_rewards");
+  if (error) return { error: "Couldn't check your rewards. Try again." };
+  refresh();
+  return data ? { ok: true, message: `${data} reward${data === 1 ? "" : "s"} unlocked!` } : { error: "Nothing new yet. We'll top the codes up soon." };
+}
+
+export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
+  const userId = await getUserId();
+  if (!userId) return { error: "Sign in first." };
+  const handle = String(form.get("handle") ?? "").trim().replace(/^@/, "");
+  const displayName = String(form.get("display_name") ?? "").trim();
+  if (!/^[a-zA-Z0-9_]{3,24}$/.test(handle)) return { error: "Usernames are 3 to 24 letters, numbers or underscores." };
+  if (displayName.length > 60) return { error: "Keep your name under 60 characters." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ handle, display_name: displayName || null, is_public: form.get("is_public") === "on" })
+    .eq("id", userId);
+  if (error) return { error: error.code === "23505" ? "That username is taken." : "Couldn't save. Try again." };
+  refresh();
+  return { ok: true, message: "Saved." };
 }
