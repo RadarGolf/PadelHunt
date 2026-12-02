@@ -25,9 +25,14 @@ const value = (name: string) => {
 async function find(): Promise<FoundVenue[]> {
   const found: FoundVenue[] = [];
   if (flag("osm")) {
-    const osm = await fetchOsm();
-    console.log(`OpenStreetMap: ${osm.length} named padel venues`);
-    found.push(...osm);
+    // OpenStreetMap is a bonus source: if it's down, carry on with Google.
+    try {
+      const osm = await fetchOsm();
+      console.log(`OpenStreetMap: ${osm.length} named padel venues`);
+      found.push(...osm);
+    } catch (e) {
+      console.warn(`OpenStreetMap skipped: ${(e as Error).message}`);
+    }
   }
   if (flag("google")) {
     // Without GOOGLE_PLACES_API_KEY we rely on a network proxy that adds the key header.

@@ -56,7 +56,12 @@ export function parseOverpass(json: { elements: OverpassElement[] }): FoundVenue
 export async function fetchOsm(fetchImpl: typeof fetch = fetch): Promise<FoundVenue[]> {
   const res = await fetchImpl(OVERPASS_URL, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
+    // Overpass refuses requests without a descriptive User-Agent (HTTP 406).
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      accept: "application/json",
+      "user-agent": "PadelHunt-club-discovery/1.0 (+https://padelhunt.co.uk)",
+    },
     body: `data=${encodeURIComponent(OVERPASS_QUERY)}`,
   });
   if (!res.ok) throw new Error(`Overpass ${res.status}`);
