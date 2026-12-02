@@ -1,0 +1,46 @@
+name: Discover clubs
+
+# Run by hand from the Actions tab. Finds every UK padel venue (Google Places + OpenStreetMap),
+# and, when "apply" is ticked and the Supabase secrets exist, loads them into the database.
+on:
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "Sources to search"
+        type: choice
+        options: ["--google --osm", "--osm", "--google"]
+        default: "--google --osm"
+      max_calls:
+        description: "Most Google searches allowed (cost safety limit)"
+        default: "1500"
+      apply:
+        description: "Load results into Supabase"
+        type: boolean
+        default: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find venues
+        env:
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+        run: npm run discover -- ${{ inputs.sources }} --max-calls ${{ inputs.max_calls }}
+      - name: Load into Supabase
+        if: ${{ inputs.apply }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: npm run discover -- --from "$(ls data/discovery/*.json | tail -1)" --apply
+      - uses: actions/upload-artifact@v4
+        with:
+          name: discovery-${{ github.run_id }}
+          path: data/discovery/
+          retention-days: 30

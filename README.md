@@ -40,6 +40,17 @@ select id, 'admin' from auth.users where email = 'you@example.com';
 - All imports go through one database function, `import_clubs`, which never duplicates a club
   and never overwrites details a club has claimed.
 
+### Finding every UK club
+
+`npm run discover -- --google --osm` searches Google Places ("padel", grid over the UK, auto-splitting busy
+areas) and OpenStreetMap, merges duplicates, and saves the raw results to `data/discovery/` (git-ignored).
+Add `--apply` (with `SUPABASE_SECRET_KEY`) to load them: existing clubs, including tour clubs with approximate pins,
+are matched by Google id, OSM id, or location + distinctive name; new ones arrive unclaimed; Google results without
+"padel" in the name arrive hidden for review. The **Discover clubs** GitHub Action does the same from the Actions tab.
+
+Google Maps Platform terms: only the place id may be kept indefinitely. `google_synced_at` records when Google data
+was last refreshed; facts we keep long-term should come from OpenStreetMap, the club's website, or the club itself.
+
 ## Map
 
 MapLibre GL with OpenFreeMap's free dark style (no account or key). Set `NEXT_PUBLIC_MAP_STYLE_URL` to switch
