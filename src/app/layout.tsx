@@ -1,3 +1,4 @@
+import { publicEnv } from "@/lib/env";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -13,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(publicEnv.NEXT_PUBLIC_SITE_URL),
   title: { default: "PadelHunt", template: "%s · PadelHunt" },
   description: "Hunt down every padel club in the UK. Scan in, complete quests, unlock rewards.",
 };
