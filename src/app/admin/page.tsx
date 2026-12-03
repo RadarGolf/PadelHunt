@@ -8,7 +8,7 @@ async function Stats() {
     count(supabase.from("clubs").select("*", { count: "exact", head: true })),
     count(supabase.from("clubs").select("*", { count: "exact", head: true }).eq("status", "unclaimed")),
     count(supabase.from("clubs").select("*", { count: "exact", head: true }).eq("partner_status", "active")),
-    count(supabase.from("profiles").select("*", { count: "exact", head: true })),
+    count(supabase.from("profiles").select("id", { count: "exact", head: true })),
   ]);
   const tiles = [
     { label: "Clubs listed", value: clubs },

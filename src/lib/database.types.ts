@@ -451,6 +451,12 @@ isOneToOne: false
       foreignKeyName: "invite_codes_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: true
+      referencedRelation: "profile_holds"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invite_codes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -1006,6 +1012,20 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Relationships: [
+                    
+                  ]
+                },"profile_holds": {
+                  Row: {
+                    "display_name": string | null,"handle": string | null,"held_at": string | null,"held_reason": string | null,"id": string,"invited_by": string | null,"phone_verified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "display_name"?: string | null,"handle"?: never,"held_at"?: string | null,"held_reason"?: string | null,"id"?: string | null,"invited_by"?: string | null,"phone_verified_at"?: string | null
+                         }
+                        Update: {
+                           "display_name"?: string | null,"handle"?: never,"held_at"?: string | null,"held_reason"?: string | null,"id"?: string | null,"invited_by"?: string | null,"phone_verified_at"?: string | null
+                         }
+                        Relationships: [
                     
                   ]
                 },"reward_stock": {

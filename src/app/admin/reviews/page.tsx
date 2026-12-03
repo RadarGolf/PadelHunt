@@ -44,7 +44,7 @@ async function Queue() {
     supabase.from("review_replies").select("review_id").eq("status", "held"),
     supabase.from("profiles").select("id").not("public_hidden_at", "is", null),
     supabase
-      .from("profiles")
+      .from("profile_holds")
       .select("id, handle, display_name, held_at, held_reason")
       .not("held_at", "is", null)
       .order("held_at", { ascending: false }),
