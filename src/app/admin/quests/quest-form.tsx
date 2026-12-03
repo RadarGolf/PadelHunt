@@ -31,6 +31,7 @@ export type QuestFormValues = {
   category: string;
   cadence: keyof typeof QUEST_CADENCES;
   target: number;
+  tier_targets: number[] | null;
   starts: string;
   ends: string;
   only_scans_in_window: boolean;
@@ -81,6 +82,7 @@ export function QuestForm({
   const [count, setCount] = useState<Count>(r.count ?? "clubs");
   const [cadence, setCadence] = useState(values.cadence);
   const [all, setAll] = useState(r.goal === "all");
+  const [tiered, setTiered] = useState(Boolean(values.tier_targets));
   const [list, setList] = useState(Boolean(c.quest_list));
   const periodOk = ["clubs", "visits", "days", "counties", "groups"].includes(count);
   const tagGroups = [...new Set(tags.map((t) => t.group))];
@@ -154,11 +156,29 @@ export function QuestForm({
             </select>
           </Field>
           {!all && (
-            <Field label="How many to finish">
+            <Field label={tiered ? "How many for Gold (finishes the quest)" : "How many to finish"}>
               <input name="target" type="number" min={1} max={1000} required defaultValue={values.target} className={input} />
             </Field>
           )}
         </div>
+        {!all && (
+          <div className="flex flex-col gap-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="tiered" checked={tiered} onChange={(e) => setTiered(e.target.checked)} />
+              Bronze, Silver and Gold steps. The pin upgrades at each step and the XP and coins are split across them.
+            </label>
+            {tiered && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="How many for Bronze">
+                  <input name="tier_bronze" type="number" min={1} max={999} required defaultValue={values.tier_targets?.[0] ?? ""} className={input} />
+                </Field>
+                <Field label="How many for Silver">
+                  <input name="tier_silver" type="number" min={2} max={999} required defaultValue={values.tier_targets?.[1] ?? ""} className={input} />
+                </Field>
+              </div>
+            )}
+          </div>
+        )}
         {count === "clubs" && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="goal" value="all" checked={all} onChange={(e) => setAll(e.target.checked)} />

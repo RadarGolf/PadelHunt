@@ -371,14 +371,14 @@ isOneToOne: false
                   ]
                 },"coin_events": {
                   Row: {
-                    "amount": number,"created_at": string,"id": number,"level": number | null,"quest_id": number | null,"reason": string,"reward_id": number | null,"user_id": string
+                    "amount": number,"created_at": string,"id": number,"level": number | null,"quest_id": number | null,"quest_step": number,"reason": string,"reward_id": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"id"?: never,"level"?: number | null,"quest_id"?: number | null,"reason": string,"reward_id"?: number | null,"user_id": string
+                    "amount": number,"created_at"?: string,"id"?: never,"level"?: number | null,"quest_id"?: number | null,"quest_step"?: number,"reason": string,"reward_id"?: number | null,"user_id": string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"id"?: never,"level"?: number | null,"quest_id"?: number | null,"reason"?: string,"reward_id"?: number | null,"user_id"?: string
+                    "amount"?: number,"created_at"?: string,"id"?: never,"level"?: number | null,"quest_id"?: number | null,"quest_step"?: number,"reason"?: string,"reward_id"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -609,14 +609,14 @@ isOneToOne: false
                   ]
                 },"quest_progress": {
                   Row: {
-                    "completed_at": string | null,"goal": number | null,"progress": number,"quest_id": number,"reward_result": string | null,"updated_at": string,"user_id": string
+                    "completed_at": string | null,"goal": number | null,"progress": number,"quest_id": number,"reward_result": string | null,"tier": Database["public"]['Enums']["badge_tier"] | null,"tier_at": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"goal"?: number | null,"progress"?: number,"quest_id": number,"reward_result"?: string | null,"updated_at"?: string,"user_id": string
+                    "completed_at"?: string | null,"goal"?: number | null,"progress"?: number,"quest_id": number,"reward_result"?: string | null,"tier"?: Database["public"]['Enums']["badge_tier"] | null,"tier_at"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "completed_at"?: string | null,"goal"?: number | null,"progress"?: number,"quest_id"?: number,"reward_result"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "completed_at"?: string | null,"goal"?: number | null,"progress"?: number,"quest_id"?: number,"reward_result"?: string | null,"tier"?: Database["public"]['Enums']["badge_tier"] | null,"tier_at"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -635,14 +635,14 @@ isOneToOne: false
                   ]
                 },"quests": {
                   Row: {
-                    "badge_id": number | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"created_at": string,"description": string | null,"ends_at": string | null,"id": number,"only_scans_in_window": boolean,"pro_only": boolean,"published": boolean,"reward_id": number | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"title": string,"updated_at": string,"xp": number | null,"quest_is_live": boolean | null,"quest_xp": number | null
+                    "badge_id": number | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"created_at": string,"description": string | null,"ends_at": string | null,"id": number,"only_scans_in_window": boolean,"pro_only": boolean,"published": boolean,"reward_id": number | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier_targets": (number)[] | null,"title": string,"updated_at": string,"xp": number | null,"quest_is_live": boolean | null,"quest_xp": number | null
                   }
                   ComputedFields: "quest_is_live" | "quest_xp"
                   Insert: {
-                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug": string,"sort_order"?: number,"starts_at"?: string | null,"target": number,"title": string,"updated_at"?: string,"xp"?: number | null
+                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug": string,"sort_order"?: number,"starts_at"?: string | null,"target": number,"tier_targets"?: (number)[] | null,"title": string,"updated_at"?: string,"xp"?: number | null
                   }
                   Update: {
-                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug"?: string,"sort_order"?: number,"starts_at"?: string | null,"target"?: number,"title"?: string,"updated_at"?: string,"xp"?: number | null
+                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug"?: string,"sort_order"?: number,"starts_at"?: string | null,"target"?: number,"tier_targets"?: (number)[] | null,"title"?: string,"updated_at"?: string,"xp"?: number | null
                   }
                   Relationships: [
                     {
@@ -897,14 +897,14 @@ isOneToOne: false
                   ]
                 },"user_badges": {
                   Row: {
-                    "badge_id": number,"earned_at": string,"quest_id": number | null,"user_id": string
+                    "badge_id": number,"earned_at": string,"quest_id": number | null,"tier": Database["public"]['Enums']["badge_tier"] | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "badge_id": number,"earned_at"?: string,"quest_id"?: number | null,"user_id": string
+                    "badge_id": number,"earned_at"?: string,"quest_id"?: number | null,"tier"?: Database["public"]['Enums']["badge_tier"] | null,"user_id": string
                   }
                   Update: {
-                    "badge_id"?: number,"earned_at"?: string,"quest_id"?: number | null,"user_id"?: string
+                    "badge_id"?: number,"earned_at"?: string,"quest_id"?: number | null,"tier"?: Database["public"]['Enums']["badge_tier"] | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -929,14 +929,14 @@ isOneToOne: false
                   ]
                 },"xp_events": {
                   Row: {
-                    "amount": number,"created_at": string,"id": number,"multiplier": number,"quest_id": number | null,"reason": string,"scan_id": number | null,"user_id": string
+                    "amount": number,"created_at": string,"id": number,"multiplier": number,"quest_id": number | null,"quest_step": number,"reason": string,"scan_id": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"id"?: never,"multiplier"?: number,"quest_id"?: number | null,"reason": string,"scan_id"?: number | null,"user_id": string
+                    "amount": number,"created_at"?: string,"id"?: never,"multiplier"?: number,"quest_id"?: number | null,"quest_step"?: number,"reason": string,"scan_id"?: number | null,"user_id": string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"id"?: never,"multiplier"?: number,"quest_id"?: number | null,"reason"?: string,"scan_id"?: number | null,"user_id"?: string
+                    "amount"?: number,"created_at"?: string,"id"?: never,"multiplier"?: number,"quest_id"?: number | null,"quest_step"?: number,"reason"?: string,"scan_id"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1020,7 +1020,7 @@ isOneToOne: false
                   ]
                 },"my_quests": {
                   Row: {
-                    "badge_name": string | null,"badge_tier": Database["public"]['Enums']["badge_tier"] | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"completed_at": string | null,"description": string | null,"ends_at": string | null,"goal": number | null,"id": number,"pro_only": boolean,"progress": number | null,"reward_result": string | null,"reward_title": string | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"title": string,"xp": number | null
+                    "badge_name": string | null,"badge_tier": Database["public"]['Enums']["badge_tier"] | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"completed_at": string | null,"description": string | null,"ends_at": string | null,"goal": number | null,"id": number,"pro_only": boolean,"progress": number | null,"reward_result": string | null,"reward_title": string | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier": Database["public"]['Enums']["badge_tier"] | null,"tier_targets": (number)[] | null,"title": string,"xp": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1175,6 +1175,11 @@ isOneToOne: false
               "bucket": string,"club_id": number,"scan_day": string,"scan_id": number,"scanned_at": string
             }[]
                            },
+"quest_payouts":
+{ Args: { "target_user": string }; Returns: {
+              "coins": number,"quest_id": number,"step": number,"xp": number
+            }[]
+                           },
 "quest_progress_for":
 { Args: { "ctx": Database["public"]['CompositeTypes']["quest_context"],"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: number
                            },
@@ -1186,6 +1191,12 @@ isOneToOne: false
                            },
 "quest_scan_ok":
 { Args: { "at": string,"first_at": string,"local_at": string,"partner_since": string,"r": Json }; Returns: boolean
+                           },
+"quest_step_share":
+{ Args: { "step": number,"total": number }; Returns: number
+                           },
+"quest_steps_reached":
+{ Args: { "p": number,"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']> }; Returns: number
                            },
 "quest_xp":
 { Args: { "q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']> }; Returns: number

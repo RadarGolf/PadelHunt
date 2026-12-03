@@ -61,6 +61,15 @@ export function ScanClient({ slug, code, clubName }: { slug: string; code: strin
             )}
           </div>
         )}
+        {message.steps?.map((q) => (
+          <div key={q.title} className="flex items-center gap-3 rounded-md bg-cream/5 p-3">
+            {q.badge && <BadgePin name={q.badge} tier={q.tier} size="sm" />}
+            <div>
+              <p className="text-sm uppercase tracking-wide text-brand-300">{q.tier} reached</p>
+              <p className="font-bold">{q.title}</p>
+            </div>
+          </div>
+        ))}
         {message.completed?.map((q) => (
           <div key={q.title} className="flex items-center gap-3 rounded-md bg-brand-400/15 p-3">
             {q.badge && q.badge_tier && <BadgePin name={q.badge} tier={q.badge_tier} size="sm" />}

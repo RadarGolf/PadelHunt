@@ -8,6 +8,9 @@ export type CompletedQuest = {
   reward_result: string | null;
 };
 
+/** A tiered quest step (Bronze or Silver) reached by this scan. */
+export type QuestStep = { title: string; badge: string | null; tier: "bronze" | "silver" | "gold" };
+
 export type ScanResult =
   | {
       result: "collected" | "visited";
@@ -16,6 +19,7 @@ export type ScanResult =
       perk: { title: string; details: string | null } | null;
       flagged: boolean;
       completed?: CompletedQuest[];
+      steps?: QuestStep[];
       xp?: number;
       level?: number | null;
       level_up?: number | null;
@@ -40,12 +44,14 @@ export type ScanMessage = {
   code?: string;
   perk?: { title: string; details: string | null };
   completed?: CompletedQuest[];
+  steps?: QuestStep[];
   xp?: number;
   levelUp?: { level: number; coins: number };
 };
 
-function progressBits(r: { xp?: number; level_up?: number | null; coins?: number }) {
+function progressBits(r: { xp?: number; level_up?: number | null; coins?: number; steps?: QuestStep[] }) {
   return {
+    steps: r.steps?.length ? r.steps : undefined,
     xp: r.xp && r.xp > 0 ? r.xp : undefined,
     levelUp: r.level_up ? { level: r.level_up, coins: r.coins ?? 0 } : undefined,
   };

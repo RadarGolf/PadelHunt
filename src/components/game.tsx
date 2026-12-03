@@ -13,6 +13,7 @@ const PIN = {
 } as const;
 
 export type Tier = "bronze" | "silver" | "gold";
+export const TIERS: Tier[] = ["bronze", "silver", "gold"];
 export type PinLook = keyof typeof PIN;
 
 export const RING: Record<PinLook, string> = {
@@ -116,6 +117,8 @@ export type QuestCardData = {
   rule?: unknown;
   category?: string | null;
   cadence?: string | null;
+  tier_targets?: number[] | null;
+  tier?: Tier | null;
   xp?: number | null;
   coins?: number | null;
 };
@@ -134,6 +137,12 @@ const REWARD_NOTE: Record<string, string> = {
   unavailable: "This reward has ended.",
 };
 
+/** One step's share of a tiered quest's XP or coins (matches quest_step_share in the database). */
+export function stepShare(total: number | null | undefined, step: number) {
+  const t = total ?? 0;
+  return Math.floor((t * step) / 3) - Math.floor((t * (step - 1)) / 3);
+}
+
 /** Everything a quest row or pop-up shows, worked out once. */
 export function questView(q: QuestCardData) {
   const rule = (q.rule ?? null) as QuestRule | null;
@@ -142,11 +151,28 @@ export function questView(q: QuestCardData) {
   const progress = Math.min(q.progress ?? 0, target ?? 0);
   const done = Boolean(q.completed_at);
   const started = done || (q.progress ?? 0) > 0;
-  const pct = done ? 100 : target ? (progress / target) * 100 : 0;
-  const look: PinLook = done ? (q.badge_tier ?? "bronze") : started ? "none" : "locked";
+  // Tiered quests: steps reached, and the ring shows the way to the next step.
+  const steps = q.tier_targets?.length === 3 ? q.tier_targets : null;
+  const reached = steps ? (done ? 3 : steps.filter((t) => (q.progress ?? 0) >= t).length) : 0;
+  const nextAt = steps && reached < 3 ? steps[reached] : null;
+  const pct = done ? 100 : nextAt ? (progress / nextAt) * 100 : target ? (progress / target) * 100 : 0;
+  const tier: Tier | null = steps ? (q.tier ?? (reached ? TIERS[reached - 1] : null)) : null;
+  const look: PinLook = steps
+    ? (tier ?? (started ? "none" : "locked"))
+    : done
+      ? (q.badge_tier ?? "bronze")
+      : started
+        ? "none"
+        : "locked";
   const unit = ruleUnit(rule, target ?? 2);
   const needs = ruleNeeds(rule);
-  const step = done ? "DONE" : target == null ? `${q.progress ?? 0} / all` : `${progress} / ${target}`;
+  const step = done
+    ? "DONE"
+    : steps
+      ? `${reached} / 3`
+      : target == null
+        ? `${q.progress ?? 0} / all`
+        : `${progress} / ${target}`;
   const ends =
     q.ends_at && !done
       ? new Date(new Date(q.ends_at).getTime() - 1000).toLocaleDateString("en-GB", {
@@ -159,6 +185,10 @@ export function questView(q: QuestCardData) {
     (x): x is string => Boolean(x),
   );
   return {
+    steps,
+    reached,
+    nextAt,
+    tier,
     target,
     progress,
     done,
@@ -233,11 +263,39 @@ export function QuestDetail({ q }: { q: QuestCardData }) {
         <h2 className="font-display text-2xl">{name}</h2>
         {q.badge_name && q.badge_name !== name && (
           <p className="font-mono text-xs uppercase tracking-widest text-cream/55">
-            {q.badge_name} · {q.badge_tier ?? "bronze"} pin
+            {q.badge_name} · {v.steps ? (v.tier ?? "no") : (q.badge_tier ?? "bronze")} pin
           </p>
         )}
       </div>
       {q.description && <p className="text-cream/80">{q.description}</p>}
+      {v.steps && (
+        <ol className="grid w-full grid-cols-3 gap-2" aria-label="Steps">
+          {TIERS.map((t, i) => (
+            <li
+              key={t}
+              className={`flex flex-col items-center gap-1 rounded-2xl border p-2 ${
+                i < v.reached ? "border-cream/15 bg-cream/5" : "border-cream/5"
+              }`}
+            >
+              <MetalPin name={q.badge_name ?? name} look={i < v.reached ? t : "locked"} size="sm" />
+              <span className="font-display text-[11px] uppercase">{t}</span>
+              <span className="font-mono text-[11px] text-cream/70">
+                {v.steps![i]} {ruleUnit((q.rule ?? null) as QuestRule | null, v.steps![i])}
+              </span>
+              {(stepShare(q.xp, i + 1) > 0 || stepShare(q.coins, i + 1) > 0) && (
+                <span className="font-mono text-[10px] text-ball">
+                  {[
+                    stepShare(q.xp, i + 1) && `+${stepShare(q.xp, i + 1)} XP`,
+                    stepShare(q.coins, i + 1) && `+${stepShare(q.coins, i + 1)} coins`,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
       <div className="flex w-full flex-col gap-2">
         <div
           className="h-3 overflow-hidden rounded-full bg-ink-990"
@@ -255,9 +313,11 @@ export function QuestDetail({ q }: { q: QuestCardData }) {
         <p className="font-mono text-sm">
           {v.done
             ? "Complete"
-            : v.target == null
-              ? "Every partner club counts. Scan one to see how many."
-              : `${v.progress} of ${v.target} ${v.unit}`}
+            : v.nextAt
+              ? `${v.progress} of ${v.nextAt} ${ruleUnit((q.rule ?? null) as QuestRule | null, v.nextAt)} for ${TIERS[v.reached]}`
+              : v.target == null
+                ? "Every partner club counts. Scan one to see how many."
+                : `${v.progress} of ${v.target} ${v.unit}`}
         </p>
         {!v.done && v.needs && <p className="text-xs text-cream/55">{NEEDS[v.needs]}</p>}
         {v.ends && <p className="text-xs text-cream/55">Ends {v.ends}</p>}

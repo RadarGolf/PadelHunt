@@ -15,13 +15,13 @@ async function Badges() {
   const [{ data: earned }, { data: picks }] = await Promise.all([
     supabase
       .from("user_badges")
-      .select("earned_at, badges ( id, name, tier )")
+      .select("earned_at, tier, badges ( id, name, tier )")
       .eq("user_id", userId)
       .order("earned_at", { ascending: false }),
     supabase.from("profile_showcase").select("badge_id, slot").eq("user_id", userId).order("slot"),
   ]);
   const badges = (earned ?? []).flatMap((b) =>
-    b.badges ? [{ id: b.badges.id, name: b.badges.name, tier: b.badges.tier as Tier }] : [],
+    b.badges ? [{ id: b.badges.id, name: b.badges.name, tier: (b.tier ?? b.badges.tier) as Tier }] : [],
   );
   if (!badges.length)
     return (

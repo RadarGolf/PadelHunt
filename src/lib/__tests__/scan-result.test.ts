@@ -90,6 +90,27 @@ describe("describeScan", () => {
     expect(quiet.xp).toBeUndefined();
     expect(quiet.levelUp).toBeUndefined();
   });
+  it("lists tiered quest steps reached", () => {
+    const m = describeScan({
+      result: "visited",
+      club: "X",
+      collection_count: 3,
+      perk: null,
+      flagged: false,
+      steps: [{ title: "Club Collector", badge: "Club Collector", tier: "silver" }],
+    });
+    expect(m.steps).toEqual([{ title: "Club Collector", badge: "Club Collector", tier: "silver" }]);
+    expect(
+      describeScan({
+        result: "visited",
+        club: "X",
+        collection_count: 1,
+        perk: null,
+        flagged: false,
+        steps: [],
+      }).steps,
+    ).toBeUndefined();
+  });
   it("handles bad codes and errors", () => {
     expect(describeScan({ result: "invalid_code" }).tone).toBe("error");
     expect(describeScan({ result: "error", message: "boom" }).body).toBe("boom");

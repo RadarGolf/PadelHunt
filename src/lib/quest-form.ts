@@ -142,7 +142,13 @@ const schema = z
   });
 
 type Parsed =
-  | { success: true; data: { quest: z.output<typeof schema>["quest"] & { rule: QuestRule }; clubSlugs: string[] } }
+  | {
+      success: true;
+      data: {
+        quest: z.output<typeof schema>["quest"] & { rule: QuestRule; tier_targets: number[] | null };
+        clubSlugs: string[];
+      };
+    }
   | { success: false; error: string };
 
 /** The whole Quest Builder form: details, rewards and the rule. */
@@ -175,7 +181,24 @@ export function parseQuestForm(form: FormData): Parsed {
   if (rule.rule.club?.quest_list && !clubSlugs.length)
     return { success: false, error: "Add the clubs for “only clubs on the list”, one per line." };
   if (rule.rule.goal === "all" && quest.target !== 1) quest.target = 1;
-  return { success: true, data: { quest: { ...quest, rule: rule.rule }, clubSlugs } };
+  // Bronze, Silver and Gold steps: Gold is the target.
+  let tier_targets: number[] | null = null;
+  if (form.get("tiered") === "on" && rule.rule.goal !== "all") {
+    const bronze = Number(s("tier_bronze"));
+    const silver = Number(s("tier_silver"));
+    if (
+      !Number.isInteger(bronze) ||
+      !Number.isInteger(silver) ||
+      bronze < 1 ||
+      !(bronze < silver && silver < quest.target)
+    )
+      return {
+        success: false,
+        error: `Steps must go up: Bronze, then Silver, then Gold at ${quest.target} (the target).`,
+      };
+    tier_targets = [bronze, silver, quest.target];
+  }
+  return { success: true, data: { quest: { ...quest, rule: rule.rule, tier_targets }, clubSlugs } };
 }
 
 export type QuestStatus = "draft" | "scheduled" | "live" | "ended";
