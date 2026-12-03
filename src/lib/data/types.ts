@@ -26,6 +26,8 @@ export type MapPin = {
   /** Average player stars, shown once enough players have rated the club. */
   playerScore: number | null;
   reviewCount: number;
+  /** Double XP is switched on at this club right now (club plans, later stage). Gold pin on the map. */
+  doubleXp: boolean;
   /** In the signed-in player's collection. Filled in on the client; false for signed-out visitors. */
   collected: boolean;
 };

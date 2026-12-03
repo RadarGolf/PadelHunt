@@ -29,6 +29,7 @@ const pin = (over: Partial<MapPin>): MapPin => ({
   inQuest: false,
   playerScore: null,
   reviewCount: 0,
+  doubleXp: false,
   collected: false,
   ...over,
 });

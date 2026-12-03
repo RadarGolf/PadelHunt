@@ -35,6 +35,8 @@ export async function getMapPins(): Promise<MapPin[]> {
     inQuest: Boolean(r.in_quest),
     playerScore: r.player_score == null ? null : Number(r.player_score),
     reviewCount: r.review_count ?? 0,
+    // Double XP tokens arrive with club plans; until then no club has it on.
+    doubleXp: false,
     collected: false,
   }));
 }
