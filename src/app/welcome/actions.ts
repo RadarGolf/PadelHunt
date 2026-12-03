@@ -18,6 +18,23 @@ export async function searchHomeTowns(q: string): Promise<HomeTown[]> {
   return (data ?? []).map((a) => ({ id: a.id, name: a.name, kind: a.kind, parent: a.parent }));
 }
 
+export async function searchHomeClubs(q: string): Promise<{ id: number; name: string; note: string | null }[]> {
+  const text = String(q ?? "")
+    .trim()
+    .slice(0, 60);
+  if (text.length < 2) return [];
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("search_clubs", { q: text });
+  return (data ?? []).map((c) => ({ id: c.id, name: c.name, note: [c.town, c.partner ? "partner" : null].filter(Boolean).join(" · ") || null }));
+}
+
+/** The home club field: a club id, empty to clear, or undefined when the form didn't include it. */
+export async function readHomeClub(form: FormData): Promise<number | null | undefined> {
+  if (!form.has("home_club_id")) return undefined;
+  const id = Number(form.get("home_club_id"));
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 export async function saveWelcome(_: FormState, form: FormData): Promise<FormState> {
   const userId = await getUserId();
   if (!userId) return { error: "Sign in first." };
@@ -28,10 +45,12 @@ export async function saveWelcome(_: FormState, form: FormData): Promise<FormSta
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("handle, home_area_id")
+    .select("handle, home_area_id, home_club_id")
     .eq("id", userId)
     .maybeSingle();
-  const update: { handle?: string; display_name?: string | null; home_area_id?: number } = {};
+  const update: { handle?: string; display_name?: string | null; home_area_id?: number; home_club_id?: number | null } = {};
+  const homeClub = await readHomeClub(form);
+  if (homeClub !== undefined && homeClub !== profile?.home_club_id) update.home_club_id = homeClub;
   if (d.handle) update.handle = d.handle;
   else if (!profile?.handle) return { error: "Pick a username." };
   if (form.has("display_name")) update.display_name = d.display_name || null;

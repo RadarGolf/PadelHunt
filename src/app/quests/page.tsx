@@ -10,11 +10,10 @@ export const metadata = {
   description: "Padel hunts across the UK: collect clubs, earn badges and unlock rewards from partner shops.",
 };
 
-const SECTIONS = [
+// Timed hunts first, then the always-on quests in their groups, then milestones.
+const TIMED = [
   { cadence: "monthly", title: "This month's hunts" },
   { cadence: "event", title: "Events" },
-  { cadence: "permanent", title: "Always on" },
-  { cadence: "achievement", title: "Milestones" },
 ];
 
 async function QuestList() {
@@ -28,10 +27,18 @@ async function QuestList() {
           stand at any partner club to start collecting.
         </p>
       )}
-      {SECTIONS.map((s) => {
-        const items = quests.filter((q) => q.cadence === s.cadence);
+      {[
+        ...TIMED.map((s) => ({ key: s.cadence, title: s.title, items: quests.filter((q) => q.cadence === s.cadence) })),
+        ...[...new Set(quests.filter((q) => q.cadence === "permanent").map((q) => q.category ?? "Always on"))].map((c) => ({
+          key: `group-${c}`,
+          title: c,
+          items: quests.filter((q) => q.cadence === "permanent" && (q.category ?? "Always on") === c),
+        })),
+        { key: "achievement", title: "Milestones", items: quests.filter((q) => q.cadence === "achievement") },
+      ].map((s) => {
+        const items = s.items;
         return items.length ? (
-          <section key={s.cadence} className="flex flex-col gap-3">
+          <section key={s.key} className="flex flex-col gap-3">
             <h2 className="text-xl font-bold">{s.title}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {items.map((q) => (

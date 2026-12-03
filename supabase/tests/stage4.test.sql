@@ -15,6 +15,10 @@ create temp table ids as select (select id from public.clubs where tour_ref = 'C
                                 (select id from public.clubs where tour_ref = 'C003') as c;
 grant select on ids to authenticated;
 
+-- The approved base quests are tested in quests.test.sql; keep them out of the way here.
+update public.quests set published = false
+ where slug not in ('first-club', 'clubs-5', 'clubs-10', 'clubs-25', 'clubs-50', 'counties-3', 'counties-10', 'chappers-quest');
+
 -- ===== Starter content =====
 select is((select count(*)::int from public.quests where cadence = 'achievement' and published), 7, 'seven milestone quests are live');
 select ok((select target from public.quests where slug = 'chappers-quest') > 50, 'Chappers Quest lists the tour clubs');
@@ -30,12 +34,13 @@ insert into public.retailers (name) values ('Test Sports');
 insert into public.rewards (retailer_id, title) values ((select id from public.retailers where name = 'Test Sports'), '10% off test kit');
 insert into public.reward_codes (reward_id, code) values ((select id from public.rewards where title = '10% off test kit'), 'TEST-0001');
 insert into public.badges (slug, name, tier) values ('testshire', 'Testshire Champion', 'silver');
-insert into public.quests (slug, title, kind, area_id, target, published, badge_id, reward_id) values
-  ('hunt-testshire', 'Conquer Testshire', 'area', (select id from public.areas where slug = 'county-testshire'), 2, true,
+insert into public.quests (slug, title, rule, target, published, badge_id, reward_id) values
+  ('hunt-testshire', 'Conquer Testshire',
+   jsonb_build_object('count', 'clubs', 'club', jsonb_build_object('area_id', (select id from public.areas where slug = 'county-testshire'))), 2, true,
    (select id from public.badges where slug = 'testshire'), (select id from public.rewards where title = '10% off test kit'));
-insert into public.quests (slug, title, kind, target, published) values ('secret-draft', 'Draft hunt', 'total_clubs', 1, false);
-insert into public.quests (slug, title, kind, cadence, target, published, starts_at, only_scans_in_window) values
-  ('december-hunt', 'December Hunt', 'total_clubs', 'monthly', 1, true, now() + interval '1 second', true);
+insert into public.quests (slug, title, target, published) values ('secret-draft', 'Draft hunt', 1, false);
+insert into public.quests (slug, title, cadence, target, published, starts_at, only_scans_in_window) values
+  ('december-hunt', 'December Hunt', 'monthly', 1, true, now() + interval '1 second', true);
 
 -- ===== Engine =====
 insert into public.scans (user_id, club_id, method) values ('00000000-0000-0000-0000-0000000000b2', (select a from ids), 'location');

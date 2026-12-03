@@ -41,6 +41,7 @@ const GROUP_LABELS: Record<FilterGroup, string> = {
   game: "Game",
   courts: "Courts",
   format: "Court type",
+  venue: "Venue",
   facility: "Facilities",
   coaching: "Coaching",
   players: "From players",

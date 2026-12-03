@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getUserId } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
+import { HomeClubPicker } from "@/components/home-town-picker";
 import { BadgePin, QuestCard } from "@/components/game";
 import { getMyQuests } from "@/lib/data/quests";
 import { twilioConfig } from "@/lib/phone";
@@ -12,6 +13,13 @@ import { buyReward, retryRewards, saveProfile } from "./actions";
 import { PhoneForm } from "./phone-form";
 
 export const metadata = { title: "Your PadelHunt", robots: { index: false } };
+
+const TIER_LABEL: Record<string, string> = { bronze: "Bronze", silver: "Silver", gold: "Gold" };
+const TIER_TEXT: Record<string, string> = {
+  bronze: "text-orange-300",
+  silver: "text-slate-200",
+  gold: "text-yellow-300",
+};
 
 const card = "flex flex-col gap-3 rounded-lg border border-white/10 p-5";
 
@@ -32,7 +40,7 @@ async function Me() {
   ] = await Promise.all([
     supabase
       .from("my_collection")
-      .select("slug, name, town, first_scanned_at, visits")
+      .select("slug, name, town, first_scanned_at, visits, tier")
       .order("first_scanned_at", { ascending: false }),
     supabase
       .from("my_rewards")
@@ -48,7 +56,7 @@ async function Me() {
       .order("earned_at"),
     supabase
       .from("profiles")
-      .select("handle, display_name, is_public, areas ( name )")
+      .select("handle, display_name, is_public, areas ( name ), clubs ( id, name, town )")
       .eq("id", userId)
       .maybeSingle(),
     supabase
@@ -142,6 +150,7 @@ async function Me() {
                   {c.name}
                 </Link>
                 <p className="text-xs text-white/50">
+                  {c.tier && <span className={TIER_TEXT[c.tier]}>{TIER_LABEL[c.tier]} · </span>}
                   {c.town ? `${c.town} · ` : ""}first collected{" "}
                   {new Date(c.first_scanned_at!).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
                   {c.visits! > 1 && ` · ${c.visits} visits`}
@@ -335,6 +344,13 @@ async function Me() {
             <input type="checkbox" name="is_public" defaultChecked={profile?.is_public ?? true} /> Show my
             badges and club count publicly
           </label>
+          <HomeClubPicker
+            initial={
+              profile?.clubs
+                ? { id: profile.clubs.id, name: profile.clubs.name, note: profile.clubs.town ?? undefined }
+                : null
+            }
+          />
         </ActionForm>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/welcome" className="text-sm text-white/60 underline">
@@ -342,6 +358,9 @@ async function Me() {
           </Link>
           <Link href="/account/password" className="text-sm text-white/60 underline">
             Set or change your password
+          </Link>
+          <Link href="/friends" className="text-sm text-white/60 underline">
+            Friends and invite link
           </Link>
         </div>
       </section>

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
-import { HomeTownPicker } from "@/components/home-town-picker";
+import { HomeClubPicker, HomeTownPicker } from "@/components/home-town-picker";
 import { getUserId, safeNext } from "@/lib/auth";
 import { QUESTIONS, TRAVEL_CHOICES } from "@/lib/onboarding";
 import { createClient } from "@/lib/supabase/server";
@@ -19,7 +19,7 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
   const [{ data: profile }, { data: prefs }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("handle, display_name, home_area_id, home_area_set_at, areas ( id, name, kind )")
+      .select("handle, display_name, home_area_id, home_area_set_at, areas ( id, name, kind ), clubs ( id, name, town )")
       .eq("id", userId)
       .maybeSingle(),
     supabase.from("player_preferences").select("*").eq("user_id", userId).maybeSingle(),
@@ -64,6 +64,12 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
             <p className="mt-1 text-xs text-white/50">
               Used for local quests and your local leaderboard. You can change it once a month.
             </p>
+          </div>
+          <div className="sm:col-span-2">
+            <HomeClubPicker
+              initial={profile?.clubs ? { id: profile.clubs.id, name: profile.clubs.name, note: profile.clubs.town } : null}
+            />
+            <p className="mt-1 text-xs text-white/50">Some quests are about your home club, like Home Sweet Home.</p>
           </div>
         </fieldset>
 

@@ -2,7 +2,8 @@
 
 import { refresh } from "next/cache";
 import { getUserId } from "@/lib/auth";
-import type { FormState } from "@/lib/forms";
+import { readHomeClub } from "@/app/welcome/actions";
+import { friendlyError, type FormState } from "@/lib/forms";
 import { checkCode, hashPhone, normaliseUkMobile, sendCode, twilioConfig } from "@/lib/phone";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -48,13 +49,11 @@ export async function confirmPhoneCode(_: PhoneState, form: FormData): Promise<P
   if (!(await checkCode(cfg, phone, code)))
     return { phone, error: "That code didn't match. Check the text and try again." };
   const admin = createAdminClient();
-  const { error } = await admin
-    .from("phone_verifications")
-    .upsert({
-      user_id: userId,
-      phone_hash: hashPhone(phone, cfg.hashSecret),
-      verified_at: new Date().toISOString(),
-    });
+  const { error } = await admin.from("phone_verifications").upsert({
+    user_id: userId,
+    phone_hash: hashPhone(phone, cfg.hashSecret),
+    verified_at: new Date().toISOString(),
+  });
   if (error) {
     return error.code === "23505"
       ? { error: "That number is already linked to another PadelHunt account." }
@@ -94,12 +93,23 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
     return { error: "Usernames are 3 to 24 letters, numbers or underscores." };
   if (displayName.length > 60) return { error: "Keep your name under 60 characters." };
   const supabase = await createClient();
+  const homeClub = await readHomeClub(form);
   const { error } = await supabase
     .from("profiles")
-    .update({ handle, display_name: displayName || null, is_public: form.get("is_public") === "on" })
+    .update({
+      handle,
+      display_name: displayName || null,
+      is_public: form.get("is_public") === "on",
+      ...(homeClub !== undefined ? { home_club_id: homeClub } : {}),
+    })
     .eq("id", userId);
   if (error)
-    return { error: error.code === "23505" ? "That username is taken." : "Couldn't save. Try again." };
+    return {
+      error:
+        error.code === "23505"
+          ? "That username is taken."
+          : friendlyError(error, "Couldn't save. Try again."),
+    };
   refresh();
   return { ok: true, message: "Saved." };
 }

@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { completionCounts } from "@/lib/admin-quests";
 import { requireStaff } from "@/lib/auth";
-import { QUEST_CADENCES, questStatus, type QuestStatus } from "@/lib/quest-form";
+import { questStatus, type QuestStatus } from "@/lib/quest-form";
+import { describeRule, type QuestRule } from "@/lib/quest-rules";
 import { createClient } from "@/lib/supabase/server";
-import { createStarterQuests, saveBadge, setQuestPublished } from "./actions";
+import { createStarterQuests, saveBadge, setNeighbours, setQuestPublished, suggestNeighbours } from "./actions";
 
 const input = "rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm";
 const pill: Record<QuestStatus, string> = {
@@ -21,20 +22,30 @@ async function Quests() {
   await requireStaff(["editor"]);
   await connection();
   const supabase = await createClient();
-  const [{ data: quests }, { data: badges }, done] = await Promise.all([
+  const [{ data: quests }, { data: badges }, done, { data: neighbours }, { data: counties }] = await Promise.all([
     supabase
       .from("quests")
-      .select("id, slug, title, kind, cadence, target, published, starts_at, ends_at, pro_only, sort_order, badges ( name ), rewards ( title )")
+      .select(
+        "id, slug, title, category, rule, cadence, target, xp, coins, published, starts_at, ends_at, pro_only, sort_order, badges ( name ), rewards ( title )",
+      )
       .order("sort_order")
       .order("title"),
     supabase.from("badges").select("id, name, tier, description").order("name"),
     completionCounts(),
+    supabase.from("area_neighbours").select("area_id, neighbour_id"),
+    supabase.from("areas").select("id, name").eq("kind", "county").order("name"),
   ]);
   const now = new Date();
-  const groups = Object.entries(QUEST_CADENCES).map(([cadence, label]) => ({
+  const labels = [...new Set((quests ?? []).map((q) => q.category ?? "Other"))];
+  const groups = labels.map((label) => ({
     label,
-    items: (quests ?? []).filter((q) => q.cadence === cadence),
+    items: (quests ?? []).filter((q) => (q.category ?? "Other") === label),
   }));
+  const countyName = new Map((counties ?? []).map((c) => [c.id, c.name]));
+  const pairs = (neighbours ?? [])
+    .filter((n) => n.area_id < n.neighbour_id)
+    .map((n) => ({ a: n.area_id, b: n.neighbour_id, label: `${countyName.get(n.area_id)} – ${countyName.get(n.neighbour_id)}` }))
+    .sort((x, y) => x.label.localeCompare(y.label));
 
   return (
     <>
@@ -43,7 +54,10 @@ async function Quests() {
           New quest
         </Link>
         <ActionForm action={createStarterQuests} submit="Create starter quests" pendingLabel="Creating…" className="flex items-center gap-3">
-          <span className="text-sm text-white/60">Adds anything missing: milestones, Chappers Quest clubs, city and county drafts.</span>
+          <span className="text-sm text-white/60">
+            Adds anything missing: the 57 base quests, milestones, Chappers Quest clubs, city and county drafts. Never changes
+            quests you&apos;ve edited.
+          </span>
         </ActionForm>
       </div>
 
@@ -61,11 +75,13 @@ async function Quests() {
                       {q.title}
                     </Link>
                     <span className="text-xs text-white/50">
-                      target {q.target}
-                      {q.badges?.name && ` · badge: ${q.badges.name}`}
-                      {q.rewards?.title && ` · reward: ${q.rewards.title}`}
+                      {q.rule && (q.rule as QuestRule).goal === "all" ? "every club" : `target ${q.target}`}
+                      {q.xp != null && ` · ${q.xp} XP`}
+                      {q.coins ? ` · ${q.coins} coins` : ""}
+                      {q.rewards?.title && ` · discount: ${q.rewards.title}`}
                       {q.pro_only && " · Pro"}
                     </span>
+                    <span className="basis-full text-xs text-white/40">{describeRule((q.rule ?? {}) as QuestRule)}</span>
                     <span className="ml-auto text-sm text-white/60">{done.get(q.id) ?? 0} finished</span>
                     <form action={setQuestPublished}>
                       <input type="hidden" name="id" value={q.id} />
@@ -80,6 +96,47 @@ async function Quests() {
           </section>
         ) : null,
       )}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">County neighbours</h2>
+        <p className="text-sm text-white/60">
+          Used by quests like Over the Fence. Worked out from clubs close to each other across county lines, so check
+          the list and fix any that look wrong.
+        </p>
+        <ActionForm action={suggestNeighbours} submit="Work out from club locations" pendingLabel="Working out…" className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-sm">
+            Clubs within (miles)
+            <input name="miles" type="number" min={1} max={50} defaultValue={12} className={`${input} w-24`} />
+          </label>
+        </ActionForm>
+        <details>
+          <summary className="cursor-pointer text-sm">{pairs.length} neighbour pairs</summary>
+          <ul className="mt-2 flex flex-col gap-1 text-sm">
+            {pairs.map((p) => (
+              <li key={`${p.a}-${p.b}`} className="flex items-center gap-3">
+                {p.label}
+                <ActionForm action={setNeighbours} submit="Remove" pendingLabel="Removing…" className="flex items-center gap-2">
+                  <input type="hidden" name="a" value={p.a} />
+                  <input type="hidden" name="b" value={p.b} />
+                  <input type="hidden" name="remove" value="1" />
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        </details>
+        <ActionForm action={setNeighbours} submit="Add neighbours" className="flex flex-wrap items-end gap-2">
+          {(["a", "b"] as const).map((k) => (
+            <select key={k} name={k} required aria-label={k === "a" ? "First county" : "Second county"} className={`${input} bg-neutral-900`}>
+              <option value="">Pick a county</option>
+              {(counties ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          ))}
+        </ActionForm>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Badges</h2>

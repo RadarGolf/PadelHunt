@@ -1,4 +1,5 @@
 /** Shared game UI: quest progress cards and badge chips. Placeholder art until the designer's pins arrive. */
+import { ruleNeeds, ruleUnit, type QuestRule } from "@/lib/quest-rules";
 
 const tierStyle = {
   bronze: "from-orange-700 to-orange-400 text-orange-50",
@@ -35,13 +36,20 @@ export type QuestCardData = {
   progress: number | null;
   completed_at: string | null;
   ends_at: string | null;
-  area_name: string | null;
+  goal?: number | null;
   badge_name: string | null;
   badge_tier: Tier | null;
   reward_title: string | null;
   reward_result: string | null;
-  kind: string | null;
+  rule?: unknown;
   xp?: number | null;
+  coins?: number | null;
+};
+
+const NEEDS: Record<string, string> = {
+  home_club: "Uses your home club",
+  home_town: "Uses your home town",
+  friends: "Play with friends",
 };
 
 const REWARD_NOTE: Record<string, string> = {
@@ -53,10 +61,13 @@ const REWARD_NOTE: Record<string, string> = {
 };
 
 export function QuestCard({ q }: { q: QuestCardData }) {
-  const target = q.target ?? 1;
-  const progress = Math.min(q.progress ?? 0, target);
+  const rule = (q.rule ?? null) as QuestRule | null;
+  const everyClub = rule?.goal === "all";
+  const target = q.goal ?? (everyClub ? null : (q.target ?? 1));
+  const progress = Math.min(q.progress ?? 0, target ?? 0);
   const done = Boolean(q.completed_at);
-  const unit = q.kind === "counties" ? "counties" : "clubs";
+  const unit = ruleUnit(rule, target ?? 2);
+  const needs = ruleNeeds(rule);
   return (
     <article
       className={`flex flex-col gap-2 rounded-lg border p-4 ${done ? "border-lime-400/60 bg-lime-400/5" : "border-white/10"}`}
@@ -72,16 +83,30 @@ export function QuestCard({ q }: { q: QuestCardData }) {
         className="h-2 overflow-hidden rounded-full bg-white/10"
         role="progressbar"
         aria-valuemin={0}
-        aria-valuemax={target}
-        aria-valuenow={progress}
+        aria-valuemax={target ?? 1}
+        aria-valuenow={done ? (target ?? 1) : progress}
         aria-label={`${q.title} progress`}
       >
-        <div className="h-full rounded-full bg-lime-400" style={{ width: `${(progress / target) * 100}%` }} />
+        <div
+          className="h-full rounded-full bg-lime-400"
+          style={{ width: `${done ? 100 : target ? (progress / target) * 100 : 0}%` }}
+        />
       </div>
       <p className="flex flex-wrap justify-between gap-2 text-xs text-white/60">
-        <span>{done ? "✓ Complete" : `${progress} of ${target} ${unit}`}</span>
         <span>
-          {[q.xp ? `+${q.xp} XP` : null, q.reward_title ? `Reward: ${q.reward_title}` : null]
+          {done
+            ? "✓ Complete"
+            : target == null
+              ? "Every partner club counts. Scan one to see how many."
+              : `${progress} of ${target} ${unit}`}
+          {!done && needs && <span className="text-white/40"> · {NEEDS[needs]}</span>}
+        </span>
+        <span>
+          {[
+            q.xp ? `+${q.xp} XP` : null,
+            q.coins ? `+${q.coins} coins` : null,
+            q.reward_title ? `Reward: ${q.reward_title}` : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
           {q.ends_at &&

@@ -4,6 +4,7 @@ import { refresh as refreshPage, updateTag } from "next/cache";
 import { CLUBS_TAG } from "@/lib/data/clubs";
 import { parseDetails, parseHours } from "@/lib/club-forms";
 import { friendlyError, type FormState } from "@/lib/forms";
+import { requireStaff } from "@/lib/auth";
 import { requireClubAccess } from "@/lib/manage";
 import { reviewsTag } from "@/lib/data/reviews";
 
@@ -122,4 +123,33 @@ export async function replyToReview(_: FormState, form: FormData): Promise<FormS
   return (data as { status: string } | null)?.status === "held"
     ? { ok: true, message: "Saved. A moderator will check it before it shows." }
     : { ok: true, message: "Reply posted." };
+}
+
+const NATIONS = ["england", "scotland", "wales", "northern-ireland"] as const;
+const triState = (v: FormDataEntryValue | null) => (v === "yes" ? true : v === "no" ? false : null);
+
+/** PadelHunt staff only: the club facts some quests need (nation, coast, M25, island). */
+export async function saveQuestFacts(_: FormState, form: FormData): Promise<FormState> {
+  await requireStaff(["editor"]);
+  const { supabase, club } = await requireClubAccess(slugOf(form));
+  const nation = String(form.get("nation") ?? "");
+  const side = String(form.get("coast_side") ?? "");
+  const milesText = String(form.get("coast_miles") ?? "").trim();
+  const miles = milesText === "" ? null : Number(milesText);
+  if (miles !== null && (!Number.isFinite(miles) || miles < 0 || miles > 9999))
+    return { error: "Miles to the coast should be a number, like 2.5." };
+  const { error } = await supabase
+    .from("clubs")
+    .update({
+      nation: (NATIONS as readonly string[]).includes(nation) ? (nation as (typeof NATIONS)[number]) : null,
+      coast_side: side === "west" || side === "east" ? side : null,
+      coast_miles: miles === null ? null : Math.round(miles * 10) / 10,
+      inside_m25: triState(form.get("inside_m25")),
+      island: triState(form.get("island")),
+    })
+    .eq("id", club.id);
+  if (error) return { error: friendlyError(error, "Couldn't save. Try again.") };
+  refresh(club.slug);
+  refreshPage();
+  return { ok: true, message: "Saved. Quest progress updates on each player's next scan." };
 }

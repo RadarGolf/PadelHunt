@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { completionCounts, questFormOptions } from "@/lib/admin-quests";
 import { requireStaff } from "@/lib/auth";
 import { isoToUkDate } from "@/lib/quest-form";
+import { describeRule, ruleClubFacts, type QuestRule } from "@/lib/quest-rules";
 import { createClient } from "@/lib/supabase/server";
 import { deleteQuest } from "../actions";
 import { QuestForm, type QuestFormValues } from "../quest-form";
@@ -12,9 +13,8 @@ const BLANK: QuestFormValues = {
   title: "",
   slug: "",
   description: "",
-  kind: "clubs",
+  category: "",
   cadence: "monthly",
-  area_id: "",
   target: 3,
   starts: "",
   ends: "",
@@ -25,7 +25,9 @@ const BLANK: QuestFormValues = {
   reward_id: "",
   sort_order: 50,
   xp: "",
+  coins: "",
   clubs: "",
+  rule: { count: "clubs" },
 };
 
 async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["params"] }) {
@@ -50,14 +52,16 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
   ]);
   if (!q) notFound();
   const notPartners = (clubs ?? []).filter((c) => c.clubs && c.clubs.partner_status !== "active").length;
+  const rule = (q.rule ?? {}) as QuestRule;
+  const { data: matching } = await supabase.rpc("quest_rule_club_count", { rule });
+  const facts = ruleClubFacts(rule);
   const values: QuestFormValues = {
     id: q.id,
     title: q.title,
     slug: q.slug,
     description: q.description ?? "",
-    kind: q.kind,
+    category: q.category ?? "",
     cadence: q.cadence,
-    area_id: q.area_id ? String(q.area_id) : "",
     target: q.target,
     starts: isoToUkDate(q.starts_at),
     ends: isoToUkDate(q.ends_at, true),
@@ -68,6 +72,8 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
     reward_id: q.reward_id ? String(q.reward_id) : "",
     sort_order: q.sort_order,
     xp: q.xp == null ? "" : String(q.xp),
+    coins: q.coins == null ? "" : String(q.coins),
+    rule,
     clubs: (clubs ?? [])
       .map((c) => c.clubs?.slug)
       .filter(Boolean)
@@ -78,7 +84,7 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
       <h1 className="text-2xl font-bold">{q.title}</h1>
       <p className="text-sm text-white/60">
         {done.get(q.id) ?? 0} players finished
-        {q.kind === "clubs" && ` · ${clubs?.length ?? 0} clubs listed`}
+        {rule.club?.quest_list && ` · ${clubs?.length ?? 0} clubs listed`}
         {notPartners > 0 && (
           <span className="text-amber-300">
             {" "}
@@ -86,6 +92,22 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
           </span>
         )}
       </p>
+      <div className="flex max-w-3xl flex-col gap-1 rounded-lg bg-white/5 p-3 text-sm">
+        <p>{describeRule(rule)}</p>
+        <p className="text-white/60">
+          {matching ?? 0} partner club{matching === 1 ? " matches" : "s match"} the club types and facts right
+          now
+          {rule.club?.home || rule.club?.min_miles_from_home || rule.club?.max_miles_from_home
+            ? " (before each player's home and distance filters)"
+            : ""}
+          .
+        </p>
+        {facts.length > 0 && (
+          <p className="text-amber-300">
+            Needs club facts that staff fill in on each club&apos;s manage page: {facts.join(", ")}.
+          </p>
+        )}
+      </div>
       <QuestForm values={values} {...options} />
       {!q.published && (
         <form action={deleteQuest}>

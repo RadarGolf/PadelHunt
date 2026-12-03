@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { WEEKDAYS } from "@/lib/club-forms";
 import { getFacilities } from "@/lib/data/clubs";
+import { getStaffRoles } from "@/lib/auth";
 import { getDeskRequests, requireClubAccess } from "@/lib/manage";
 import { scanUrl } from "@/lib/scan-url";
 import { monthLabel, starString } from "@/lib/reviews";
@@ -15,6 +16,7 @@ import {
   saveFacilities,
   saveHours,
   savePerk,
+  saveQuestFacts,
 } from "./actions";
 
 export const metadata = { title: "Manage your club", robots: { index: false } };
@@ -26,7 +28,9 @@ const GROUPS: Record<string, string> = {
   format: "Court format",
   facility: "Facilities",
   coaching: "Coaching",
+  venue: "Venue type",
 };
+const yesNo = (v: boolean | null) => (v === true ? "yes" : v === false ? "no" : "");
 const REASONS: Record<string, string> = {
   no_location: "location off",
   inaccurate: "weak GPS",
@@ -35,8 +39,8 @@ const REASONS: Record<string, string> = {
 
 async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["params"] }) {
   const { slug } = await params;
-  const { supabase, club } = await requireClubAccess(slug);
-  const [allFacilities, mine, hours, perks, code, desk] = await Promise.all([
+  const { supabase, club, userId } = await requireClubAccess(slug);
+  const [allFacilities, mine, hours, perks, code, desk, roles] = await Promise.all([
     getFacilities(),
     supabase.from("club_facilities").select("facility_id").eq("club_id", club.id),
     supabase.from("club_hours").select("weekday, opens, closes, closed").eq("club_id", club.id),
@@ -48,7 +52,16 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
       .limit(1),
     supabase.from("club_scan_codes").select("code, rotated_at").eq("club_id", club.id).maybeSingle(),
     getDeskRequests(supabase, club.id),
+    getStaffRoles(userId),
   ]);
+  const isEditor = roles.some((r) => r === "admin" || r === "editor");
+  const { data: facts } = isEditor
+    ? await supabase
+        .from("clubs")
+        .select("nation, coast_side, coast_miles, inside_m25, island")
+        .eq("id", club.id)
+        .single()
+    : { data: null };
   const { data: reviews } = await supabase
     .from("reviews")
     .select(
@@ -278,6 +291,67 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           )}
         </ActionForm>
       </section>
+
+      {facts && (
+        <section className={`${card} border-amber-300/30`} aria-labelledby="quest-facts">
+          <h2 id="quest-facts" className="text-xl font-bold">
+            Club facts for quests
+          </h2>
+          <p className="text-sm text-white/60">
+            Only PadelHunt staff see this. Quests like Coast to Coast, Beside the Seaside, Inside the M25 and
+            Island Hopper use these. Leave a box blank if you&apos;re not sure.
+          </p>
+          <ActionForm action={saveQuestFacts} submit="Save club facts">
+            <input type="hidden" name="slug" value={club.slug} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                Nation
+                <select name="nation" defaultValue={facts.nation ?? ""} className={input}>
+                  <option value="">Not set</option>
+                  <option value="england">England</option>
+                  <option value="scotland">Scotland</option>
+                  <option value="wales">Wales</option>
+                  <option value="northern-ireland">Northern Ireland</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Coast side
+                <select name="coast_side" defaultValue={facts.coast_side ?? ""} className={input}>
+                  <option value="">Not set</option>
+                  <option value="west">West coast</option>
+                  <option value="east">East coast</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Miles to the nearest coast
+                <input
+                  name="coast_miles"
+                  inputMode="decimal"
+                  defaultValue={facts.coast_miles ?? ""}
+                  placeholder="e.g. 2.5"
+                  className={input}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Inside the M25
+                <select name="inside_m25" defaultValue={yesNo(facts.inside_m25)} className={input}>
+                  <option value="">Not set</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                On an island
+                <select name="island" defaultValue={yesNo(facts.island)} className={input}>
+                  <option value="">Not set</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+            </div>
+          </ActionForm>
+        </section>
+      )}
 
       <section className={card} aria-labelledby="hours">
         <h2 id="hours" className="text-xl font-bold">

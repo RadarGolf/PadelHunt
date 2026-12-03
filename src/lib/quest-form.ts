@@ -1,11 +1,5 @@
 import { z } from "zod";
-
-export const QUEST_KINDS = {
-  area: "Collect clubs in an area",
-  clubs: "Collect clubs from a list",
-  total_clubs: "Collect any clubs (milestone)",
-  counties: "Collect clubs in different counties",
-} as const;
+import { parseRuleForm, type QuestRule } from "./quest-rules";
 
 export const QUEST_CADENCES = {
   permanent: "Always live",
@@ -88,9 +82,12 @@ const schema = z
       .trim()
       .max(1000)
       .transform((s) => s || null),
-    kind: z.enum(Object.keys(QUEST_KINDS) as [keyof typeof QUEST_KINDS]),
     cadence: z.enum(Object.keys(QUEST_CADENCES) as [keyof typeof QUEST_CADENCES]),
-    area_id: optionalId,
+    category: z
+      .string()
+      .trim()
+      .max(40, "Keep the group name under 40 characters.")
+      .transform((s) => s || null),
     target: z.coerce.number().int().min(1, "The target must be at least 1.").max(1000),
     starts: z.string(),
     ends: z.string(),
@@ -103,13 +100,14 @@ const schema = z
     xp: z
       .union([z.literal(""), z.coerce.number().int().min(0, "XP can't be negative.").max(100000)])
       .transform((v) => (v === "" ? null : v)),
+    coins: z
+      .union([z.literal(""), z.coerce.number().int().min(0, "Coins can't be negative.").max(100000)])
+      .transform((v) => (v === "" ? null : v)),
     clubs: z.string(),
   })
   .transform((v, ctx) => {
     const starts_at = v.starts ? ukDateToIso(v.starts) : null;
     const ends_at = v.ends ? ukDateToIso(v.ends, true) : null;
-    if (v.kind === "area" && !v.area_id)
-      ctx.addIssue({ code: "custom", message: "Pick the area for this quest." });
     if (starts_at && ends_at && ends_at <= starts_at)
       ctx.addIssue({ code: "custom", message: "The end date must be after the start date." });
     if (v.only_scans_in_window && !starts_at) {
@@ -125,9 +123,8 @@ const schema = z
         slug,
         title: v.title,
         description: v.description,
-        kind: v.kind,
         cadence: v.cadence,
-        area_id: v.kind === "area" ? v.area_id : null,
+        category: v.category,
         target: v.target,
         starts_at,
         ends_at,
@@ -138,20 +135,25 @@ const schema = z
         reward_id: v.reward_id,
         sort_order: v.sort_order,
         xp: v.xp,
+        coins: v.coins,
       },
-      clubSlugs: v.kind === "clubs" ? parseClubList(v.clubs) : [],
+      clubs: parseClubList(v.clubs),
     };
   });
 
-export function parseQuestForm(form: FormData) {
+type Parsed =
+  | { success: true; data: { quest: z.output<typeof schema>["quest"] & { rule: QuestRule }; clubSlugs: string[] } }
+  | { success: false; error: string };
+
+/** The whole Quest Builder form: details, rewards and the rule. */
+export function parseQuestForm(form: FormData): Parsed {
   const s = (k: string) => String(form.get(k) ?? "");
-  return schema.safeParse({
+  const parsed = schema.safeParse({
     title: s("title"),
     slug: s("slug"),
     description: s("description"),
-    kind: s("kind"),
     cadence: s("cadence"),
-    area_id: s("area_id"),
+    category: s("category"),
     target: s("target") || "1",
     starts: s("starts"),
     ends: s("ends"),
@@ -162,8 +164,18 @@ export function parseQuestForm(form: FormData) {
     reward_id: s("reward_id"),
     sort_order: s("sort_order") || "100",
     xp: s("xp").trim(),
+    coins: s("coins").trim(),
     clubs: s("clubs"),
   });
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const rule = parseRuleForm(form);
+  if (!rule.ok) return { success: false, error: rule.error };
+  const { quest, clubs } = parsed.data;
+  const clubSlugs = rule.rule.club?.quest_list ? clubs : [];
+  if (rule.rule.club?.quest_list && !clubSlugs.length)
+    return { success: false, error: "Add the clubs for “only clubs on the list”, one per line." };
+  if (rule.rule.goal === "all" && quest.target !== 1) quest.target = 1;
+  return { success: true, data: { quest: { ...quest, rule: rule.rule }, clubSlugs } };
 }
 
 export type QuestStatus = "draft" | "scheduled" | "live" | "ended";
