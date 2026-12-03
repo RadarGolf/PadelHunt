@@ -223,7 +223,7 @@ export function QuestRow({ q, onOpen }: { q: QuestCardData; onOpen?: () => void 
         <>
           <span className="hidden flex-none flex-col items-end gap-0.5 border-r border-cream/10 pr-3.5 font-mono sm:flex">
             <span className="text-[10px] tracking-widest text-cream/55">
-              {v.done ? "COMPLETE" : "PROGRESS"}
+              {v.done ? (v.steps ? "MAXED" : "COMPLETE") : v.steps ? "TIER" : "PROGRESS"}
             </span>
             <span className="text-sm font-medium">{v.step}</span>
           </span>
