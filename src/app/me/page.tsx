@@ -36,6 +36,7 @@ async function Me() {
     { data: badges },
     { data: profile },
     { data: progress },
+    { data: level2 },
     { data: shop },
   ] = await Promise.all([
     supabase
@@ -63,6 +64,8 @@ async function Me() {
       .from("my_progress")
       .select("xp, level, coins, level_xp, level_title, next_level, next_level_xp, next_level_coins")
       .maybeSingle(),
+    // Players who haven't earned anything yet have no progress row, so show level 2 as the next step.
+    supabase.from("levels").select("level, xp_required, coins").eq("level", 2).maybeSingle(),
     supabase
       .from("rewards")
       .select("id, title, details, coin_price, retailers ( name )")
@@ -74,7 +77,10 @@ async function Me() {
   const xp = progress?.xp ?? 0;
   const level = progress?.level ?? 1;
   const coins = progress?.coins ?? 0;
-  const bar = levelProgress(xp, progress?.level_xp ?? 0, progress?.next_level_xp ?? 200);
+  const next = progress
+    ? { level: progress.next_level, xp: progress.next_level_xp, coins: progress.next_level_coins }
+    : { level: level2?.level ?? null, xp: level2?.xp_required ?? null, coins: level2?.coins ?? null };
+  const bar = levelProgress(xp, progress?.level_xp ?? 0, next.xp);
   const inProgress = quests.filter((q) => !q.completed_at && (q.progress ?? 0) > 0);
   const upNext = (inProgress.length ? inProgress : quests.filter((q) => !q.completed_at)).slice(0, 4);
   const waiting = quests.filter(
@@ -113,8 +119,8 @@ async function Me() {
           </div>
           <p className="mt-1 text-xs text-white/60">
             {xp.toLocaleString("en-GB")} XP
-            {progress?.next_level_xp != null
-              ? ` · ${(progress.next_level_xp - xp).toLocaleString("en-GB")} XP to level ${progress.next_level}${progress.next_level_coins ? ` (+${progress.next_level_coins} coins)` : ""}`
+            {next.xp != null
+              ? ` · ${(next.xp - xp).toLocaleString("en-GB")} XP to level ${next.level}${next.coins ? ` (+${next.coins} coins)` : ""}`
               : " · top level!"}
           </p>
         </div>
