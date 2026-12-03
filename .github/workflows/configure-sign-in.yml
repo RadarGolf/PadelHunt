@@ -4,8 +4,9 @@ name: Configure sign-in
 # sign-in email to a link that works on any device (it is checked by our server, so it no longer
 # has to be opened in the same browser that asked for it).
 #
-# Sets, on the live Supabase project: Site URL, allowed redirect URLs, and the sign-in and
-# confirm-signup email templates (from supabase/templates/sign-in-link.html).
+# Sets, on the live Supabase project: Site URL and allowed redirect URLs, and (when ticked) the
+# sign-in and confirm-signup email templates from supabase/templates/sign-in-link.html. Supabase only
+# allows template changes on the free plan once custom SMTP (e.g. Resend) is set up.
 # Needs these repository secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID.
 on:
   workflow_dispatch:
@@ -14,6 +15,10 @@ on:
         description: "The live site address, e.g. https://padel-hunt.vercel.app"
         required: true
         type: string
+      email_template:
+        description: "Also switch the sign-in email to the any-device link (needs custom SMTP, e.g. Resend, on Supabase's free plan)"
+        type: boolean
+        default: false
 
 jobs:
   configure:
@@ -42,14 +47,14 @@ jobs:
             --arg site "$SITE" \
             --arg allow "$SITE/**,http://localhost:3000/**" \
             --rawfile template supabase/templates/sign-in-link.html \
-            '{
-              site_url: $site,
-              uri_allow_list: $allow,
-              mailer_subjects_magic_link: "Your PadelHunt sign-in link",
-              mailer_templates_magic_link_content: $template,
-              mailer_subjects_confirmation: "Your PadelHunt sign-in link",
-              mailer_templates_confirmation_content: $template
-            }')
+            --argjson templates "${{ inputs.email_template }}" \
+            '{ site_url: $site, uri_allow_list: $allow }
+             + (if $templates then {
+                 mailer_subjects_magic_link: "Your PadelHunt sign-in link",
+                 mailer_templates_magic_link_content: $template,
+                 mailer_subjects_confirmation: "Your PadelHunt sign-in link",
+                 mailer_templates_confirmation_content: $template
+               } else {} end)')
           status=$(curl -sS -o response.json -w '%{http_code}' -X PATCH \
             "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
