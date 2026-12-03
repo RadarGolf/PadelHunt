@@ -82,3 +82,26 @@ h2 {
 body {
   padding-bottom: var(--app-bottom);
 }
+
+/* Map: the name and town that appear when hovering a club pin. */
+.club-hover .maplibregl-popup-content {
+  padding: 8px 12px;
+  border: 2px solid var(--color-ink-700);
+  border-radius: 14px;
+  background: var(--color-ink-900);
+  color: var(--color-cream);
+  box-shadow: 0 4px 0 var(--color-ink-990);
+  font-size: 13px;
+  pointer-events: none;
+}
+.club-hover .maplibregl-popup-content > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.club-hover .maplibregl-popup-content span {
+  color: color-mix(in srgb, var(--color-cream) 65%, transparent);
+}
+.club-hover.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--color-ink-700);
+}

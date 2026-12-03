@@ -8,10 +8,11 @@ import {
   getVersion,
   Map as MapLibre,
   NavigationControl,
+  Popup,
   setWorkerUrl,
   type MapLayerMouseEvent,
 } from "maplibre-gl";
-import type { Facility, MapPin } from "@/lib/data/types";
+import type { Facility, FacilityCategory, MapPin } from "@/lib/data/types";
 import { MetalPin, type Tier } from "@/components/game";
 import { formatMiles } from "@/lib/geo";
 import { geocodePlace, getMyMapState } from "./actions";
@@ -34,7 +35,54 @@ import {
 } from "./filters";
 
 const UK_CENTRE: [number, number] = [-2.5, 53.5];
-const COLOURS = { partner: "#ff5f1f", tour: "#ddf247", club: "#94a3b8" };
+/** Pin colours: grey for clubs that aren't scannable yet, orange for partner (active) clubs, gold with Double XP on. */
+const COLOURS = { active: "#ff5f1f", double: "#f5c542", inactive: "#94a3b8" };
+type PinKind = keyof typeof COLOURS;
+/** From this zoom in, clusters are gone and each club shows as a map pin marker. */
+const MARKER_ZOOM = 11;
+
+function pinKind(p: MapPin): PinKind {
+  return p.doubleXp ? "double" : p.partner ? "active" : "inactive";
+}
+
+/** Draws a teardrop map pin for MapLibre, at twice the size for sharp screens. */
+function pinImage(colour: string) {
+  const w = 30 * 2,
+    h = 40 * 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const c = canvas.getContext("2d")!;
+  const r = 12 * 2,
+    cx = w / 2,
+    cy = r + 3 * 2;
+  const shape = () => {
+    c.beginPath();
+    c.moveTo(cx, h - 3 * 2);
+    c.bezierCurveTo(cx - 4, h - 16 * 2, cx - r, cy + r * 0.75, cx - r, cy);
+    c.arc(cx, cy, r, Math.PI, 0);
+    c.bezierCurveTo(cx + r, cy + r * 0.75, cx + 4, h - 16 * 2, cx, h - 3 * 2);
+    c.closePath();
+  };
+  // Drop shadow, chunky like the rest of the app.
+  c.save();
+  c.translate(0, 3);
+  shape();
+  c.fillStyle = "rgba(7,10,26,0.8)";
+  c.fill();
+  c.restore();
+  shape();
+  c.fillStyle = colour;
+  c.fill();
+  c.lineWidth = 2 * 2;
+  c.strokeStyle = "#0e1530";
+  c.stroke();
+  c.beginPath();
+  c.arc(cx, cy, 4.5 * 2, 0, Math.PI * 2);
+  c.fillStyle = "#0e1530";
+  c.fill();
+  return { image: c.getImageData(0, 0, w, h), pixelRatio: 2 };
+}
 
 const GROUP_LABELS: Record<FilterGroup, string> = {
   type: "Club type",
@@ -58,7 +106,7 @@ function toGeoJSON(pins: PinResult[]): GeoJSON.FeatureCollection<GeoJSON.Point> 
         slug: p.slug,
         name: p.name,
         town: p.town ?? "",
-        kind: p.partner ? "partner" : p.chappersTour ? "tour" : "club",
+        kind: pinKind(p),
         approximate: p.approximate,
       },
     })),
@@ -173,7 +221,7 @@ export function ClubMap({
         filter: ["has", "point_count"],
         paint: {
           "circle-color": "#0e1530",
-          "circle-stroke-color": COLOURS.partner,
+          "circle-stroke-color": COLOURS.active,
           "circle-stroke-width": 2,
           "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26],
         },
@@ -195,21 +243,44 @@ export function ClubMap({
         type: "circle",
         source: "clubs",
         filter: ["!", ["has", "point_count"]],
+        maxzoom: MARKER_ZOOM,
         paint: {
           "circle-color": [
             "match",
             ["get", "kind"],
-            "partner",
-            COLOURS.partner,
-            "tour",
-            COLOURS.tour,
-            COLOURS.club,
+            "active",
+            COLOURS.active,
+            "double",
+            COLOURS.double,
+            COLOURS.inactive,
           ],
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 5, 12, 9],
           "circle-stroke-color": "#0e1530",
           "circle-stroke-width": 2,
           "circle-opacity": ["case", ["get", "approximate"], 0.75, 1],
         },
+      });
+      // Zoomed in: proper map pins, with Double XP and partner clubs drawn on top.
+      for (const kind of Object.keys(COLOURS) as PinKind[]) {
+        if (!map.hasImage(`pin-${kind}`)) {
+          const { image, pixelRatio } = pinImage(COLOURS[kind]);
+          map.addImage(`pin-${kind}`, image, { pixelRatio });
+        }
+      }
+      map.addLayer({
+        id: "markers",
+        type: "symbol",
+        source: "clubs",
+        filter: ["!", ["has", "point_count"]],
+        minzoom: MARKER_ZOOM,
+        layout: {
+          "icon-image": ["concat", "pin-", ["get", "kind"]],
+          "icon-anchor": "bottom",
+          "icon-allow-overlap": true,
+          "icon-size": ["interpolate", ["linear"], ["zoom"], MARKER_ZOOM, 0.85, 15, 1.1],
+          "symbol-sort-key": ["match", ["get", "kind"], "double", 3, "active", 2, 1],
+        },
+        paint: { "icon-opacity": ["case", ["get", "approximate"], 0.8, 1] },
       });
 
       map.on("click", "clusters", async (e: MapLayerMouseEvent) => {
@@ -219,20 +290,51 @@ export function ClubMap({
         const zoom = await source.getClusterExpansionZoom(feature.properties.cluster_id);
         map.easeTo({ center: (feature.geometry as GeoJSON.Point).coordinates as [number, number], zoom });
       });
-      map.on("click", "pins", (e: MapLayerMouseEvent) => {
-        const id = e.features?.[0]?.id;
-        if (id == null) return;
-        setSelected(Number(id));
-        setListOpen(false);
-        setFiltersOpen(false);
-      });
+      for (const layer of ["pins", "markers"]) {
+        map.on("click", layer, (e: MapLayerMouseEvent) => {
+          const id = e.features?.[0]?.id;
+          if (id == null) return;
+          setSelected(Number(id));
+          setListOpen(false);
+          setFiltersOpen(false);
+        });
+      }
       // Tapping empty map closes the club card.
       map.on("click", (e) => {
-        if (!map.queryRenderedFeatures(e.point, { layers: ["pins", "clusters"] }).length) setSelected(null);
+        if (!map.queryRenderedFeatures(e.point, { layers: ["pins", "markers", "clusters"] }).length)
+          setSelected(null);
       });
-      for (const layer of ["clusters", "pins"]) {
+      for (const layer of ["clusters", "pins", "markers"]) {
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
+      }
+      // Hovering a pin (mouse only) shows the club's name and town.
+      const hover = new Popup({
+        closeButton: false,
+        closeOnClick: false,
+        className: "club-hover",
+        maxWidth: "260px",
+      });
+      for (const layer of ["pins", "markers"]) {
+        map.on("mousemove", layer, (e: MapLayerMouseEvent) => {
+          const f = e.features?.[0];
+          if (!f) return;
+          const box = document.createElement("div");
+          const name = document.createElement("strong");
+          name.textContent = String(f.properties.name);
+          box.append(name);
+          if (f.properties.town) {
+            const town = document.createElement("span");
+            town.textContent = String(f.properties.town);
+            box.append(town);
+          }
+          hover
+            .setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
+            .setOffset(layer === "markers" ? [0, -38] : [0, -10])
+            .setDOMContent(box)
+            .addTo(map);
+        });
+        map.on("mouseleave", layer, () => hover.remove());
       }
       const syncBounds = () => {
         const b = map.getBounds();
@@ -343,7 +445,8 @@ export function ClubMap({
             {searching ? "…" : "GO"}
           </button>
         </form>
-        <div className="pointer-events-auto -mx-3 flex gap-2 overflow-x-auto px-3 pb-1.5 [scrollbar-width:none]">
+        {/* Phones swipe the chips sideways; wider screens wrap them so none are cut off. */}
+        <div className="pointer-events-auto -mx-3 flex gap-2 overflow-x-auto px-3 pb-1.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
           <button
             type="button"
             onClick={() => {
@@ -474,9 +577,9 @@ export function ClubMap({
             />
           </div>
           <div className="flex flex-wrap gap-3 text-xs text-cream/70">
-            <Legend colour={COLOURS.partner} label="Partner (scannable)" />
-            <Legend colour={COLOURS.tour} label="Chappers Tour" />
-            <Legend colour={COLOURS.club} label="Other club" />
+            <Legend colour={COLOURS.active} label="Partner (scannable)" />
+            <Legend colour={COLOURS.double} label="Double XP on" />
+            <Legend colour={COLOURS.inactive} label="Not scannable yet" />
           </div>
           {groups.map(({ g, items }) => (
             <fieldset key={g}>
@@ -554,52 +657,12 @@ export function ClubMap({
 
       {/* Club card for a tapped pin */}
       {club && (
-        <section
-          aria-label={club.name}
-          className="absolute inset-x-3 bottom-12 z-30 flex flex-col gap-3 rounded-3xl md:bottom-3 border-2 border-ink-700 bg-ink-900 p-4 shadow-[0_6px_0_var(--color-ink-990)] md:left-auto md:w-96"
-        >
-          <div className="flex items-start gap-3">
-            <MetalPin name={club.name} look={tiers[club.id] ?? (club.collected ? "bronze" : "locked")} />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <h2 className="truncate text-lg leading-tight">{club.name}</h2>
-              <p className="truncate text-sm text-cream/65">
-                {[
-                  club.town,
-                  club.distance != null ? formatMiles(club.distance) : null,
-                  club.totalCourts ? `${club.totalCourts} courts` : null,
-                  club.approximate ? "approximate location" : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              <ClubTags p={club} tier={tiers[club.id]} />
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              aria-label="Close"
-              className="grid h-9 w-9 flex-none place-items-center rounded-full bg-ink-700 text-lg"
-            >
-              ×
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              href={`/clubs/${club.slug}`}
-              className="rounded-full bg-brand-400 btn-chunky py-2.5 text-center font-display text-sm text-ink-950"
-            >
-              VIEW CLUB
-            </Link>
-            <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${club.lat},${club.lng}`}
-              target="_blank"
-              rel="noopener"
-              className="rounded-full border-2 border-ink-700 py-2.5 text-center font-display text-sm"
-            >
-              DIRECTIONS
-            </a>
-          </div>
-        </section>
+        <ClubCard
+          club={club}
+          tier={tiers[club.id]}
+          facilities={facilities}
+          onClose={() => setSelected(null)}
+        />
       )}
 
       {/* Club list: a pull-up sheet on phones, a side panel on wider screens */}
@@ -691,9 +754,123 @@ export function ClubMap({
   );
 }
 
+const FACT_ORDER: FacilityCategory[] = ["courts", "format", "venue", "facility", "coaching"];
+
+/** The quick look at a club: the facts a player needs before deciding to go. */
+function ClubCard({
+  club,
+  tier,
+  facilities,
+  onClose,
+}: {
+  club: PinResult;
+  tier?: Tier;
+  facilities: Facility[];
+  onClose: () => void;
+}) {
+  const facts = facilities
+    .filter((f) => club.facilities.includes(f.slug))
+    .sort((a, b) => FACT_ORDER.indexOf(a.category) - FACT_ORDER.indexOf(b.category));
+  const shown = facts.slice(0, 9);
+  const stat = "flex flex-col items-center rounded-2xl bg-ink-950/60 px-2 py-2 text-center";
+  return (
+    <section
+      aria-label={club.name}
+      className="absolute inset-x-3 bottom-12 z-30 flex max-h-[62%] flex-col gap-3 overflow-y-auto rounded-3xl border-2 border-ink-700 bg-ink-900 p-4 shadow-[0_6px_0_var(--color-ink-990)] md:bottom-3 md:left-auto md:max-h-[calc(100%-1.5rem)] md:w-96"
+    >
+      <div className="flex items-start gap-3">
+        <MetalPin name={club.name} look={tier ?? (club.collected ? "bronze" : "locked")} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 className="text-lg leading-tight">{club.name}</h2>
+          <p className="text-sm text-cream/65">
+            {[
+              club.town,
+              club.distance != null ? formatMiles(club.distance) : null,
+              club.approximate ? "approximate location" : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <ClubTags p={club} tier={tier} />
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="grid h-9 w-9 flex-none place-items-center rounded-full bg-ink-700 text-lg"
+        >
+          ×
+        </button>
+      </div>
+
+      <dl className="grid grid-cols-3 gap-2" data-testid="club-stats">
+        <div className={stat}>
+          <dt className="order-2 text-[11px] text-cream/55">Courts</dt>
+          <dd className="font-display text-lg">{club.totalCourts ?? "?"}</dd>
+        </div>
+        <div className={stat}>
+          <dt className="order-2 text-[11px] text-cream/55">
+            {club.reviewCount
+              ? `${club.reviewCount} player ${club.reviewCount === 1 ? "review" : "reviews"}`
+              : "Players"}
+          </dt>
+          <dd className="font-display text-lg">
+            {club.playerScore != null ? `★ ${club.playerScore.toFixed(1)}` : "New"}
+          </dd>
+        </div>
+        <div className={stat}>
+          <dt className="order-2 text-[11px] text-cream/55">Scan in</dt>
+          <dd className={`font-display text-lg ${club.partner ? "text-brand-400" : "text-cream/40"}`}>
+            {club.doubleXp ? "2× XP" : club.partner ? "Yes" : "Not yet"}
+          </dd>
+        </div>
+      </dl>
+
+      {facts.length > 0 ? (
+        <ul className="flex flex-wrap gap-1.5 text-xs" aria-label="What the club has">
+          {shown.map((f) => (
+            <li key={f.slug} className="rounded-full border border-ink-700 bg-ink-950/50 px-2.5 py-1">
+              {f.label}
+            </li>
+          ))}
+          {facts.length > shown.length && (
+            <li className="px-1 py-1 text-cream/55">+{facts.length - shown.length} more</li>
+          )}
+        </ul>
+      ) : (
+        <p className="text-xs text-cream/55">
+          {club.partner
+            ? "This club hasn't added its facilities yet."
+            : "No details yet. Know this club? Tell them to claim it on PadelHunt."}
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          href={`/clubs/${club.slug}`}
+          className="rounded-full bg-brand-400 btn-chunky py-2.5 text-center font-display text-sm text-ink-950"
+        >
+          VIEW CLUB
+        </Link>
+        <a
+          href={`https://www.google.com/maps/dir/?api=1&destination=${club.lat},${club.lng}`}
+          target="_blank"
+          rel="noopener"
+          className="rounded-full border-2 border-ink-700 py-2.5 text-center font-display text-sm"
+        >
+          DIRECTIONS
+        </a>
+      </div>
+    </section>
+  );
+}
+
 function ClubTags({ p, tier }: { p: PinResult; tier?: Tier }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1 text-[11px]">
+      {p.doubleXp && (
+        <span className="rounded-full bg-[#f5c542]/20 px-2 py-0.5 font-bold text-[#f5c542]">Double XP</span>
+      )}
       {p.partner && <span className="rounded-full bg-brand-400/15 px-2 py-0.5 text-brand-300">Partner</span>}
       {p.chappersTour && <span className="rounded-full bg-ball/15 px-2 py-0.5 text-ball">Chappers Tour</span>}
       {p.collected && (
@@ -701,6 +878,11 @@ function ClubTags({ p, tier }: { p: PinResult; tier?: Tier }) {
           ✓ {tier ? `${tier} pin` : "Collected"}
         </span>
       )}
+      {p.inQuest && (
+        <span className="rounded-full bg-court/25 px-2 py-0.5 text-[#9dbcff]">In a live quest</span>
+      )}
+      {p.hasPerk && <span className="rounded-full bg-cream/10 px-2 py-0.5">Club perk</span>}
+      {p.hasBooking && <span className="rounded-full bg-cream/10 px-2 py-0.5">Book online</span>}
       {p.playerScore != null && (
         <span className="rounded-full bg-cream/10 px-2 py-0.5">
           ★ {p.playerScore.toFixed(1)} <span className="text-cream/50">({p.reviewCount})</span>
