@@ -90,6 +90,7 @@ const schema = z
     badge_id: optionalId,
     reward_id: optionalId,
     sort_order: z.coerce.number().int().min(0).max(10000),
+    xp: z.union([z.literal(""), z.coerce.number().int().min(0, "XP can't be negative.").max(100000)]).transform((v) => (v === "" ? null : v)),
     clubs: z.string(),
   })
   .transform((v, ctx) => {
@@ -119,6 +120,7 @@ const schema = z
         badge_id: v.badge_id,
         reward_id: v.reward_id,
         sort_order: v.sort_order,
+        xp: v.xp,
       },
       clubSlugs: v.kind === "clubs" ? parseClubList(v.clubs) : [],
     };
@@ -142,6 +144,7 @@ export function parseQuestForm(form: FormData) {
     badge_id: s("badge_id"),
     reward_id: s("reward_id"),
     sort_order: s("sort_order") || "100",
+    xp: s("xp").trim(),
     clubs: s("clubs"),
   });
 }

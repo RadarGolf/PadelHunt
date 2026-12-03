@@ -23,6 +23,9 @@ export type MapPin = {
   hasPerk: boolean;
   /** Part of a live area or club-list quest. */
   inQuest: boolean;
+  /** Average player stars, shown once enough players have rated the club. */
+  playerScore: number | null;
+  reviewCount: number;
   /** In the signed-in player's collection. Filled in on the client; false for signed-out visitors. */
   collected: boolean;
 };

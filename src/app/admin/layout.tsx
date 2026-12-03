@@ -4,13 +4,15 @@ import { requireStaff } from "@/lib/auth";
 
 export const metadata = { title: "Admin", robots: { index: false } };
 
-const nav = [
+const nav: { href: string; label: string; soon?: string }[] = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/clubs", label: "Clubs" },
   { href: "/admin/claims", label: "Claims" },
   { href: "/admin/rewards", label: "Rewards" },
   { href: "/admin/quests", label: "Quests & badges" },
-  { href: "/admin/reviews", label: "Reviews", soon: "Stage 5" },
+  { href: "/admin/levels", label: "Levels & XP" },
+  { href: "/admin/reviews", label: "Reviews & reports" },
+  { href: "/admin/players", label: "Players" },
   { href: "/admin/settings", label: "Settings" },
 ];
 

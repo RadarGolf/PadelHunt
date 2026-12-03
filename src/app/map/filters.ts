@@ -19,6 +19,7 @@ export const BASE_FILTERS: ChipFilter[] = [
   { id: "partner", label: "Partner clubs (scannable)", group: "type", test: (p) => p.partner },
   { id: "chappers-tour", label: "Chappers Tour clubs", group: "type", test: (p) => p.chappersTour },
   { id: "chappers-rated", label: "Chappers Rated", group: "players", test: (p) => p.chappersRating != null },
+  { id: "players-4", label: "Players rate 4+", group: "players", test: (p) => (p.playerScore ?? 0) >= 4 },
 ];
 
 /** Game chips. "Collected" ones only appear for signed-in players. */
@@ -100,4 +101,17 @@ export function chipCounts(
     counts[f.id] = applyFilters(pins, { ...state, chips }, available).length;
   }
   return counts;
+}
+
+export type Bounds = { west: number; south: number; east: number; north: number };
+
+/** The list view: clubs inside the visible map area, nearest first when a place is set, else partners first. */
+export function pinsInView(results: PinResult[], bounds: Bounds | null): PinResult[] {
+  const inside = bounds
+    ? results.filter((p) => p.lng >= bounds.west && p.lng <= bounds.east && p.lat >= bounds.south && p.lat <= bounds.north)
+    : results;
+  if (inside.some((p) => p.distance != null)) return inside;
+  return [...inside].sort(
+    (a, b) => Number(b.partner) - Number(a.partner) || (b.playerScore ?? 0) - (a.playerScore ?? 0) || a.name.localeCompare(b.name),
+  );
 }

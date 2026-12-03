@@ -7,7 +7,8 @@ import { BadgePin, QuestCard } from "@/components/game";
 import { getMyQuests } from "@/lib/data/quests";
 import { twilioConfig } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
-import { retryRewards, saveProfile } from "./actions";
+import { levelProgress } from "@/lib/levels";
+import { buyReward, retryRewards, saveProfile } from "./actions";
 import { PhoneForm } from "./phone-form";
 
 export const metadata = { title: "Your PadelHunt", robots: { index: false } };
@@ -18,15 +19,22 @@ async function Me() {
   const userId = await getUserId();
   if (!userId) redirect("/sign-in?next=/me");
   const supabase = await createClient();
-  const [{ data: collection }, { data: rewards }, { data: phone }, { count: managed }, quests, { data: badges }, { data: profile }] = await Promise.all([
+  const [{ data: collection }, { data: rewards }, { data: phone }, { count: managed }, quests, { data: badges }, { data: profile }, { data: progress }, { data: shop }] = await Promise.all([
     supabase.from("my_collection").select("slug, name, town, first_scanned_at, visits").order("first_scanned_at", { ascending: false }),
     supabase.from("my_rewards").select("code, title, details, terms, expires_at, retailer, website_url").order("assigned_at", { ascending: false }),
     supabase.from("phone_verifications").select("verified_at").eq("user_id", userId).maybeSingle(),
     supabase.from("club_members").select("club_id", { count: "exact", head: true }).eq("user_id", userId),
     getMyQuests(),
     supabase.from("user_badges").select("earned_at, badges ( slug, name, tier )").eq("user_id", userId).order("earned_at"),
-    supabase.from("profiles").select("handle, display_name, is_public").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("handle, display_name, is_public, areas ( name )").eq("id", userId).maybeSingle(),
+    supabase.from("my_progress").select("xp, level, coins, level_xp, level_title, next_level, next_level_xp, next_level_coins").maybeSingle(),
+    supabase.from("rewards").select("id, title, details, coin_price, retailers ( name )").not("coin_price", "is", null).eq("active", true).order("coin_price"),
   ]);
+  const owned = new Set((rewards ?? []).map((r) => r.title));
+  const xp = progress?.xp ?? 0;
+  const level = progress?.level ?? 1;
+  const coins = progress?.coins ?? 0;
+  const bar = levelProgress(xp, progress?.level_xp ?? 0, progress?.next_level_xp ?? 200);
   const inProgress = quests.filter((q) => !q.completed_at && (q.progress ?? 0) > 0);
   const upNext = (inProgress.length ? inProgress : quests.filter((q) => !q.completed_at)).slice(0, 4);
   const waiting = quests.filter((q) => q.completed_at && (q.reward_result === "needs_phone" || q.reward_result === "out_of_codes"));
@@ -34,6 +42,46 @@ async function Me() {
 
   return (
     <>
+      <section className={`${card} border-lime-400/30`} aria-labelledby="level">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-wide text-white/50">Your level</p>
+            <h2 id="level" className="text-4xl font-black">
+              {level}
+              {progress?.level_title && <span className="ml-2 text-lg font-semibold text-white/70">{progress.level_title}</span>}
+            </h2>
+          </div>
+          <div className="text-right">
+            <p className="text-xs uppercase tracking-wide text-white/50">Coins</p>
+            <p className="text-3xl font-black text-orange-400">{coins.toLocaleString("en-GB")}</p>
+          </div>
+        </div>
+        <div>
+          <div className="h-3 rounded-full bg-white/10" role="progressbar" aria-label="XP to next level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(bar * 100)}>
+            <div className="h-3 rounded-full bg-lime-400" style={{ width: `${Math.round(bar * 100)}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-white/60">
+            {xp.toLocaleString("en-GB")} XP
+            {progress?.next_level_xp != null
+              ? ` · ${(progress.next_level_xp - xp).toLocaleString("en-GB")} XP to level ${progress.next_level}${progress.next_level_coins ? ` (+${progress.next_level_coins} coins)` : ""}`
+              : " · top level!"}
+          </p>
+        </div>
+        <p className="text-xs text-white/50">Earn XP by collecting new clubs, visiting again and finishing quests.</p>
+        {profile?.areas?.name ? (
+          <p className="text-sm text-white/70">
+            Home: <strong>{profile.areas.name}</strong> ·{" "}
+            <Link href="/welcome" className="text-lime-300 underline">
+              change
+            </Link>
+          </p>
+        ) : (
+          <Link href="/welcome" className="text-sm text-lime-300 underline">
+            Set your home town for local quests and leaderboards
+          </Link>
+        )}
+      </section>
+
       <section className={card} aria-labelledby="collection">
         <div className="flex items-baseline justify-between">
           <h2 id="collection" className="text-xl font-bold">Your collection</h2>
@@ -132,6 +180,29 @@ async function Me() {
         )}
       </section>
 
+      {!!shop?.length && (
+        <section className={card} aria-labelledby="shop">
+          <h2 id="shop" className="text-xl font-bold">Spend your coins</h2>
+          <p className="text-sm text-white/60">Unlock discount codes from partner shops. Character outfits are coming later.</p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {shop.map((r) => (
+              <li key={r.id} className="flex flex-col gap-2 rounded-md bg-white/5 p-3">
+                <p className="font-semibold">{r.title}</p>
+                <p className="text-sm text-white/60">{r.retailers?.name}</p>
+                {r.details && <p className="text-xs text-white/60">{r.details}</p>}
+                {owned.has(r.title) ? (
+                  <p className="text-sm text-lime-300">✓ Unlocked: see Your rewards</p>
+                ) : (
+                  <ActionForm action={buyReward} submit={`Unlock for ${r.coin_price} coins`} pendingLabel="Unlocking…">
+                    <input type="hidden" name="reward" value={r.id} />
+                  </ActionForm>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className={card} aria-labelledby="phone">
         <h2 id="phone" className="text-xl font-bold">Phone check</h2>
         {phone ? (
@@ -168,6 +239,9 @@ async function Me() {
             <input type="checkbox" name="is_public" defaultChecked={profile?.is_public ?? true} /> Show my badges and club count publicly
           </label>
         </ActionForm>
+        <Link href="/welcome" className="text-sm text-white/60 underline">
+          Edit your home town and sign-up answers
+        </Link>
       </section>
 
       {!!managed && (

@@ -21,6 +21,14 @@ describe("describeScan", () => {
     expect(describeScan({ result: "collected", club: "X", collection_count: 1, perk: null, flagged: false, completed }).completed).toEqual(completed);
     expect(describeScan({ result: "visited", club: "X", collection_count: 1, perk: null, flagged: false, completed: [] }).completed).toBeUndefined();
   });
+  it("shows XP and level-ups", () => {
+    const m = describeScan({ result: "collected", club: "X", collection_count: 1, perk: null, flagged: false, xp: 350, level: 2, level_up: 2, coins: 100 });
+    expect(m.xp).toBe(350);
+    expect(m.levelUp).toEqual({ level: 2, coins: 100 });
+    const quiet = describeScan({ result: "visited", club: "X", collection_count: 1, perk: null, flagged: true, xp: 0, level: 2, level_up: null, coins: 0 });
+    expect(quiet.xp).toBeUndefined();
+    expect(quiet.levelUp).toBeUndefined();
+  });
   it("handles bad codes and errors", () => {
     expect(describeScan({ result: "invalid_code" }).tone).toBe("error");
     expect(describeScan({ result: "error", message: "boom" }).body).toBe("boom");

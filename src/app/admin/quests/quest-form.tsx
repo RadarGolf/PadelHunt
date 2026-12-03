@@ -25,6 +25,7 @@ export type QuestFormValues = {
   badge_id: string;
   reward_id: string;
   sort_order: number;
+  xp: string;
   clubs: string;
 };
 
@@ -130,6 +131,11 @@ export function QuestForm({
               <option key={r.id} value={r.id}>{r.label}</option>
             ))}
           </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          XP for finishing
+          <input name="xp" type="number" min={0} max={100000} defaultValue={values.xp} placeholder="Default: set in Settings" className={input} />
+          <span className="text-xs text-white/50">Empty uses xp.quest_default, or no XP when the quest gives a discount.</span>
         </label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">

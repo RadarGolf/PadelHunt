@@ -14,7 +14,7 @@ import {
 } from "maplibre-gl";
 import type { Facility, MapPin } from "@/lib/data/types";
 import { formatMiles } from "@/lib/geo";
-import { geocodePlace, getMyCollectedClubIds } from "./actions";
+import { geocodePlace, getMyMapState } from "./actions";
 import {
   applyFilters,
   BASE_FILTERS,
@@ -26,6 +26,8 @@ import {
   facilityFilter,
   COURTS_MAX,
   COURTS_MIN,
+  pinsInView,
+  type Bounds,
   type FilterGroup,
   type FilterState,
   type PinResult,
@@ -80,17 +82,29 @@ export function ClubMap({
   const [searching, startSearch] = useTransition();
 
   const [collected, setCollected] = useState<Set<number> | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [listLimit, setListLimit] = useState(40);
+  const [bounds, setBounds] = useState<Bounds | null>(null);
 
-  // Signed-in players get their collection merged into the (cached, shared) pins.
+  // Signed-in players get their collection merged into the (cached, shared) pins,
+  // and start with the filters from their sign-up answers (unless they've already picked some).
   useEffect(() => {
     let live = true;
-    getMyCollectedClubIds()
-      .then((ids) => live && ids && setCollected(new Set(ids)))
+    getMyMapState()
+      .then((state) => {
+        if (!live || !state) return;
+        setCollected(new Set(state.collected));
+        setFilters((f) =>
+          f.chips.length || f.radiusMiles != null
+            ? f
+            : { ...f, chips: state.chips.filter((c) => facilities.some((x) => `facility:${x.slug}` === c)), radiusMiles: state.radiusMiles },
+        );
+      })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, []);
+  }, [facilities]);
 
   const pins = useMemo(
     () => (collected ? allPins.map((p) => ({ ...p, collected: collected.has(p.id) })) : allPins),
@@ -107,6 +121,7 @@ export function ClubMap({
   );
   const results = useMemo(() => applyFilters(pins, filters, available), [pins, filters, available]);
   const counts = useMemo(() => chipCounts(pins, filters, available), [pins, filters, available]);
+  const listed = useMemo(() => pinsInView(results, bounds), [results, bounds]);
 
   // Create the map once.
   useEffect(() => {
@@ -215,6 +230,13 @@ export function ClubMap({
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
       }
+      const syncBounds = () => {
+        const b = map.getBounds();
+        setBounds({ west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() });
+        setListLimit(40);
+      };
+      map.on("moveend", syncBounds);
+      syncBounds();
       el.dataset.state = "ready";
       setReady(true);
     });
@@ -405,27 +427,15 @@ export function ClubMap({
             </button>
           )}
         </div>
-        <ul className="flex flex-col divide-y divide-white/5">
-          {results.slice(0, 50).map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-2 py-2">
-              <button
-                onClick={() => mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: 13 })}
-                className="text-left"
-              >
-                <span className="block font-medium">{p.name}</span>
-                <span className="text-xs text-white/50">
-                  {p.town}
-                  {p.distance != null && ` · ${formatMiles(p.distance)}`}
-                </span>
-              </button>
-              <Link href={`/clubs/${p.slug}`} className="shrink-0 text-sm text-lime-300">
-                View
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <button
+          type="button"
+          onClick={() => setListOpen(true)}
+          className="rounded-md border border-white/20 px-3 py-2 text-sm hover:border-white/50"
+        >
+          List the {listed.length} {listed.length === 1 ? "club" : "clubs"} in this area
+        </button>
       </aside>
-      <div className="relative order-1 min-h-[55vh] flex-1 md:order-2 md:min-h-0">
+      <div className="relative order-1 min-h-[55vh] flex-1 overflow-hidden md:order-2 md:min-h-0">
         {/* MapLibre's CSS forces position: relative on the map element, so size it from a wrapper. */}
         <div className="absolute inset-0">
           <div ref={container} className="h-full w-full" data-testid="map" />
@@ -435,6 +445,72 @@ export function ClubMap({
           <Legend colour={COLOURS.tour} label="Chappers Tour" />
           <Legend colour={COLOURS.club} label="Club" />
         </div>
+        <button
+          type="button"
+          onClick={() => setListOpen((o) => !o)}
+          aria-expanded={listOpen}
+          aria-controls="club-list"
+          className="absolute right-3 top-3 z-20 rounded-full bg-lime-400 px-4 py-2 text-sm font-semibold text-black shadow-lg"
+        >
+          {listOpen ? "Show map" : `List (${listed.length})`}
+        </button>
+        <section
+          id="club-list"
+          aria-label="Clubs in this area"
+          inert={!listOpen}
+          className={`absolute inset-0 z-10 flex flex-col bg-neutral-950/95 backdrop-blur transition-transform duration-300 ease-out md:left-auto md:w-[26rem] md:border-l md:border-white/10 md:shadow-2xl ${
+            listOpen ? "translate-x-0" : "pointer-events-none translate-x-full"
+          }`}
+        >
+          <header className="flex items-baseline justify-between gap-3 border-b border-white/10 px-4 pb-3 pt-4 pr-36">
+            <h2 className="font-bold">
+              {listed.length} {listed.length === 1 ? "club" : "clubs"}
+              <span className="block text-xs font-normal text-white/50">
+                {filters.origin ? `nearest to ${filters.origin.label}` : "in this part of the map"}
+              </span>
+            </h2>
+          </header>
+          <ul className="flex-1 divide-y divide-white/5 overflow-y-auto px-4" data-testid="club-list">
+            {listed.slice(0, listLimit).map((p) => (
+              <li key={p.id} className="flex items-start justify-between gap-3 py-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: 13 });
+                    if (window.matchMedia("(max-width: 767px)").matches) setListOpen(false);
+                  }}
+                  className="min-w-0 text-left"
+                >
+                  <span className="block truncate font-medium">{p.name}</span>
+                  <span className="block text-xs text-white/50">
+                    {[p.town, p.distance != null ? formatMiles(p.distance) : null, p.totalCourts ? `${p.totalCourts} courts` : null]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  <span className="mt-1 flex flex-wrap gap-1 text-[11px]">
+                    {p.partner && <span className="rounded-full bg-lime-400/15 px-2 py-0.5 text-lime-300">Partner</span>}
+                    {p.chappersTour && <span className="rounded-full bg-yellow-400/15 px-2 py-0.5 text-yellow-300">Chappers Tour</span>}
+                    {p.collected && <span className="rounded-full bg-white/10 px-2 py-0.5">✓ Collected</span>}
+                    {p.playerScore != null && (
+                      <span className="rounded-full bg-white/10 px-2 py-0.5">
+                        ★ {p.playerScore.toFixed(1)} <span className="text-white/50">({p.reviewCount})</span>
+                      </span>
+                    )}
+                  </span>
+                </button>
+                <Link href={`/clubs/${p.slug}`} className="shrink-0 pt-0.5 text-sm text-lime-300">
+                  View
+                </Link>
+              </li>
+            ))}
+            {listed.length === 0 && <li className="py-6 text-sm text-white/60">No clubs here. Zoom out or change the filters.</li>}
+          </ul>
+          {listed.length > listLimit && (
+            <button type="button" onClick={() => setListLimit((n) => n + 40)} className="border-t border-white/10 py-3 text-sm text-lime-300">
+              Show more ({listed.length - listLimit} left)
+            </button>
+          )}
+        </section>
       </div>
     </div>
   );

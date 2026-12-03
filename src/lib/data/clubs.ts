@@ -33,6 +33,8 @@ export async function getMapPins(): Promise<MapPin[]> {
     areas: r.areas ?? [],
     hasPerk: Boolean(r.has_perk),
     inQuest: Boolean(r.in_quest),
+    playerScore: r.player_score == null ? null : Number(r.player_score),
+    reviewCount: r.review_count ?? 0,
     collected: false,
   }));
 }

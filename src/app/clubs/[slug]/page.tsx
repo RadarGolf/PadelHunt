@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getClub, getMapPins } from "@/lib/data/clubs";
+import { ReviewsSection } from "./reviews";
 
 export async function generateStaticParams() {
   const pins = await getMapPins();
@@ -113,12 +114,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
 
       {claimed ? <ClaimedDetails club={club} facilities={facilities} /> : <UnclaimedPanel slug={club.slug} pending={club.status === "claim_pending"} />}
 
-      <section aria-label="Player ratings" className="rounded-lg border border-white/10 p-4">
-        <h2 className="mb-1 font-semibold">Player ratings</h2>
-        <p className="text-sm text-white/60">
-          No ratings yet. Players who scan in here will be able to rate this club.
-        </p>
-      </section>
+      <ReviewsSection clubId={club.id} slug={club.slug} partner={club.partner_status === "active"} />
     </main>
   );
 }

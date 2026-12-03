@@ -549,6 +549,38 @@ insert into public.levels (level, xp_required, coins) values
   (16, 16000, 100), (17, 18100, 100), (18, 20300, 100), (19, 22600, 100), (20, 25000, 500)
 on conflict (level) do nothing;
 
+/**
+ * Replaces the whole level table in one go (from /admin/levels), then brings every player's level up to date.
+ * rows: [{ level, xp_required, coins, title }], levels 1..n with rising XP.
+ */
+create or replace function public.save_levels(rows jsonb)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare u uuid;
+begin
+  if not public.has_staff_role(array['editor']::public.staff_role[]) then
+    raise exception 'Only editors can change levels' using errcode = '42501';
+  end if;
+  if jsonb_typeof(rows) <> 'array' or jsonb_array_length(rows) < 2 then
+    raise exception 'Add at least two levels' using errcode = 'P0001';
+  end if;
+  delete from public.levels where true;
+  insert into public.levels (level, xp_required, coins, title)
+  select (r ->> 'level')::int, (r ->> 'xp_required')::int, coalesce((r ->> 'coins')::int, 0), nullif(btrim(r ->> 'title'), '')
+  from jsonb_array_elements(rows) r;
+  if exists (select 1 from (select xp_required, lag(xp_required) over (order by level) as prev,
+                                   level, lag(level) over (order by level) as prev_level from public.levels) t
+             where (prev is not null and xp_required <= prev) or (prev_level is not null and level <> prev_level + 1))
+     or not exists (select 1 from public.levels where level = 1) then
+    raise exception 'Levels must run 1, 2, 3… and each needs more XP than the last' using errcode = 'P0001';
+  end if;
+  for u in select user_id from public.player_progress loop
+    perform public.sync_player_progress(u);
+  end loop;
+  return (select count(*) from public.levels);
+end $$;
+revoke execute on function public.save_levels(jsonb) from public, anon;
+grant execute on function public.save_levels(jsonb) to authenticated;
+
 -- Quests can carry their own XP. Empty means: xp.quest_default, or none if the quest gives a discount code.
 alter table public.quests add column xp integer check (xp is null or xp between 0 and 100000);
 -- Rewards can be unlocked with coins as well as by quests.

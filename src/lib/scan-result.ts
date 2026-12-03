@@ -16,6 +16,10 @@ export type ScanResult =
       perk: { title: string; details: string | null } | null;
       flagged: boolean;
       completed?: CompletedQuest[];
+      xp?: number;
+      level?: number | null;
+      level_up?: number | null;
+      coins?: number;
     }
   | { result: "already_today"; club: string }
   | { result: "needs_staff"; club: string; reason: "no_location" | "inaccurate" | "too_far"; short_code: string; distance_m: number | null }
@@ -30,7 +34,16 @@ export type ScanMessage = {
   code?: string;
   perk?: { title: string; details: string | null };
   completed?: CompletedQuest[];
+  xp?: number;
+  levelUp?: { level: number; coins: number };
 };
+
+function progressBits(r: { xp?: number; level_up?: number | null; coins?: number }) {
+  return {
+    xp: r.xp && r.xp > 0 ? r.xp : undefined,
+    levelUp: r.level_up ? { level: r.level_up, coins: r.coins ?? 0 } : undefined,
+  };
+}
 
 export function describeScan(r: ScanResult): ScanMessage {
   switch (r.result) {
@@ -43,6 +56,7 @@ export function describeScan(r: ScanResult): ScanMessage {
         }`,
         perk: r.perk ?? undefined,
         completed: r.completed?.length ? r.completed : undefined,
+        ...progressBits(r),
       };
     case "visited":
       return {
@@ -51,6 +65,7 @@ export function describeScan(r: ScanResult): ScanMessage {
         body: "Visit logged. It counts towards your quests.",
         perk: r.perk ?? undefined,
         completed: r.completed?.length ? r.completed : undefined,
+        ...progressBits(r),
       };
     case "already_today":
       return { tone: "info", title: "Already scanned today", body: `You've already logged ${r.club} today. Come back tomorrow.` };

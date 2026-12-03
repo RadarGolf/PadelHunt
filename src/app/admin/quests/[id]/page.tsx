@@ -24,6 +24,7 @@ const BLANK: QuestFormValues = {
   badge_id: "",
   reward_id: "",
   sort_order: 50,
+  xp: "",
   clubs: "",
 };
 
@@ -66,6 +67,7 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
     badge_id: q.badge_id ? String(q.badge_id) : "",
     reward_id: q.reward_id ? String(q.reward_id) : "",
     sort_order: q.sort_order,
+    xp: q.xp == null ? "" : String(q.xp),
     clubs: (clubs ?? []).map((c) => c.clubs?.slug).filter(Boolean).join("\n"),
   };
   return (

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(60);
+select plan(64);
 
 -- c1 player (old account), c2 rival, c3 club owner of club A, c4 moderator, c5 brand-new account
 insert into auth.users (id, email) values
@@ -186,6 +186,24 @@ select is((select removed_reason from public.reviews where club_id = (select b f
           'the author sees why it was removed');
 select throws_ok(format($$ select public.submit_review(%L, 5) $$, (select a_slug from ids)), 'P0001', null,
                  'a held account cannot post reviews');
+
+-- ===== Levels are data =====
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+select throws_ok($$ select public.save_levels('[{"level":1,"xp_required":0},{"level":2,"xp_required":1}]') $$, '42501', null,
+                 'players cannot change levels');
+reset role;
+set local request.jwt.claims = '{}';
+insert into public.staff_roles (user_id, role) values ('00000000-0000-0000-0000-0000000000c2', 'editor');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}';
+select throws_ok($$ select public.save_levels('[{"level":1,"xp_required":0},{"level":2,"xp_required":500},{"level":3,"xp_required":400}]') $$,
+                 'P0001', null, 'levels must need more XP each time');
+select is(public.save_levels('[{"level":1,"xp_required":0},{"level":2,"xp_required":100,"coins":50},{"level":3,"xp_required":300,"coins":50},{"level":4,"xp_required":600,"coins":75}]'),
+          4, 'editors replace the level table');
+reset role;
+set local request.jwt.claims = '{}';
+select is((select level from public.player_progress where user_id = '00000000-0000-0000-0000-0000000000c1'), 3,
+          'players move to their new level straight away');
 
 select * from finish();
 rollback;

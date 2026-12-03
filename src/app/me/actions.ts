@@ -84,3 +84,28 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   refresh();
   return { ok: true, message: "Saved." };
 }
+
+/** Spend coins on a discount code. */
+export async function buyReward(_: FormState, form: FormData): Promise<FormState> {
+  const reward = Number(form.get("reward"));
+  if (!Number.isInteger(reward) || reward <= 0) return { error: "Couldn't find that reward." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("buy_reward", { target_reward: reward });
+  if (error) return { error: "Couldn't unlock it. Try again." };
+  const res = data as { result: string; price?: number; coins?: number };
+  refresh();
+  switch (res.result) {
+    case "granted":
+      return { ok: true, message: "Unlocked! Your code is in Your rewards." };
+    case "already_given":
+      return { ok: true, message: "You've already unlocked this one." };
+    case "needs_phone":
+      return { error: "Check your phone number first (below), then unlock it." };
+    case "not_enough_coins":
+      return { error: `You need ${res.price} coins. Level up to earn more.` };
+    case "out_of_codes":
+      return { error: "This shop has run out of codes. We'll top them up soon. Your coins are safe." };
+    default:
+      return { error: "This reward isn't available any more." };
+  }
+}

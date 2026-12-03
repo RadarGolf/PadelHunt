@@ -6,7 +6,8 @@ import { WEEKDAYS } from "@/lib/club-forms";
 import { getFacilities } from "@/lib/data/clubs";
 import { getDeskRequests, requireClubAccess } from "@/lib/manage";
 import { scanUrl } from "@/lib/scan-url";
-import { decideDeskRequest, rotateCode, saveDetails, saveFacilities, saveHours, savePerk } from "./actions";
+import { monthLabel, starString } from "@/lib/reviews";
+import { decideDeskRequest, replyToReview, rotateCode, saveDetails, saveFacilities, saveHours, savePerk } from "./actions";
 
 export const metadata = { title: "Manage your club", robots: { index: false } };
 
@@ -30,6 +31,13 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     supabase.from("club_scan_codes").select("code, rotated_at").eq("club_id", club.id).maybeSingle(),
     getDeskRequests(supabase, club.id),
   ]);
+  const { data: reviews } = await supabase
+    .from("reviews")
+    .select("id, overall, body, played_month, verified_visit, created_at, review_replies ( body, status, removed_reason )")
+    .eq("club_id", club.id)
+    .eq("status", "live")
+    .order("created_at", { ascending: false })
+    .limit(30);
   const chosen = new Set((mine.data ?? []).map((r) => r.facility_id));
   const hoursByDay = new Map((hours.data ?? []).map((h) => [h.weekday, h]));
   const perk = perks.data?.[0];
@@ -222,6 +230,45 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             <input type="checkbox" name="first_scan_only" defaultChecked={perk?.first_scan_only ?? true} /> First visit only
           </label>
         </ActionForm>
+      </section>
+
+      <section className={card} aria-labelledby="reviews">
+        <h2 id="reviews" className="text-xl font-bold">Reviews</h2>
+        <p className="text-sm text-white/60">
+          Thank players and answer fairly: one public reply per review. If a review breaks the rules, report it from your
+          public page and a moderator will check it.
+        </p>
+        {reviews?.length ? (
+          <ul className="flex flex-col gap-4">
+            {reviews.map((r) => {
+              const reply = r.review_replies;
+              return (
+                <li key={r.id} className="flex flex-col gap-2 border-t border-white/10 pt-3">
+                  <p className="text-sm">
+                    <span className="tracking-wider text-lime-300" aria-label={`${r.overall} out of 5 stars`}>{starString(r.overall)}</span>
+                    {r.verified_visit && <span className="ml-2 text-xs text-lime-300">Verified visit</span>}
+                    <span className="ml-2 text-xs text-white/50">
+                      {monthLabel(r.played_month) ?? new Date(r.created_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
+                    </span>
+                  </p>
+                  {r.body && <p className="whitespace-pre-line text-sm text-white/80">{r.body}</p>}
+                  {reply?.status === "removed" ? (
+                    <p className="text-xs text-red-300">Your reply was taken down by a moderator{reply.removed_reason ? `: ${reply.removed_reason}` : "."}</p>
+                  ) : (
+                    <ActionForm action={replyToReview} submit={reply ? "Update reply" : "Reply"} className="flex flex-col gap-2">
+                      <input type="hidden" name="slug" value={club.slug} />
+                      <input type="hidden" name="review" value={r.id} />
+                      {reply?.status === "held" && <p className="text-xs text-amber-300">Your reply is waiting for a moderator.</p>}
+                      <textarea name="body" rows={2} maxLength={1000} defaultValue={reply?.body ?? ""} aria-label="Your reply" placeholder="Thanks for coming! …" className={input} />
+                    </ActionForm>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-white/60">No reviews yet. Players can rate your club after they scan in.</p>
+        )}
       </section>
     </>
   );

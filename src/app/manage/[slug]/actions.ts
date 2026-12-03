@@ -5,6 +5,7 @@ import { CLUBS_TAG } from "@/lib/data/clubs";
 import { parseDetails, parseHours } from "@/lib/club-forms";
 import { friendlyError, type FormState } from "@/lib/forms";
 import { requireClubAccess } from "@/lib/manage";
+import { reviewsTag } from "@/lib/data/reviews";
 
 function slugOf(form: FormData) {
   return String(form.get("slug") ?? "");
@@ -88,4 +89,23 @@ export async function decideDeskRequest(form: FormData) {
   const { error } = await supabase.rpc("decide_scan_request", { request: id, confirm: form.get("decision") === "confirm" });
   if (error) throw new Error(error.message);
   refreshPage();
+}
+
+/** One public reply per review. Sending it empty removes the reply. */
+export async function replyToReview(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, club } = await requireClubAccess(slugOf(form));
+  const review = Number(form.get("review"));
+  if (!Number.isInteger(review) || review <= 0) return { error: "Couldn't find that review." };
+  const body = String(form.get("body") ?? "").trim();
+  if (body.length > 1000) return { error: "Keep replies under 1,000 characters." };
+  const { data, error } = body
+    ? await supabase.rpc("reply_to_review", { review, body })
+    : await supabase.rpc("delete_review_reply", { review }).then((r) => ({ ...r, data: null }));
+  if (error) return { error: friendlyError(error, "Couldn't save your reply. Try again.") };
+  updateTag(reviewsTag(club.slug));
+  refreshPage();
+  if (!body) return { ok: true, message: "Reply removed." };
+  return (data as { status: string } | null)?.status === "held"
+    ? { ok: true, message: "Saved. A moderator will check it before it shows." }
+    : { ok: true, message: "Reply posted." };
 }

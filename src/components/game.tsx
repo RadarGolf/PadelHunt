@@ -37,6 +37,7 @@ export type QuestCardData = {
   reward_title: string | null;
   reward_result: string | null;
   kind: string | null;
+  xp?: number | null;
 };
 
 const REWARD_NOTE: Record<string, string> = {
@@ -74,7 +75,7 @@ export function QuestCard({ q }: { q: QuestCardData }) {
       <p className="flex flex-wrap justify-between gap-2 text-xs text-white/60">
         <span>{done ? "✓ Complete" : `${progress} of ${target} ${unit}`}</span>
         <span>
-          {q.reward_title && `Reward: ${q.reward_title}`}
+          {[q.xp ? `+${q.xp} XP` : null, q.reward_title ? `Reward: ${q.reward_title}` : null].filter(Boolean).join(" · ")}
           {q.ends_at && !done && ` · ends ${new Date(new Date(q.ends_at).getTime() - 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}`}
         </span>
       </p>

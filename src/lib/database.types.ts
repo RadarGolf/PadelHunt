@@ -1039,6 +1039,9 @@ isOneToOne: false
 "rotate_scan_code":
 { Args: { "target_club": number }; Returns: string
                            },
+"save_levels":
+{ Args: { "rows": Json }; Returns: number
+                           },
 "search_home_areas":
 { Args: { "q": string }; Returns: {
               "id": number,"kind": Database["public"]['Enums']["area_kind"],"name": string,"parent": string

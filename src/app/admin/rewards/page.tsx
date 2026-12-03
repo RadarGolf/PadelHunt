@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { addRetailer, addReward, toggleReward, uploadCodes } from "./actions";
+import { addRetailer, addReward, toggleReward, uploadCodes, setCoinPrice } from "./actions";
 
 const input = "rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm";
 const card = "flex flex-col gap-3 rounded-lg border border-white/10 p-4";
@@ -12,7 +12,7 @@ async function Rewards() {
   const supabase = await createClient();
   const [{ data: retailers }, { data: rewards }, { data: stock }] = await Promise.all([
     supabase.from("retailers").select("id, name, website_url, active").order("name"),
-    supabase.from("rewards").select("id, title, pro_only, active, expires_at, retailers ( name )").order("created_at", { ascending: false }),
+    supabase.from("rewards").select("id, title, pro_only, active, expires_at, coin_price, retailers ( name )").order("created_at", { ascending: false }),
     supabase.from("reward_stock").select("reward_id, remaining, given"),
   ]);
   const stockBy = new Map((stock ?? []).map((s) => [s.reward_id, s]));
@@ -20,7 +20,7 @@ async function Rewards() {
   return (
     <>
       <p className="text-sm text-white/60">
-        Players earn these by finishing hunts. Each player gets one single-use code per reward, and needs a verified phone
+        Players earn these by finishing sponsored quests, or unlock them with coins from levelling up. Each player gets one single-use code per reward, and needs a verified phone
         number first so nobody can farm codes with extra accounts.
       </p>
 
@@ -32,6 +32,7 @@ async function Rewards() {
               <th className="py-2 pr-4 font-medium">Retailer</th>
               <th className="py-2 pr-4 font-medium">Codes left</th>
               <th className="py-2 pr-4 font-medium">Given</th>
+              <th className="py-2 pr-4 font-medium">Coin price</th>
               <th className="py-2 pr-4 font-medium">Live</th>
             </tr>
           </thead>
@@ -54,6 +55,21 @@ async function Rewards() {
                   <td className={`py-2 pr-4 ${low ? "text-amber-300" : ""}`}>{s?.remaining ?? 0}</td>
                   <td className="py-2 pr-4">{s?.given ?? 0}</td>
                   <td className="py-2 pr-4">
+                    <form action={setCoinPrice} className="flex gap-1">
+                      <input type="hidden" name="id" value={r.id} />
+                      <input
+                        name="coin_price"
+                        type="number"
+                        min={1}
+                        defaultValue={r.coin_price ?? ""}
+                        placeholder="Not for sale"
+                        aria-label={`Coin price for ${r.title}`}
+                        className="w-28 rounded-md border border-white/20 bg-white/5 px-2 py-1 text-xs"
+                      />
+                      <button className="rounded-md border border-white/20 px-2 text-xs">Set</button>
+                    </form>
+                  </td>
+                  <td className="py-2 pr-4">
                     <form action={toggleReward}>
                       <input type="hidden" name="id" value={r.id} />
                       <button
@@ -70,7 +86,7 @@ async function Rewards() {
             })}
             {!rewards?.length && (
               <tr>
-                <td colSpan={5} className="py-3 text-white/50">
+                <td colSpan={6} className="py-3 text-white/50">
                   No rewards yet. Add a retailer, then a reward, then upload its codes.
                 </td>
               </tr>
@@ -113,6 +129,10 @@ async function Rewards() {
             <label className="flex flex-col gap-1 text-sm">
               Ends (optional)
               <input name="expires_at" type="date" className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Coin price (optional: players can unlock it with coins)
+              <input name="coin_price" type="number" min={1} placeholder="Not for sale" className={input} />
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="pro_only" /> Hunter Pro only

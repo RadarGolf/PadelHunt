@@ -26,6 +26,8 @@ export async function addReward(_: FormState, form: FormData): Promise<FormState
   const retailerId = Number(form.get("retailer_id"));
   const title = text(form, "title");
   const expires = text(form, "expires_at");
+  const coinPrice = parseCoinPrice(text(form, "coin_price"));
+  if (coinPrice === undefined) return { error: "Coin price should be a whole number, or empty." };
   if (!Number.isInteger(retailerId) || retailerId <= 0) return { error: "Pick a retailer." };
   if (title.length < 3 || title.length > 80) return { error: "The title should be 3 to 80 characters." };
   const supabase = await createClient();
@@ -35,6 +37,7 @@ export async function addReward(_: FormState, form: FormData): Promise<FormState
     details: text(form, "details") || null,
     terms: text(form, "terms") || null,
     pro_only: form.get("pro_only") === "on",
+    coin_price: coinPrice,
     // End of the chosen day, UK time.
     expires_at: expires ? new Date(`${expires}T23:59:59Z`).toISOString() : null,
   });
@@ -79,6 +82,25 @@ export async function toggleReward(form: FormData) {
   if (!Number.isInteger(id)) return;
   const supabase = await createClient();
   const { error } = await supabase.from("rewards").update({ active: form.get("active") === "on" }).eq("id", id);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
+/** Empty means "not for sale". Returns undefined when the value isn't usable. */
+function parseCoinPrice(v: string): number | null | undefined {
+  if (!v) return null;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= 1_000_000 ? n : undefined;
+}
+
+/** Sets how many coins a player spends to unlock this reward (empty: coins can't buy it). */
+export async function setCoinPrice(form: FormData) {
+  await requireStaff(["editor"]);
+  const id = Number(form.get("id"));
+  const price = parseCoinPrice(text(form, "coin_price"));
+  if (!Number.isInteger(id) || price === undefined) return;
+  const supabase = await createClient();
+  const { error } = await supabase.from("rewards").update({ coin_price: price }).eq("id", id);
   if (error) throw new Error(error.message);
   refresh();
 }

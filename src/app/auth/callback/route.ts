@@ -24,5 +24,13 @@ export async function GET(request: NextRequest) {
   }
 
   if (error) return NextResponse.redirect(`${origin}/sign-in?error=link`);
+
+  // First sign-in: a quick, skippable welcome (username, home town, a few questions).
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (userId) {
+    const { data: prefs } = await supabase.from("player_preferences").select("user_id").eq("user_id", userId).maybeSingle();
+    if (!prefs) return NextResponse.redirect(`${origin}/welcome?next=${encodeURIComponent(next)}`);
+  }
   return NextResponse.redirect(`${origin}${next}`);
 }
