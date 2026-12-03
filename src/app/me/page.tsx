@@ -21,7 +21,7 @@ const TIER_TEXT: Record<string, string> = {
   gold: "text-yellow-300",
 };
 
-const card = "flex flex-col gap-3 rounded-lg border border-white/10 p-5";
+const card = "flex flex-col gap-3 rounded-lg border border-cream/10 p-5";
 
 async function Me() {
   const userId = await getUserId();
@@ -90,52 +90,52 @@ async function Me() {
 
   return (
     <>
-      <section className={`${card} border-lime-400/30`} aria-labelledby="level">
+      <section className={`${card} border-brand-400/30`} aria-labelledby="level">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-wide text-white/50">Your level</p>
+            <p className="text-xs uppercase tracking-wide text-cream/50">Your level</p>
             <h2 id="level" className="text-4xl font-black">
               {level}
               {progress?.level_title && (
-                <span className="ml-2 text-lg font-semibold text-white/70">{progress.level_title}</span>
+                <span className="ml-2 text-lg font-semibold text-cream/70">{progress.level_title}</span>
               )}
             </h2>
           </div>
           <div className="text-right">
-            <p className="text-xs uppercase tracking-wide text-white/50">Coins</p>
+            <p className="text-xs uppercase tracking-wide text-cream/50">Coins</p>
             <p className="text-3xl font-black text-orange-400">{coins.toLocaleString("en-GB")}</p>
           </div>
         </div>
         <div>
           <div
-            className="h-3 rounded-full bg-white/10"
+            className="h-3 rounded-full bg-cream/10"
             role="progressbar"
             aria-label="XP to next level"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(bar * 100)}
           >
-            <div className="h-3 rounded-full bg-lime-400" style={{ width: `${Math.round(bar * 100)}%` }} />
+            <div className="h-3 rounded-full bg-brand-400 btn-chunky" style={{ width: `${Math.round(bar * 100)}%` }} />
           </div>
-          <p className="mt-1 text-xs text-white/60">
+          <p className="mt-1 text-xs text-cream/60">
             {xp.toLocaleString("en-GB")} XP
             {next.xp != null
               ? ` · ${(next.xp - xp).toLocaleString("en-GB")} XP to level ${next.level}${next.coins ? ` (+${next.coins} coins)` : ""}`
               : " · top level!"}
           </p>
         </div>
-        <p className="text-xs text-white/50">
+        <p className="text-xs text-cream/50">
           Earn XP by collecting new clubs, visiting again and finishing quests.
         </p>
         {profile?.areas?.name ? (
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-cream/70">
             Home: <strong>{profile.areas.name}</strong> ·{" "}
-            <Link href="/welcome" className="text-lime-300 underline">
+            <Link href="/welcome" className="text-brand-300 underline">
               change
             </Link>
           </p>
         ) : (
-          <Link href="/welcome" className="text-sm text-lime-300 underline">
+          <Link href="/welcome" className="text-sm text-brand-300 underline">
             Set your home town for local quests and leaderboards
           </Link>
         )}
@@ -146,16 +146,16 @@ async function Me() {
           <h2 id="collection" className="text-xl font-bold">
             Your collection
           </h2>
-          <span className="text-3xl font-black text-lime-300">{collection?.length ?? 0}</span>
+          <span className="text-3xl font-black text-brand-300">{collection?.length ?? 0}</span>
         </div>
         {collection?.length ? (
           <ul className="grid gap-2 sm:grid-cols-2">
             {collection.map((c) => (
-              <li key={c.slug} className="rounded-md bg-white/5 p-3">
+              <li key={c.slug} className="rounded-md bg-cream/5 p-3">
                 <Link href={`/clubs/${c.slug}`} className="font-semibold hover:underline">
                   {c.name}
                 </Link>
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-cream/50">
                   {c.tier && <span className={TIER_TEXT[c.tier]}>{TIER_LABEL[c.tier]} · </span>}
                   {c.town ? `${c.town} · ` : ""}first collected{" "}
                   {new Date(c.first_scanned_at!).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
@@ -165,9 +165,9 @@ async function Me() {
             ))}
           </ul>
         ) : (
-          <p className="text-white/60">
+          <p className="text-cream/60">
             Nothing yet. Find a partner club on the{" "}
-            <Link href="/map" className="text-lime-300 underline">
+            <Link href="/map" className="text-brand-300 underline">
               map
             </Link>{" "}
             and scan the QR stand at reception.
@@ -180,7 +180,7 @@ async function Me() {
           <h2 id="quests" className="text-xl font-bold">
             Your quests
           </h2>
-          <Link href="/quests" className="text-sm text-lime-300 underline">
+          <Link href="/quests" className="text-sm text-brand-300 underline">
             All quests
           </Link>
         </div>
@@ -191,7 +191,7 @@ async function Me() {
             ))}
           </div>
         ) : (
-          <p className="text-white/60">You&apos;ve finished every live quest. New hunts drop each month.</p>
+          <p className="text-cream/60">You&apos;ve finished every live quest. New hunts drop each month.</p>
         )}
       </section>
 
@@ -206,7 +206,7 @@ async function Me() {
             )}
           </div>
         ) : (
-          <p className="text-white/60">
+          <p className="text-cream/60">
             Finish quests to earn badges. Your first one comes with your first club.
           </p>
         )}
@@ -219,20 +219,20 @@ async function Me() {
         {rewards?.length ? (
           <ul className="flex flex-col gap-3">
             {rewards.map((r) => (
-              <li key={r.code} className="rounded-md bg-white/5 p-3">
+              <li key={r.code} className="rounded-md bg-cream/5 p-3">
                 <p className="font-semibold">{r.title}</p>
-                <p className="text-sm text-white/60">{r.retailer}</p>
-                <p className="mt-2 select-all font-mono text-lg font-bold tracking-wider text-lime-300">
+                <p className="text-sm text-cream/60">{r.retailer}</p>
+                <p className="mt-2 select-all font-mono text-lg font-bold tracking-wider text-brand-300">
                   {r.code}
                 </p>
-                {r.details && <p className="mt-1 text-sm text-white/70">{r.details}</p>}
+                {r.details && <p className="mt-1 text-sm text-cream/70">{r.details}</p>}
                 {r.expires_at && (
-                  <p className="text-xs text-white/50">
+                  <p className="text-xs text-cream/50">
                     Use by {new Date(r.expires_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
                   </p>
                 )}
                 {r.terms && (
-                  <details className="text-xs text-white/50">
+                  <details className="text-xs text-cream/50">
                     <summary className="cursor-pointer">Terms</summary>
                     <p className="whitespace-pre-line">{r.terms}</p>
                   </details>
@@ -242,7 +242,7 @@ async function Me() {
                     href={r.website_url}
                     target="_blank"
                     rel="noopener"
-                    className="text-sm text-lime-300 underline"
+                    className="text-sm text-brand-300 underline"
                   >
                     Shop at {r.retailer}
                   </a>
@@ -251,7 +251,7 @@ async function Me() {
             ))}
           </ul>
         ) : (
-          <p className="text-white/60">Finish hunts to unlock discount codes from our partner shops.</p>
+          <p className="text-cream/60">Finish hunts to unlock discount codes from our partner shops.</p>
         )}
         {waiting.length > 0 && phone && (
           <ActionForm action={retryRewards} submit="Check for my rewards" pendingLabel="Checking…">
@@ -268,17 +268,17 @@ async function Me() {
           <h2 id="shop" className="text-xl font-bold">
             Spend your coins
           </h2>
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-cream/60">
             Unlock discount codes from partner shops. Character outfits are coming later.
           </p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {shop.map((r) => (
-              <li key={r.id} className="flex flex-col gap-2 rounded-md bg-white/5 p-3">
+              <li key={r.id} className="flex flex-col gap-2 rounded-md bg-cream/5 p-3">
                 <p className="font-semibold">{r.title}</p>
-                <p className="text-sm text-white/60">{r.retailers?.name}</p>
-                {r.details && <p className="text-xs text-white/60">{r.details}</p>}
+                <p className="text-sm text-cream/60">{r.retailers?.name}</p>
+                {r.details && <p className="text-xs text-cream/60">{r.details}</p>}
                 {owned.has(r.title) ? (
-                  <p className="text-sm text-lime-300">✓ Unlocked: see Your rewards</p>
+                  <p className="text-sm text-brand-300">✓ Unlocked: see Your rewards</p>
                 ) : (
                   <ActionForm
                     action={buyReward}
@@ -299,16 +299,16 @@ async function Me() {
           Phone check
         </h2>
         {phone ? (
-          <p className="text-lime-300">✓ Your number is checked. Rewards are unlocked.</p>
+          <p className="text-brand-300">✓ Your number is checked. Rewards are unlocked.</p>
         ) : phoneChecksOn ? (
           <>
-            <p className="text-sm text-white/70">
+            <p className="text-sm text-cream/70">
               Check your mobile once to unlock rewards. One number per account keeps rewards fair.
             </p>
             <PhoneForm />
           </>
         ) : (
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-cream/60">
             Phone checks open at launch. You&apos;ll need one before you can unlock rewards.
           </p>
         )}
@@ -319,7 +319,7 @@ async function Me() {
           Your profile
         </h2>
         {profile?.handle && profile.is_public && (
-          <Link href={`/u/${profile.handle}`} className="text-sm text-lime-300 underline">
+          <Link href={`/u/${profile.handle}`} className="text-sm text-brand-300 underline">
             padelhunt.co.uk/u/{profile.handle}
           </Link>
         )}
@@ -333,7 +333,7 @@ async function Me() {
                 pattern="@?[A-Za-z0-9_]{3,24}"
                 defaultValue={profile?.handle ?? ""}
                 placeholder="padel_hunter"
-                className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+                className="rounded-md border border-cream/20 bg-cream/5 px-3 py-2"
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
@@ -342,7 +342,7 @@ async function Me() {
                 name="display_name"
                 maxLength={60}
                 defaultValue={profile?.display_name ?? ""}
-                className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+                className="rounded-md border border-cream/20 bg-cream/5 px-3 py-2"
               />
             </label>
           </div>
@@ -359,20 +359,20 @@ async function Me() {
           />
         </ActionForm>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
-          <Link href="/welcome" className="text-sm text-white/60 underline">
+          <Link href="/welcome" className="text-sm text-cream/60 underline">
             Edit your home town and sign-up answers
           </Link>
-          <Link href="/account/password" className="text-sm text-white/60 underline">
+          <Link href="/account/password" className="text-sm text-cream/60 underline">
             Set or change your password
           </Link>
-          <Link href="/friends" className="text-sm text-white/60 underline">
+          <Link href="/friends" className="text-sm text-cream/60 underline">
             Friends and invite link
           </Link>
         </div>
       </section>
 
       {!!managed && (
-        <Link href="/manage" className="text-lime-300 underline">
+        <Link href="/manage" className="text-brand-300 underline">
           Manage your club
         </Link>
       )}
@@ -386,10 +386,10 @@ export default function MePage() {
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-black">Your PadelHunt</h1>
         <form action="/auth/sign-out" method="post">
-          <button className="text-sm text-white/60 hover:text-white">Sign out</button>
+          <button className="text-sm text-cream/60 hover:text-cream">Sign out</button>
         </form>
       </div>
-      <Suspense fallback={<p className="text-white/60">Loading…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
         <Me />
       </Suspense>
     </main>

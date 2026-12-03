@@ -21,8 +21,8 @@ import {
 
 export const metadata = { title: "Manage your club", robots: { index: false } };
 
-const input = "rounded-md border border-white/20 bg-white/5 px-3 py-2";
-const card = "flex flex-col gap-4 rounded-lg border border-white/10 p-5";
+const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2";
+const card = "flex flex-col gap-4 rounded-lg border border-cream/10 p-5";
 const GROUPS: Record<string, string> = {
   courts: "Courts",
   format: "Court format",
@@ -88,8 +88,8 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     <>
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-black">{club.name}</h1>
-        <p className="text-sm text-white/60">
-          <Link href={`/clubs/${club.slug}`} className="text-lime-300 underline">
+        <p className="text-sm text-cream/60">
+          <Link href={`/clubs/${club.slug}`} className="text-brand-300 underline">
             See your public page
           </Link>
           {club.partner_status === "active" ? " · Partner club" : " · Not a partner yet"}
@@ -101,16 +101,16 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           <h2 id="desk" className="text-xl font-bold">
             At the desk
           </h2>
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-cream/60">
             When a player&apos;s phone can&apos;t prove they&apos;re here, they get a 4-digit code. Check it
             matches their screen, then confirm. Codes last 2 hours.
           </p>
           {desk.data?.length ? (
             <ul className="flex flex-col gap-2">
               {desk.data.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-md bg-white/5 p-3">
+                <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-md bg-cream/5 p-3">
                   <span className="font-mono text-2xl font-black tracking-widest">{r.short_code}</span>
-                  <span className="text-sm text-white/60">
+                  <span className="text-sm text-cream/60">
                     {REASONS[r.reason] ?? r.reason} ·{" "}
                     {new Date(r.created_at).toLocaleTimeString("en-GB", {
                       hour: "2-digit",
@@ -124,14 +124,14 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
                     <button
                       name="decision"
                       value="confirm"
-                      className="rounded-md bg-lime-400 px-3 py-1.5 text-sm font-semibold text-black"
+                      className="rounded-md bg-brand-400 btn-chunky px-3 py-1.5 text-sm font-semibold text-ink-950"
                     >
                       Confirm
                     </button>
                     <button
                       name="decision"
                       value="decline"
-                      className="rounded-md border border-white/20 px-3 py-1.5 text-sm"
+                      className="rounded-md border border-cream/20 px-3 py-1.5 text-sm"
                     >
                       Decline
                     </button>
@@ -140,7 +140,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-white/50">No players waiting.</p>
+            <p className="text-sm text-cream/50">No players waiting.</p>
           )}
         </section>
       )}
@@ -158,18 +158,18 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
               </p>
               <a
                 href={`/manage/${club.slug}/stand`}
-                className="self-start rounded-md bg-lime-400 px-4 py-2 font-semibold text-black"
+                className="self-start rounded-md bg-brand-400 btn-chunky px-4 py-2 font-semibold text-ink-950"
               >
                 Download stand (PDF)
               </a>
-              <p className="text-white/50">
+              <p className="text-cream/50">
                 Keep this code private. Anyone with a photo of it could collect your club from home, so we
                 also check their location.
               </p>
             </div>
           </div>
           <details className="text-sm">
-            <summary className="cursor-pointer text-white/70">Stand lost or photo shared online?</summary>
+            <summary className="cursor-pointer text-cream/70">Stand lost or photo shared online?</summary>
             <ActionForm action={rotateCode} submit="Make a new code" className="mt-3 flex flex-col gap-3">
               <input type="hidden" name="slug" value={club.slug} />
               <label className="flex items-center gap-2">
@@ -182,7 +182,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
       ) : (
         <section className={card}>
           <h2 className="text-xl font-bold">Become a partner club</h2>
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-cream/70">
             Partner clubs get a QR stand players scan to collect the club, and appear in PadelHunt quests.
             It&apos;s free. Email us and we&apos;ll switch it on.
           </p>
@@ -254,7 +254,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
                 className={input}
                 inputMode="url"
               />
-              <span className="text-xs text-white/50">
+              <span className="text-xs text-cream/50">
                 {club.has_booking
                   ? "Shown as a Book a court button."
                   : "Saved for when you turn on the Book a court button."}
@@ -268,7 +268,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
         <h2 id="facilities" className="text-xl font-bold">
           Courts and facilities
         </h2>
-        <p className="text-sm text-white/60">These power the filters players use on the map.</p>
+        <p className="text-sm text-cream/60">These power the filters players use on the map.</p>
         <ActionForm action={saveFacilities} submit="Save facilities">
           <input type="hidden" name="slug" value={club.slug} />
           {grouped.map((g) =>
@@ -279,7 +279,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
                   {g.items.map((f) => (
                     <label
                       key={f.id}
-                      className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-sm has-[:checked]:border-lime-400 has-[:checked]:bg-lime-400/10"
+                      className="flex items-center gap-2 rounded-full border border-cream/15 px-3 py-1 text-sm has-[:checked]:border-brand-400 has-[:checked]:bg-brand-400/10"
                     >
                       <input type="checkbox" name="facility" value={f.id} defaultChecked={chosen.has(f.id)} />
                       {f.label}
@@ -297,7 +297,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           <h2 id="quest-facts" className="text-xl font-bold">
             Club facts for quests
           </h2>
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-cream/60">
             Only PadelHunt staff see this. Quests like Coast to Coast, Beside the Seaside, Inside the M25 and
             Island Hopper use these. Leave a box blank if you&apos;re not sure.
           </p>
@@ -393,7 +393,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
         <h2 id="perk" className="text-xl font-bold">
           Player perk (optional)
         </h2>
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-cream/60">
           Something small players get when they scan in, like free ball hire. Leave it empty for no perk.
         </p>
         <ActionForm action={savePerk} submit="Save perk">
@@ -429,7 +429,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
         <h2 id="reviews" className="text-xl font-bold">
           Reviews
         </h2>
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-cream/60">
           Thank players and answer fairly: one public reply per review. If a review breaks the rules, report
           it from your public page and a moderator will check it.
         </p>
@@ -438,18 +438,18 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             {reviews.map((r) => {
               const reply = r.review_replies;
               return (
-                <li key={r.id} className="flex flex-col gap-2 border-t border-white/10 pt-3">
+                <li key={r.id} className="flex flex-col gap-2 border-t border-cream/10 pt-3">
                   <p className="text-sm">
-                    <span className="tracking-wider text-lime-300" aria-label={`${r.overall} out of 5 stars`}>
+                    <span className="tracking-wider text-brand-300" aria-label={`${r.overall} out of 5 stars`}>
                       {starString(r.overall)}
                     </span>
-                    {r.verified_visit && <span className="ml-2 text-xs text-lime-300">Verified visit</span>}
-                    <span className="ml-2 text-xs text-white/50">
+                    {r.verified_visit && <span className="ml-2 text-xs text-brand-300">Verified visit</span>}
+                    <span className="ml-2 text-xs text-cream/50">
                       {monthLabel(r.played_month) ??
                         new Date(r.created_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
                     </span>
                   </p>
-                  {r.body && <p className="whitespace-pre-line text-sm text-white/80">{r.body}</p>}
+                  {r.body && <p className="whitespace-pre-line text-sm text-cream/80">{r.body}</p>}
                   {reply?.status === "removed" ? (
                     <p className="text-xs text-red-300">
                       Your reply was taken down by a moderator
@@ -482,7 +482,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             })}
           </ul>
         ) : (
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-cream/60">
             No reviews yet. Players can rate your club after they scan in.
           </p>
         )}
@@ -494,10 +494,10 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 export default function ManageClubPage(props: PageProps<"/manage/[slug]">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
-      <Link href="/manage" className="text-sm text-lime-300">
+      <Link href="/manage" className="text-sm text-brand-300">
         ← Your clubs
       </Link>
-      <Suspense fallback={<p className="text-white/60">Loading…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
         <Dashboard params={props.params} />
       </Suspense>
     </main>

@@ -17,7 +17,7 @@ export function CodeForm({ factorId, next, submit }: { factorId: string; next: s
           autoComplete="one-time-code"
           pattern="[0-9 ]{6,7}"
           maxLength={7}
-          className="w-40 rounded-md border border-white/20 bg-white/5 px-3 py-2 font-mono text-lg tracking-widest"
+          className="w-40 rounded-md border border-cream/20 bg-cream/5 px-3 py-2 font-mono text-lg tracking-widest"
         />
       </label>
     </ActionForm>

@@ -40,10 +40,10 @@ async function ProfileView({ params }: { params: PageProps<"/u/[handle]">["param
     <>
       <header className="flex flex-col gap-1">
         <h1 className="text-4xl font-black">{p.display_name ?? `@${p.handle}`}</h1>
-        <p className="text-white/60">
+        <p className="text-cream/60">
           @{p.handle} · hunting since {new Date(p.joined).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Europe/London" })}
         </p>
-        {p.bio && <p className="mt-2 text-white/80">{p.bio}</p>}
+        {p.bio && <p className="mt-2 text-cream/80">{p.bio}</p>}
       </header>
       <dl className="grid grid-cols-3 gap-3 text-center">
         {[
@@ -51,9 +51,9 @@ async function ProfileView({ params }: { params: PageProps<"/u/[handle]">["param
           ["Counties", p.counties],
           ["Badges", p.badges.length],
         ].map(([label, n]) => (
-          <div key={label} className="rounded-lg border border-white/10 p-4">
-            <dt className="text-xs uppercase tracking-wide text-white/50">{label}</dt>
-            <dd className="text-3xl font-black text-lime-300">{n}</dd>
+          <div key={label} className="rounded-lg border border-cream/10 p-4">
+            <dt className="text-xs uppercase tracking-wide text-cream/50">{label}</dt>
+            <dd className="text-3xl font-black text-brand-300">{n}</dd>
           </div>
         ))}
       </dl>
@@ -66,7 +66,7 @@ async function ProfileView({ params }: { params: PageProps<"/u/[handle]">["param
             ))}
           </div>
         ) : (
-          <p className="text-white/60">No badges yet.</p>
+          <p className="text-cream/60">No badges yet.</p>
         )}
       </section>
       {p.quests.length > 0 && (
@@ -76,7 +76,7 @@ async function ProfileView({ params }: { params: PageProps<"/u/[handle]">["param
             {p.quests.map((q) => (
               <li key={q.slug}>
                 ✓ {q.title}{" "}
-                <span className="text-white/50">
+                <span className="text-cream/50">
                   {new Date(q.completed_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
                 </span>
               </li>
@@ -84,7 +84,7 @@ async function ProfileView({ params }: { params: PageProps<"/u/[handle]">["param
           </ul>
         </section>
       )}
-      <Link href="/quests" className="text-lime-300 underline">
+      <Link href="/quests" className="text-brand-300 underline">
         Start your own hunt
       </Link>
     </>
@@ -94,7 +94,7 @@ async function ProfileView({ params }: { params: PageProps<"/u/[handle]">["param
 export default function PublicProfilePage(props: PageProps<"/u/[handle]">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
-      <Suspense fallback={<p className="text-white/60">Loading…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
         <ProfileView params={props.params} />
       </Suspense>
     </main>

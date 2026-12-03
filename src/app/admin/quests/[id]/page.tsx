@@ -82,7 +82,7 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
   return (
     <>
       <h1 className="text-2xl font-bold">{q.title}</h1>
-      <p className="text-sm text-white/60">
+      <p className="text-sm text-cream/60">
         {done.get(q.id) ?? 0} players finished
         {rule.club?.quest_list && ` · ${clubs?.length ?? 0} clubs listed`}
         {notPartners > 0 && (
@@ -92,9 +92,9 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
           </span>
         )}
       </p>
-      <div className="flex max-w-3xl flex-col gap-1 rounded-lg bg-white/5 p-3 text-sm">
+      <div className="flex max-w-3xl flex-col gap-1 rounded-lg bg-cream/5 p-3 text-sm">
         <p>{describeRule(rule)}</p>
-        <p className="text-white/60">
+        <p className="text-cream/60">
           {matching ?? 0} partner club{matching === 1 ? " matches" : "s match"} the club types and facts right
           now
           {rule.club?.home || rule.club?.min_miles_from_home || rule.club?.max_miles_from_home
@@ -122,10 +122,10 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
 export default function QuestEditorPage(props: PageProps<"/admin/quests/[id]">) {
   return (
     <section className="flex flex-col gap-5">
-      <Link href="/admin/quests" className="text-sm text-lime-300">
+      <Link href="/admin/quests" className="text-sm text-brand-300">
         ← All quests
       </Link>
-      <Suspense fallback={<p className="text-white/60">Loading…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
         <Editor params={props.params} />
       </Suspense>
     </section>

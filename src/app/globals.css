@@ -1,21 +1,82 @@
 @import "tailwindcss";
 
-/* PadelHunt is dark-first (game-map look). Real brand styling comes in the design stage. */
+/* PadelHunt brand: electric orange on navy, cream text. Chunky "game" buttons and panels. */
 :root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --background: #0e1530;
+  --foreground: #f4efe1;
   color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+  --font-display: var(--font-display), var(--font-body), sans-serif;
+}
+
+@theme {
+  --color-brand-100: #ffe1d4;
+  --color-brand-200: #ffb894;
+  --color-brand-300: #ff8a5c;
+  --color-brand-400: #ff5f1f;
+  --color-brand-500: #e64d10;
+  --color-brand-700: #b33a0c;
+  --color-ink-700: #2b3a78;
+  --color-ink-800: #1f2b5c;
+  --color-ink-900: #18224a;
+  --color-ink-950: #0e1530;
+  --color-ink-990: #0a1026;
+  --color-cream: #f4efe1;
+  --color-ball: #ddf247;
+  --color-court: #2d6cdf;
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1100px 520px at 85% -10%, rgba(255, 95, 31, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 0% 110%, rgba(45, 108, 223, 0.14), transparent 60%), var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+h1 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/* The chunky pill button: a solid bottom edge that presses down. */
+.btn-chunky {
+  box-shadow: 0 4px 0 var(--color-brand-700);
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease;
+}
+.btn-chunky:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--color-brand-700);
+}
+
+/* Framed panel used for cards across the game screens. */
+.panel {
+  background: var(--color-ink-900);
+  border: 2px solid var(--color-ink-700);
+  box-shadow: 0 5px 0 var(--color-ink-990);
+}
+
+/* Space taken by the app navigation: a top bar on wider screens, a bottom tab bar on phones. */
+:root {
+  --app-top: 0px;
+  --app-bottom: 76px;
+}
+@media (min-width: 768px) {
+  :root {
+    --app-top: 60px;
+    --app-bottom: 0px;
+  }
+}
+body {
+  padding-bottom: var(--app-bottom);
 }

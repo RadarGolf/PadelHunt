@@ -20,12 +20,12 @@ export function ActionForm({ action, submit, pendingLabel = "Saving…", classNa
       <div className="flex flex-wrap items-center gap-3">
         <button
           disabled={pending}
-          className="rounded-md bg-lime-400 px-4 py-2 text-sm font-semibold text-black disabled:opacity-60"
+          className="rounded-md bg-brand-400 btn-chunky px-4 py-2 text-sm font-semibold text-ink-950 disabled:opacity-60"
         >
           {pending ? pendingLabel : submit}
         </button>
         {state.message && !pending && (
-          <p role="status" className="text-sm text-lime-300">
+          <p role="status" className="text-sm text-brand-300">
             {state.message}
           </p>
         )}

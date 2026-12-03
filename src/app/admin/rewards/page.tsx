@@ -4,8 +4,8 @@ import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { addRetailer, addReward, toggleReward, uploadCodes, setCoinPrice } from "./actions";
 
-const input = "rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm";
-const card = "flex flex-col gap-3 rounded-lg border border-white/10 p-4";
+const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2 text-sm";
+const card = "flex flex-col gap-3 rounded-lg border border-cream/10 p-4";
 
 async function Rewards() {
   await requireStaff(["editor"]);
@@ -22,7 +22,7 @@ async function Rewards() {
 
   return (
     <>
-      <p className="text-sm text-white/60">
+      <p className="text-sm text-cream/60">
         Players earn these by finishing sponsored quests, or unlock them with coins from levelling up. Each
         player gets one single-use code per reward, and needs a verified phone number first so nobody can farm
         codes with extra accounts.
@@ -30,7 +30,7 @@ async function Rewards() {
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-white/50">
+          <thead className="text-cream/50">
             <tr>
               <th className="py-2 pr-4 font-medium">Reward</th>
               <th className="py-2 pr-4 font-medium">Retailer</th>
@@ -45,18 +45,18 @@ async function Rewards() {
               const s = stockBy.get(r.id);
               const low = (s?.remaining ?? 0) < 20;
               return (
-                <tr key={r.id} className="border-t border-white/5">
+                <tr key={r.id} className="border-t border-cream/5">
                   <td className="py-2 pr-4">
                     {r.title}
                     {r.pro_only && <span className="ml-2 text-xs text-yellow-300">Pro</span>}
                     {r.expires_at && (
-                      <span className="ml-2 text-xs text-white/40">
+                      <span className="ml-2 text-xs text-cream/40">
                         ends{" "}
                         {new Date(r.expires_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
                       </span>
                     )}
                   </td>
-                  <td className="py-2 pr-4 text-white/70">{r.retailers?.name}</td>
+                  <td className="py-2 pr-4 text-cream/70">{r.retailers?.name}</td>
                   <td className={`py-2 pr-4 ${low ? "text-amber-300" : ""}`}>{s?.remaining ?? 0}</td>
                   <td className="py-2 pr-4">{s?.given ?? 0}</td>
                   <td className="py-2 pr-4">
@@ -69,9 +69,9 @@ async function Rewards() {
                         defaultValue={r.coin_price ?? ""}
                         placeholder="Not for sale"
                         aria-label={`Coin price for ${r.title}`}
-                        className="w-28 rounded-md border border-white/20 bg-white/5 px-2 py-1 text-xs"
+                        className="w-28 rounded-md border border-cream/20 bg-cream/5 px-2 py-1 text-xs"
                       />
-                      <button className="rounded-md border border-white/20 px-2 text-xs">Set</button>
+                      <button className="rounded-md border border-cream/20 px-2 text-xs">Set</button>
                     </form>
                   </td>
                   <td className="py-2 pr-4">
@@ -80,7 +80,7 @@ async function Rewards() {
                       <button
                         name="active"
                         value={r.active ? "off" : "on"}
-                        className={`rounded-full px-2 py-0.5 text-xs ${r.active ? "bg-lime-400 text-black" : "border border-white/20"}`}
+                        className={`rounded-full px-2 py-0.5 text-xs ${r.active ? "bg-brand-400 btn-chunky text-ink-950" : "border border-cream/20"}`}
                       >
                         {r.active ? "On" : "Off"}
                       </button>
@@ -91,7 +91,7 @@ async function Rewards() {
             })}
             {!rewards?.length && (
               <tr>
-                <td colSpan={6} className="py-3 text-white/50">
+                <td colSpan={6} className="py-3 text-cream/50">
                   No rewards yet. Add a retailer, then a reward, then upload its codes.
                 </td>
               </tr>
@@ -104,7 +104,7 @@ async function Rewards() {
         <section className={card}>
           <h2 className="font-semibold">Upload codes</h2>
           <ActionForm action={uploadCodes} submit="Add codes" pendingLabel="Adding…">
-            <select name="reward_id" required aria-label="Reward" className={`${input} bg-neutral-900`}>
+            <select name="reward_id" required aria-label="Reward" className={`${input} bg-ink-900`}>
               <option value="">Pick a reward</option>
               {(rewards ?? []).map((r) => (
                 <option key={r.id} value={r.id}>
@@ -132,7 +132,7 @@ async function Rewards() {
         <section className={card}>
           <h2 className="font-semibold">New reward</h2>
           <ActionForm action={addReward} submit="Add reward">
-            <select name="retailer_id" required aria-label="Retailer" className={`${input} bg-neutral-900`}>
+            <select name="retailer_id" required aria-label="Retailer" className={`${input} bg-ink-900`}>
               <option value="">Pick a retailer</option>
               {(retailers ?? []).map((r) => (
                 <option key={r.id} value={r.id}>
@@ -190,7 +190,7 @@ async function Rewards() {
                 )}
               </li>
             ))}
-            {!retailers?.length && <li className="text-white/50">None yet.</li>}
+            {!retailers?.length && <li className="text-cream/50">None yet.</li>}
           </ul>
           <ActionForm action={addRetailer} submit="Add retailer">
             <input
@@ -217,7 +217,7 @@ export default function AdminRewardsPage() {
   return (
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">Rewards</h1>
-      <Suspense fallback={<p className="text-white/60">Loading rewards…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading rewards…</p>}>
         <Rewards />
       </Suspense>
     </section>

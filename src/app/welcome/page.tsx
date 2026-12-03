@@ -9,7 +9,7 @@ import { saveWelcome, skipWelcome } from "./actions";
 
 export const metadata = { title: "Welcome to PadelHunt", robots: { index: false } };
 
-const input = "rounded-md border border-white/20 bg-white/5 px-3 py-2";
+const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2";
 
 async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["searchParams"] }) {
   const next = safeNext(String((await searchParams).next ?? "/me"));
@@ -61,7 +61,7 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
           </label>
           <div className="sm:col-span-2">
             <HomeTownPicker initial={home} />
-            <p className="mt-1 text-xs text-white/50">
+            <p className="mt-1 text-xs text-cream/50">
               Used for local quests and your local leaderboard. You can change it once a month.
             </p>
           </div>
@@ -69,7 +69,7 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
             <HomeClubPicker
               initial={profile?.clubs ? { id: profile.clubs.id, name: profile.clubs.name, note: profile.clubs.town } : null}
             />
-            <p className="mt-1 text-xs text-white/50">Some quests are about your home club, like Home Sweet Home.</p>
+            <p className="mt-1 text-xs text-cream/50">Some quests are about your home club, like Home Sweet Home.</p>
           </div>
         </fieldset>
 
@@ -88,7 +88,7 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
                       defaultChecked={prefs?.[key] === value}
                       className="peer sr-only"
                     />
-                    <span className="block rounded-full border border-white/15 px-3 py-1.5 text-sm peer-checked:border-lime-300 peer-checked:bg-lime-400 peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-lime-300">
+                    <span className="block rounded-full border border-cream/15 px-3 py-1.5 text-sm peer-checked:border-brand-300 peer-checked:bg-brand-400 btn-chunky peer-checked:text-ink-950 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-300">
                       {label}
                     </span>
                   </label>
@@ -101,7 +101,7 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
             <select
               name="travel_miles"
               defaultValue={prefs?.travel_miles ?? ""}
-              className={`${input} bg-neutral-900`}
+              className={`${input} bg-ink-900`}
             >
               <option value="">No preference</option>
               {TRAVEL_CHOICES.map((m) => (
@@ -111,7 +111,7 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
               ))}
             </select>
           </label>
-          <p className="text-xs text-white/50">
+          <p className="text-xs text-cream/50">
             Your answers set your map&apos;s starting filters and help us bring the right clubs and rewards to
             PadelHunt. We only ever share totals, never your answers.
           </p>
@@ -131,9 +131,9 @@ export default function WelcomePage(props: PageProps<"/welcome">) {
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
       <div>
         <h1 className="text-3xl font-black">Welcome to PadelHunt</h1>
-        <p className="text-white/60">Set up your hunter in under a minute.</p>
+        <p className="text-cream/60">Set up your hunter in under a minute.</p>
       </div>
-      <Suspense fallback={<p className="text-white/60">Loading…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
         <Welcome searchParams={props.searchParams} />
       </Suspense>
     </main>

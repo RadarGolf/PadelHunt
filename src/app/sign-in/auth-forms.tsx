@@ -10,9 +10,9 @@ import {
   type SignInState,
 } from "./actions";
 
-const field = "rounded-md border border-white/20 bg-white/5 px-3 py-2";
-const primary = "rounded-md bg-lime-400 px-4 py-2 font-semibold text-black disabled:opacity-60";
-const textLink = "text-sm text-lime-300 underline";
+const field = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2";
+const primary = "rounded-md bg-brand-400 btn-chunky px-4 py-2 font-semibold text-ink-950 disabled:opacity-60";
+const textLink = "text-sm text-brand-300 underline";
 
 const headings: Record<SignInMode, string> = {
   "sign-in": "Sign in to PadelHunt",
@@ -28,7 +28,7 @@ function Status({ state }: { state: SignInState }) {
   return (
     <p
       role={state.status === "error" ? "alert" : "status"}
-      className={state.status === "error" ? "text-red-400" : "text-lime-300"}
+      className={state.status === "error" ? "text-red-400" : "text-brand-300"}
     >
       {state.message}
     </p>
@@ -73,13 +73,13 @@ function PasswordField({ newPassword }: { newPassword: boolean }) {
           type="button"
           onClick={() => setShown((s) => !s)}
           aria-pressed={shown}
-          className="rounded-md border border-white/20 px-3 text-xs font-normal text-white/70"
+          className="rounded-md border border-cream/20 px-3 text-xs font-normal text-cream/70"
         >
           {shown ? "Hide" : "Show"}
         </button>
       </div>
       {newPassword && (
-        <p id="password-hint" className="font-normal text-white/50">
+        <p id="password-hint" className="font-normal text-cream/50">
           At least {PASSWORD_MIN} characters.
         </p>
       )}
@@ -142,7 +142,7 @@ export function AuthForms({
       role="tab"
       aria-selected={mode === m}
       onClick={() => setMode(m)}
-      className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold ${mode === m ? "bg-white/15" : "text-white/60"}`}
+      className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold ${mode === m ? "bg-cream/15" : "text-cream/60"}`}
     >
       {label}
     </button>
@@ -156,7 +156,7 @@ export function AuthForms({
         </p>
       )}
       {(mode === "sign-in" || mode === "sign-up") && (
-        <div role="tablist" className="flex gap-1 rounded-lg bg-white/5 p-1">
+        <div role="tablist" className="flex gap-1 rounded-lg bg-cream/5 p-1">
           {tab("sign-in", "Sign in")}
           {tab("sign-up", "Create account")}
         </div>
@@ -167,7 +167,7 @@ export function AuthForms({
       {mode === "sign-up" && <CredentialsForm key="up" action={signUpWithPassword} next={next} newPassword />}
       {mode === "reset" && (
         <>
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-cream/70">
             Enter your email and we&apos;ll send you a link to choose a new password. This also works if
             you&apos;ve only ever signed in with an email link.
           </p>
@@ -176,7 +176,7 @@ export function AuthForms({
       )}
       {mode === "link" && (
         <>
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-cream/70">
             We&apos;ll email you a link that signs you in, no password needed. Open it in this browser.
           </p>
           <EmailOnlyForm key="link" action={sendEmailLink} next={next} submit="Email me a sign-in link" />

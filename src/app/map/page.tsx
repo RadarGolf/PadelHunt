@@ -10,7 +10,7 @@ export const metadata = {
 export default async function MapPage() {
   const [pins, facilities] = await Promise.all([getMapPins(), getFacilities()]);
   return (
-    <main className="flex h-dvh flex-col">
+    <main className="flex h-[calc(100dvh-var(--app-top)-var(--app-bottom))] flex-col">
       <h1 className="sr-only">PadelHunt club map</h1>
       <ClubMap pins={pins} facilities={facilities} styleUrl={publicEnv.NEXT_PUBLIC_MAP_STYLE_URL} />
     </main>

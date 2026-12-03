@@ -19,8 +19,8 @@ async function Stats() {
   return (
     <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-lg border border-white/10 p-4">
-          <dt className="text-sm text-white/60">{t.label}</dt>
+        <div key={t.label} className="rounded-lg border border-cream/10 p-4">
+          <dt className="text-sm text-cream/60">{t.label}</dt>
           <dd className="text-3xl font-bold tabular-nums">{t.value}</dd>
         </div>
       ))}
@@ -32,7 +32,7 @@ export default function AdminHome() {
   return (
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">Overview</h1>
-      <Suspense fallback={<p className="text-white/60">Loading numbers…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading numbers…</p>}>
         <Stats />
       </Suspense>
     </section>

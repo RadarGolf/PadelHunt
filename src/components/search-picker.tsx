@@ -62,14 +62,14 @@ export function SearchPicker({
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder={placeholder}
-        className="rounded-md border border-white/20 bg-white/5 px-3 py-2 disabled:opacity-60"
+        className="rounded-md border border-cream/20 bg-cream/5 px-3 py-2 disabled:opacity-60"
       />
       <input type="hidden" name={name} value={value} />
       {open && shown.length > 0 && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute top-full z-20 mt-1 w-full overflow-hidden rounded-md border border-white/20 bg-neutral-900 shadow-xl"
+          className="absolute top-full z-20 mt-1 w-full overflow-hidden rounded-md border border-cream/20 bg-ink-900 shadow-xl"
         >
           {shown.map((o) => (
             <li
@@ -82,16 +82,16 @@ export function SearchPicker({
                 setQuery(o.name);
                 setOpen(false);
               }}
-              className="cursor-pointer px-3 py-2 hover:bg-white/10"
+              className="cursor-pointer px-3 py-2 hover:bg-cream/10"
             >
               {o.name}
-              {o.note && <span className="ml-2 text-xs text-white/50">{o.note}</span>}
+              {o.note && <span className="ml-2 text-xs text-cream/50">{o.note}</span>}
             </li>
           ))}
         </ul>
       )}
       {query.trim() && !chosen && query !== initial?.name && (
-        <span className="text-xs text-white/50">Pick one from the list.</span>
+        <span className="text-xs text-cream/50">Pick one from the list.</span>
       )}
     </div>
   );

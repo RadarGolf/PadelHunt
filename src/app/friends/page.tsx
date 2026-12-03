@@ -9,7 +9,7 @@ import { CopyLink } from "./copy-link";
 
 export const metadata = { title: "Friends", robots: { index: false } };
 
-const card = "flex flex-col gap-3 rounded-lg border border-white/10 p-5";
+const card = "flex flex-col gap-3 rounded-lg border border-cream/10 p-5";
 
 type Friend = {
   user_id: string;
@@ -22,7 +22,7 @@ function Name({ f }: { f: Friend }) {
   return (
     <span className="flex flex-col">
       <span className="font-semibold">{f.display_name || (f.handle ? `@${f.handle}` : "A player")}</span>
-      <span className="text-xs text-white/50">
+      <span className="text-xs text-cream/50">
         {f.display_name && f.handle ? `@${f.handle}` : ""}
         {f.home_club ? `${f.display_name && f.handle ? " · " : ""}plays at ${f.home_club}` : ""}
       </span>
@@ -50,8 +50,8 @@ function Button({
       <button
         className={
           quiet
-            ? "text-sm text-white/60 underline"
-            : "rounded-md bg-lime-400 px-3 py-1.5 text-sm font-semibold text-black"
+            ? "text-sm text-cream/60 underline"
+            : "rounded-md bg-brand-400 btn-chunky px-3 py-1.5 text-sm font-semibold text-ink-950"
         }
       >
         {label}
@@ -79,11 +79,11 @@ async function Friends({ searchParams }: { searchParams: PageProps<"/friends">["
     <>
       <h1 className="text-3xl font-bold">Friends</h1>
       {typeof joined === "string" && (
-        <p role="status" className="rounded-md bg-lime-400/10 p-3 text-sm text-lime-200">
+        <p role="status" className="rounded-md bg-brand-400/10 p-3 text-sm text-brand-200">
           You and @{joined} are now friends.
         </p>
       )}
-      <p className="text-white/70">
+      <p className="text-cream/70">
         Friends unlock squad quests: scan the same club together, follow each other to new clubs, and bring
         new hunters in.
       </p>
@@ -92,7 +92,7 @@ async function Friends({ searchParams }: { searchParams: PageProps<"/friends">["
         <h2 id="invite" className="text-xl font-bold">
           Invite a friend
         </h2>
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-cream/60">
           Anyone who joins through your link becomes your friend straight away. When they scan their first
           club, it counts towards your invite quests.
         </p>
@@ -110,7 +110,7 @@ async function Friends({ searchParams }: { searchParams: PageProps<"/friends">["
             aria-label="Their username"
             placeholder="padel_hunter"
             pattern="@?[A-Za-z0-9_]{3,24}"
-            className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+            className="rounded-md border border-cream/20 bg-cream/5 px-3 py-2"
           />
         </ActionForm>
       </section>
@@ -139,7 +139,7 @@ async function Friends({ searchParams }: { searchParams: PageProps<"/friends">["
           <h2 id="list" className="text-xl font-bold">
             Your friends
           </h2>
-          <span className="text-3xl font-black text-lime-300">{friends.length}</span>
+          <span className="text-3xl font-black text-brand-300">{friends.length}</span>
         </div>
         {friends.length ? (
           <ul className="flex flex-col gap-3">
@@ -151,11 +151,11 @@ async function Friends({ searchParams }: { searchParams: PageProps<"/friends">["
             ))}
           </ul>
         ) : (
-          <p className="text-white/60">No friends yet. Send your link to the people you play with.</p>
+          <p className="text-cream/60">No friends yet. Send your link to the people you play with.</p>
         )}
         {outgoing.length > 0 && (
           <>
-            <h3 className="mt-2 text-sm font-semibold text-white/70">Waiting for them to accept</h3>
+            <h3 className="mt-2 text-sm font-semibold text-cream/70">Waiting for them to accept</h3>
             <ul className="flex flex-col gap-3">
               {outgoing.map((f) => (
                 <li key={f.user_id} className="flex items-center justify-between gap-3">
@@ -174,7 +174,7 @@ async function Friends({ searchParams }: { searchParams: PageProps<"/friends">["
 export default function FriendsPage(props: PageProps<"/friends">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
-      <Suspense fallback={<p className="text-white/60">Loading…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
         <Friends searchParams={props.searchParams} />
       </Suspense>
     </main>

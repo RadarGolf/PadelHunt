@@ -23,7 +23,7 @@ export function BadgePin({ name, tier, size = "md" }: { name: string; tier: Tier
           .join("")
           .slice(0, 3)}
       </div>
-      <figcaption className="text-xs text-white/80">{name}</figcaption>
+      <figcaption className="text-xs text-cream/80">{name}</figcaption>
     </figure>
   );
 }
@@ -70,17 +70,17 @@ export function QuestCard({ q }: { q: QuestCardData }) {
   const needs = ruleNeeds(rule);
   return (
     <article
-      className={`flex flex-col gap-2 rounded-lg border p-4 ${done ? "border-lime-400/60 bg-lime-400/5" : "border-white/10"}`}
+      className={`flex flex-col gap-2 rounded-lg border p-4 ${done ? "border-brand-400/60 bg-brand-400/5" : "border-cream/10"}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-bold">{q.title}</h3>
-          {q.description && <p className="text-sm text-white/70">{q.description}</p>}
+          {q.description && <p className="text-sm text-cream/70">{q.description}</p>}
         </div>
         {q.badge_name && q.badge_tier && <BadgePin name={q.badge_name} tier={q.badge_tier} size="sm" />}
       </div>
       <div
-        className="h-2 overflow-hidden rounded-full bg-white/10"
+        className="h-2 overflow-hidden rounded-full bg-cream/10"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={target ?? 1}
@@ -88,18 +88,18 @@ export function QuestCard({ q }: { q: QuestCardData }) {
         aria-label={`${q.title} progress`}
       >
         <div
-          className="h-full rounded-full bg-lime-400"
+          className="h-full rounded-full bg-brand-400 btn-chunky"
           style={{ width: `${done ? 100 : target ? (progress / target) * 100 : 0}%` }}
         />
       </div>
-      <p className="flex flex-wrap justify-between gap-2 text-xs text-white/60">
+      <p className="flex flex-wrap justify-between gap-2 text-xs text-cream/60">
         <span>
           {done
             ? "✓ Complete"
             : target == null
               ? "Every partner club counts. Scan one to see how many."
               : `${progress} of ${target} ${unit}`}
-          {!done && needs && <span className="text-white/40"> · {NEEDS[needs]}</span>}
+          {!done && needs && <span className="text-cream/40"> · {NEEDS[needs]}</span>}
         </span>
         <span>
           {[
@@ -115,7 +115,7 @@ export function QuestCard({ q }: { q: QuestCardData }) {
         </span>
       </p>
       {done && q.reward_result && REWARD_NOTE[q.reward_result] && (
-        <p className="text-xs text-lime-300">{REWARD_NOTE[q.reward_result]}</p>
+        <p className="text-xs text-brand-300">{REWARD_NOTE[q.reward_result]}</p>
       )}
     </article>
   );

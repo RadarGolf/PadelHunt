@@ -20,7 +20,7 @@ async function StaffGate({ children }: { children: React.ReactNode }) {
   const { roles } = await requireStaff();
   return (
     <>
-      <p className="mb-6 text-xs uppercase tracking-wide text-white/40">Signed in as {roles.join(", ")}</p>
+      <p className="mb-6 text-xs uppercase tracking-wide text-cream/40">Signed in as {roles.join(", ")}</p>
       {children}
     </>
   );
@@ -29,24 +29,24 @@ async function StaffGate({ children }: { children: React.ReactNode }) {
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="flex min-h-full flex-1 flex-col md:flex-row">
-      <aside className="border-b border-white/10 bg-black/40 p-4 md:w-60 md:border-b-0 md:border-r">
+      <aside className="border-b border-cream/10 bg-black/40 p-4 md:w-60 md:border-b-0 md:border-r">
         <Link href="/admin" className="mb-4 block text-lg font-bold">
           PadelHunt admin
         </Link>
         <nav className="flex flex-wrap gap-2 md:flex-col">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href} className="rounded px-2 py-1 text-sm hover:bg-white/10">
+            <Link key={item.href} href={item.href} className="rounded px-2 py-1 text-sm hover:bg-cream/10">
               {item.label}
-              {item.soon && <span className="ml-2 text-xs text-white/40">{item.soon}</span>}
+              {item.soon && <span className="ml-2 text-xs text-cream/40">{item.soon}</span>}
             </Link>
           ))}
         </nav>
         <form action="/auth/sign-out" method="post" className="mt-6">
-          <button className="text-sm text-white/60 hover:text-white">Sign out</button>
+          <button className="text-sm text-cream/60 hover:text-cream">Sign out</button>
         </form>
       </aside>
       <main className="flex-1 p-4 md:p-8">
-        <Suspense fallback={<p className="text-white/60">Checking access…</p>}>
+        <Suspense fallback={<p className="text-cream/60">Checking access…</p>}>
           <StaffGate>{children}</StaffGate>
         </Suspense>
       </main>

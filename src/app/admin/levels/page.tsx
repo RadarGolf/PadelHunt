@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { saveLevels } from "./actions";
 
-const input = "w-full rounded-md border border-white/20 bg-white/5 px-2 py-1 text-sm";
+const input = "w-full rounded-md border border-cream/20 bg-cream/5 px-2 py-1 text-sm";
 const XP_KEYS = ["xp.new_club", "xp.repeat_visit", "xp.quest_default"];
 
 async function Levels() {
@@ -23,20 +23,20 @@ async function Levels() {
 
   return (
     <>
-      <section className="flex flex-col gap-2 rounded-lg border border-white/10 p-4">
+      <section className="flex flex-col gap-2 rounded-lg border border-cream/10 p-4">
         <h2 className="font-semibold">How players earn XP</h2>
-        <ul className="text-sm text-white/80">
+        <ul className="text-sm text-cream/80">
           {XP_KEYS.map((k) => {
             const s = settings?.find((x) => x.key === k);
             return (
               <li key={k}>
-                <span className="font-mono text-lime-300">{String(s?.value ?? "?")} XP</span> ·{" "}
+                <span className="font-mono text-brand-300">{String(s?.value ?? "?")} XP</span> ·{" "}
                 {s?.description ?? k}
               </li>
             );
           })}
         </ul>
-        <p className="text-xs text-white/50">
+        <p className="text-xs text-cream/50">
           Change these in{" "}
           <Link href="/admin/settings" className="underline">
             Settings
@@ -47,14 +47,14 @@ async function Levels() {
       </section>
 
       <ActionForm action={saveLevels} submit="Save levels" className="flex flex-col gap-3">
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-cream/60">
           Coins are paid once per level, the first time a player reaches it. Clear a row&apos;s XP to remove
           that level; use the empty rows at the bottom to add more. {levels?.length ?? 0} levels,{" "}
           {totalCoins.toLocaleString("en-GB")} coins in total.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
-            <thead className="text-white/50">
+            <thead className="text-cream/50">
               <tr>
                 <th className="py-2 pr-3 font-medium">Level</th>
                 <th className="py-2 pr-3 font-medium">XP needed</th>
@@ -67,9 +67,9 @@ async function Levels() {
               {rows.map((l, i) => {
                 const n = i + 1;
                 return (
-                  <tr key={n} className="border-t border-white/5">
+                  <tr key={n} className="border-t border-cream/5">
                     <td className="py-1 pr-3 font-bold">
-                      {l ? l.level : <span className="text-white/40">new</span>}
+                      {l ? l.level : <span className="text-cream/40">new</span>}
                     </td>
                     <td className="py-1 pr-3">
                       <input
@@ -102,7 +102,7 @@ async function Levels() {
                         className={input}
                       />
                     </td>
-                    <td className="py-1 pr-3 tabular-nums text-white/60">
+                    <td className="py-1 pr-3 tabular-nums text-cream/60">
                       {l ? (players.get(l.level) ?? 0) : ""}
                     </td>
                   </tr>
@@ -121,13 +121,13 @@ export default function LevelsPage() {
     <section className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">Levels and XP</h1>
-        <p className="text-white/60">
+        <p className="text-cream/60">
           Players level up with XP from scans and quests. Each level pays coins, which unlock discounts on the
           Rewards page (and character outfits later). These numbers are starting guesses: tune them as you see
           how fast people level.
         </p>
       </div>
-      <Suspense fallback={<p className="text-white/60">Loading levels…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading levels…</p>}>
         <Levels />
       </Suspense>
     </section>

@@ -1,17 +1,12 @@
 import { publicEnv } from "@/lib/env";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bowlby_One, DM_Mono, Familjen_Grotesk } from "next/font/google";
+import { AppNav } from "@/components/app-nav";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const display = Bowlby_One({ variable: "--font-display", weight: "400", subsets: ["latin"] });
+const sans = Familjen_Grotesk({ variable: "--font-body", subsets: ["latin"] });
+const mono = DM_Mono({ variable: "--font-code", weight: ["400", "500"], subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_SITE_URL),
@@ -21,8 +16,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-neutral-950 text-white">{children}</body>
+    <html lang="en-GB" className={`${display.variable} ${sans.variable} ${mono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-ink-950 text-cream">
+        <AppNav />
+        {children}
+      </body>
     </html>
   );
 }

@@ -18,7 +18,7 @@ async function Claim({ params }: { params: PageProps<"/clubs/[slug]/claim">["par
   return (
     <>
       <h1 className="text-3xl font-black">Claim {club.name}</h1>
-      <p className="text-white/70">
+      <p className="text-cream/70">
         Claiming is free. Once we&apos;ve checked you run the club, you can add photos of your courts, facilities and
         opening hours, and become a partner club players can scan.
       </p>
@@ -30,8 +30,8 @@ async function Claim({ params }: { params: PageProps<"/clubs/[slug]/claim">["par
 export default function ClaimPage(props: PageProps<"/clubs/[slug]/claim">) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 py-10">
-      <Link href="/map" className="text-sm text-lime-300">← Back to the map</Link>
-      <Suspense fallback={<p className="text-white/60">Loading…</p>}>
+      <Link href="/map" className="text-sm text-brand-300">← Back to the map</Link>
+      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
         <Claim params={props.params} />
       </Suspense>
     </main>

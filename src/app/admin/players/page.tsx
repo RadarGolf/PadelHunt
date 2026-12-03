@@ -44,10 +44,10 @@ async function PlayerInsights() {
   const supabase = await createClient();
   const { data } = await supabase.rpc("player_insights");
   const ins = data as Insights | null;
-  if (!ins) return <p className="text-white/60">No data yet.</p>;
+  if (!ins) return <p className="text-cream/60">No data yet.</p>;
   return (
     <>
-      <p className="text-sm text-white/70">
+      <p className="text-sm text-cream/70">
         {ins.answered} of {ins.players} players answered the sign-up questions. Totals only: individual
         answers stay private.
       </p>
@@ -56,10 +56,10 @@ async function PlayerInsights() {
           const counts = ins[key] ?? {};
           const total = Object.values(counts).reduce((a, b) => a + b, 0);
           return (
-            <section key={key} className="rounded-lg border border-white/10 p-4">
+            <section key={key} className="rounded-lg border border-cream/10 p-4">
               <h2 className="mb-3 font-semibold">{TITLES[key]}</h2>
               {total === 0 ? (
-                <p className="text-sm text-white/50">No answers yet.</p>
+                <p className="text-sm text-cream/50">No answers yet.</p>
               ) : (
                 <ul className="flex flex-col gap-2 text-sm">
                   {Object.entries(LABELS[key]).map(([value, label]) => {
@@ -67,11 +67,11 @@ async function PlayerInsights() {
                     const pct = total ? Math.round((n / total) * 100) : 0;
                     return (
                       <li key={value} className="grid grid-cols-[9rem_1fr_3rem] items-center gap-2">
-                        <span className="text-white/80">{label}</span>
-                        <span className="h-2 rounded-full bg-white/10">
-                          <span className="block h-2 rounded-full bg-lime-400" style={{ width: `${pct}%` }} />
+                        <span className="text-cream/80">{label}</span>
+                        <span className="h-2 rounded-full bg-cream/10">
+                          <span className="block h-2 rounded-full bg-brand-400 btn-chunky" style={{ width: `${pct}%` }} />
                         </span>
-                        <span className="text-right tabular-nums text-white/60">{n}</span>
+                        <span className="text-right tabular-nums text-cream/60">{n}</span>
                       </li>
                     );
                   })}
@@ -80,19 +80,19 @@ async function PlayerInsights() {
             </section>
           );
         })}
-        <section className="rounded-lg border border-white/10 p-4">
+        <section className="rounded-lg border border-cream/10 p-4">
           <h2 className="mb-3 font-semibold">Top home towns</h2>
           {ins.home_towns.length ? (
             <ol className="flex flex-col gap-1 text-sm">
               {ins.home_towns.map((t) => (
                 <li key={t.name} className="flex justify-between">
                   <span>{t.name}</span>
-                  <span className="tabular-nums text-white/60">{t.players}</span>
+                  <span className="tabular-nums text-cream/60">{t.players}</span>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="text-sm text-white/50">No home towns picked yet.</p>
+            <p className="text-sm text-cream/50">No home towns picked yet.</p>
           )}
         </section>
       </div>
@@ -105,9 +105,9 @@ export default function PlayersPage() {
     <section className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">Players</h1>
-        <p className="text-white/60">What players told us when they joined.</p>
+        <p className="text-cream/60">What players told us when they joined.</p>
       </div>
-      <Suspense fallback={<p className="text-white/60">Loading…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
         <PlayerInsights />
       </Suspense>
     </section>

@@ -17,11 +17,11 @@ import {
 } from "@/lib/quest-rules";
 import { saveQuest } from "./actions";
 
-const input = "rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm";
-const select = `${input} bg-neutral-900`;
-const box = "flex flex-col gap-4 rounded-lg border border-white/10 p-4";
+const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2 text-sm";
+const select = `${input} bg-ink-900`;
+const box = "flex flex-col gap-4 rounded-lg border border-cream/10 p-4";
 const legend = "px-1 text-base font-semibold";
-const hint = "text-xs text-white/50";
+const hint = "text-xs text-cream/50";
 
 export type QuestFormValues = {
   id?: number;
@@ -244,7 +244,7 @@ export function QuestForm({
             {tagGroups.map((g) => (
               <table key={g} className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-white/50">
+                  <tr className="text-left text-xs text-cream/50">
                     <th className="font-normal">{g}</th>
                     <th className="w-12 font-normal">Any</th>
                     <th className="w-12 font-normal">Must</th>
@@ -255,9 +255,9 @@ export function QuestForm({
                   {tags
                     .filter((t) => t.group === g)
                     .map((t) => (
-                      <tr key={t.slug} className="border-t border-white/5">
+                      <tr key={t.slug} className="border-t border-cream/5">
                         <td className="py-1">
-                          {t.label} <span className="text-xs text-white/40">{t.slug}</span>
+                          {t.label} <span className="text-xs text-cream/40">{t.slug}</span>
                         </td>
                         {(["tags_any", "tags_all", "tags_none"] as const).map((k) => (
                           <td key={k}>

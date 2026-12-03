@@ -10,7 +10,7 @@ async function SettingsList() {
   const canEdit = roles.includes("admin");
   return (
     <div>
-      {!canEdit && <p className="mb-4 text-sm text-white/60">Only admins can change settings.</p>}
+      {!canEdit && <p className="mb-4 text-sm text-cream/60">Only admins can change settings.</p>}
       {(data ?? []).map((s) => (
         <SettingRow
           key={s.key}
@@ -28,8 +28,8 @@ export default function SettingsPage() {
   return (
     <section>
       <h1 className="mb-2 text-2xl font-bold">Settings</h1>
-      <p className="mb-6 text-white/60">Rules the site follows. Every change is recorded in the audit log.</p>
-      <Suspense fallback={<p className="text-white/60">Loading settings…</p>}>
+      <p className="mb-6 text-cream/60">Rules the site follows. Every change is recorded in the audit log.</p>
+      <Suspense fallback={<p className="text-cream/60">Loading settings…</p>}>
         <SettingsList />
       </Suspense>
     </section>

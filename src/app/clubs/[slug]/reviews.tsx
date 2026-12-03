@@ -21,13 +21,13 @@ export async function ReviewsSection({
 }) {
   const { reviews, count, needed, score, categories } = await getClubReviews(clubId, slug);
   return (
-    <section aria-labelledby="ratings" className="flex flex-col gap-5 rounded-lg border border-white/10 p-5">
+    <section aria-labelledby="ratings" className="flex flex-col gap-5 rounded-lg border border-cream/10 p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="ratings" className="text-xl font-bold">
             Player ratings
           </h2>
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-cream/60">
             {count === 0
               ? partner
                 ? "No ratings yet. Scan in here, then come back to rate it."
@@ -37,11 +37,11 @@ export async function ReviewsSection({
         </div>
         {score != null ? (
           <p className="text-right">
-            <span className="text-4xl font-black text-lime-300">{score.toFixed(1)}</span>
-            <span className="ml-1 text-white/50">/ 5</span>
+            <span className="text-4xl font-black text-brand-300">{score.toFixed(1)}</span>
+            <span className="ml-1 text-cream/50">/ 5</span>
           </p>
         ) : count > 0 ? (
-          <p className="text-xs sm:max-w-56 sm:text-right text-white/50">
+          <p className="text-xs sm:max-w-56 sm:text-right text-cream/50">
             The score shows once {needed} players have rated this club.
           </p>
         ) : null}
@@ -51,8 +51,8 @@ export async function ReviewsSection({
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {REVIEW_CATEGORIES.map((c) =>
             categories[c.key] != null ? (
-              <div key={c.key} className="rounded-md bg-white/5 p-2 text-center">
-                <dt className="text-xs text-white/60">{c.label}</dt>
+              <div key={c.key} className="rounded-md bg-cream/5 p-2 text-center">
+                <dt className="text-xs text-cream/60">{c.label}</dt>
                 <dd className="font-bold">{Number(categories[c.key]).toFixed(1)}</dd>
               </div>
             ) : null,
@@ -67,20 +67,20 @@ export async function ReviewsSection({
       {reviews.length > 0 && (
         <ol className="flex flex-col gap-4">
           {reviews.map((r) => (
-            <li key={r.id} className="flex flex-col gap-2 border-t border-white/10 pt-4">
+            <li key={r.id} className="flex flex-col gap-2 border-t border-cream/10 pt-4">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span
-                  className="text-lg tracking-wider text-lime-300"
+                  className="text-lg tracking-wider text-brand-300"
                   aria-label={`${r.overall} out of 5 stars`}
                 >
                   {starString(r.overall)}
                 </span>
                 {r.verified_visit && (
-                  <span className="rounded-full bg-lime-400/15 px-2 py-0.5 text-xs font-semibold text-lime-300">
+                  <span className="rounded-full bg-brand-400/15 px-2 py-0.5 text-xs font-semibold text-brand-300">
                     Verified visit
                   </span>
                 )}
-                <span className="text-sm text-white/60">
+                <span className="text-sm text-cream/60">
                   {r.author_handle ? (
                     <Link href={`/u/${r.author_handle}`} className="hover:underline">
                       {r.author_name}
@@ -95,17 +95,17 @@ export async function ReviewsSection({
                 </span>
               </div>
               {REVIEW_CATEGORIES.some((c) => r[c.key] != null) && (
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-cream/50">
                   {REVIEW_CATEGORIES.filter((c) => r[c.key] != null)
                     .map((c) => `${c.label} ${r[c.key]}/5`)
                     .join(" · ")}
                 </p>
               )}
-              {r.body && <p className="whitespace-pre-line text-white/85">{r.body}</p>}
+              {r.body && <p className="whitespace-pre-line text-cream/85">{r.body}</p>}
               {r.reply_body && (
-                <div className="ml-4 rounded-md border-l-2 border-lime-400/50 bg-white/5 p-3 text-sm">
-                  <p className="mb-1 text-xs font-semibold text-white/60">Reply from the club</p>
-                  <p className="whitespace-pre-line text-white/80">{r.reply_body}</p>
+                <div className="ml-4 rounded-md border-l-2 border-brand-400/50 bg-cream/5 p-3 text-sm">
+                  <p className="mb-1 text-xs font-semibold text-cream/60">Reply from the club</p>
+                  <p className="whitespace-pre-line text-cream/80">{r.reply_body}</p>
                 </div>
               )}
               <ReportForm slug={slug} reviewId={r.id!} hasReply={Boolean(r.reply_body)} />
@@ -119,8 +119,8 @@ export async function ReviewsSection({
 
 function ReportForm({ slug, reviewId, hasReply }: { slug: string; reviewId: number; hasReply: boolean }) {
   return (
-    <details className="text-xs text-white/40">
-      <summary className="w-fit cursor-pointer hover:text-white/70">Report</summary>
+    <details className="text-xs text-cream/40">
+      <summary className="w-fit cursor-pointer hover:text-cream/70">Report</summary>
       <ActionForm
         action={reportReview}
         submit="Send report"
@@ -134,7 +134,7 @@ function ReportForm({ slug, reviewId, hasReply }: { slug: string; reviewId: numb
             What are you reporting?
             <select
               name="target"
-              className="rounded-md border border-white/20 bg-black px-2 py-1 text-sm text-white"
+              className="rounded-md border border-cream/20 bg-black px-2 py-1 text-sm text-cream"
             >
               <option value="review">The review</option>
               <option value="reply">The club&apos;s reply</option>
@@ -146,7 +146,7 @@ function ReportForm({ slug, reviewId, hasReply }: { slug: string; reviewId: numb
           <select
             name="reason"
             required
-            className="rounded-md border border-white/20 bg-black px-2 py-1 text-sm text-white"
+            className="rounded-md border border-cream/20 bg-black px-2 py-1 text-sm text-cream"
           >
             {REPORT_REASONS.map((r) => (
               <option key={r.value} value={r.value}>
@@ -161,7 +161,7 @@ function ReportForm({ slug, reviewId, hasReply }: { slug: string; reviewId: numb
             name="note"
             maxLength={500}
             rows={2}
-            className="rounded-md border border-white/20 bg-white/5 px-2 py-1 text-sm text-white"
+            className="rounded-md border border-cream/20 bg-cream/5 px-2 py-1 text-sm text-cream"
           />
         </label>
       </ActionForm>
@@ -174,8 +174,8 @@ async function MyReview({ clubId, slug }: { clubId: number; slug: string }) {
   const userId = await getUserId();
   if (!userId) {
     return (
-      <p className="rounded-md bg-white/5 p-3 text-sm text-white/70">
-        <Link href={`/sign-in?next=/clubs/${slug}`} className="text-lime-300 underline">
+      <p className="rounded-md bg-cream/5 p-3 text-sm text-cream/70">
+        <Link href={`/sign-in?next=/clubs/${slug}`} className="text-brand-300 underline">
           Sign in
         </Link>{" "}
         to rate this club after you&apos;ve played here.
@@ -207,9 +207,9 @@ async function MyReview({ clubId, slug }: { clubId: number; slug: string }) {
 
   if (member) {
     return (
-      <p className="rounded-md bg-white/5 p-3 text-sm text-white/70">
+      <p className="rounded-md bg-cream/5 p-3 text-sm text-cream/70">
         You help run this club, so you can&apos;t rate it. You can reply to reviews from{" "}
-        <Link href={`/manage/${slug}`} className="text-lime-300 underline">
+        <Link href={`/manage/${slug}`} className="text-brand-300 underline">
           your club dashboard
         </Link>
         .
@@ -225,7 +225,7 @@ async function MyReview({ clubId, slug }: { clubId: number; slug: string }) {
   }
   if (!mine && !scanned) {
     return (
-      <p className="rounded-md bg-white/5 p-3 text-sm text-white/70">
+      <p className="rounded-md bg-cream/5 p-3 text-sm text-cream/70">
         Scan the QR stand when you play here, then you can rate the club. Ratings from real visits keep scores
         fair.
       </p>
@@ -235,7 +235,7 @@ async function MyReview({ clubId, slug }: { clubId: number; slug: string }) {
   return (
     <div className="flex flex-col gap-2">
       {mine?.status === "live" && (
-        <p className="text-sm text-lime-300">
+        <p className="text-sm text-brand-300">
           ✓ Your rating is live on this page:{" "}
           <span aria-label={`${mine.overall} out of 5 stars`}>{starString(mine.overall)}</span>
         </p>
@@ -249,7 +249,7 @@ async function MyReview({ clubId, slug }: { clubId: number; slug: string }) {
           .
         </p>
       )}
-      <details open={!mine} className="rounded-md bg-white/5 p-4">
+      <details open={!mine} className="rounded-md bg-cream/5 p-4">
         <summary className="cursor-pointer font-semibold">
           {mine ? "Edit your review" : "Rate this club"}
         </summary>
@@ -279,7 +279,7 @@ async function MyReview({ clubId, slug }: { clubId: number; slug: string }) {
               maxLength={1500}
               defaultValue={mine?.body ?? ""}
               placeholder="What were the courts like? Would you go back?"
-              className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+              className="rounded-md border border-cream/20 bg-cream/5 px-3 py-2"
             />
           </label>
           <label className="flex w-fit flex-col gap-1 text-sm">
@@ -288,7 +288,7 @@ async function MyReview({ clubId, slug }: { clubId: number; slug: string }) {
               type="month"
               name="played"
               defaultValue={mine?.played_month?.slice(0, 7) ?? ""}
-              className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+              className="rounded-md border border-cream/20 bg-cream/5 px-3 py-2"
             />
           </label>
         </ActionForm>
@@ -327,7 +327,7 @@ function StarPicker(props: {
               defaultChecked={props.value == null}
               className="peer sr-only"
             />
-            <span className="block rounded-md border border-white/15 px-2 py-1 text-xs text-white/50 peer-checked:border-white/50 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-lime-300">
+            <span className="block rounded-md border border-cream/15 px-2 py-1 text-xs text-cream/50 peer-checked:border-cream/50 peer-checked:text-cream peer-focus-visible:ring-2 peer-focus-visible:ring-brand-300">
               Skip
             </span>
           </label>
@@ -343,7 +343,7 @@ function StarPicker(props: {
               className="peer sr-only"
             />
             <span
-              className={`block rounded-md border border-white/15 ${props.small ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"} peer-checked:border-lime-300 peer-checked:bg-lime-400 peer-checked:font-bold peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-lime-300`}
+              className={`block rounded-md border border-cream/15 ${props.small ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"} peer-checked:border-brand-300 peer-checked:bg-brand-400 btn-chunky peer-checked:font-bold peer-checked:text-ink-950 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-300`}
             >
               {n}★
             </span>

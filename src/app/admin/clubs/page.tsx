@@ -42,13 +42,13 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
           defaultValue={q}
           placeholder="Search clubs"
           aria-label="Search clubs"
-          className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+          className="rounded-md border border-cream/20 bg-cream/5 px-3 py-2"
         />
         <select
           name="filter"
           defaultValue={filter}
           aria-label="Show"
-          className="rounded-md border border-white/20 bg-neutral-900 px-2 py-2"
+          className="rounded-md border border-cream/20 bg-ink-900 px-2 py-2"
         >
           <option value="">All clubs</option>
           <option value="approximate">Approximate location</option>
@@ -57,16 +57,16 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
           <option value="rejected">Rejected</option>
           <option value="partners">Partners</option>
         </select>
-        <button className="rounded-md border border-white/20 px-3 py-2">Search</button>
+        <button className="rounded-md border border-cream/20 px-3 py-2">Search</button>
       </form>
-      <p className="text-sm text-white/60">{count ?? 0} clubs</p>
+      <p className="text-sm text-cream/60">{count ?? 0} clubs</p>
       <form action={reviewClubs} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-white/60">With ticked clubs:</span>
+          <span className="text-cream/60">With ticked clubs:</span>
           <button
             name="decision"
             value="unclaimed"
-            className="rounded-md bg-lime-400 px-3 py-1.5 font-semibold text-black"
+            className="rounded-md bg-brand-400 btn-chunky px-3 py-1.5 font-semibold text-ink-950"
           >
             Approve (show on map)
           </button>
@@ -77,19 +77,19 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
           >
             Reject (not a padel venue)
           </button>
-          <button name="decision" value="hidden" className="rounded-md border border-white/20 px-3 py-1.5">
+          <button name="decision" value="hidden" className="rounded-md border border-cream/20 px-3 py-1.5">
             Back to review
           </button>
-          <button formAction={makePartners} className="rounded-md border border-lime-400/60 px-3 py-1.5 text-lime-300">
+          <button formAction={makePartners} className="rounded-md border border-brand-400/60 px-3 py-1.5 text-brand-300">
             Make partner
           </button>
-          <button formAction={pausePartners} className="rounded-md border border-white/20 px-3 py-1.5">
+          <button formAction={pausePartners} className="rounded-md border border-cream/20 px-3 py-1.5">
             Pause partner
           </button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-white/50">
+            <thead className="text-cream/50">
               <tr>
                 <th className="py-2 pr-2 font-medium">
                   <span className="sr-only">Select</span>
@@ -102,7 +102,7 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
             </thead>
             <tbody>
               {(data ?? []).map((c) => (
-                <tr key={c.id} className="border-t border-white/5">
+                <tr key={c.id} className="border-t border-cream/5">
                   <td className="py-2 pr-2">
                     <input type="checkbox" name="ids" value={c.id} aria-label={`Select ${c.name}`} />
                   </td>
@@ -110,26 +110,26 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
                     <Link href={`/clubs/${c.slug}`} className="hover:underline">
                       {c.name}
                     </Link>
-                    <span className="ml-2 text-xs text-white/40">{c.slug}</span>
+                    <span className="ml-2 text-xs text-cream/40">{c.slug}</span>
                     {c.on_chappers_tour && <span className="ml-2 text-xs text-yellow-300">Tour</span>}
                     {c.website_url && (
                       <a
                         href={c.website_url}
                         target="_blank"
                         rel="noopener"
-                        className="ml-2 text-xs text-white/50 underline"
+                        className="ml-2 text-xs text-cream/50 underline"
                       >
                         website
                       </a>
                     )}
                   </td>
-                  <td className="py-2 pr-4 text-white/70">{c.town}</td>
+                  <td className="py-2 pr-4 text-cream/70">{c.town}</td>
                   <td className="py-2 pr-4">
                     {c.status}
                     {c.partner_status === "active" && (
                       <>
                         {" · "}
-                        <Link href={`/manage/${c.slug}`} className="text-lime-300 underline">
+                        <Link href={`/manage/${c.slug}`} className="text-brand-300 underline">
                           partner (QR stand)
                         </Link>
                       </>
@@ -151,7 +151,7 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
       {pages > 1 && (
         <nav className="flex gap-3 text-sm" aria-label="Pages">
           {page > 1 && <Link href={{ query: { q, filter, page: page - 1 } }}>← Previous</Link>}
-          <span className="text-white/50">
+          <span className="text-cream/50">
             Page {page} of {pages}
           </span>
           {page < pages && <Link href={{ query: { q, filter, page: page + 1 } }}>Next →</Link>}
@@ -166,7 +166,7 @@ export default function AdminClubsPage(props: PageProps<"/admin/clubs">) {
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">Clubs</h1>
       <ClubTools />
-      <Suspense fallback={<p className="text-white/60">Loading clubs…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading clubs…</p>}>
         <ClubList searchParams={props.searchParams} />
       </Suspense>
     </section>

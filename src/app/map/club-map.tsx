@@ -34,7 +34,7 @@ import {
 } from "./filters";
 
 const UK_CENTRE: [number, number] = [-2.5, 53.5];
-const COLOURS = { partner: "#a3e635", tour: "#facc15", club: "#94a3b8" };
+const COLOURS = { partner: "#ff5f1f", tour: "#ddf247", club: "#94a3b8" };
 
 const GROUP_LABELS: Record<FilterGroup, string> = {
   type: "Club type",
@@ -166,7 +166,7 @@ export function ClubMap({
         source: "clubs",
         filter: ["has", "point_count"],
         paint: {
-          "circle-color": "#0f172a",
+          "circle-color": "#0e1530",
           "circle-stroke-color": COLOURS.partner,
           "circle-stroke-width": 2,
           "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26],
@@ -200,7 +200,7 @@ export function ClubMap({
             COLOURS.club,
           ],
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 5, 12, 9],
-          "circle-stroke-color": "#0a0a0a",
+          "circle-stroke-color": "#0e1530",
           "circle-stroke-width": 2,
           "circle-opacity": ["case", ["get", "approximate"], 0.75, 1],
         },
@@ -221,7 +221,7 @@ export function ClubMap({
         const title = document.createElement("a");
         title.href = `/clubs/${slug}`;
         title.textContent = String(name);
-        title.className = "block font-semibold text-black underline";
+        title.className = "block font-semibold text-ink-950 underline";
         const sub = document.createElement("p");
         sub.textContent = `${town}${approximate ? " · approximate location" : ""}`;
         sub.className = "text-xs text-neutral-600";
@@ -298,7 +298,7 @@ export function ClubMap({
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <aside
         aria-label="Search and filters"
-        className="order-2 flex max-h-[45vh] flex-col gap-4 overflow-y-auto border-white/10 bg-neutral-950 p-4 md:order-1 md:max-h-none md:w-96 md:border-r"
+        className="order-2 flex max-h-[45vh] flex-col gap-4 overflow-y-auto border-cream/10 bg-ink-950 p-4 md:order-1 md:max-h-none md:w-96 md:border-r"
       >
         <form onSubmit={searchPlace} className="flex gap-2">
           <label htmlFor="place" className="sr-only">
@@ -309,14 +309,14 @@ export function ClubMap({
             value={place}
             onChange={(e) => setPlace(e.target.value)}
             placeholder="Postcode or town"
-            className="min-w-0 flex-1 rounded-md border border-white/20 bg-white/5 px-3 py-2"
+            className="min-w-0 flex-1 rounded-md border border-cream/20 bg-cream/5 px-3 py-2"
           />
-          <button disabled={searching} className="rounded-md bg-lime-400 px-3 py-2 font-semibold text-black">
+          <button disabled={searching} className="rounded-md bg-brand-400 btn-chunky px-3 py-2 font-semibold text-ink-950">
             {searching ? "…" : "Go"}
           </button>
         </form>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={nearMe} className="rounded-md border border-white/20 px-3 py-1.5 text-sm">
+          <button onClick={nearMe} className="rounded-md border border-cream/20 px-3 py-1.5 text-sm">
             Near me
           </button>
           {filters.origin && (
@@ -330,7 +330,7 @@ export function ClubMap({
                 onChange={(e) =>
                   setFilters((f) => ({ ...f, radiusMiles: e.target.value ? Number(e.target.value) : null }))
                 }
-                className="rounded-md border border-white/20 bg-neutral-900 px-2 py-1.5 text-sm"
+                className="rounded-md border border-cream/20 bg-ink-900 px-2 py-1.5 text-sm"
               >
                 {DISTANCE_OPTIONS_MILES.map((m) => (
                   <option key={m} value={m}>
@@ -341,7 +341,7 @@ export function ClubMap({
               </select>
               <button
                 onClick={() => setFilters((f) => ({ ...f, origin: null, radiusMiles: null }))}
-                className="text-sm text-white/60 underline"
+                className="text-sm text-cream/60 underline"
               >
                 Clear {filters.origin.label}
               </button>
@@ -363,20 +363,20 @@ export function ClubMap({
             value={filters.query}
             onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
             placeholder="Filter by club name"
-            className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-sm"
+            className="w-full rounded-md border border-cream/10 bg-cream/5 px-3 py-1.5 text-sm"
           />
         </div>
 
         {groups.map(({ g, items }) => (
           <fieldset key={g}>
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/50">
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-cream/50">
               {GROUP_LABELS[g]}
             </legend>
             {g === "courts" && (
               <div className="mb-3">
                 <label htmlFor="min-courts" className="flex justify-between text-sm">
                   <span>Number of courts</span>
-                  <span className="text-white/60" data-testid="courts-value">
+                  <span className="text-cream/60" data-testid="courts-value">
                     {filters.minCourts <= COURTS_MIN
                       ? "Any"
                       : filters.minCourts >= COURTS_MAX
@@ -392,7 +392,7 @@ export function ClubMap({
                   step={1}
                   value={filters.minCourts}
                   onChange={(e) => setFilters((f) => ({ ...f, minCourts: Number(e.target.value) }))}
-                  className="w-full accent-lime-400"
+                  className="w-full accent-brand-400"
                 />
               </div>
             )}
@@ -407,11 +407,11 @@ export function ClubMap({
                     onClick={() => toggleChip(f.id)}
                     className={`rounded-full border px-3 py-1 text-sm ${
                       on
-                        ? "border-lime-400 bg-lime-400 text-black"
-                        : "border-white/15 text-white/80 hover:border-white/40"
+                        ? "border-brand-400 bg-brand-400 btn-chunky text-ink-950"
+                        : "border-cream/15 text-cream/80 hover:border-cream/40"
                     }`}
                   >
-                    {f.label} <span className={on ? "text-black/60" : "text-white/40"}>{counts[f.id]}</span>
+                    {f.label} <span className={on ? "text-ink-950/60" : "text-cream/40"}>{counts[f.id]}</span>
                   </button>
                 );
               })}
@@ -419,14 +419,14 @@ export function ClubMap({
           </fieldset>
         ))}
 
-        <div className="flex items-center justify-between border-t border-white/10 pt-3 text-sm">
+        <div className="flex items-center justify-between border-t border-cream/10 pt-3 text-sm">
           <span>
             <strong data-testid="result-count">{results.length}</strong> clubs
           </span>
           {(filters.chips.length > 0 || filters.query || filters.minCourts > COURTS_MIN) && (
             <button
               onClick={() => setFilters((f) => ({ ...f, chips: [], query: "", minCourts: COURTS_MIN }))}
-              className="text-white/60 underline"
+              className="text-cream/60 underline"
             >
               Reset filters
             </button>
@@ -435,7 +435,7 @@ export function ClubMap({
         <button
           type="button"
           onClick={() => setListOpen(true)}
-          className="rounded-md border border-white/20 px-3 py-2 text-sm hover:border-white/50"
+          className="rounded-md border border-cream/20 px-3 py-2 text-sm hover:border-cream/50"
         >
           List the {listed.length} {listed.length === 1 ? "club" : "clubs"} in this area
         </button>
@@ -455,7 +455,7 @@ export function ClubMap({
           onClick={() => setListOpen((o) => !o)}
           aria-expanded={listOpen}
           aria-controls="club-list"
-          className="absolute right-3 top-3 z-20 rounded-full bg-lime-400 px-4 py-2 text-sm font-semibold text-black shadow-lg"
+          className="absolute right-3 top-3 z-20 rounded-full bg-brand-400 btn-chunky px-4 py-2 text-sm font-semibold text-ink-950 shadow-lg"
         >
           {listOpen ? "Show map" : `List (${listed.length})`}
         </button>
@@ -463,19 +463,19 @@ export function ClubMap({
           id="club-list"
           aria-label="Clubs in this area"
           inert={!listOpen}
-          className={`absolute inset-0 z-10 flex flex-col bg-neutral-950/95 backdrop-blur transition-transform duration-300 ease-out md:left-auto md:w-[26rem] md:border-l md:border-white/10 md:shadow-2xl ${
+          className={`absolute inset-0 z-10 flex flex-col bg-ink-950/95 backdrop-blur transition-transform duration-300 ease-out md:left-auto md:w-[26rem] md:border-l md:border-cream/10 md:shadow-2xl ${
             listOpen ? "translate-x-0" : "pointer-events-none translate-x-full"
           }`}
         >
-          <header className="flex items-baseline justify-between gap-3 border-b border-white/10 px-4 pb-3 pt-4 pr-36">
+          <header className="flex items-baseline justify-between gap-3 border-b border-cream/10 px-4 pb-3 pt-4 pr-36">
             <h2 className="font-bold">
               {listed.length} {listed.length === 1 ? "club" : "clubs"}
-              <span className="block text-xs font-normal text-white/50">
+              <span className="block text-xs font-normal text-cream/50">
                 {filters.origin ? `nearest to ${filters.origin.label}` : "in this part of the map"}
               </span>
             </h2>
           </header>
-          <ul className="flex-1 divide-y divide-white/5 overflow-y-auto px-4" data-testid="club-list">
+          <ul className="flex-1 divide-y divide-cream/5 overflow-y-auto px-4" data-testid="club-list">
             {listed.slice(0, listLimit).map((p) => (
               <li key={p.id} className="flex items-start justify-between gap-3 py-3">
                 <button
@@ -487,7 +487,7 @@ export function ClubMap({
                   className="min-w-0 text-left"
                 >
                   <span className="block truncate font-medium">{p.name}</span>
-                  <span className="block text-xs text-white/50">
+                  <span className="block text-xs text-cream/50">
                     {[
                       p.town,
                       p.distance != null ? formatMiles(p.distance) : null,
@@ -498,35 +498,35 @@ export function ClubMap({
                   </span>
                   <span className="mt-1 flex flex-wrap gap-1 text-[11px]">
                     {p.partner && (
-                      <span className="rounded-full bg-lime-400/15 px-2 py-0.5 text-lime-300">Partner</span>
+                      <span className="rounded-full bg-brand-400/15 px-2 py-0.5 text-brand-300">Partner</span>
                     )}
                     {p.chappersTour && (
                       <span className="rounded-full bg-yellow-400/15 px-2 py-0.5 text-yellow-300">
                         Chappers Tour
                       </span>
                     )}
-                    {p.collected && <span className="rounded-full bg-white/10 px-2 py-0.5">✓ Collected</span>}
+                    {p.collected && <span className="rounded-full bg-cream/10 px-2 py-0.5">✓ Collected</span>}
                     {p.playerScore != null && (
-                      <span className="rounded-full bg-white/10 px-2 py-0.5">
-                        ★ {p.playerScore.toFixed(1)} <span className="text-white/50">({p.reviewCount})</span>
+                      <span className="rounded-full bg-cream/10 px-2 py-0.5">
+                        ★ {p.playerScore.toFixed(1)} <span className="text-cream/50">({p.reviewCount})</span>
                       </span>
                     )}
                   </span>
                 </button>
-                <Link href={`/clubs/${p.slug}`} className="shrink-0 pt-0.5 text-sm text-lime-300">
+                <Link href={`/clubs/${p.slug}`} className="shrink-0 pt-0.5 text-sm text-brand-300">
                   View
                 </Link>
               </li>
             ))}
             {listed.length === 0 && (
-              <li className="py-6 text-sm text-white/60">No clubs here. Zoom out or change the filters.</li>
+              <li className="py-6 text-sm text-cream/60">No clubs here. Zoom out or change the filters.</li>
             )}
           </ul>
           {listed.length > listLimit && (
             <button
               type="button"
               onClick={() => setListLimit((n) => n + 40)}
-              className="border-t border-white/10 py-3 text-sm text-lime-300"
+              className="border-t border-cream/10 py-3 text-sm text-brand-300"
             >
               Show more ({listed.length - listLimit} left)
             </button>

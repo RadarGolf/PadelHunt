@@ -22,8 +22,8 @@ async function QuestList() {
   return (
     <>
       {!userId && (
-        <p className="rounded-md bg-white/5 p-4 text-sm">
-          <Link href="/sign-in?next=/quests" className="text-lime-300 underline">Sign in</Link> to track your progress. Scan the QR
+        <p className="rounded-md bg-cream/5 p-4 text-sm">
+          <Link href="/sign-in?next=/quests" className="text-brand-300 underline">Sign in</Link> to track your progress. Scan the QR
           stand at any partner club to start collecting.
         </p>
       )}
@@ -48,7 +48,7 @@ async function QuestList() {
           </section>
         ) : null;
       })}
-      {!quests.length && <p className="text-white/60">No quests are live yet. The first hunts open at launch.</p>}
+      {!quests.length && <p className="text-cream/60">No quests are live yet. The first hunts open at launch.</p>}
     </>
   );
 }
@@ -57,7 +57,7 @@ export default function QuestsPage() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10">
       <h1 className="text-4xl font-black">Quests</h1>
-      <Suspense fallback={<p className="text-white/60">Loading quests…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading quests…</p>}>
         <QuestList />
       </Suspense>
     </main>

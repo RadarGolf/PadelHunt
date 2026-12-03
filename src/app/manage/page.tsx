@@ -23,14 +23,14 @@ async function MyClubs() {
               <li key={m.clubs.slug}>
                 <Link
                   href={`/manage/${m.clubs.slug}`}
-                  className="flex items-center justify-between rounded-lg border border-white/10 p-4 hover:bg-white/5"
+                  className="flex items-center justify-between rounded-lg border border-cream/10 p-4 hover:bg-cream/5"
                 >
                   <span>
                     <span className="font-semibold">{m.clubs.name}</span>
-                    {m.clubs.town && <span className="text-white/50"> · {m.clubs.town}</span>}
+                    {m.clubs.town && <span className="text-cream/50"> · {m.clubs.town}</span>}
                   </span>
                   {m.clubs.partner_status === "active" && (
-                    <span className="rounded-full bg-lime-400 px-2 py-0.5 text-xs font-semibold text-black">Partner</span>
+                    <span className="rounded-full bg-brand-400 btn-chunky px-2 py-0.5 text-xs font-semibold text-ink-950">Partner</span>
                   )}
                 </Link>
               </li>
@@ -38,8 +38,8 @@ async function MyClubs() {
           )}
         </ul>
       ) : (
-        <p className="text-white/60">
-          You don&apos;t manage any clubs yet. Find your club on the <Link href="/map" className="text-lime-300 underline">map</Link> and
+        <p className="text-cream/60">
+          You don&apos;t manage any clubs yet. Find your club on the <Link href="/map" className="text-brand-300 underline">map</Link> and
           press &ldquo;Claim this club&rdquo;.
         </p>
       )}
@@ -56,7 +56,7 @@ export default function ManagePage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
       <h1 className="text-3xl font-black">Your clubs</h1>
-      <Suspense fallback={<p className="text-white/60">Loading…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
         <MyClubs />
       </Suspense>
     </main>

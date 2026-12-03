@@ -33,7 +33,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10">
       <nav className="text-sm">
-        <Link href="/map" className="text-lime-300">
+        <Link href="/map" className="text-brand-300">
           ← Back to the map
         </Link>
       </nav>
@@ -45,14 +45,14 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
           {!claimed && <Badge tone="grey">Unclaimed</Badge>}
         </div>
         <h1 className="text-4xl font-black">{club.name}</h1>
-        <p className="text-white/60">
+        <p className="text-cream/60">
           {(club.postcode && !club.address_line?.toUpperCase().includes(club.postcode.toUpperCase())
             ? [club.address_line, club.postcode]
             : [club.address_line]
           )
             .filter(Boolean)
             .join(", ") || club.town}
-          {approximate && <span className="ml-2 text-xs text-white/40">(approximate location)</span>}
+          {approximate && <span className="ml-2 text-xs text-cream/40">(approximate location)</span>}
         </p>
         <div className="flex flex-wrap gap-3">
           {directions && (
@@ -60,7 +60,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
               href={directions}
               target="_blank"
               rel="noopener"
-              className="rounded-md border border-white/20 px-4 py-2 text-sm"
+              className="rounded-md border border-cream/20 px-4 py-2 text-sm"
             >
               Directions
             </a>
@@ -70,7 +70,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
               href={club.website_url}
               target="_blank"
               rel="noopener"
-              className="rounded-md border border-white/20 px-4 py-2 text-sm"
+              className="rounded-md border border-cream/20 px-4 py-2 text-sm"
             >
               Website
             </a>
@@ -80,7 +80,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
               href={club.booking_url}
               target="_blank"
               rel="noopener"
-              className="rounded-md bg-lime-400 px-4 py-2 text-sm font-semibold text-black"
+              className="rounded-md bg-brand-400 btn-chunky px-4 py-2 text-sm font-semibold text-ink-950"
             >
               Book a court
             </a>
@@ -130,7 +130,7 @@ function ClaimedDetails({ club, facilities }: { club: Club; facilities: { slug: 
   ].filter(Boolean);
   return (
     <section className="flex flex-col gap-4">
-      {club.description && <p className="whitespace-pre-line text-white/80">{club.description}</p>}
+      {club.description && <p className="whitespace-pre-line text-cream/80">{club.description}</p>}
       {courts.length > 0 && (
         <p>
           <strong>Courts:</strong> {courts.join(", ")}
@@ -139,7 +139,7 @@ function ClaimedDetails({ club, facilities }: { club: Club; facilities: { slug: 
       {facilities.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="Facilities">
           {facilities.map((f) => (
-            <li key={f.slug} className="rounded-full border border-white/15 px-3 py-1 text-sm">
+            <li key={f.slug} className="rounded-full border border-cream/15 px-3 py-1 text-sm">
               {f.label}
             </li>
           ))}
@@ -152,13 +152,13 @@ function ClaimedDetails({ club, facilities }: { club: Club; facilities: { slug: 
 /** Deliberately bare: the empty look is the reason for clubs to claim. */
 function UnclaimedPanel({ slug, pending }: { slug: string; pending: boolean }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-dashed border-white/20 p-6 text-white/50">
+    <section className="flex flex-col gap-3 rounded-lg border border-dashed border-cream/20 p-6 text-cream/50">
       <p>No photos, opening hours or facilities yet.</p>
       <p>
         This club hasn&apos;t been claimed. Once it is, players will see courts, facilities, photos and offers
         here.
       </p>
-      <div className="mt-2 rounded-md bg-white/5 p-4 text-white/80">
+      <div className="mt-2 rounded-md bg-cream/5 p-4 text-cream/80">
         <p className="font-semibold">Run this club?</p>
         <p className="text-sm">Claim it free to add your details and join the PadelHunt map as a partner.</p>
         {pending ? (
@@ -166,7 +166,7 @@ function UnclaimedPanel({ slug, pending }: { slug: string; pending: boolean }) {
         ) : (
           <Link
             href={`/clubs/${slug}/claim`}
-            className="mt-3 inline-block rounded-md bg-lime-400 px-4 py-2 text-sm font-semibold text-black"
+            className="mt-3 inline-block rounded-md bg-brand-400 btn-chunky px-4 py-2 text-sm font-semibold text-ink-950"
           >
             Claim this club
           </Link>
@@ -178,9 +178,9 @@ function UnclaimedPanel({ slug, pending }: { slug: string; pending: boolean }) {
 
 function Badge({ tone, children }: { tone: "lime" | "gold" | "grey"; children: React.ReactNode }) {
   const tones = {
-    lime: "bg-lime-400 text-black",
-    gold: "bg-yellow-400 text-black",
-    grey: "bg-white/10 text-white/60",
+    lime: "bg-brand-400 text-ink-950",
+    gold: "bg-yellow-400 text-ink-950",
+    grey: "bg-cream/10 text-cream/60",
   };
   return <span className={`rounded-full px-3 py-1 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
 }

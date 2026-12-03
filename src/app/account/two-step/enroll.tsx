@@ -15,7 +15,7 @@ export function Enroll({ next }: { next: string }) {
           type="button"
           disabled={pending}
           onClick={() => start(async () => setEnrollment(await startTwoStep()))}
-          className="rounded-md bg-lime-400 px-4 py-2 font-semibold text-black disabled:opacity-60"
+          className="rounded-md bg-brand-400 btn-chunky px-4 py-2 font-semibold text-ink-950 disabled:opacity-60"
         >
           {pending ? "Starting…" : "Set up two-step sign-in"}
         </button>
@@ -29,7 +29,7 @@ export function Enroll({ next }: { next: string }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-white/80">
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-cream/80">
         <li>
           Open an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or
           1Password.
@@ -45,11 +45,11 @@ export function Enroll({ next }: { next: string }) {
         height={192}
         className="rounded-md bg-white p-2"
       />
-      <details className="text-sm text-white/70">
+      <details className="text-sm text-cream/70">
         <summary className="cursor-pointer">Can&apos;t scan it?</summary>
         <p className="mt-2">
           Choose &ldquo;enter a setup key&rdquo; in your app and type:{" "}
-          <code className="break-all rounded bg-white/10 px-1 py-0.5 font-mono text-white">
+          <code className="break-all rounded bg-cream/10 px-1 py-0.5 font-mono text-cream">
             {enrollment.secret}
           </code>
         </p>

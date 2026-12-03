@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { approveItem, releaseAccount, removeItem } from "./actions";
 
 const reasonLabel = (r: string) => REPORT_REASONS.find((x) => x.value === r)?.label ?? r;
-const input = "rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm";
+const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2 text-sm";
 
 type Item = {
   key: string;
@@ -151,40 +151,40 @@ async function Queue() {
     <>
       <section className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">
-          To check <span className="text-white/50">({items.length})</span>
+          To check <span className="text-cream/50">({items.length})</span>
         </h2>
         {items.length === 0 && (
-          <p className="text-white/60">Nothing waiting. Held and reported reviews show up here.</p>
+          <p className="text-cream/60">Nothing waiting. Held and reported reviews show up here.</p>
         )}
         {items.map((it) => (
-          <article key={it.key} className="flex flex-col gap-3 rounded-lg border border-white/10 p-4">
+          <article key={it.key} className="flex flex-col gap-3 rounded-lg border border-cream/10 p-4">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span
-                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${it.status === "held" ? "bg-amber-400 text-black" : "bg-white/10"}`}
+                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${it.status === "held" ? "bg-amber-400 text-ink-950" : "bg-cream/10"}`}
               >
                 {it.status === "held" ? "Hidden" : "Still live"}
               </span>
               <span className="font-semibold">{it.where}</span>
               {it.slug && (
-                <Link href={`/clubs/${it.slug}`} className="text-lime-300 underline">
+                <Link href={`/clubs/${it.slug}`} className="text-brand-300 underline">
                   open club
                 </Link>
               )}
-              <span className="text-white/50">by {it.author}</span>
+              <span className="text-cream/50">by {it.author}</span>
             </div>
-            {it.stars != null && <p className="tracking-wider text-lime-300">{starString(it.stars)}</p>}
-            {it.text && <p className="whitespace-pre-line rounded-md bg-white/5 p-3 text-sm">{it.text}</p>}
+            {it.stars != null && <p className="tracking-wider text-brand-300">{starString(it.stars)}</p>}
+            {it.text && <p className="whitespace-pre-line rounded-md bg-cream/5 p-3 text-sm">{it.text}</p>}
             {it.holdReason && (
               <p className="text-xs text-amber-300">
                 Held because {HOLD_REASON_TEXT[it.holdReason] ?? it.holdReason}.
               </p>
             )}
             {it.reports.length > 0 && (
-              <ul className="text-xs text-white/70">
+              <ul className="text-xs text-cream/70">
                 {it.reports.map((r, i) => (
                   <li key={i}>
                     Report: {reasonLabel(r.reason)}
-                    {r.note && <span className="text-white/50"> · “{r.note}”</span>}
+                    {r.note && <span className="text-cream/50"> · “{r.note}”</span>}
                   </li>
                 ))}
               </ul>
@@ -212,7 +212,7 @@ async function Queue() {
                   aria-label="Reason for removing"
                   className={input}
                 />
-                <label className="flex items-center gap-2 text-xs text-white/70">
+                <label className="flex items-center gap-2 text-xs text-cream/70">
                   <input type="checkbox" name="hold_account" /> Also put the author&apos;s account on hold
                 </label>
               </ActionForm>
@@ -223,17 +223,17 @@ async function Queue() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Accounts on hold</h2>
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-cream/60">
           Held accounts can still play, but can&apos;t post reviews, replies or reports.
         </p>
         {heldAccounts?.length ? (
           <ul className="flex flex-col gap-2">
             {heldAccounts.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-md bg-white/5 p-3 text-sm">
+              <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-md bg-cream/5 p-3 text-sm">
                 <span className="font-semibold">
                   {a.handle ? `@${a.handle}` : (a.display_name ?? "Player")}
                 </span>
-                <span className="text-white/60">{a.held_reason}</span>
+                <span className="text-cream/60">{a.held_reason}</span>
                 <ActionForm
                   action={releaseAccount}
                   submit="Release"
@@ -246,7 +246,7 @@ async function Queue() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-white/60">None.</p>
+          <p className="text-sm text-cream/60">None.</p>
         )}
       </section>
     </>
@@ -269,12 +269,12 @@ export default function ReviewsAdminPage() {
     <section className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">Reviews and reports</h1>
-        <p className="text-white/60">
+        <p className="text-cream/60">
           Reviews with links, contact details or bad language wait here automatically, as does anything
           reported by enough players.
         </p>
       </div>
-      <Suspense fallback={<p className="text-white/60">Loading the queue…</p>}>
+      <Suspense fallback={<p className="text-cream/60">Loading the queue…</p>}>
         <Queue />
       </Suspense>
     </section>

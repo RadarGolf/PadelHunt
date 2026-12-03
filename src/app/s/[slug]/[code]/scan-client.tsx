@@ -20,8 +20,8 @@ function getFix(): Promise<Fix> {
 }
 
 const tones: Record<ScanMessage["tone"], string> = {
-  win: "border-lime-400 bg-lime-400/10",
-  info: "border-white/20 bg-white/5",
+  win: "border-brand-400 bg-brand-400/10",
+  info: "border-cream/20 bg-cream/5",
   desk: "border-amber-300 bg-amber-300/10",
   error: "border-red-400/60 bg-red-400/10",
 };
@@ -48,29 +48,29 @@ export function ScanClient({ slug, code, clubName }: { slug: string; code: strin
       <div role="status" className={`flex flex-col gap-3 rounded-lg border p-6 ${tones[message.tone]}`}>
         <h2 className="text-2xl font-black">{message.title}</h2>
         {message.code && <p className="font-mono text-6xl font-black tracking-[0.3em]">{message.code}</p>}
-        <p className="text-white/80">{message.body}</p>
-        {message.xp && <p className="text-3xl font-black text-lime-300">+{message.xp} XP</p>}
+        <p className="text-cream/80">{message.body}</p>
+        {message.xp && <p className="text-3xl font-black text-brand-300">+{message.xp} XP</p>}
         {message.levelUp && (
           <div className="rounded-md bg-orange-500/20 p-3">
             <p className="text-sm uppercase tracking-wide text-orange-300">Level up</p>
             <p className="text-xl font-black">You reached level {message.levelUp.level}!</p>
             {message.levelUp.coins > 0 && (
-              <p className="text-sm text-white/80">
+              <p className="text-sm text-cream/80">
                 +{message.levelUp.coins} coins to spend on your PadelHunt page.
               </p>
             )}
           </div>
         )}
         {message.completed?.map((q) => (
-          <div key={q.title} className="flex items-center gap-3 rounded-md bg-lime-400/15 p-3">
+          <div key={q.title} className="flex items-center gap-3 rounded-md bg-brand-400/15 p-3">
             {q.badge && q.badge_tier && <BadgePin name={q.badge} tier={q.badge_tier} size="sm" />}
             <div>
-              <p className="text-sm uppercase tracking-wide text-lime-300">
+              <p className="text-sm uppercase tracking-wide text-brand-300">
                 {q.cadence === "achievement" ? "Badge earned" : "Quest complete"}
               </p>
               <p className="font-bold">{q.title}</p>
               {q.reward && (
-                <p className="text-sm text-white/80">
+                <p className="text-sm text-cream/80">
                   {q.reward_result === "granted"
                     ? `${q.reward} unlocked. Your code is on your PadelHunt page.`
                     : q.reward_result === "needs_phone"
@@ -83,13 +83,13 @@ export function ScanClient({ slug, code, clubName }: { slug: string; code: strin
         ))}
         {message.perk && (
           <div className="rounded-md bg-black/30 p-3">
-            <p className="text-sm uppercase tracking-wide text-lime-300">Club perk</p>
+            <p className="text-sm uppercase tracking-wide text-brand-300">Club perk</p>
             <p className="font-semibold">{message.perk.title}</p>
-            {message.perk.details && <p className="text-sm text-white/70">{message.perk.details}</p>}
-            <p className="mt-1 text-xs text-white/50">Show this screen at the desk.</p>
+            {message.perk.details && <p className="text-sm text-cream/70">{message.perk.details}</p>}
+            <p className="mt-1 text-xs text-cream/50">Show this screen at the desk.</p>
           </div>
         )}
-        <Link href="/me" className="text-lime-300 underline">
+        <Link href="/me" className="text-brand-300 underline">
           See your collection
         </Link>
       </div>
@@ -97,14 +97,14 @@ export function ScanClient({ slug, code, clubName }: { slug: string; code: strin
   }
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-white/70">
+      <p className="text-cream/70">
         We&apos;ll check your phone&apos;s location to make sure you&apos;re at {clubName}. It&apos;s only
         used for this check.
       </p>
       <button
         onClick={collect}
         disabled={pending}
-        className="rounded-lg bg-lime-400 px-6 py-4 text-lg font-black text-black disabled:opacity-60"
+        className="rounded-lg bg-brand-400 btn-chunky px-6 py-4 text-lg font-black text-ink-950 disabled:opacity-60"
       >
         {pending ? "Checking your location…" : `Collect ${clubName}`}
       </button>
