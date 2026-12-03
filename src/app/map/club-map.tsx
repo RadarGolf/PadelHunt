@@ -45,43 +45,77 @@ function pinKind(p: MapPin): PinKind {
   return p.doubleXp ? "double" : p.partner ? "active" : "inactive";
 }
 
-/** Draws a teardrop map pin for MapLibre, at twice the size for sharp screens. */
+/** Draws a map pin for MapLibre: a ball in the pin colour on a curved pointer. Twice size for sharp screens. */
 function pinImage(colour: string) {
-  const w = 30 * 2,
-    h = 40 * 2;
+  const k = 2;
+  const w = 30 * k,
+    h = 46 * k;
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const c = canvas.getContext("2d")!;
-  const r = 12 * 2,
-    cx = w / 2,
-    cy = r + 3 * 2;
-  const shape = () => {
+  const navy = "#0e1530";
+  const cx = w / 2,
+    r = 12 * k,
+    cy = r + 2 * k;
+  const tipY = h - 4 * k;
+  const ball = () => {
     c.beginPath();
-    c.moveTo(cx, h - 3 * 2);
-    c.bezierCurveTo(cx - 4, h - 16 * 2, cx - r, cy + r * 0.75, cx - r, cy);
-    c.arc(cx, cy, r, Math.PI, 0);
-    c.bezierCurveTo(cx + r, cy + r * 0.75, cx + 4, h - 16 * 2, cx, h - 3 * 2);
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+  };
+  // A triangle with inward-curving sides, sitting just under the ball and pointing at the club.
+  const pointer = () => {
+    const top = cy + r + 1.5 * k,
+      half = 8 * k;
+    c.beginPath();
+    c.moveTo(cx - half, top);
+    c.quadraticCurveTo(cx, top - 2 * k, cx + half, top);
+    c.quadraticCurveTo(cx + 1.5 * k, top + 3 * k, cx, tipY);
+    c.quadraticCurveTo(cx - 1.5 * k, top + 3 * k, cx - half, top);
     c.closePath();
   };
-  // Drop shadow, chunky like the rest of the app.
+  // Chunky drop shadow, like the rest of the app.
   c.save();
-  c.translate(0, 3);
-  shape();
+  c.translate(0, 2 * k);
   c.fillStyle = "rgba(7,10,26,0.8)";
+  ball();
   c.fill();
   c.restore();
-  shape();
+  c.lineWidth = 1.5 * k;
+  c.lineJoin = "round";
+  c.strokeStyle = navy;
   c.fillStyle = colour;
+  pointer();
   c.fill();
-  c.lineWidth = 2 * 2;
-  c.strokeStyle = "#0e1530";
+  c.stroke();
+  ball();
+  c.fill();
+  c.stroke();
+  // Ball seams: two curves bowing in from either side.
+  c.save();
+  ball();
+  c.clip();
+  c.lineWidth = 2 * k;
+  c.strokeStyle = "rgba(244,239,225,0.9)";
+  c.beginPath();
+  c.arc(cx - r * 1.55, cy, r * 1.1, -0.75, 0.75);
   c.stroke();
   c.beginPath();
-  c.arc(cx, cy, 4.5 * 2, 0, Math.PI * 2);
-  c.fillStyle = "#0e1530";
+  c.arc(cx + r * 1.55, cy, r * 1.1, Math.PI - 0.75, Math.PI + 0.75);
+  c.stroke();
+  c.restore();
+  // Soft highlight so it reads as a ball, not a dot.
+  const shine = c.createRadialGradient(cx - r * 0.4, cy - r * 0.45, 1, cx - r * 0.4, cy - r * 0.45, r * 0.9);
+  shine.addColorStop(0, "rgba(255,255,255,0.35)");
+  shine.addColorStop(1, "rgba(255,255,255,0)");
+  ball();
+  c.fillStyle = shine;
   c.fill();
-  return { image: c.getImageData(0, 0, w, h), pixelRatio: 2 };
+  ball();
+  c.lineWidth = 1.5 * k;
+  c.strokeStyle = navy;
+  c.stroke();
+  return { image: c.getImageData(0, 0, w, h), pixelRatio: k };
 }
 
 const GROUP_LABELS: Record<FilterGroup, string> = {
@@ -277,7 +311,7 @@ export function ClubMap({
           "icon-image": ["concat", "pin-", ["get", "kind"]],
           "icon-anchor": "bottom",
           "icon-allow-overlap": true,
-          "icon-size": ["interpolate", ["linear"], ["zoom"], MARKER_ZOOM, 0.85, 15, 1.1],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], MARKER_ZOOM, 0.95, 15, 1.3],
           "symbol-sort-key": ["match", ["get", "kind"], "double", 3, "active", 2, 1],
         },
         paint: { "icon-opacity": ["case", ["get", "approximate"], 0.8, 1] },
@@ -330,7 +364,7 @@ export function ClubMap({
           }
           hover
             .setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
-            .setOffset(layer === "markers" ? [0, -38] : [0, -10])
+            .setOffset(layer === "markers" ? [0, -44] : [0, -10])
             .setDOMContent(box)
             .addTo(map);
         });
@@ -456,27 +490,27 @@ export function ClubMap({
             }}
             aria-expanded={filtersOpen}
             aria-controls="map-filters"
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-bold ${pill}`}
+            className={`flex items-center gap-1 px-2.5 py-1 text-xs font-bold ${pill}`}
           >
             <svg
-              width="16"
-              height="16"
+              width="13"
+              height="13"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.4"
+              strokeWidth="2.6"
               aria-hidden
             >
               <path d="M4 6h16M7 12h10M10 18h4" />
             </svg>
             Filters
             {active > 0 && (
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-400 px-1 font-mono text-[11px] text-ink-950">
+              <span className="grid h-4 min-w-4 place-items-center rounded-full bg-brand-400 px-1 font-mono text-[10px] text-ink-950">
                 {active}
               </span>
             )}
           </button>
-          <button type="button" onClick={nearMe} className={`px-3.5 py-2 text-sm font-bold ${pill}`}>
+          <button type="button" onClick={nearMe} className={`px-2.5 py-1 text-xs font-bold ${pill}`}>
             Near me
           </button>
           {available
@@ -489,7 +523,7 @@ export function ClubMap({
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleChip(f.id)}
-                  className={`px-3.5 py-2 text-sm font-bold ${pill} ${on ? "!border-brand-400 !bg-brand-400 text-ink-950" : ""}`}
+                  className={`px-2.5 py-1 text-xs font-bold ${pill} ${on ? "!border-brand-400 !bg-brand-400 text-ink-950" : ""}`}
                 >
                   {f.label}
                 </button>
