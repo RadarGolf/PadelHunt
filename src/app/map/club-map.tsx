@@ -36,7 +36,7 @@ import {
 
 const UK_CENTRE: [number, number] = [-2.5, 53.5];
 /** Pin colours: grey for clubs that aren't scannable yet, orange for partner (active) clubs, gold with Double XP on. */
-const COLOURS = { active: "#ff5f1f", double: "#f5c542", inactive: "#94a3b8" };
+const COLOURS = { active: "#ff5f1f", double: "#f2be2a", inactive: "#94a3b8" };
 type PinKind = keyof typeof COLOURS;
 /** From this zoom in, clusters are gone and each club shows as a map pin marker. */
 const MARKER_ZOOM = 11;
@@ -45,8 +45,11 @@ function pinKind(p: MapPin): PinKind {
   return p.doubleXp ? "double" : p.partner ? "active" : "inactive";
 }
 
-/** Draws a map pin for MapLibre: a ball in the pin colour on a curved pointer. Twice size for sharp screens. */
-function pinImage(colour: string) {
+/**
+ * Draws a map pin for MapLibre: a ball in the pin colour on a curved pointer. Twice size for sharp screens.
+ * The Double XP pin is polished gold, shaded like the gold badge pins.
+ */
+function pinImage(colour: string, metal = false) {
   const k = 2;
   const w = 30 * k,
     h = 46 * k;
@@ -85,9 +88,24 @@ function pinImage(colour: string) {
   c.lineJoin = "round";
   c.strokeStyle = navy;
   c.fillStyle = colour;
+  if (metal) {
+    const sheen = c.createLinearGradient(cx - 8 * k, 0, cx + 8 * k, 0);
+    sheen.addColorStop(0, "#a87708");
+    sheen.addColorStop(0.45, "#ffe27a");
+    sheen.addColorStop(1, "#8a5a06");
+    c.fillStyle = sheen;
+  }
   pointer();
   c.fill();
   c.stroke();
+  if (metal) {
+    const gold = c.createRadialGradient(cx - r * 0.35, cy - r * 0.45, 1, cx, cy, r);
+    gold.addColorStop(0, "#fff8d0");
+    gold.addColorStop(0.3, "#ffd84a");
+    gold.addColorStop(0.7, "#e0a417");
+    gold.addColorStop(1, "#8a5a06");
+    c.fillStyle = gold;
+  }
   ball();
   c.fill();
   c.stroke();
@@ -106,7 +124,7 @@ function pinImage(colour: string) {
   c.restore();
   // Soft highlight so it reads as a ball, not a dot.
   const shine = c.createRadialGradient(cx - r * 0.4, cy - r * 0.45, 1, cx - r * 0.4, cy - r * 0.45, r * 0.9);
-  shine.addColorStop(0, "rgba(255,255,255,0.35)");
+  shine.addColorStop(0, `rgba(255,255,255,${metal ? 0.75 : 0.35})`);
   shine.addColorStop(1, "rgba(255,255,255,0)");
   ball();
   c.fillStyle = shine;
@@ -115,6 +133,15 @@ function pinImage(colour: string) {
   c.lineWidth = 1.5 * k;
   c.strokeStyle = navy;
   c.stroke();
+  if (metal) {
+    // A bright rim catching the light, like a polished badge.
+    c.beginPath();
+    c.arc(cx, cy, r - 2 * k, Math.PI * 1.05, Math.PI * 1.6);
+    c.lineWidth = 1.2 * k;
+    c.lineCap = "round";
+    c.strokeStyle = "rgba(255,255,240,0.9)";
+    c.stroke();
+  }
   return { image: c.getImageData(0, 0, w, h), pixelRatio: k };
 }
 
@@ -297,7 +324,7 @@ export function ClubMap({
       // Zoomed in: proper map pins, with Double XP and partner clubs drawn on top.
       for (const kind of Object.keys(COLOURS) as PinKind[]) {
         if (!map.hasImage(`pin-${kind}`)) {
-          const { image, pixelRatio } = pinImage(COLOURS[kind]);
+          const { image, pixelRatio } = pinImage(COLOURS[kind], kind === "double");
           map.addImage(`pin-${kind}`, image, { pixelRatio });
         }
       }
@@ -903,7 +930,7 @@ function ClubTags({ p, tier }: { p: PinResult; tier?: Tier }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1 text-[11px]">
       {p.doubleXp && (
-        <span className="rounded-full bg-[#f5c542]/20 px-2 py-0.5 font-bold text-[#f5c542]">Double XP</span>
+        <span className="rounded-full bg-[#f2be2a]/20 px-2 py-0.5 font-bold text-[#f2be2a]">Double XP</span>
       )}
       {p.partner && <span className="rounded-full bg-brand-400/15 px-2 py-0.5 text-brand-300">Partner</span>}
       {p.chappersTour && <span className="rounded-full bg-ball/15 px-2 py-0.5 text-ball">Chappers Tour</span>}
