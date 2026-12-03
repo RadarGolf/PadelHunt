@@ -336,9 +336,14 @@ async function Me() {
             badges and club count publicly
           </label>
         </ActionForm>
-        <Link href="/welcome" className="text-sm text-white/60 underline">
-          Edit your home town and sign-up answers
-        </Link>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link href="/welcome" className="text-sm text-white/60 underline">
+            Edit your home town and sign-up answers
+          </Link>
+          <Link href="/account/password" className="text-sm text-white/60 underline">
+            Set or change your password
+          </Link>
+        </div>
       </section>
 
       {!!managed && (

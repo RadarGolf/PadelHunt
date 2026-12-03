@@ -12,11 +12,11 @@ select ok((select count(*) from public.club_map_pins where status = 'hidden') = 
 
 -- Players cannot import
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e2","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e2","role":"authenticated","aal":"aal2"}';
 select throws_ok($$ select public.import_clubs('[{"name":"Fake","lat":51,"lng":0}]') $$, '42501', null, 'players cannot import clubs');
 
 -- Editors can, and re-importing updates instead of duplicating
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated","aal":"aal2"}';
 select is(public.import_clubs('[{"name":"Test Arena","google_place_id":"pid-1","lat":51.5,"lng":-0.1,"facilities":["indoor"],"indoor_courts":4}]')->>'inserted', '1', 'editor import inserts');
 select is(public.import_clubs('[{"name":"Test Arena Renamed","google_place_id":"pid-1","lat":51.5,"lng":-0.1}]')->>'updated', '1', 're-import by place id updates');
 select is((select count(*)::int from public.clubs where google_place_id = 'pid-1'), 1, 'no duplicate club');

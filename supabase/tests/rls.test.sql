@@ -25,7 +25,7 @@ select throws_ok($$ insert into public.clubs (slug, name, location) values ('x-c
 
 -- Signed-in player
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated","aal":"aal2"}';
 select is((select count(*)::int from public.club_contacts), 0, 'player cannot read club contacts');
 update public.clubs set name = 'Hacked' where tour_ref = 'C001';
 select is((select name from public.clubs where tour_ref = 'C001'), 'The Carbon Padel Club', 'player cannot edit a club');
@@ -34,14 +34,14 @@ select is((select display_name from public.profiles where id = '00000000-0000-00
 select is((select count(*)::int from public.audit_log), 0, 'player cannot read the audit log');
 
 -- Club owner
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","aal":"aal2"}';
 update public.clubs set description = 'Six indoor courts' where tour_ref = 'C001';
 select is((select description from public.clubs where tour_ref = 'C001'), 'Six indoor courts', 'owner can edit their club description');
 select throws_ok($$ update public.clubs set status = 'claimed' where tour_ref = 'C001' $$,
   '42501', null, 'owner cannot change club status');
 
 -- Admin
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal2"}';
 select is((select count(*)::int from public.club_contacts), 1, 'admin can read club contacts');
 select ok((select count(*) from public.audit_log where table_name = 'clubs') >= 1, 'club edits are audited');
 

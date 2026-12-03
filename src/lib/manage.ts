@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import { getStaffRoles, getUserId } from "@/lib/auth";
+import { getStaffRoles, getUserId, requireTwoStep } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const CLUB_FIELDS =
@@ -25,6 +25,7 @@ export async function requireClubAccess(slug: string) {
   if (!member) {
     const roles = await getStaffRoles(userId);
     if (!roles.some((r) => r === "admin" || r === "editor")) notFound();
+    await requireTwoStep(`/manage/${encodeURIComponent(slug)}`);
   }
   return { supabase, club, userId, role: member?.role ?? "staff" };
 }

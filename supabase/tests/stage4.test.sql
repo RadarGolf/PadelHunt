@@ -60,7 +60,7 @@ select is((select assigned_to from public.reward_codes where code = 'TEST-0001')
 
 -- ===== Player view =====
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated","aal":"aal2"}';
 select is((select count(*)::int from public.my_quests where slug = 'secret-draft'), 0, 'players cannot see drafts');
 select is((select progress from public.my_quests where slug = 'hunt-testshire'), 2, 'my_quests shows my progress');
 select throws_ok($$ insert into public.quest_progress (user_id, quest_id, progress) values ('00000000-0000-0000-0000-0000000000b2', 1, 99) $$,
@@ -72,11 +72,11 @@ reset role;
 set local request.jwt.claims = '{}';
 insert into public.phone_verifications (user_id, phone_hash) values ('00000000-0000-0000-0000-0000000000b2', 'hash-b2');
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated","aal":"aal2"}';
 select is(public.claim_pending_rewards(), 1, 'after the phone check the reward is handed out');
 select is((select code from public.my_rewards), 'TEST-0001', 'the code shows in my rewards');
 
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated","aal":"aal2"}';
 select is((select count(*)::int from public.quest_progress), 0, 'players cannot see other players'' progress');
 select is((public.public_profile('hunter') ->> 'clubs')::int, 2, 'public profiles show the collection count');
 select is(jsonb_array_length(public.public_profile('hunter') -> 'badges'), 2, 'and the badge cabinet');
@@ -89,7 +89,7 @@ update public.clubs set partner_status = 'active', location_precision = 'exact',
   location = extensions.st_makepoint(-1.5, 53.8)::extensions.geography where id = (select c from ids);
 insert into public.club_scan_codes (club_id, code) values ((select c from ids), 'TESTCODE12345678');
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated","aal":"aal2"}';
 select is(public.record_scan((select slug from public.clubs where id = (select c from ids)), 'TESTCODE12345678', 53.8, -1.5, 10)
           -> 'completed' -> 0 ->> 'badge', 'First Blood', 'the scan result names the quest just finished');
 

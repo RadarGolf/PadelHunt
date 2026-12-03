@@ -4,7 +4,9 @@ name: Configure sign-in
 # sign-in email to a link that works on any device (it is checked by our server, so it no longer
 # has to be opened in the same browser that asked for it).
 #
-# Sets, on the live Supabase project: Site URL and allowed redirect URLs, and (when ticked) the
+# Sets, on the live Supabase project: Site URL and allowed redirect URLs, password rules (at least
+# 7 characters; changing a password needs a recent sign-in), authenticator-app two-step sign-in
+# (required for staff), and (when ticked) the
 # sign-in and confirm-signup email templates from supabase/templates/sign-in-link.html. Supabase only
 # allows template changes on the free plan once custom SMTP (e.g. Resend) is set up.
 # Needs these repository secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID.
@@ -48,7 +50,11 @@ jobs:
             --arg allow "$SITE/**,http://localhost:3000/**" \
             --rawfile template supabase/templates/sign-in-link.html \
             --argjson templates "${{ inputs.email_template }}" \
-            '{ site_url: $site, uri_allow_list: $allow }
+            '{ site_url: $site, uri_allow_list: $allow,
+               password_min_length: 7,
+               security_update_password_require_reauthentication: true,
+               mfa_totp_enroll_enabled: true,
+               mfa_totp_verify_enabled: true }
              + (if $templates then {
                  mailer_subjects_magic_link: "Your PadelHunt sign-in link",
                  mailer_templates_magic_link_content: $template,
@@ -63,5 +69,5 @@ jobs:
           if [ "$status" -ge 300 ]; then
             echo "::error::Supabase said $status"; jq -r '.message // .' response.json; exit 1
           fi
-          jq '{site_url, uri_allow_list, mailer_subjects_magic_link}' response.json
+          jq '{site_url, uri_allow_list, password_min_length, security_update_password_require_reauthentication, mailer_autoconfirm, mfa_totp_enroll_enabled, mfa_totp_verify_enabled, mailer_subjects_magic_link}' response.json
           echo "Done. Request a new sign-in email: older emails still use the old link."

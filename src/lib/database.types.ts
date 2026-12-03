@@ -1062,6 +1062,9 @@ isOneToOne: false
 "slugify":
 { Args: { "input": string }; Returns: string
                            },
+"staff_session_ok":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "submit_claim":
 { Args: { "contact_name": string,"message"?: string,"phone"?: string,"role_at_club": string,"target_club": number,"work_email": string }; Returns: number
                            },

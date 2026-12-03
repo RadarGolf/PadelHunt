@@ -60,7 +60,7 @@ values ((select id from public.retailers where name = 'Coin Shop'), '5% off with
 insert into public.reward_codes (reward_id, code) values ((select id from public.rewards where title = '5% off with coins'), 'COIN-1');
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2"}';
 select is((select level from public.my_progress), 3, 'my_progress shows my level (510 XP)');
 select is((select next_level_xp from public.my_progress), 900, 'and the XP for the next level');
 select throws_ok($$ insert into public.xp_events (user_id, amount, reason) values ('00000000-0000-0000-0000-0000000000c1', 9999, 'adjustment') $$,
@@ -77,7 +77,7 @@ reset role;
 set local request.jwt.claims = '{}';
 insert into public.phone_verifications (user_id, phone_hash) values ('00000000-0000-0000-0000-0000000000c1', 'hash-c1');
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2"}';
 select is(public.buy_reward((select id from public.rewards where title = '5% off with coins')) ->> 'result', 'granted',
           'with a phone check, coins buy the code');
 select is((select coins from public.my_progress), 100, 'and the price comes off the balance');
@@ -95,29 +95,29 @@ reset role;
 set local request.jwt.claims = '{}';
 update public.profiles set home_area_set_at = now() - interval '2 days' where id = '00000000-0000-0000-0000-0000000000c1';
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2"}';
 select throws_ok($$ update public.profiles set home_area_id = (select id from public.areas where kind = 'city' order by id offset 2 limit 1)
                     where id = '00000000-0000-0000-0000-0000000000c1' $$, 'P0001', null, 'but then waits a month to change it');
 select lives_ok($$ insert into public.player_preferences (user_id, play_frequency, court_preference, answered_at)
                    values ('00000000-0000-0000-0000-0000000000c1', 'weekly', 'indoor', now()) $$, 'players save sign-up answers');
 select is(public.player_insights(), null, 'players cannot see the insight totals');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated","aal":"aal2"}';
 select is((select count(*)::int from public.player_preferences), 0, 'nobody else can read my answers');
 select throws_ok($$ insert into public.player_preferences (user_id) values ('00000000-0000-0000-0000-0000000000c1') $$,
                  '42501', null, 'or write them');
 
 -- ===== Reviews =====
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c5","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c5","role":"authenticated","aal":"aal2"}';
 select throws_ok(format($$ select public.submit_review(%L, 5) $$, (select a_slug from ids)), 'P0001', null,
                  'brand-new accounts cannot review yet');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated","aal":"aal2"}';
 select throws_ok(format($$ select public.submit_review(%L, 5) $$, (select a_slug from ids)), 'P0001', null,
                  'players must scan a club before rating it');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated","aal":"aal2"}';
 select throws_ok(format($$ select public.submit_review(%L, 5) $$, (select a_slug from ids)), 'P0001', null,
                  'club owners cannot rate their own club');
 
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2"}';
 select is(public.submit_review((select a_slug from ids), 4, 5, 3, null, null, 'Great courts, friendly staff.', date '2026-11-14') ->> 'status',
           'live', 'a scanned player can rate the club');
 select is((select verified_visit from public.reviews where user_id = '00000000-0000-0000-0000-0000000000c1'), true, 'marked as a verified visit');
@@ -137,11 +137,11 @@ select is((select player_score from public.club_map_pins where id = (select a fr
 
 -- Club reply
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated","aal":"aal2"}';
 select throws_ok(format($$ select public.reply_to_review(%s, 'Thanks!') $$,
                         (select id from public.reviews where club_id = (select a from ids))), '42501', null,
                  'only the club can reply');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated","aal":"aal2"}';
 select is(public.reply_to_review((select id from public.reviews where club_id = (select a from ids)), 'Thanks for visiting!') ->> 'status',
           'live', 'the club owner replies');
 
@@ -155,23 +155,23 @@ select throws_ok($$ select count(*) from public.player_preferences $$, '42501', 
 
 -- Reports: three reports hide a review until a moderator decides
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2"}';
 select throws_ok(format($$ select public.report_content('review', 'spam', %s) $$, (select id from public.reviews where club_id = (select a from ids))),
                  'P0001', null, 'you cannot report your own review');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated","aal":"aal2"}';
 select is(public.report_content('review', 'fake', (select id from public.reviews where club_id = (select a from ids))), 'reported', 'first report');
 select is(public.report_content('review', 'fake', (select id from public.reviews where club_id = (select a from ids))), 'already_reported',
           'one report per person');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated","aal":"aal2"}';
 select is(public.report_content('review', 'offensive', (select id from public.reviews where club_id = (select a from ids))), 'reported', 'second report');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c5","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c5","role":"authenticated","aal":"aal2"}';
 select is(public.report_content('review', 'spam', (select id from public.reviews where club_id = (select a from ids))), 'held',
           'the third report hides the review');
 select throws_ok(format($$ select public.moderate('review', 'approve', %s) $$, (select a from ids)), '42501', null,
                  'players cannot moderate');
 
 -- Moderator decides
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c4","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c4","role":"authenticated","aal":"aal2"}';
 select lives_ok(format($$ select public.moderate('review', 'approve', %s) $$,
                        (select id from public.reviews where club_id = (select a from ids))), 'a moderator approves it');
 select lives_ok(format($$ select public.moderate('review', 'remove', %s, null, 'Advertising is not allowed', true) $$,
@@ -181,21 +181,21 @@ select is((select status::text from public.reviews where club_id = (select a fro
 select is((select count(*)::int from public.reports where status = 'dismissed'), 3, 'its reports are dismissed');
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2"}';
 select is((select removed_reason from public.reviews where club_id = (select b from ids)), 'Advertising is not allowed',
           'the author sees why it was removed');
 select throws_ok(format($$ select public.submit_review(%L, 5) $$, (select a_slug from ids)), 'P0001', null,
                  'a held account cannot post reviews');
 
 -- ===== Levels are data =====
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2"}';
 select throws_ok($$ select public.save_levels('[{"level":1,"xp_required":0},{"level":2,"xp_required":1}]') $$, '42501', null,
                  'players cannot change levels');
 reset role;
 set local request.jwt.claims = '{}';
 insert into public.staff_roles (user_id, role) values ('00000000-0000-0000-0000-0000000000c2', 'editor');
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated","aal":"aal2"}';
 select throws_ok($$ select public.save_levels('[{"level":1,"xp_required":0},{"level":2,"xp_required":500},{"level":3,"xp_required":400}]') $$,
                  'P0001', null, 'levels must need more XP each time');
 select is(public.save_levels('[{"level":1,"xp_required":0},{"level":2,"xp_required":100,"coins":50},{"level":3,"xp_required":300,"coins":50},{"level":4,"xp_required":600,"coins":75}]'),
