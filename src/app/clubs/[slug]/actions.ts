@@ -33,9 +33,13 @@ export async function saveReview(_: FormState, form: FormData): Promise<FormStat
   const result = data as { status: string; hold_reason: string | null };
   if (result.status === "held") {
     const why = result.hold_reason ? HOLD_REASON_TEXT[result.hold_reason] : null;
-    return { ok: true, message: `Saved. A moderator will check it before it goes live${why ? `, because ${why}` : ""}.` };
+    return {
+      ok: true,
+      message: `Saved. A moderator will check it before it goes live${why ? `, because ${why}` : ""}.`,
+    };
   }
-  if (result.status === "removed") return { error: "This review was taken down by a moderator, so it can't be changed." };
+  if (result.status === "removed")
+    return { error: "This review was taken down by a moderator, so it can't be changed." };
   return { ok: true, message: "Thanks! Your review is live." };
 }
 
@@ -59,7 +63,8 @@ export async function reportReview(_: FormState, form: FormData): Promise<FormSt
   const reviewId = Number(form.get("review"));
   const target = form.get("target") === "reply" ? "reply" : "review";
   const reason = String(form.get("reason") ?? "") as ReportReason;
-  if (!slugOk(slug) || !Number.isInteger(reviewId) || reviewId <= 0) return { error: "Couldn't find that review." };
+  if (!slugOk(slug) || !Number.isInteger(reviewId) || reviewId <= 0)
+    return { error: "Couldn't find that review." };
   if (!REPORT_REASONS.some((r) => r.value === reason)) return { error: "Pick a reason." };
   if (!(await getUserId())) return { error: "Sign in to report." };
   const supabase = await createClient();
@@ -73,6 +78,9 @@ export async function reportReview(_: FormState, form: FormData): Promise<FormSt
   if (data === "held") updateTag(reviewsTag(slug));
   return {
     ok: true,
-    message: data === "already_reported" ? "You've already reported this. Thanks." : "Thanks. A moderator will take a look.",
+    message:
+      data === "already_reported"
+        ? "You've already reported this. Thanks."
+        : "Thanks. A moderator will take a look.",
   };
 }

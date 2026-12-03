@@ -3,8 +3,18 @@ import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const LABELS: Record<string, Record<string, string>> = {
-  play_frequency: { new: "New to padel", monthly: "About monthly", weekly: "Weekly", several_weekly: "Several times a week" },
-  play_level: { beginner: "Beginner", improver: "Improver", intermediate: "Intermediate", advanced: "Advanced" },
+  play_frequency: {
+    new: "New to padel",
+    monthly: "About monthly",
+    weekly: "Weekly",
+    several_weekly: "Several times a week",
+  },
+  play_level: {
+    beginner: "Beginner",
+    improver: "Improver",
+    intermediate: "Intermediate",
+    advanced: "Advanced",
+  },
   court_preference: { indoor: "Indoor", outdoor: "Outdoor", either: "Either" },
   heard_from: {
     instagram: "Instagram",
@@ -38,7 +48,8 @@ async function PlayerInsights() {
   return (
     <>
       <p className="text-sm text-white/70">
-        {ins.answered} of {ins.players} players answered the sign-up questions. Totals only: individual answers stay private.
+        {ins.answered} of {ins.players} players answered the sign-up questions. Totals only: individual
+        answers stay private.
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         {Object.keys(TITLES).map((key) => {

@@ -16,7 +16,11 @@ export function BadgePin({ name, tier, size = "md" }: { name: string; tier: Tier
         className={`flex ${dim} items-center justify-center rounded-full bg-gradient-to-br p-1 font-black uppercase leading-tight shadow-lg ring-2 ring-white/20 ${tierStyle[tier]}`}
         aria-hidden
       >
-        {name.split(" ").map((w) => w[0]).join("").slice(0, 3)}
+        {name
+          .split(" ")
+          .map((w) => w[0])
+          .join("")
+          .slice(0, 3)}
       </div>
       <figcaption className="text-xs text-white/80">{name}</figcaption>
     </figure>
@@ -54,7 +58,9 @@ export function QuestCard({ q }: { q: QuestCardData }) {
   const done = Boolean(q.completed_at);
   const unit = q.kind === "counties" ? "counties" : "clubs";
   return (
-    <article className={`flex flex-col gap-2 rounded-lg border p-4 ${done ? "border-lime-400/60 bg-lime-400/5" : "border-white/10"}`}>
+    <article
+      className={`flex flex-col gap-2 rounded-lg border p-4 ${done ? "border-lime-400/60 bg-lime-400/5" : "border-white/10"}`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-bold">{q.title}</h3>
@@ -75,8 +81,12 @@ export function QuestCard({ q }: { q: QuestCardData }) {
       <p className="flex flex-wrap justify-between gap-2 text-xs text-white/60">
         <span>{done ? "✓ Complete" : `${progress} of ${target} ${unit}`}</span>
         <span>
-          {[q.xp ? `+${q.xp} XP` : null, q.reward_title ? `Reward: ${q.reward_title}` : null].filter(Boolean).join(" · ")}
-          {q.ends_at && !done && ` · ends ${new Date(new Date(q.ends_at).getTime() - 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}`}
+          {[q.xp ? `+${q.xp} XP` : null, q.reward_title ? `Reward: ${q.reward_title}` : null]
+            .filter(Boolean)
+            .join(" · ")}
+          {q.ends_at &&
+            !done &&
+            ` · ends ${new Date(new Date(q.ends_at).getTime() - 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}`}
         </span>
       </p>
       {done && q.reward_result && REWARD_NOTE[q.reward_result] && (

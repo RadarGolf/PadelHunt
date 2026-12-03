@@ -12,7 +12,10 @@ async function Rewards() {
   const supabase = await createClient();
   const [{ data: retailers }, { data: rewards }, { data: stock }] = await Promise.all([
     supabase.from("retailers").select("id, name, website_url, active").order("name"),
-    supabase.from("rewards").select("id, title, pro_only, active, expires_at, coin_price, retailers ( name )").order("created_at", { ascending: false }),
+    supabase
+      .from("rewards")
+      .select("id, title, pro_only, active, expires_at, coin_price, retailers ( name )")
+      .order("created_at", { ascending: false }),
     supabase.from("reward_stock").select("reward_id, remaining, given"),
   ]);
   const stockBy = new Map((stock ?? []).map((s) => [s.reward_id, s]));
@@ -20,8 +23,9 @@ async function Rewards() {
   return (
     <>
       <p className="text-sm text-white/60">
-        Players earn these by finishing sponsored quests, or unlock them with coins from levelling up. Each player gets one single-use code per reward, and needs a verified phone
-        number first so nobody can farm codes with extra accounts.
+        Players earn these by finishing sponsored quests, or unlock them with coins from levelling up. Each
+        player gets one single-use code per reward, and needs a verified phone number first so nobody can farm
+        codes with extra accounts.
       </p>
 
       <div className="overflow-x-auto">
@@ -47,7 +51,8 @@ async function Rewards() {
                     {r.pro_only && <span className="ml-2 text-xs text-yellow-300">Pro</span>}
                     {r.expires_at && (
                       <span className="ml-2 text-xs text-white/40">
-                        ends {new Date(r.expires_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
+                        ends{" "}
+                        {new Date(r.expires_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
                       </span>
                     )}
                   </td>
@@ -107,8 +112,20 @@ async function Rewards() {
                 </option>
               ))}
             </select>
-            <textarea name="codes" rows={5} placeholder="One code per line" aria-label="Codes" className={`${input} font-mono`} />
-            <input name="file" type="file" accept=".csv,.txt,text/csv,text/plain" aria-label="Codes file" className="text-sm" />
+            <textarea
+              name="codes"
+              rows={5}
+              placeholder="One code per line"
+              aria-label="Codes"
+              className={`${input} font-mono`}
+            />
+            <input
+              name="file"
+              type="file"
+              accept=".csv,.txt,text/csv,text/plain"
+              aria-label="Codes file"
+              className="text-sm"
+            />
           </ActionForm>
         </section>
 
@@ -123,9 +140,28 @@ async function Rewards() {
                 </option>
               ))}
             </select>
-            <input name="title" required maxLength={80} placeholder="15% off at PDH Sports" aria-label="Title" className={input} />
-            <textarea name="details" rows={2} placeholder="How to use it (optional)" aria-label="Details" className={input} />
-            <textarea name="terms" rows={2} placeholder="Terms (optional)" aria-label="Terms" className={input} />
+            <input
+              name="title"
+              required
+              maxLength={80}
+              placeholder="15% off at PDH Sports"
+              aria-label="Title"
+              className={input}
+            />
+            <textarea
+              name="details"
+              rows={2}
+              placeholder="How to use it (optional)"
+              aria-label="Details"
+              className={input}
+            />
+            <textarea
+              name="terms"
+              rows={2}
+              placeholder="Terms (optional)"
+              aria-label="Terms"
+              className={input}
+            />
             <label className="flex flex-col gap-1 text-sm">
               Ends (optional)
               <input name="expires_at" type="date" className={input} />
@@ -157,8 +193,19 @@ async function Rewards() {
             {!retailers?.length && <li className="text-white/50">None yet.</li>}
           </ul>
           <ActionForm action={addRetailer} submit="Add retailer">
-            <input name="name" required placeholder="PDH Sports" aria-label="Retailer name" className={input} />
-            <input name="website_url" placeholder="pdhsports.com" aria-label="Retailer website" className={input} />
+            <input
+              name="name"
+              required
+              placeholder="PDH Sports"
+              aria-label="Retailer name"
+              className={input}
+            />
+            <input
+              name="website_url"
+              placeholder="pdhsports.com"
+              aria-label="Retailer website"
+              className={input}
+            />
           </ActionForm>
         </section>
       </div>

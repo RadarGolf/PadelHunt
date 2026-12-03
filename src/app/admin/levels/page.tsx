@@ -30,7 +30,8 @@ async function Levels() {
             const s = settings?.find((x) => x.key === k);
             return (
               <li key={k}>
-                <span className="font-mono text-lime-300">{String(s?.value ?? "?")} XP</span> · {s?.description ?? k}
+                <span className="font-mono text-lime-300">{String(s?.value ?? "?")} XP</span> ·{" "}
+                {s?.description ?? k}
               </li>
             );
           })}
@@ -40,15 +41,16 @@ async function Levels() {
           <Link href="/admin/settings" className="underline">
             Settings
           </Link>
-          {roles.includes("admin") ? "" : " (admins only)"}. Each quest can also set its own XP in the quest builder. New
-          numbers apply to scans and quests from now on.
+          {roles.includes("admin") ? "" : " (admins only)"}. Each quest can also set its own XP in the quest
+          builder. New numbers apply to scans and quests from now on.
         </p>
       </section>
 
       <ActionForm action={saveLevels} submit="Save levels" className="flex flex-col gap-3">
         <p className="text-sm text-white/60">
-          Coins are paid once per level, the first time a player reaches it. Clear a row&apos;s XP to remove that level; use the
-          empty rows at the bottom to add more. {levels?.length ?? 0} levels, {totalCoins.toLocaleString("en-GB")} coins in total.
+          Coins are paid once per level, the first time a player reaches it. Clear a row&apos;s XP to remove
+          that level; use the empty rows at the bottom to add more. {levels?.length ?? 0} levels,{" "}
+          {totalCoins.toLocaleString("en-GB")} coins in total.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
@@ -66,17 +68,43 @@ async function Levels() {
                 const n = i + 1;
                 return (
                   <tr key={n} className="border-t border-white/5">
-                    <td className="py-1 pr-3 font-bold">{l ? l.level : <span className="text-white/40">new</span>}</td>
-                    <td className="py-1 pr-3">
-                      <input name={`xp_${n}`} type="number" min={0} defaultValue={l?.xp_required ?? ""} readOnly={l?.level === 1} aria-label={`XP for row ${n}`} className={input} />
+                    <td className="py-1 pr-3 font-bold">
+                      {l ? l.level : <span className="text-white/40">new</span>}
                     </td>
                     <td className="py-1 pr-3">
-                      <input name={`coins_${n}`} type="number" min={0} defaultValue={l?.level === 1 ? 0 : (l?.coins ?? "")} readOnly={l?.level === 1} aria-label={`Coins for row ${n}`} className={input} />
+                      <input
+                        name={`xp_${n}`}
+                        type="number"
+                        min={0}
+                        defaultValue={l?.xp_required ?? ""}
+                        readOnly={l?.level === 1}
+                        aria-label={`XP for row ${n}`}
+                        className={input}
+                      />
                     </td>
                     <td className="py-1 pr-3">
-                      <input name={`title_${n}`} maxLength={40} defaultValue={l?.title ?? ""} aria-label={`Name for row ${n}`} className={input} />
+                      <input
+                        name={`coins_${n}`}
+                        type="number"
+                        min={0}
+                        defaultValue={l?.level === 1 ? 0 : (l?.coins ?? "")}
+                        readOnly={l?.level === 1}
+                        aria-label={`Coins for row ${n}`}
+                        className={input}
+                      />
                     </td>
-                    <td className="py-1 pr-3 tabular-nums text-white/60">{l ? (players.get(l.level) ?? 0) : ""}</td>
+                    <td className="py-1 pr-3">
+                      <input
+                        name={`title_${n}`}
+                        maxLength={40}
+                        defaultValue={l?.title ?? ""}
+                        aria-label={`Name for row ${n}`}
+                        className={input}
+                      />
+                    </td>
+                    <td className="py-1 pr-3 tabular-nums text-white/60">
+                      {l ? (players.get(l.level) ?? 0) : ""}
+                    </td>
                   </tr>
                 );
               })}
@@ -94,8 +122,9 @@ export default function LevelsPage() {
       <div>
         <h1 className="text-2xl font-bold">Levels and XP</h1>
         <p className="text-white/60">
-          Players level up with XP from scans and quests. Each level pays coins, which unlock discounts on the Rewards page
-          (and character outfits later). These numbers are starting guesses: tune them as you see how fast people level.
+          Players level up with XP from scans and quests. Each level pays coins, which unlock discounts on the
+          Rewards page (and character outfits later). These numbers are starting guesses: tune them as you see
+          how fast people level.
         </p>
       </div>
       <Suspense fallback={<p className="text-white/60">Loading levels…</p>}>

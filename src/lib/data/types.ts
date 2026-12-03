@@ -31,4 +31,10 @@ export type MapPin = {
 };
 
 export type FacilityCategory = Database["public"]["Enums"]["facility_category"];
-export type Facility = { id: number; slug: string; label: string; icon: string | null; category: FacilityCategory };
+export type Facility = {
+  id: number;
+  slug: string;
+  label: string;
+  icon: string | null;
+  category: FacilityCategory;
+};

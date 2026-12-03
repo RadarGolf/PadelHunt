@@ -47,14 +47,22 @@ export async function geocodePlace(input: string): Promise<GeocodeResult> {
  * The signed-in player's side of the map: their collected clubs, plus default filters from their sign-up answers.
  * Null when signed out.
  */
-export async function getMyMapState(): Promise<{ collected: number[]; chips: string[]; radiusMiles: number | null } | null> {
+export async function getMyMapState(): Promise<{
+  collected: number[];
+  chips: string[];
+  radiusMiles: number | null;
+} | null> {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (!userId) return null;
   const [{ data }, { data: prefs }] = await Promise.all([
     supabase.from("my_collection").select("club_id"),
-    supabase.from("player_preferences").select("court_preference, travel_miles").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("player_preferences")
+      .select("court_preference, travel_miles")
+      .eq("user_id", userId)
+      .maybeSingle(),
   ]);
   const defaults = defaultMapFilters(prefs ?? null);
   return {

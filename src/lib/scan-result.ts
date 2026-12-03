@@ -22,7 +22,13 @@ export type ScanResult =
       coins?: number;
     }
   | { result: "already_today"; club: string }
-  | { result: "needs_staff"; club: string; reason: "no_location" | "inaccurate" | "too_far"; short_code: string; distance_m: number | null }
+  | {
+      result: "needs_staff";
+      club: string;
+      reason: "no_location" | "inaccurate" | "too_far";
+      short_code: string;
+      distance_m: number | null;
+    }
   | { result: "invalid_code" | "not_partner"; club?: string }
   | { result: "rate_limited" }
   | { result: "error"; message: string };
@@ -68,7 +74,11 @@ export function describeScan(r: ScanResult): ScanMessage {
         ...progressBits(r),
       };
     case "already_today":
-      return { tone: "info", title: "Already scanned today", body: `You've already logged ${r.club} today. Come back tomorrow.` };
+      return {
+        tone: "info",
+        title: "Already scanned today",
+        body: `You've already logged ${r.club} today. Come back tomorrow.`,
+      };
     case "needs_staff": {
       const why =
         r.reason === "no_location"
@@ -76,14 +86,31 @@ export function describeScan(r: ScanResult): ScanMessage {
           : r.reason === "inaccurate"
             ? "Your phone's location isn't accurate enough right now."
             : "Your phone says you're not at the club.";
-      return { tone: "desk", title: "Show this code at the desk", body: `${why} Staff at ${r.club} can confirm your visit. The code lasts 2 hours.`, code: r.short_code };
+      return {
+        tone: "desk",
+        title: "Show this code at the desk",
+        body: `${why} Staff at ${r.club} can confirm your visit. The code lasts 2 hours.`,
+        code: r.short_code,
+      };
     }
     case "not_partner":
-      return { tone: "error", title: "Not a partner club yet", body: `${r.club ?? "This club"} isn't collectable yet. Ask them to join PadelHunt.` };
+      return {
+        tone: "error",
+        title: "Not a partner club yet",
+        body: `${r.club ?? "This club"} isn't collectable yet. Ask them to join PadelHunt.`,
+      };
     case "invalid_code":
-      return { tone: "error", title: "This code doesn't work", body: "The stand may have been replaced. Ask the desk for the current one." };
+      return {
+        tone: "error",
+        title: "This code doesn't work",
+        body: "The stand may have been replaced. Ask the desk for the current one.",
+      };
     case "rate_limited":
-      return { tone: "error", title: "Slow down", body: "You've scanned a lot in a short time. Try again later." };
+      return {
+        tone: "error",
+        title: "Slow down",
+        body: "You've scanned a lot in a short time. Try again later.",
+      };
     default:
       return { tone: "error", title: "Something went wrong", body: r.message };
   }

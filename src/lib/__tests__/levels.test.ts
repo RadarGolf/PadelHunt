@@ -10,7 +10,16 @@ function form(values: Record<string, string>) {
 describe("parseLevelsForm", () => {
   it("renumbers levels in XP order and drops empty rows", () => {
     const r = parseLevelsForm(
-      form({ xp_1: "0", coins_1: "50", xp_2: "500", coins_2: "100", title_2: "Rookie", xp_3: "", xp_4: "200", coins_4: "1,000" }),
+      form({
+        xp_1: "0",
+        coins_1: "50",
+        xp_2: "500",
+        coins_2: "100",
+        title_2: "Rookie",
+        xp_3: "",
+        xp_4: "200",
+        coins_4: "1,000",
+      }),
     );
     expect(r).toEqual({
       ok: true,
@@ -24,7 +33,10 @@ describe("parseLevelsForm", () => {
 
   it("rejects bad tables", () => {
     expect(parseLevelsForm(form({ xp_1: "0" }))).toEqual({ ok: false, error: "Keep at least two levels." });
-    expect(parseLevelsForm(form({ xp_1: "10", xp_2: "20" }))).toEqual({ ok: false, error: "Level 1 must start at 0 XP." });
+    expect(parseLevelsForm(form({ xp_1: "10", xp_2: "20" }))).toEqual({
+      ok: false,
+      error: "Level 1 must start at 0 XP.",
+    });
     expect(parseLevelsForm(form({ xp_1: "0", xp_2: "20", xp_3: "20" }))).toMatchObject({ ok: false });
     expect(parseLevelsForm(form({ xp_1: "0", xp_2: "1.5" }))).toMatchObject({ ok: false });
   });

@@ -112,7 +112,11 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
         </section>
       )}
 
-      {claimed ? <ClaimedDetails club={club} facilities={facilities} /> : <UnclaimedPanel slug={club.slug} pending={club.status === "claim_pending"} />}
+      {claimed ? (
+        <ClaimedDetails club={club} facilities={facilities} />
+      ) : (
+        <UnclaimedPanel slug={club.slug} pending={club.status === "claim_pending"} />
+      )}
 
       <ReviewsSection clubId={club.id} slug={club.slug} partner={club.partner_status === "active"} />
     </main>
@@ -156,9 +160,7 @@ function UnclaimedPanel({ slug, pending }: { slug: string; pending: boolean }) {
       </p>
       <div className="mt-2 rounded-md bg-white/5 p-4 text-white/80">
         <p className="font-semibold">Run this club?</p>
-        <p className="text-sm">
-          Claim it free to add your details and join the PadelHunt map as a partner.
-        </p>
+        <p className="text-sm">Claim it free to add your details and join the PadelHunt map as a partner.</p>
         {pending ? (
           <p className="mt-2 text-sm text-amber-300">A claim for this club is being checked.</p>
         ) : (

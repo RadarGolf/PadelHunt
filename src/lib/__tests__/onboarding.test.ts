@@ -9,7 +9,15 @@ function form(values: Record<string, string>) {
 
 describe("parseWelcomeForm", () => {
   it("reads answers and leaves blanks empty", () => {
-    const r = parseWelcomeForm(form({ handle: "@Smash_99", home_area_id: "12", play_level: "improver", court_preference: "", travel_miles: "25" }));
+    const r = parseWelcomeForm(
+      form({
+        handle: "@Smash_99",
+        home_area_id: "12",
+        play_level: "improver",
+        court_preference: "",
+        travel_miles: "25",
+      }),
+    );
     expect(r).toEqual({
       ok: true,
       data: {
@@ -32,8 +40,14 @@ describe("parseWelcomeForm", () => {
 
 describe("defaultMapFilters", () => {
   it("turns answers into starting map filters", () => {
-    expect(defaultMapFilters({ court_preference: "indoor", travel_miles: 10 })).toEqual({ facilities: ["indoor"], radiusMiles: 10 });
-    expect(defaultMapFilters({ court_preference: "either", travel_miles: null })).toEqual({ facilities: [], radiusMiles: null });
+    expect(defaultMapFilters({ court_preference: "indoor", travel_miles: 10 })).toEqual({
+      facilities: ["indoor"],
+      radiusMiles: 10,
+    });
+    expect(defaultMapFilters({ court_preference: "either", travel_miles: null })).toEqual({
+      facilities: [],
+      radiusMiles: null,
+    });
     expect(defaultMapFilters(null)).toEqual({ facilities: [], radiusMiles: null });
   });
 });

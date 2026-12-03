@@ -19,16 +19,48 @@ async function Me() {
   const userId = await getUserId();
   if (!userId) redirect("/sign-in?next=/me");
   const supabase = await createClient();
-  const [{ data: collection }, { data: rewards }, { data: phone }, { count: managed }, quests, { data: badges }, { data: profile }, { data: progress }, { data: shop }] = await Promise.all([
-    supabase.from("my_collection").select("slug, name, town, first_scanned_at, visits").order("first_scanned_at", { ascending: false }),
-    supabase.from("my_rewards").select("code, title, details, terms, expires_at, retailer, website_url").order("assigned_at", { ascending: false }),
+  const [
+    { data: collection },
+    { data: rewards },
+    { data: phone },
+    { count: managed },
+    quests,
+    { data: badges },
+    { data: profile },
+    { data: progress },
+    { data: shop },
+  ] = await Promise.all([
+    supabase
+      .from("my_collection")
+      .select("slug, name, town, first_scanned_at, visits")
+      .order("first_scanned_at", { ascending: false }),
+    supabase
+      .from("my_rewards")
+      .select("code, title, details, terms, expires_at, retailer, website_url")
+      .order("assigned_at", { ascending: false }),
     supabase.from("phone_verifications").select("verified_at").eq("user_id", userId).maybeSingle(),
     supabase.from("club_members").select("club_id", { count: "exact", head: true }).eq("user_id", userId),
     getMyQuests(),
-    supabase.from("user_badges").select("earned_at, badges ( slug, name, tier )").eq("user_id", userId).order("earned_at"),
-    supabase.from("profiles").select("handle, display_name, is_public, areas ( name )").eq("id", userId).maybeSingle(),
-    supabase.from("my_progress").select("xp, level, coins, level_xp, level_title, next_level, next_level_xp, next_level_coins").maybeSingle(),
-    supabase.from("rewards").select("id, title, details, coin_price, retailers ( name )").not("coin_price", "is", null).eq("active", true).order("coin_price"),
+    supabase
+      .from("user_badges")
+      .select("earned_at, badges ( slug, name, tier )")
+      .eq("user_id", userId)
+      .order("earned_at"),
+    supabase
+      .from("profiles")
+      .select("handle, display_name, is_public, areas ( name )")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase
+      .from("my_progress")
+      .select("xp, level, coins, level_xp, level_title, next_level, next_level_xp, next_level_coins")
+      .maybeSingle(),
+    supabase
+      .from("rewards")
+      .select("id, title, details, coin_price, retailers ( name )")
+      .not("coin_price", "is", null)
+      .eq("active", true)
+      .order("coin_price"),
   ]);
   const owned = new Set((rewards ?? []).map((r) => r.title));
   const xp = progress?.xp ?? 0;
@@ -37,7 +69,9 @@ async function Me() {
   const bar = levelProgress(xp, progress?.level_xp ?? 0, progress?.next_level_xp ?? 200);
   const inProgress = quests.filter((q) => !q.completed_at && (q.progress ?? 0) > 0);
   const upNext = (inProgress.length ? inProgress : quests.filter((q) => !q.completed_at)).slice(0, 4);
-  const waiting = quests.filter((q) => q.completed_at && (q.reward_result === "needs_phone" || q.reward_result === "out_of_codes"));
+  const waiting = quests.filter(
+    (q) => q.completed_at && (q.reward_result === "needs_phone" || q.reward_result === "out_of_codes"),
+  );
   const phoneChecksOn = twilioConfig() !== null;
 
   return (
@@ -48,7 +82,9 @@ async function Me() {
             <p className="text-xs uppercase tracking-wide text-white/50">Your level</p>
             <h2 id="level" className="text-4xl font-black">
               {level}
-              {progress?.level_title && <span className="ml-2 text-lg font-semibold text-white/70">{progress.level_title}</span>}
+              {progress?.level_title && (
+                <span className="ml-2 text-lg font-semibold text-white/70">{progress.level_title}</span>
+              )}
             </h2>
           </div>
           <div className="text-right">
@@ -57,7 +93,14 @@ async function Me() {
           </div>
         </div>
         <div>
-          <div className="h-3 rounded-full bg-white/10" role="progressbar" aria-label="XP to next level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(bar * 100)}>
+          <div
+            className="h-3 rounded-full bg-white/10"
+            role="progressbar"
+            aria-label="XP to next level"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(bar * 100)}
+          >
             <div className="h-3 rounded-full bg-lime-400" style={{ width: `${Math.round(bar * 100)}%` }} />
           </div>
           <p className="mt-1 text-xs text-white/60">
@@ -67,7 +110,9 @@ async function Me() {
               : " · top level!"}
           </p>
         </div>
-        <p className="text-xs text-white/50">Earn XP by collecting new clubs, visiting again and finishing quests.</p>
+        <p className="text-xs text-white/50">
+          Earn XP by collecting new clubs, visiting again and finishing quests.
+        </p>
         {profile?.areas?.name ? (
           <p className="text-sm text-white/70">
             Home: <strong>{profile.areas.name}</strong> ·{" "}
@@ -84,7 +129,9 @@ async function Me() {
 
       <section className={card} aria-labelledby="collection">
         <div className="flex items-baseline justify-between">
-          <h2 id="collection" className="text-xl font-bold">Your collection</h2>
+          <h2 id="collection" className="text-xl font-bold">
+            Your collection
+          </h2>
           <span className="text-3xl font-black text-lime-300">{collection?.length ?? 0}</span>
         </div>
         {collection?.length ? (
@@ -104,15 +151,20 @@ async function Me() {
           </ul>
         ) : (
           <p className="text-white/60">
-            Nothing yet. Find a partner club on the <Link href="/map" className="text-lime-300 underline">map</Link> and scan
-            the QR stand at reception.
+            Nothing yet. Find a partner club on the{" "}
+            <Link href="/map" className="text-lime-300 underline">
+              map
+            </Link>{" "}
+            and scan the QR stand at reception.
           </p>
         )}
       </section>
 
       <section className={card} aria-labelledby="quests">
         <div className="flex items-baseline justify-between">
-          <h2 id="quests" className="text-xl font-bold">Your quests</h2>
+          <h2 id="quests" className="text-xl font-bold">
+            Your quests
+          </h2>
           <Link href="/quests" className="text-sm text-lime-300 underline">
             All quests
           </Link>
@@ -129,25 +181,35 @@ async function Me() {
       </section>
 
       <section className={card} aria-labelledby="badges">
-        <h2 id="badges" className="text-xl font-bold">Badge cabinet</h2>
+        <h2 id="badges" className="text-xl font-bold">
+          Badge cabinet
+        </h2>
         {badges?.length ? (
           <div className="flex flex-wrap gap-3">
-            {badges.map((b) => (b.badges ? <BadgePin key={b.badges.slug} name={b.badges.name} tier={b.badges.tier} /> : null))}
+            {badges.map((b) =>
+              b.badges ? <BadgePin key={b.badges.slug} name={b.badges.name} tier={b.badges.tier} /> : null,
+            )}
           </div>
         ) : (
-          <p className="text-white/60">Finish quests to earn badges. Your first one comes with your first club.</p>
+          <p className="text-white/60">
+            Finish quests to earn badges. Your first one comes with your first club.
+          </p>
         )}
       </section>
 
       <section className={card} aria-labelledby="rewards">
-        <h2 id="rewards" className="text-xl font-bold">Your rewards</h2>
+        <h2 id="rewards" className="text-xl font-bold">
+          Your rewards
+        </h2>
         {rewards?.length ? (
           <ul className="flex flex-col gap-3">
             {rewards.map((r) => (
               <li key={r.code} className="rounded-md bg-white/5 p-3">
                 <p className="font-semibold">{r.title}</p>
                 <p className="text-sm text-white/60">{r.retailer}</p>
-                <p className="mt-2 select-all font-mono text-lg font-bold tracking-wider text-lime-300">{r.code}</p>
+                <p className="mt-2 select-all font-mono text-lg font-bold tracking-wider text-lime-300">
+                  {r.code}
+                </p>
                 {r.details && <p className="mt-1 text-sm text-white/70">{r.details}</p>}
                 {r.expires_at && (
                   <p className="text-xs text-white/50">
@@ -161,7 +223,12 @@ async function Me() {
                   </details>
                 )}
                 {r.website_url && (
-                  <a href={r.website_url} target="_blank" rel="noopener" className="text-sm text-lime-300 underline">
+                  <a
+                    href={r.website_url}
+                    target="_blank"
+                    rel="noopener"
+                    className="text-sm text-lime-300 underline"
+                  >
                     Shop at {r.retailer}
                   </a>
                 )}
@@ -174,7 +241,8 @@ async function Me() {
         {waiting.length > 0 && phone && (
           <ActionForm action={retryRewards} submit="Check for my rewards" pendingLabel="Checking…">
             <p className="text-sm text-amber-300">
-              {waiting.length} reward{waiting.length === 1 ? " is" : "s are"} waiting for new codes from the shop.
+              {waiting.length} reward{waiting.length === 1 ? " is" : "s are"} waiting for new codes from the
+              shop.
             </p>
           </ActionForm>
         )}
@@ -182,8 +250,12 @@ async function Me() {
 
       {!!shop?.length && (
         <section className={card} aria-labelledby="shop">
-          <h2 id="shop" className="text-xl font-bold">Spend your coins</h2>
-          <p className="text-sm text-white/60">Unlock discount codes from partner shops. Character outfits are coming later.</p>
+          <h2 id="shop" className="text-xl font-bold">
+            Spend your coins
+          </h2>
+          <p className="text-sm text-white/60">
+            Unlock discount codes from partner shops. Character outfits are coming later.
+          </p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {shop.map((r) => (
               <li key={r.id} className="flex flex-col gap-2 rounded-md bg-white/5 p-3">
@@ -193,7 +265,11 @@ async function Me() {
                 {owned.has(r.title) ? (
                   <p className="text-sm text-lime-300">✓ Unlocked: see Your rewards</p>
                 ) : (
-                  <ActionForm action={buyReward} submit={`Unlock for ${r.coin_price} coins`} pendingLabel="Unlocking…">
+                  <ActionForm
+                    action={buyReward}
+                    submit={`Unlock for ${r.coin_price} coins`}
+                    pendingLabel="Unlocking…"
+                  >
                     <input type="hidden" name="reward" value={r.id} />
                   </ActionForm>
                 )}
@@ -204,21 +280,29 @@ async function Me() {
       )}
 
       <section className={card} aria-labelledby="phone">
-        <h2 id="phone" className="text-xl font-bold">Phone check</h2>
+        <h2 id="phone" className="text-xl font-bold">
+          Phone check
+        </h2>
         {phone ? (
           <p className="text-lime-300">✓ Your number is checked. Rewards are unlocked.</p>
         ) : phoneChecksOn ? (
           <>
-            <p className="text-sm text-white/70">Check your mobile once to unlock rewards. One number per account keeps rewards fair.</p>
+            <p className="text-sm text-white/70">
+              Check your mobile once to unlock rewards. One number per account keeps rewards fair.
+            </p>
             <PhoneForm />
           </>
         ) : (
-          <p className="text-sm text-white/60">Phone checks open at launch. You&apos;ll need one before you can unlock rewards.</p>
+          <p className="text-sm text-white/60">
+            Phone checks open at launch. You&apos;ll need one before you can unlock rewards.
+          </p>
         )}
       </section>
 
       <section className={card} aria-labelledby="profile">
-        <h2 id="profile" className="text-xl font-bold">Your profile</h2>
+        <h2 id="profile" className="text-xl font-bold">
+          Your profile
+        </h2>
         {profile?.handle && profile.is_public && (
           <Link href={`/u/${profile.handle}`} className="text-sm text-lime-300 underline">
             padelhunt.co.uk/u/{profile.handle}
@@ -228,15 +312,28 @@ async function Me() {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm">
               Username
-              <input name="handle" required pattern="@?[A-Za-z0-9_]{3,24}" defaultValue={profile?.handle ?? ""} placeholder="padel_hunter" className="rounded-md border border-white/20 bg-white/5 px-3 py-2" />
+              <input
+                name="handle"
+                required
+                pattern="@?[A-Za-z0-9_]{3,24}"
+                defaultValue={profile?.handle ?? ""}
+                placeholder="padel_hunter"
+                className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+              />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               Name shown on your profile
-              <input name="display_name" maxLength={60} defaultValue={profile?.display_name ?? ""} className="rounded-md border border-white/20 bg-white/5 px-3 py-2" />
+              <input
+                name="display_name"
+                maxLength={60}
+                defaultValue={profile?.display_name ?? ""}
+                className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+              />
             </label>
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="is_public" defaultChecked={profile?.is_public ?? true} /> Show my badges and club count publicly
+            <input type="checkbox" name="is_public" defaultChecked={profile?.is_public ?? true} /> Show my
+            badges and club count publicly
           </label>
         </ActionForm>
         <Link href="/welcome" className="text-sm text-white/60 underline">

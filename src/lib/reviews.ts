@@ -64,9 +64,14 @@ export type ReviewInput = {
 };
 
 /** Reads the review form. Overall stars are required; everything else is optional. */
-export function parseReviewForm(form: FormData): { ok: true; data: ReviewInput } | { ok: false; error: string } {
+export function parseReviewForm(
+  form: FormData,
+): { ok: true; data: ReviewInput } | { ok: false; error: string } {
   const raw = Object.fromEntries(
-    ["overall", "courts", "facilities", "atmosphere", "value", "body", "played"].map((k) => [k, form.get(k) ?? undefined]),
+    ["overall", "courts", "facilities", "atmosphere", "value", "body", "played"].map((k) => [
+      k,
+      form.get(k) ?? undefined,
+    ]),
   );
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
@@ -99,7 +104,11 @@ export function parseReviewForm(form: FormData): { ok: true; data: ReviewInput }
 export function monthLabel(date: string | null | undefined): string | null {
   if (!date || !/^\d{4}-\d{2}/.test(date)) return null;
   const [y, m] = date.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 /** "★★★★☆" for screen display; pair it with a text label for screen readers. */

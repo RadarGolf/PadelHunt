@@ -62,7 +62,13 @@ export function parseClubList(text: string): string[] {
     ...new Set(
       text
         .split(/[\s,]+/)
-        .map((s) => s.trim().replace(/^.*\/clubs\//, "").replace(/[/?#].*$/, "").toLowerCase())
+        .map((s) =>
+          s
+            .trim()
+            .replace(/^.*\/clubs\//, "")
+            .replace(/[/?#].*$/, "")
+            .toLowerCase(),
+        )
         .filter((s) => /^[a-z0-9-]+$/.test(s)),
     ),
   ];
@@ -77,7 +83,11 @@ const schema = z
   .object({
     title: z.string().trim().min(3, "Give the quest a title (3+ characters).").max(80),
     slug: z.string().trim(),
-    description: z.string().trim().max(1000).transform((s) => s || null),
+    description: z
+      .string()
+      .trim()
+      .max(1000)
+      .transform((s) => s || null),
     kind: z.enum(Object.keys(QUEST_KINDS) as [keyof typeof QUEST_KINDS]),
     cadence: z.enum(Object.keys(QUEST_CADENCES) as [keyof typeof QUEST_CADENCES]),
     area_id: optionalId,
@@ -90,16 +100,23 @@ const schema = z
     badge_id: optionalId,
     reward_id: optionalId,
     sort_order: z.coerce.number().int().min(0).max(10000),
-    xp: z.union([z.literal(""), z.coerce.number().int().min(0, "XP can't be negative.").max(100000)]).transform((v) => (v === "" ? null : v)),
+    xp: z
+      .union([z.literal(""), z.coerce.number().int().min(0, "XP can't be negative.").max(100000)])
+      .transform((v) => (v === "" ? null : v)),
     clubs: z.string(),
   })
   .transform((v, ctx) => {
     const starts_at = v.starts ? ukDateToIso(v.starts) : null;
     const ends_at = v.ends ? ukDateToIso(v.ends, true) : null;
-    if (v.kind === "area" && !v.area_id) ctx.addIssue({ code: "custom", message: "Pick the area for this quest." });
-    if (starts_at && ends_at && ends_at <= starts_at) ctx.addIssue({ code: "custom", message: "The end date must be after the start date." });
+    if (v.kind === "area" && !v.area_id)
+      ctx.addIssue({ code: "custom", message: "Pick the area for this quest." });
+    if (starts_at && ends_at && ends_at <= starts_at)
+      ctx.addIssue({ code: "custom", message: "The end date must be after the start date." });
     if (v.only_scans_in_window && !starts_at) {
-      ctx.addIssue({ code: "custom", message: "Add a start date, or untick “only scans during the hunt count”." });
+      ctx.addIssue({
+        code: "custom",
+        message: "Add a start date, or untick “only scans during the hunt count”.",
+      });
     }
     const slug = slugify(v.slug || v.title);
     if (slug.length < 2) ctx.addIssue({ code: "custom", message: "Add a web address name (slug)." });
@@ -151,7 +168,10 @@ export function parseQuestForm(form: FormData) {
 
 export type QuestStatus = "draft" | "scheduled" | "live" | "ended";
 
-export function questStatus(q: { published: boolean; starts_at: string | null; ends_at: string | null }, now: Date): QuestStatus {
+export function questStatus(
+  q: { published: boolean; starts_at: string | null; ends_at: string | null },
+  now: Date,
+): QuestStatus {
   if (!q.published) return "draft";
   if (q.starts_at && new Date(q.starts_at) > now) return "scheduled";
   if (q.ends_at && new Date(q.ends_at) <= now) return "ended";

@@ -9,7 +9,9 @@ import { createClient } from "@/lib/supabase/server";
 export type HomeTown = { id: number; name: string; kind: string; parent: string | null };
 
 export async function searchHomeTowns(q: string): Promise<HomeTown[]> {
-  const text = String(q ?? "").trim().slice(0, 60);
+  const text = String(q ?? "")
+    .trim()
+    .slice(0, 60);
   if (text.length < 2) return [];
   const supabase = await createClient();
   const { data } = await supabase.rpc("search_home_areas", { q: text });
@@ -24,7 +26,11 @@ export async function saveWelcome(_: FormState, form: FormData): Promise<FormSta
   const d = parsed.data;
   const supabase = await createClient();
 
-  const { data: profile } = await supabase.from("profiles").select("handle, home_area_id").eq("id", userId).maybeSingle();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("handle, home_area_id")
+    .eq("id", userId)
+    .maybeSingle();
   const update: { handle?: string; display_name?: string | null; home_area_id?: number } = {};
   if (d.handle) update.handle = d.handle;
   else if (!profile?.handle) return { error: "Pick a username." };
@@ -32,7 +38,13 @@ export async function saveWelcome(_: FormState, form: FormData): Promise<FormSta
   if (d.home_area_id && d.home_area_id !== profile?.home_area_id) update.home_area_id = d.home_area_id;
   if (Object.keys(update).length) {
     const { error } = await supabase.from("profiles").update(update).eq("id", userId);
-    if (error) return { error: error.code === "23505" ? "That username is taken." : friendlyError(error, "Couldn't save. Try again.") };
+    if (error)
+      return {
+        error:
+          error.code === "23505"
+            ? "That username is taken."
+            : friendlyError(error, "Couldn't save. Try again."),
+      };
   }
 
   const { error } = await supabase.from("player_preferences").upsert({
@@ -52,7 +64,14 @@ export async function skipWelcome(_: FormState, form: FormData): Promise<FormSta
   const userId = await getUserId();
   if (!userId) return { error: "Sign in first." };
   const supabase = await createClient();
-  const { data: existing } = await supabase.from("player_preferences").select("user_id").eq("user_id", userId).maybeSingle();
-  if (!existing) await supabase.from("player_preferences").insert({ user_id: userId, skipped_at: new Date().toISOString() });
+  const { data: existing } = await supabase
+    .from("player_preferences")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!existing)
+    await supabase
+      .from("player_preferences")
+      .insert({ user_id: userId, skipped_at: new Date().toISOString() });
   redirect(safeNext(String(form.get("next") ?? "/map")));
 }

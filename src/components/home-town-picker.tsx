@@ -48,7 +48,11 @@ export function HomeTownPicker({ initial, disabled }: { initial: HomeTown | null
       />
       <input type="hidden" name="home_area_id" value={chosen?.id ?? ""} />
       {open && shown.length > 0 && (
-        <ul id={listId} role="listbox" className="absolute top-full z-20 mt-1 w-full overflow-hidden rounded-md border border-white/20 bg-neutral-900 shadow-xl">
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute top-full z-20 mt-1 w-full overflow-hidden rounded-md border border-white/20 bg-neutral-900 shadow-xl"
+        >
           {shown.map((o) => (
             <li
               key={o.id}
@@ -63,7 +67,9 @@ export function HomeTownPicker({ initial, disabled }: { initial: HomeTown | null
               className="cursor-pointer px-3 py-2 hover:bg-white/10"
             >
               {o.name}
-              <span className="ml-2 text-xs text-white/50">{o.kind === "county" ? "county" : (o.parent ?? "town or city")}</span>
+              <span className="ml-2 text-xs text-white/50">
+                {o.kind === "county" ? "county" : (o.parent ?? "town or city")}
+              </span>
             </li>
           ))}
         </ul>

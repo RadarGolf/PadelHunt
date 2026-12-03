@@ -7,13 +7,26 @@ import { getFacilities } from "@/lib/data/clubs";
 import { getDeskRequests, requireClubAccess } from "@/lib/manage";
 import { scanUrl } from "@/lib/scan-url";
 import { monthLabel, starString } from "@/lib/reviews";
-import { decideDeskRequest, replyToReview, rotateCode, saveDetails, saveFacilities, saveHours, savePerk } from "./actions";
+import {
+  decideDeskRequest,
+  replyToReview,
+  rotateCode,
+  saveDetails,
+  saveFacilities,
+  saveHours,
+  savePerk,
+} from "./actions";
 
 export const metadata = { title: "Manage your club", robots: { index: false } };
 
 const input = "rounded-md border border-white/20 bg-white/5 px-3 py-2";
 const card = "flex flex-col gap-4 rounded-lg border border-white/10 p-5";
-const GROUPS: Record<string, string> = { courts: "Courts", format: "Court format", facility: "Facilities", coaching: "Coaching" };
+const GROUPS: Record<string, string> = {
+  courts: "Courts",
+  format: "Court format",
+  facility: "Facilities",
+  coaching: "Coaching",
+};
 const REASONS: Record<string, string> = {
   no_location: "location off",
   inaccurate: "weak GPS",
@@ -27,13 +40,20 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     getFacilities(),
     supabase.from("club_facilities").select("facility_id").eq("club_id", club.id),
     supabase.from("club_hours").select("weekday, opens, closes, closed").eq("club_id", club.id),
-    supabase.from("club_perks").select("title, details, first_scan_only").eq("club_id", club.id).eq("active", true).limit(1),
+    supabase
+      .from("club_perks")
+      .select("title, details, first_scan_only")
+      .eq("club_id", club.id)
+      .eq("active", true)
+      .limit(1),
     supabase.from("club_scan_codes").select("code, rotated_at").eq("club_id", club.id).maybeSingle(),
     getDeskRequests(supabase, club.id),
   ]);
   const { data: reviews } = await supabase
     .from("reviews")
-    .select("id, overall, body, played_month, verified_visit, created_at, review_replies ( body, status, removed_reason )")
+    .select(
+      "id, overall, body, played_month, verified_visit, created_at, review_replies ( body, status, removed_reason )",
+    )
     .eq("club_id", club.id)
     .eq("status", "live")
     .order("created_at", { ascending: false })
@@ -43,7 +63,9 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
   const perk = perks.data?.[0];
   const partner = club.partner_status === "active" && code.data;
   const url = partner ? scanUrl(club.slug, code.data!.code) : null;
-  const qrSvg = url ? await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }) : null;
+  const qrSvg = url
+    ? await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" })
+    : null;
   const grouped = Object.entries(GROUPS).map(([key, label]) => ({
     label,
     items: allFacilities.filter((f) => f.category === key),
@@ -63,10 +85,12 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 
       {partner && (
         <section className={card} aria-labelledby="desk">
-          <h2 id="desk" className="text-xl font-bold">At the desk</h2>
+          <h2 id="desk" className="text-xl font-bold">
+            At the desk
+          </h2>
           <p className="text-sm text-white/60">
-            When a player&apos;s phone can&apos;t prove they&apos;re here, they get a 4-digit code. Check it matches their screen, then confirm.
-            Codes last 2 hours.
+            When a player&apos;s phone can&apos;t prove they&apos;re here, they get a 4-digit code. Check it
+            matches their screen, then confirm. Codes last 2 hours.
           </p>
           {desk.data?.length ? (
             <ul className="flex flex-col gap-2">
@@ -75,15 +99,27 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
                   <span className="font-mono text-2xl font-black tracking-widest">{r.short_code}</span>
                   <span className="text-sm text-white/60">
                     {REASONS[r.reason] ?? r.reason} ·{" "}
-                    {new Date(r.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}
+                    {new Date(r.created_at).toLocaleTimeString("en-GB", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "Europe/London",
+                    })}
                   </span>
                   <form action={decideDeskRequest} className="ml-auto flex gap-2">
                     <input type="hidden" name="slug" value={club.slug} />
                     <input type="hidden" name="id" value={r.id} />
-                    <button name="decision" value="confirm" className="rounded-md bg-lime-400 px-3 py-1.5 text-sm font-semibold text-black">
+                    <button
+                      name="decision"
+                      value="confirm"
+                      className="rounded-md bg-lime-400 px-3 py-1.5 text-sm font-semibold text-black"
+                    >
                       Confirm
                     </button>
-                    <button name="decision" value="decline" className="rounded-md border border-white/20 px-3 py-1.5 text-sm">
+                    <button
+                      name="decision"
+                      value="decline"
+                      className="rounded-md border border-white/20 px-3 py-1.5 text-sm"
+                    >
                       Decline
                     </button>
                   </form>
@@ -98,16 +134,25 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 
       {partner ? (
         <section className={card} aria-labelledby="qr">
-          <h2 id="qr" className="text-xl font-bold">Your QR stand</h2>
+          <h2 id="qr" className="text-xl font-bold">
+            Your QR stand
+          </h2>
           <div className="flex flex-wrap items-start gap-5">
             <div className="w-40 rounded-md bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg! }} />
             <div className="flex flex-1 flex-col gap-3 text-sm">
-              <p>Print this and put it at reception. Players scan it to add {club.name} to their collection.</p>
-              <a href={`/manage/${club.slug}/stand`} className="self-start rounded-md bg-lime-400 px-4 py-2 font-semibold text-black">
+              <p>
+                Print this and put it at reception. Players scan it to add {club.name} to their collection.
+              </p>
+              <a
+                href={`/manage/${club.slug}/stand`}
+                className="self-start rounded-md bg-lime-400 px-4 py-2 font-semibold text-black"
+              >
                 Download stand (PDF)
               </a>
-              <p className="text-white/50">Keep this code private. Anyone with a photo of it could collect your club from home, so
-                we also check their location.</p>
+              <p className="text-white/50">
+                Keep this code private. Anyone with a photo of it could collect your club from home, so we
+                also check their location.
+              </p>
             </div>
           </div>
           <details className="text-sm">
@@ -115,7 +160,8 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             <ActionForm action={rotateCode} submit="Make a new code" className="mt-3 flex flex-col gap-3">
               <input type="hidden" name="slug" value={club.slug} />
               <label className="flex items-center gap-2">
-                <input type="checkbox" name="confirm" /> I understand the old stand stops working straight away.
+                <input type="checkbox" name="confirm" /> I understand the old stand stops working straight
+                away.
               </label>
             </ActionForm>
           </details>
@@ -124,42 +170,81 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
         <section className={card}>
           <h2 className="text-xl font-bold">Become a partner club</h2>
           <p className="text-sm text-white/70">
-            Partner clubs get a QR stand players scan to collect the club, and appear in PadelHunt quests. It&apos;s free. Email us
-            and we&apos;ll switch it on.
+            Partner clubs get a QR stand players scan to collect the club, and appear in PadelHunt quests.
+            It&apos;s free. Email us and we&apos;ll switch it on.
           </p>
         </section>
       )}
 
       <section className={card} aria-labelledby="details">
-        <h2 id="details" className="text-xl font-bold">Club details</h2>
+        <h2 id="details" className="text-xl font-bold">
+          Club details
+        </h2>
         <ActionForm action={saveDetails} submit="Save details">
           <input type="hidden" name="slug" value={club.slug} />
           <label className="flex flex-col gap-1 text-sm">
             About the club
-            <textarea name="description" rows={5} maxLength={2000} defaultValue={club.description ?? ""} className={input} />
+            <textarea
+              name="description"
+              rows={5}
+              maxLength={2000}
+              defaultValue={club.description ?? ""}
+              className={input}
+            />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm">
               Indoor courts
-              <input name="indoor_courts" type="number" min={0} max={40} defaultValue={club.indoor_courts ?? ""} className={input} />
+              <input
+                name="indoor_courts"
+                type="number"
+                min={0}
+                max={40}
+                defaultValue={club.indoor_courts ?? ""}
+                className={input}
+              />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               Outdoor courts
-              <input name="outdoor_courts" type="number" min={0} max={40} defaultValue={club.outdoor_courts ?? ""} className={input} />
+              <input
+                name="outdoor_courts"
+                type="number"
+                min={0}
+                max={40}
+                defaultValue={club.outdoor_courts ?? ""}
+                className={input}
+              />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               Website
-              <input name="website_url" defaultValue={club.website_url ?? ""} className={input} inputMode="url" />
+              <input
+                name="website_url"
+                defaultValue={club.website_url ?? ""}
+                className={input}
+                inputMode="url"
+              />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               Instagram
-              <input name="instagram_handle" defaultValue={club.instagram_handle ?? ""} placeholder="@yourclub" className={input} />
+              <input
+                name="instagram_handle"
+                defaultValue={club.instagram_handle ?? ""}
+                placeholder="@yourclub"
+                className={input}
+              />
             </label>
             <label className="flex flex-col gap-1 text-sm sm:col-span-2">
               Booking page
-              <input name="booking_url" defaultValue={club.booking_url ?? ""} className={input} inputMode="url" />
+              <input
+                name="booking_url"
+                defaultValue={club.booking_url ?? ""}
+                className={input}
+                inputMode="url"
+              />
               <span className="text-xs text-white/50">
-                {club.has_booking ? "Shown as a Book a court button." : "Saved for when you turn on the Book a court button."}
+                {club.has_booking
+                  ? "Shown as a Book a court button."
+                  : "Saved for when you turn on the Book a court button."}
               </span>
             </label>
           </div>
@@ -167,7 +252,9 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
       </section>
 
       <section className={card} aria-labelledby="facilities">
-        <h2 id="facilities" className="text-xl font-bold">Courts and facilities</h2>
+        <h2 id="facilities" className="text-xl font-bold">
+          Courts and facilities
+        </h2>
         <p className="text-sm text-white/60">These power the filters players use on the map.</p>
         <ActionForm action={saveFacilities} submit="Save facilities">
           <input type="hidden" name="slug" value={club.slug} />
@@ -177,7 +264,10 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
                 <legend className="mb-1 text-sm font-semibold">{g.label}</legend>
                 <div className="flex flex-wrap gap-2">
                   {g.items.map((f) => (
-                    <label key={f.id} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-sm has-[:checked]:border-lime-400 has-[:checked]:bg-lime-400/10">
+                    <label
+                      key={f.id}
+                      className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-sm has-[:checked]:border-lime-400 has-[:checked]:bg-lime-400/10"
+                    >
                       <input type="checkbox" name="facility" value={f.id} defaultChecked={chosen.has(f.id)} />
                       {f.label}
                     </label>
@@ -190,7 +280,9 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
       </section>
 
       <section className={card} aria-labelledby="hours">
-        <h2 id="hours" className="text-xl font-bold">Opening hours</h2>
+        <h2 id="hours" className="text-xl font-bold">
+          Opening hours
+        </h2>
         <ActionForm action={saveHours} submit="Save hours">
           <input type="hidden" name="slug" value={club.slug} />
           <div className="flex flex-col gap-2">
@@ -199,8 +291,20 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
               return (
                 <div key={day} className="grid grid-cols-[6rem_1fr_1fr_auto] items-center gap-2 text-sm">
                   <span>{day}</span>
-                  <input type="time" name={`opens-${d}`} aria-label={`${day} opens`} defaultValue={h?.opens?.slice(0, 5) ?? ""} className={input} />
-                  <input type="time" name={`closes-${d}`} aria-label={`${day} closes`} defaultValue={h?.closes?.slice(0, 5) ?? ""} className={input} />
+                  <input
+                    type="time"
+                    name={`opens-${d}`}
+                    aria-label={`${day} opens`}
+                    defaultValue={h?.opens?.slice(0, 5) ?? ""}
+                    className={input}
+                  />
+                  <input
+                    type="time"
+                    name={`closes-${d}`}
+                    aria-label={`${day} closes`}
+                    defaultValue={h?.closes?.slice(0, 5) ?? ""}
+                    className={input}
+                  />
                   <label className="flex items-center gap-1">
                     <input type="checkbox" name={`closed-${d}`} defaultChecked={h?.closed ?? false} /> Closed
                   </label>
@@ -212,7 +316,9 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
       </section>
 
       <section className={card} aria-labelledby="perk">
-        <h2 id="perk" className="text-xl font-bold">Player perk (optional)</h2>
+        <h2 id="perk" className="text-xl font-bold">
+          Player perk (optional)
+        </h2>
         <p className="text-sm text-white/60">
           Something small players get when they scan in, like free ball hire. Leave it empty for no perk.
         </p>
@@ -220,23 +326,38 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           <input type="hidden" name="slug" value={club.slug} />
           <label className="flex flex-col gap-1 text-sm">
             Perk
-            <input name="title" maxLength={80} defaultValue={perk?.title ?? ""} placeholder="Free ball hire on your first visit" className={input} />
+            <input
+              name="title"
+              maxLength={80}
+              defaultValue={perk?.title ?? ""}
+              placeholder="Free ball hire on your first visit"
+              className={input}
+            />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Details (optional)
-            <textarea name="details" rows={2} maxLength={500} defaultValue={perk?.details ?? ""} className={input} />
+            <textarea
+              name="details"
+              rows={2}
+              maxLength={500}
+              defaultValue={perk?.details ?? ""}
+              className={input}
+            />
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="first_scan_only" defaultChecked={perk?.first_scan_only ?? true} /> First visit only
+            <input type="checkbox" name="first_scan_only" defaultChecked={perk?.first_scan_only ?? true} />{" "}
+            First visit only
           </label>
         </ActionForm>
       </section>
 
       <section className={card} aria-labelledby="reviews">
-        <h2 id="reviews" className="text-xl font-bold">Reviews</h2>
+        <h2 id="reviews" className="text-xl font-bold">
+          Reviews
+        </h2>
         <p className="text-sm text-white/60">
-          Thank players and answer fairly: one public reply per review. If a review breaks the rules, report it from your
-          public page and a moderator will check it.
+          Thank players and answer fairly: one public reply per review. If a review breaks the rules, report
+          it from your public page and a moderator will check it.
         </p>
         {reviews?.length ? (
           <ul className="flex flex-col gap-4">
@@ -245,21 +366,41 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
               return (
                 <li key={r.id} className="flex flex-col gap-2 border-t border-white/10 pt-3">
                   <p className="text-sm">
-                    <span className="tracking-wider text-lime-300" aria-label={`${r.overall} out of 5 stars`}>{starString(r.overall)}</span>
+                    <span className="tracking-wider text-lime-300" aria-label={`${r.overall} out of 5 stars`}>
+                      {starString(r.overall)}
+                    </span>
                     {r.verified_visit && <span className="ml-2 text-xs text-lime-300">Verified visit</span>}
                     <span className="ml-2 text-xs text-white/50">
-                      {monthLabel(r.played_month) ?? new Date(r.created_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
+                      {monthLabel(r.played_month) ??
+                        new Date(r.created_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" })}
                     </span>
                   </p>
                   {r.body && <p className="whitespace-pre-line text-sm text-white/80">{r.body}</p>}
                   {reply?.status === "removed" ? (
-                    <p className="text-xs text-red-300">Your reply was taken down by a moderator{reply.removed_reason ? `: ${reply.removed_reason}` : "."}</p>
+                    <p className="text-xs text-red-300">
+                      Your reply was taken down by a moderator
+                      {reply.removed_reason ? `: ${reply.removed_reason}` : "."}
+                    </p>
                   ) : (
-                    <ActionForm action={replyToReview} submit={reply ? "Update reply" : "Reply"} className="flex flex-col gap-2">
+                    <ActionForm
+                      action={replyToReview}
+                      submit={reply ? "Update reply" : "Reply"}
+                      className="flex flex-col gap-2"
+                    >
                       <input type="hidden" name="slug" value={club.slug} />
                       <input type="hidden" name="review" value={r.id} />
-                      {reply?.status === "held" && <p className="text-xs text-amber-300">Your reply is waiting for a moderator.</p>}
-                      <textarea name="body" rows={2} maxLength={1000} defaultValue={reply?.body ?? ""} aria-label="Your reply" placeholder="Thanks for coming! …" className={input} />
+                      {reply?.status === "held" && (
+                        <p className="text-xs text-amber-300">Your reply is waiting for a moderator.</p>
+                      )}
+                      <textarea
+                        name="body"
+                        rows={2}
+                        maxLength={1000}
+                        defaultValue={reply?.body ?? ""}
+                        aria-label="Your reply"
+                        placeholder="Thanks for coming! …"
+                        className={input}
+                      />
                     </ActionForm>
                   )}
                 </li>
@@ -267,7 +408,9 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             })}
           </ul>
         ) : (
-          <p className="text-sm text-white/60">No reviews yet. Players can rate your club after they scan in.</p>
+          <p className="text-sm text-white/60">
+            No reviews yet. Players can rate your club after they scan in.
+          </p>
         )}
       </section>
     </>

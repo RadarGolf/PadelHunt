@@ -108,10 +108,15 @@ export type Bounds = { west: number; south: number; east: number; north: number 
 /** The list view: clubs inside the visible map area, nearest first when a place is set, else partners first. */
 export function pinsInView(results: PinResult[], bounds: Bounds | null): PinResult[] {
   const inside = bounds
-    ? results.filter((p) => p.lng >= bounds.west && p.lng <= bounds.east && p.lat >= bounds.south && p.lat <= bounds.north)
+    ? results.filter(
+        (p) => p.lng >= bounds.west && p.lng <= bounds.east && p.lat >= bounds.south && p.lat <= bounds.north,
+      )
     : results;
   if (inside.some((p) => p.distance != null)) return inside;
   return [...inside].sort(
-    (a, b) => Number(b.partner) - Number(a.partner) || (b.playerScore ?? 0) - (a.playerScore ?? 0) || a.name.localeCompare(b.name),
+    (a, b) =>
+      Number(b.partner) - Number(a.partner) ||
+      (b.playerScore ?? 0) - (a.playerScore ?? 0) ||
+      a.name.localeCompare(b.name),
   );
 }

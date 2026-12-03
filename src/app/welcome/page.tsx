@@ -17,24 +17,47 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
   if (!userId) redirect(`/sign-in?next=/welcome`);
   const supabase = await createClient();
   const [{ data: profile }, { data: prefs }] = await Promise.all([
-    supabase.from("profiles").select("handle, display_name, home_area_id, home_area_set_at, areas ( id, name, kind )").eq("id", userId).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("handle, display_name, home_area_id, home_area_set_at, areas ( id, name, kind )")
+      .eq("id", userId)
+      .maybeSingle(),
     supabase.from("player_preferences").select("*").eq("user_id", userId).maybeSingle(),
   ]);
-  const home = profile?.areas ? { id: profile.areas.id, name: profile.areas.name, kind: profile.areas.kind, parent: null } : null;
+  const home = profile?.areas
+    ? { id: profile.areas.id, name: profile.areas.name, kind: profile.areas.kind, parent: null }
+    : null;
 
   return (
     <>
-      <ActionForm action={saveWelcome} submit={prefs?.answered_at ? "Save" : "Start hunting"} pendingLabel="Saving…" className="flex flex-col gap-6">
+      <ActionForm
+        action={saveWelcome}
+        submit={prefs?.answered_at ? "Save" : "Start hunting"}
+        pendingLabel="Saving…"
+        className="flex flex-col gap-6"
+      >
         <input type="hidden" name="next" value={next} />
         <fieldset className="grid gap-3 sm:grid-cols-2">
           <legend className="mb-2 font-semibold">You</legend>
           <label className="flex flex-col gap-1 text-sm">
             Username {profile?.handle ? "" : "(needed)"}
-            <input name="handle" required={!profile?.handle} pattern="@?[A-Za-z0-9_]{3,24}" defaultValue={profile?.handle ?? ""} placeholder="padel_hunter" className={input} />
+            <input
+              name="handle"
+              required={!profile?.handle}
+              pattern="@?[A-Za-z0-9_]{3,24}"
+              defaultValue={profile?.handle ?? ""}
+              placeholder="padel_hunter"
+              className={input}
+            />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Name on your profile (optional)
-            <input name="display_name" maxLength={60} defaultValue={profile?.display_name ?? ""} className={input} />
+            <input
+              name="display_name"
+              maxLength={60}
+              defaultValue={profile?.display_name ?? ""}
+              className={input}
+            />
           </label>
           <div className="sm:col-span-2">
             <HomeTownPicker initial={home} />
@@ -52,7 +75,13 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
               <div className="flex flex-wrap gap-2">
                 {Object.entries(QUESTIONS[key].options).map(([value, label]) => (
                   <label key={value} className="cursor-pointer">
-                    <input type="radio" name={key} value={value} defaultChecked={prefs?.[key] === value} className="peer sr-only" />
+                    <input
+                      type="radio"
+                      name={key}
+                      value={value}
+                      defaultChecked={prefs?.[key] === value}
+                      className="peer sr-only"
+                    />
                     <span className="block rounded-full border border-white/15 px-3 py-1.5 text-sm peer-checked:border-lime-300 peer-checked:bg-lime-400 peer-checked:text-black peer-focus-visible:ring-2 peer-focus-visible:ring-lime-300">
                       {label}
                     </span>
@@ -63,7 +92,11 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
           ))}
           <label className="flex w-fit flex-col gap-1 text-sm">
             How far will you travel to play?
-            <select name="travel_miles" defaultValue={prefs?.travel_miles ?? ""} className={`${input} bg-neutral-900`}>
+            <select
+              name="travel_miles"
+              defaultValue={prefs?.travel_miles ?? ""}
+              className={`${input} bg-neutral-900`}
+            >
               <option value="">No preference</option>
               {TRAVEL_CHOICES.map((m) => (
                 <option key={m} value={m}>
@@ -73,8 +106,8 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
             </select>
           </label>
           <p className="text-xs text-white/50">
-            Your answers set your map&apos;s starting filters and help us bring the right clubs and rewards to PadelHunt. We only ever
-            share totals, never your answers.
+            Your answers set your map&apos;s starting filters and help us bring the right clubs and rewards to
+            PadelHunt. We only ever share totals, never your answers.
           </p>
         </fieldset>
       </ActionForm>

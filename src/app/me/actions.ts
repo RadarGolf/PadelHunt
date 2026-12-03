@@ -22,10 +22,16 @@ export async function sendPhoneCode(_: PhoneState, form: FormData): Promise<Phon
     .select("user_id")
     .eq("phone_hash", hashPhone(phone, cfg.hashSecret))
     .maybeSingle();
-  if (taken && taken.user_id !== userId) return { error: "That number is already linked to another PadelHunt account." };
+  if (taken && taken.user_id !== userId)
+    return { error: "That number is already linked to another PadelHunt account." };
   const sent = await sendCode(cfg, phone);
   if (!sent.ok) {
-    return { error: sent.httpStatus === 429 ? "Too many codes. Wait a few minutes." : "Couldn't send a text to that number." };
+    return {
+      error:
+        sent.httpStatus === 429
+          ? "Too many codes. Wait a few minutes."
+          : "Couldn't send a text to that number.",
+    };
   }
   return { ok: true, phone, message: "Code sent. It lasts 10 minutes." };
 }
@@ -39,11 +45,16 @@ export async function confirmPhoneCode(_: PhoneState, form: FormData): Promise<P
   const code = String(form.get("code") ?? "").replace(/\s/g, "");
   if (!phone) return { error: "Start again with your number." };
   if (!/^\d{4,10}$/.test(code)) return { phone, error: "Enter the code from the text." };
-  if (!(await checkCode(cfg, phone, code))) return { phone, error: "That code didn't match. Check the text and try again." };
+  if (!(await checkCode(cfg, phone, code)))
+    return { phone, error: "That code didn't match. Check the text and try again." };
   const admin = createAdminClient();
   const { error } = await admin
     .from("phone_verifications")
-    .upsert({ user_id: userId, phone_hash: hashPhone(phone, cfg.hashSecret), verified_at: new Date().toISOString() });
+    .upsert({
+      user_id: userId,
+      phone_hash: hashPhone(phone, cfg.hashSecret),
+      verified_at: new Date().toISOString(),
+    });
   if (error) {
     return error.code === "23505"
       ? { error: "That number is already linked to another PadelHunt account." }
@@ -55,7 +66,9 @@ export async function confirmPhoneCode(_: PhoneState, form: FormData): Promise<P
   refresh();
   return {
     ok: true,
-    message: given ? `Number checked. ${given} reward${given === 1 ? "" : "s"} unlocked!` : "Number checked. You can now unlock rewards.",
+    message: given
+      ? `Number checked. ${given} reward${given === 1 ? "" : "s"} unlocked!`
+      : "Number checked. You can now unlock rewards.",
   };
 }
 
@@ -65,22 +78,28 @@ export async function retryRewards(): Promise<FormState> {
   const { data, error } = await supabase.rpc("claim_pending_rewards");
   if (error) return { error: "Couldn't check your rewards. Try again." };
   refresh();
-  return data ? { ok: true, message: `${data} reward${data === 1 ? "" : "s"} unlocked!` } : { error: "Nothing new yet. We'll top the codes up soon." };
+  return data
+    ? { ok: true, message: `${data} reward${data === 1 ? "" : "s"} unlocked!` }
+    : { error: "Nothing new yet. We'll top the codes up soon." };
 }
 
 export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
   const userId = await getUserId();
   if (!userId) return { error: "Sign in first." };
-  const handle = String(form.get("handle") ?? "").trim().replace(/^@/, "");
+  const handle = String(form.get("handle") ?? "")
+    .trim()
+    .replace(/^@/, "");
   const displayName = String(form.get("display_name") ?? "").trim();
-  if (!/^[a-zA-Z0-9_]{3,24}$/.test(handle)) return { error: "Usernames are 3 to 24 letters, numbers or underscores." };
+  if (!/^[a-zA-Z0-9_]{3,24}$/.test(handle))
+    return { error: "Usernames are 3 to 24 letters, numbers or underscores." };
   if (displayName.length > 60) return { error: "Keep your name under 60 characters." };
   const supabase = await createClient();
   const { error } = await supabase
     .from("profiles")
     .update({ handle, display_name: displayName || null, is_public: form.get("is_public") === "on" })
     .eq("id", userId);
-  if (error) return { error: error.code === "23505" ? "That username is taken." : "Couldn't save. Try again." };
+  if (error)
+    return { error: error.code === "23505" ? "That username is taken." : "Couldn't save. Try again." };
   refresh();
   return { ok: true, message: "Saved." };
 }

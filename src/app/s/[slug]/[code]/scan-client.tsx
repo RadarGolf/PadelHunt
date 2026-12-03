@@ -33,7 +33,13 @@ export function ScanClient({ slug, code, clubName }: { slug: string; code: strin
   const collect = () =>
     start(async () => {
       const fix = await getFix();
-      const result = await recordScan({ slug, code, lat: fix?.lat ?? null, lng: fix?.lng ?? null, accuracy: fix?.accuracy ?? null });
+      const result = await recordScan({
+        slug,
+        code,
+        lat: fix?.lat ?? null,
+        lng: fix?.lng ?? null,
+        accuracy: fix?.accuracy ?? null,
+      });
       setMessage(describeScan(result));
     });
 
@@ -48,14 +54,20 @@ export function ScanClient({ slug, code, clubName }: { slug: string; code: strin
           <div className="rounded-md bg-orange-500/20 p-3">
             <p className="text-sm uppercase tracking-wide text-orange-300">Level up</p>
             <p className="text-xl font-black">You reached level {message.levelUp.level}!</p>
-            {message.levelUp.coins > 0 && <p className="text-sm text-white/80">+{message.levelUp.coins} coins to spend on your PadelHunt page.</p>}
+            {message.levelUp.coins > 0 && (
+              <p className="text-sm text-white/80">
+                +{message.levelUp.coins} coins to spend on your PadelHunt page.
+              </p>
+            )}
           </div>
         )}
         {message.completed?.map((q) => (
           <div key={q.title} className="flex items-center gap-3 rounded-md bg-lime-400/15 p-3">
             {q.badge && q.badge_tier && <BadgePin name={q.badge} tier={q.badge_tier} size="sm" />}
             <div>
-              <p className="text-sm uppercase tracking-wide text-lime-300">{q.cadence === "achievement" ? "Badge earned" : "Quest complete"}</p>
+              <p className="text-sm uppercase tracking-wide text-lime-300">
+                {q.cadence === "achievement" ? "Badge earned" : "Quest complete"}
+              </p>
               <p className="font-bold">{q.title}</p>
               {q.reward && (
                 <p className="text-sm text-white/80">
@@ -86,7 +98,8 @@ export function ScanClient({ slug, code, clubName }: { slug: string; code: strin
   return (
     <div className="flex flex-col gap-4">
       <p className="text-white/70">
-        We&apos;ll check your phone&apos;s location to make sure you&apos;re at {clubName}. It&apos;s only used for this check.
+        We&apos;ll check your phone&apos;s location to make sure you&apos;re at {clubName}. It&apos;s only
+        used for this check.
       </p>
       <button
         onClick={collect}

@@ -19,7 +19,8 @@ function refresh(slug: string) {
 export async function saveDetails(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, club } = await requireClubAccess(slugOf(form));
   const parsed = parseDetails(form);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
+  if (!parsed.success)
+    return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
   const { error } = await supabase.from("clubs").update(parsed.data).eq("id", club.id);
   if (error) return { error: friendlyError(error, "Couldn't save. Try again.") };
   refresh(club.slug);
@@ -28,11 +29,16 @@ export async function saveDetails(_: FormState, form: FormData): Promise<FormSta
 
 export async function saveFacilities(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, club } = await requireClubAccess(slugOf(form));
-  const ids = form.getAll("facility").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const ids = form
+    .getAll("facility")
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0);
   const del = await supabase.from("club_facilities").delete().eq("club_id", club.id);
   if (del.error) return { error: friendlyError(del.error, "Couldn't save. Try again.") };
   if (ids.length) {
-    const ins = await supabase.from("club_facilities").insert(ids.map((facility_id) => ({ club_id: club.id, facility_id })));
+    const ins = await supabase
+      .from("club_facilities")
+      .insert(ids.map((facility_id) => ({ club_id: club.id, facility_id })));
     if (ins.error) return { error: friendlyError(ins.error, "Couldn't save. Try again.") };
   }
   refresh(club.slug);
@@ -59,7 +65,11 @@ export async function savePerk(_: FormState, form: FormData): Promise<FormState>
   const details = String(form.get("details") ?? "").trim() || null;
   const firstScanOnly = form.get("first_scan_only") === "on";
   // One perk per club for now: switch the old one off, then add the new one.
-  const off = await supabase.from("club_perks").update({ active: false }).eq("club_id", club.id).eq("active", true);
+  const off = await supabase
+    .from("club_perks")
+    .update({ active: false })
+    .eq("club_id", club.id)
+    .eq("active", true);
   if (off.error) return { error: friendlyError(off.error, "Couldn't save. Try again.") };
   if (title) {
     if (title.length < 3 || title.length > 80) return { error: "Keep the perk between 3 and 80 characters." };
@@ -75,7 +85,8 @@ export async function savePerk(_: FormState, form: FormData): Promise<FormState>
 
 export async function rotateCode(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, club } = await requireClubAccess(slugOf(form));
-  if (form.get("confirm") !== "on") return { error: "Tick the box to confirm. Your printed stands will stop working." };
+  if (form.get("confirm") !== "on")
+    return { error: "Tick the box to confirm. Your printed stands will stop working." };
   const { error } = await supabase.rpc("rotate_scan_code", { target_club: club.id });
   if (error) return { error: friendlyError(error, "Couldn't change the code.") };
   refreshPage();
@@ -86,7 +97,10 @@ export async function decideDeskRequest(form: FormData) {
   const { supabase } = await requireClubAccess(slugOf(form));
   const id = Number(form.get("id"));
   if (!Number.isInteger(id)) return;
-  const { error } = await supabase.rpc("decide_scan_request", { request: id, confirm: form.get("decision") === "confirm" });
+  const { error } = await supabase.rpc("decide_scan_request", {
+    request: id,
+    confirm: form.get("decision") === "confirm",
+  });
   if (error) throw new Error(error.message);
   refreshPage();
 }

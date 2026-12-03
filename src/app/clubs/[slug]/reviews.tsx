@@ -7,15 +7,26 @@ import { HOLD_REASON_TEXT, monthLabel, REPORT_REASONS, REVIEW_CATEGORIES, starSt
 import { createClient } from "@/lib/supabase/server";
 import { deleteReview, reportReview, saveReview } from "./actions";
 
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Europe/London" });
+const fmtDate = (d: string) =>
+  new Date(d).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Europe/London" });
 
-export async function ReviewsSection({ clubId, slug, partner }: { clubId: number; slug: string; partner: boolean }) {
+export async function ReviewsSection({
+  clubId,
+  slug,
+  partner,
+}: {
+  clubId: number;
+  slug: string;
+  partner: boolean;
+}) {
   const { reviews, count, needed, score, categories } = await getClubReviews(clubId, slug);
   return (
     <section aria-labelledby="ratings" className="flex flex-col gap-5 rounded-lg border border-white/10 p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="ratings" className="text-xl font-bold">Player ratings</h2>
+          <h2 id="ratings" className="text-xl font-bold">
+            Player ratings
+          </h2>
           <p className="text-sm text-white/60">
             {count === 0
               ? partner
@@ -30,7 +41,7 @@ export async function ReviewsSection({ clubId, slug, partner }: { clubId: number
             <span className="ml-1 text-white/50">/ 5</span>
           </p>
         ) : count > 0 ? (
-          <p className="max-w-56 text-right text-xs text-white/50">
+          <p className="text-xs sm:max-w-56 sm:text-right text-white/50">
             The score shows once {needed} players have rated this club.
           </p>
         ) : null}
@@ -58,11 +69,16 @@ export async function ReviewsSection({ clubId, slug, partner }: { clubId: number
           {reviews.map((r) => (
             <li key={r.id} className="flex flex-col gap-2 border-t border-white/10 pt-4">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-lg tracking-wider text-lime-300" aria-label={`${r.overall} out of 5 stars`}>
+                <span
+                  className="text-lg tracking-wider text-lime-300"
+                  aria-label={`${r.overall} out of 5 stars`}
+                >
                   {starString(r.overall)}
                 </span>
                 {r.verified_visit && (
-                  <span className="rounded-full bg-lime-400/15 px-2 py-0.5 text-xs font-semibold text-lime-300">Verified visit</span>
+                  <span className="rounded-full bg-lime-400/15 px-2 py-0.5 text-xs font-semibold text-lime-300">
+                    Verified visit
+                  </span>
                 )}
                 <span className="text-sm text-white/60">
                   {r.author_handle ? (
@@ -73,7 +89,9 @@ export async function ReviewsSection({ clubId, slug, partner }: { clubId: number
                     "A PadelHunt player"
                   )}
                   {" · "}
-                  {monthLabel(r.played_month) ? `played ${monthLabel(r.played_month)}` : fmtDate(r.created_at!)}
+                  {monthLabel(r.played_month)
+                    ? `played ${monthLabel(r.played_month)}`
+                    : fmtDate(r.created_at!)}
                 </span>
               </div>
               {REVIEW_CATEGORIES.some((c) => r[c.key] != null) && (
@@ -103,13 +121,21 @@ function ReportForm({ slug, reviewId, hasReply }: { slug: string; reviewId: numb
   return (
     <details className="text-xs text-white/40">
       <summary className="w-fit cursor-pointer hover:text-white/70">Report</summary>
-      <ActionForm action={reportReview} submit="Send report" pendingLabel="Sending…" className="mt-2 flex max-w-md flex-col gap-2">
+      <ActionForm
+        action={reportReview}
+        submit="Send report"
+        pendingLabel="Sending…"
+        className="mt-2 flex max-w-md flex-col gap-2"
+      >
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="review" value={reviewId} />
         {hasReply && (
           <label className="flex flex-col gap-1">
             What are you reporting?
-            <select name="target" className="rounded-md border border-white/20 bg-black px-2 py-1 text-sm text-white">
+            <select
+              name="target"
+              className="rounded-md border border-white/20 bg-black px-2 py-1 text-sm text-white"
+            >
               <option value="review">The review</option>
               <option value="reply">The club&apos;s reply</option>
             </select>
@@ -117,7 +143,11 @@ function ReportForm({ slug, reviewId, hasReply }: { slug: string; reviewId: numb
         )}
         <label className="flex flex-col gap-1">
           Reason
-          <select name="reason" required className="rounded-md border border-white/20 bg-black px-2 py-1 text-sm text-white">
+          <select
+            name="reason"
+            required
+            className="rounded-md border border-white/20 bg-black px-2 py-1 text-sm text-white"
+          >
             {REPORT_REASONS.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
@@ -127,7 +157,12 @@ function ReportForm({ slug, reviewId, hasReply }: { slug: string; reviewId: numb
         </label>
         <label className="flex flex-col gap-1">
           Anything else a moderator should know? (optional)
-          <textarea name="note" maxLength={500} rows={2} className="rounded-md border border-white/20 bg-white/5 px-2 py-1 text-sm text-white" />
+          <textarea
+            name="note"
+            maxLength={500}
+            rows={2}
+            className="rounded-md border border-white/20 bg-white/5 px-2 py-1 text-sm text-white"
+          />
         </label>
       </ActionForm>
     </details>
@@ -151,12 +186,23 @@ async function MyReview({ clubId, slug }: { clubId: number; slug: string }) {
   const [{ data: mine }, { count: scanned }, { count: member }] = await Promise.all([
     supabase
       .from("reviews")
-      .select("overall, courts, facilities, atmosphere, value, body, played_month, status, hold_reason, removed_reason")
+      .select(
+        "overall, courts, facilities, atmosphere, value, body, played_month, status, hold_reason, removed_reason",
+      )
       .eq("club_id", clubId)
       .eq("user_id", userId)
       .maybeSingle(),
-    supabase.from("scans").select("id", { count: "exact", head: true }).eq("club_id", clubId).eq("user_id", userId).eq("flagged", false),
-    supabase.from("club_members").select("club_id", { count: "exact", head: true }).eq("club_id", clubId).eq("user_id", userId),
+    supabase
+      .from("scans")
+      .select("id", { count: "exact", head: true })
+      .eq("club_id", clubId)
+      .eq("user_id", userId)
+      .eq("flagged", false),
+    supabase
+      .from("club_members")
+      .select("club_id", { count: "exact", head: true })
+      .eq("club_id", clubId)
+      .eq("user_id", userId),
   ]);
 
   if (member) {
@@ -180,66 +226,107 @@ async function MyReview({ clubId, slug }: { clubId: number; slug: string }) {
   if (!mine && !scanned) {
     return (
       <p className="rounded-md bg-white/5 p-3 text-sm text-white/70">
-        Scan the QR stand when you play here, then you can rate the club. Ratings from real visits keep scores fair.
+        Scan the QR stand when you play here, then you can rate the club. Ratings from real visits keep scores
+        fair.
       </p>
     );
   }
 
   return (
-    <details open={!mine} className="rounded-md bg-white/5 p-4">
-      <summary className="cursor-pointer font-semibold">{mine ? "Your review" : "Rate this club"}</summary>
-      {mine?.status === "held" && (
-        <p className="mt-2 text-sm text-amber-300">
-          Waiting for a moderator
-          {mine.hold_reason && HOLD_REASON_TEXT[mine.hold_reason] ? `, because ${HOLD_REASON_TEXT[mine.hold_reason]}` : ""}.
+    <div className="flex flex-col gap-2">
+      {mine?.status === "live" && (
+        <p className="text-sm text-lime-300">
+          ✓ Your rating is live on this page:{" "}
+          <span aria-label={`${mine.overall} out of 5 stars`}>{starString(mine.overall)}</span>
         </p>
       )}
-      <ActionForm action={saveReview} submit={mine ? "Update review" : "Post review"} className="mt-3 flex flex-col gap-4">
-        <input type="hidden" name="slug" value={slug} />
-        <StarPicker name="overall" label="Overall" required value={mine?.overall} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          {REVIEW_CATEGORIES.map((c) => (
-            <StarPicker key={c.key} name={c.key} label={`${c.label} (optional)`} value={mine?.[c.key]} small />
-          ))}
-        </div>
-        <label className="flex flex-col gap-1 text-sm">
-          Your review (optional)
-          <textarea
-            name="body"
-            rows={4}
-            maxLength={1500}
-            defaultValue={mine?.body ?? ""}
-            placeholder="What were the courts like? Would you go back?"
-            className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
-          />
-        </label>
-        <label className="flex w-fit flex-col gap-1 text-sm">
-          When did you play? (optional)
-          <input
-            type="month"
-            name="played"
-            defaultValue={mine?.played_month?.slice(0, 7) ?? ""}
-            className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
-          />
-        </label>
-      </ActionForm>
-      {mine && (
-        <ActionForm action={deleteReview} submit="Delete my review" pendingLabel="Deleting…" className="mt-3 flex flex-col gap-2">
-          <input type="hidden" name="slug" value={slug} />
-        </ActionForm>
+      {mine?.status === "held" && (
+        <p className="text-sm text-amber-300">
+          Your review is waiting for a moderator
+          {mine.hold_reason && HOLD_REASON_TEXT[mine.hold_reason]
+            ? `, because ${HOLD_REASON_TEXT[mine.hold_reason]}`
+            : ""}
+          .
+        </p>
       )}
-    </details>
+      <details open={!mine} className="rounded-md bg-white/5 p-4">
+        <summary className="cursor-pointer font-semibold">
+          {mine ? "Edit your review" : "Rate this club"}
+        </summary>
+        <ActionForm
+          action={saveReview}
+          submit={mine ? "Update review" : "Post review"}
+          className="mt-3 flex flex-col gap-4"
+        >
+          <input type="hidden" name="slug" value={slug} />
+          <StarPicker name="overall" label="Overall" required value={mine?.overall} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {REVIEW_CATEGORIES.map((c) => (
+              <StarPicker
+                key={c.key}
+                name={c.key}
+                label={`${c.label} (optional)`}
+                value={mine?.[c.key]}
+                small
+              />
+            ))}
+          </div>
+          <label className="flex flex-col gap-1 text-sm">
+            Your review (optional)
+            <textarea
+              name="body"
+              rows={4}
+              maxLength={1500}
+              defaultValue={mine?.body ?? ""}
+              placeholder="What were the courts like? Would you go back?"
+              className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+            />
+          </label>
+          <label className="flex w-fit flex-col gap-1 text-sm">
+            When did you play? (optional)
+            <input
+              type="month"
+              name="played"
+              defaultValue={mine?.played_month?.slice(0, 7) ?? ""}
+              className="rounded-md border border-white/20 bg-white/5 px-3 py-2"
+            />
+          </label>
+        </ActionForm>
+        {mine && (
+          <ActionForm
+            action={deleteReview}
+            submit="Delete my review"
+            pendingLabel="Deleting…"
+            className="mt-3 flex flex-col gap-2"
+          >
+            <input type="hidden" name="slug" value={slug} />
+          </ActionForm>
+        )}
+      </details>
+    </div>
   );
 }
 
-function StarPicker(props: { name: string; label: string; value?: number | null; required?: boolean; small?: boolean }) {
+function StarPicker(props: {
+  name: string;
+  label: string;
+  value?: number | null;
+  required?: boolean;
+  small?: boolean;
+}) {
   return (
     <fieldset className="flex flex-col gap-1">
       <legend className="mb-1 text-sm">{props.label}</legend>
       <div className="flex flex-wrap gap-1">
         {!props.required && (
           <label className="cursor-pointer">
-            <input type="radio" name={props.name} value="" defaultChecked={props.value == null} className="peer sr-only" />
+            <input
+              type="radio"
+              name={props.name}
+              value=""
+              defaultChecked={props.value == null}
+              className="peer sr-only"
+            />
             <span className="block rounded-md border border-white/15 px-2 py-1 text-xs text-white/50 peer-checked:border-white/50 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-lime-300">
               Skip
             </span>

@@ -28,14 +28,27 @@ type Item = {
 async function Queue() {
   await requireStaff(["moderator"]);
   const supabase = await createClient();
-  const [{ data: reports }, { data: heldReviews }, { data: heldReplies }, { data: hiddenProfiles }, { data: heldAccounts }] =
-    await Promise.all([
-      supabase.from("reports").select("target_type, review_id, profile_id, reason, note").eq("status", "open").order("created_at"),
-      supabase.from("reviews").select("id").eq("status", "held"),
-      supabase.from("review_replies").select("review_id").eq("status", "held"),
-      supabase.from("profiles").select("id").not("public_hidden_at", "is", null),
-      supabase.from("profiles").select("id, handle, display_name, held_at, held_reason").not("held_at", "is", null).order("held_at", { ascending: false }),
-    ]);
+  const [
+    { data: reports },
+    { data: heldReviews },
+    { data: heldReplies },
+    { data: hiddenProfiles },
+    { data: heldAccounts },
+  ] = await Promise.all([
+    supabase
+      .from("reports")
+      .select("target_type, review_id, profile_id, reason, note")
+      .eq("status", "open")
+      .order("created_at"),
+    supabase.from("reviews").select("id").eq("status", "held"),
+    supabase.from("review_replies").select("review_id").eq("status", "held"),
+    supabase.from("profiles").select("id").not("public_hidden_at", "is", null),
+    supabase
+      .from("profiles")
+      .select("id, handle, display_name, held_at, held_reason")
+      .not("held_at", "is", null)
+      .order("held_at", { ascending: false }),
+  ]);
 
   // Everything held, plus anything with an open report even if it's still live.
   const reviewIds = new Set<number>([
@@ -53,16 +66,27 @@ async function Queue() {
 
   const [{ data: reviews }, { data: replies }, { data: profiles }] = await Promise.all([
     reviewIds.size
-      ? supabase.from("reviews").select("id, overall, body, status, hold_reason, user_id, clubs ( slug, name )").in("id", [...reviewIds])
+      ? supabase
+          .from("reviews")
+          .select("id, overall, body, status, hold_reason, user_id, clubs ( slug, name )")
+          .in("id", [...reviewIds])
       : Promise.resolve({ data: [] as never[] }),
     replyIds.size
-      ? supabase.from("review_replies").select("review_id, body, status, hold_reason, user_id, clubs ( slug, name )").in("review_id", [...replyIds])
+      ? supabase
+          .from("review_replies")
+          .select("review_id, body, status, hold_reason, user_id, clubs ( slug, name )")
+          .in("review_id", [...replyIds])
       : Promise.resolve({ data: [] as never[] }),
     profileIds.size
-      ? supabase.from("profiles").select("id, handle, display_name, bio, public_hidden_at").in("id", [...profileIds])
+      ? supabase
+          .from("profiles")
+          .select("id, handle, display_name, bio, public_hidden_at")
+          .in("id", [...profileIds])
       : Promise.resolve({ data: [] as never[] }),
   ]);
-  const authorIds = [...new Set([...(reviews ?? []), ...(replies ?? [])].map((r) => r.user_id).filter(Boolean))] as string[];
+  const authorIds = [
+    ...new Set([...(reviews ?? []), ...(replies ?? [])].map((r) => r.user_id).filter(Boolean)),
+  ] as string[];
   const { data: authors } = authorIds.length
     ? await supabase.from("profiles").select("id, handle, display_name").in("id", authorIds)
     : { data: [] };
@@ -71,7 +95,9 @@ async function Queue() {
     return p?.handle ? `@${p.handle}` : (p?.display_name ?? "Player without a username");
   };
   const reportsFor = (t: string, review?: number, profile?: string) =>
-    (reports ?? []).filter((r) => r.target_type === t && (t === "profile" ? r.profile_id === profile : r.review_id === review));
+    (reports ?? []).filter(
+      (r) => r.target_type === t && (t === "profile" ? r.profile_id === profile : r.review_id === review),
+    );
 
   const items: Item[] = [
     ...(reviews ?? [])
@@ -117,7 +143,9 @@ async function Queue() {
       authorId: p.id,
       reports: reportsFor("profile", undefined, p.id),
     })),
-  ].sort((a, b) => (a.status === b.status ? b.reports.length - a.reports.length : a.status === "held" ? -1 : 1));
+  ].sort((a, b) =>
+    a.status === b.status ? b.reports.length - a.reports.length : a.status === "held" ? -1 : 1,
+  );
 
   return (
     <>
@@ -125,11 +153,15 @@ async function Queue() {
         <h2 className="text-lg font-semibold">
           To check <span className="text-white/50">({items.length})</span>
         </h2>
-        {items.length === 0 && <p className="text-white/60">Nothing waiting. Held and reported reviews show up here.</p>}
+        {items.length === 0 && (
+          <p className="text-white/60">Nothing waiting. Held and reported reviews show up here.</p>
+        )}
         {items.map((it) => (
           <article key={it.key} className="flex flex-col gap-3 rounded-lg border border-white/10 p-4">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${it.status === "held" ? "bg-amber-400 text-black" : "bg-white/10"}`}>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${it.status === "held" ? "bg-amber-400 text-black" : "bg-white/10"}`}
+              >
                 {it.status === "held" ? "Hidden" : "Still live"}
               </span>
               <span className="font-semibold">{it.where}</span>
@@ -143,7 +175,9 @@ async function Queue() {
             {it.stars != null && <p className="tracking-wider text-lime-300">{starString(it.stars)}</p>}
             {it.text && <p className="whitespace-pre-line rounded-md bg-white/5 p-3 text-sm">{it.text}</p>}
             {it.holdReason && (
-              <p className="text-xs text-amber-300">Held because {HOLD_REASON_TEXT[it.holdReason] ?? it.holdReason}.</p>
+              <p className="text-xs text-amber-300">
+                Held because {HOLD_REASON_TEXT[it.holdReason] ?? it.holdReason}.
+              </p>
             )}
             {it.reports.length > 0 && (
               <ul className="text-xs text-white/70">
@@ -156,12 +190,28 @@ async function Queue() {
               </ul>
             )}
             <div className="flex flex-col gap-3 md:flex-row md:items-start">
-              <ActionForm action={approveItem} submit={it.status === "held" ? "Approve and show" : "Keep it"} pendingLabel="Saving…">
+              <ActionForm
+                action={approveItem}
+                submit={it.status === "held" ? "Approve and show" : "Keep it"}
+                pendingLabel="Saving…"
+              >
                 <TargetFields it={it} />
               </ActionForm>
-              <ActionForm action={removeItem} submit="Remove" pendingLabel="Removing…" className="flex flex-1 flex-col gap-2">
+              <ActionForm
+                action={removeItem}
+                submit="Remove"
+                pendingLabel="Removing…"
+                className="flex flex-1 flex-col gap-2"
+              >
                 <TargetFields it={it} />
-                <input name="reason" required maxLength={300} placeholder="Reason the author will see" aria-label="Reason for removing" className={input} />
+                <input
+                  name="reason"
+                  required
+                  maxLength={300}
+                  placeholder="Reason the author will see"
+                  aria-label="Reason for removing"
+                  className={input}
+                />
                 <label className="flex items-center gap-2 text-xs text-white/70">
                   <input type="checkbox" name="hold_account" /> Also put the author&apos;s account on hold
                 </label>
@@ -173,14 +223,23 @@ async function Queue() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Accounts on hold</h2>
-        <p className="text-sm text-white/60">Held accounts can still play, but can&apos;t post reviews, replies or reports.</p>
+        <p className="text-sm text-white/60">
+          Held accounts can still play, but can&apos;t post reviews, replies or reports.
+        </p>
         {heldAccounts?.length ? (
           <ul className="flex flex-col gap-2">
             {heldAccounts.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-md bg-white/5 p-3 text-sm">
-                <span className="font-semibold">{a.handle ? `@${a.handle}` : (a.display_name ?? "Player")}</span>
+                <span className="font-semibold">
+                  {a.handle ? `@${a.handle}` : (a.display_name ?? "Player")}
+                </span>
                 <span className="text-white/60">{a.held_reason}</span>
-                <ActionForm action={releaseAccount} submit="Release" pendingLabel="Releasing…" className="ml-auto">
+                <ActionForm
+                  action={releaseAccount}
+                  submit="Release"
+                  pendingLabel="Releasing…"
+                  className="ml-auto"
+                >
                   <input type="hidden" name="user" value={a.id} />
                 </ActionForm>
               </li>
@@ -211,8 +270,8 @@ export default function ReviewsAdminPage() {
       <div>
         <h1 className="text-2xl font-bold">Reviews and reports</h1>
         <p className="text-white/60">
-          Reviews with links, contact details or bad language wait here automatically, as does anything reported by enough
-          players.
+          Reviews with links, contact details or bad language wait here automatically, as does anything
+          reported by enough players.
         </p>
       </div>
       <Suspense fallback={<p className="text-white/60">Loading the queue…</p>}>

@@ -7,7 +7,9 @@ export async function getMyQuests(): Promise<(QuestCardData & { cadence: string 
   const supabase = await createClient();
   const { data } = await supabase
     .from("my_quests")
-    .select("slug, title, description, kind, cadence, target, progress, completed_at, ends_at, area_name, badge_name, badge_tier, reward_title, reward_result, sort_order, pro_only, xp")
+    .select(
+      "slug, title, description, kind, cadence, target, progress, completed_at, ends_at, area_name, badge_name, badge_tier, reward_title, reward_result, sort_order, pro_only, xp",
+    )
     .eq("pro_only", false)
     .order("sort_order")
     .order("title");

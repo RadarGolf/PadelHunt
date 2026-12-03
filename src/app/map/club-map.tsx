@@ -97,7 +97,11 @@ export function ClubMap({
         setFilters((f) =>
           f.chips.length || f.radiusMiles != null
             ? f
-            : { ...f, chips: state.chips.filter((c) => facilities.some((x) => `facility:${x.slug}` === c)), radiusMiles: state.radiusMiles },
+            : {
+                ...f,
+                chips: state.chips.filter((c) => facilities.some((x) => `facility:${x.slug}` === c)),
+                radiusMiles: state.radiusMiles,
+              },
         );
       })
       .catch(() => {});
@@ -483,13 +487,23 @@ export function ClubMap({
                 >
                   <span className="block truncate font-medium">{p.name}</span>
                   <span className="block text-xs text-white/50">
-                    {[p.town, p.distance != null ? formatMiles(p.distance) : null, p.totalCourts ? `${p.totalCourts} courts` : null]
+                    {[
+                      p.town,
+                      p.distance != null ? formatMiles(p.distance) : null,
+                      p.totalCourts ? `${p.totalCourts} courts` : null,
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
                   <span className="mt-1 flex flex-wrap gap-1 text-[11px]">
-                    {p.partner && <span className="rounded-full bg-lime-400/15 px-2 py-0.5 text-lime-300">Partner</span>}
-                    {p.chappersTour && <span className="rounded-full bg-yellow-400/15 px-2 py-0.5 text-yellow-300">Chappers Tour</span>}
+                    {p.partner && (
+                      <span className="rounded-full bg-lime-400/15 px-2 py-0.5 text-lime-300">Partner</span>
+                    )}
+                    {p.chappersTour && (
+                      <span className="rounded-full bg-yellow-400/15 px-2 py-0.5 text-yellow-300">
+                        Chappers Tour
+                      </span>
+                    )}
                     {p.collected && <span className="rounded-full bg-white/10 px-2 py-0.5">✓ Collected</span>}
                     {p.playerScore != null && (
                       <span className="rounded-full bg-white/10 px-2 py-0.5">
@@ -503,10 +517,16 @@ export function ClubMap({
                 </Link>
               </li>
             ))}
-            {listed.length === 0 && <li className="py-6 text-sm text-white/60">No clubs here. Zoom out or change the filters.</li>}
+            {listed.length === 0 && (
+              <li className="py-6 text-sm text-white/60">No clubs here. Zoom out or change the filters.</li>
+            )}
           </ul>
           {listed.length > listLimit && (
-            <button type="button" onClick={() => setListLimit((n) => n + 40)} className="border-t border-white/10 py-3 text-sm text-lime-300">
+            <button
+              type="button"
+              onClick={() => setListLimit((n) => n + 40)}
+              className="border-t border-white/10 py-3 text-sm text-lime-300"
+            >
               Show more ({listed.length - listLimit} left)
             </button>
           )}

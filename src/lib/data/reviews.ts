@@ -13,7 +13,9 @@ export async function getClubReviews(clubId: number, slug: string) {
   const [{ data: reviews }, { data: stats }, { data: minLive }] = await Promise.all([
     supabase
       .from("club_reviews")
-      .select("id, overall, courts, facilities, atmosphere, value, body, played_month, verified_visit, created_at, author_handle, author_name, reply_body, reply_at")
+      .select(
+        "id, overall, courts, facilities, atmosphere, value, body, played_month, verified_visit, created_at, author_handle, author_name, reply_body, reply_at",
+      )
       .eq("club_id", clubId)
       .order("verified_visit", { ascending: false })
       .order("created_at", { ascending: false })

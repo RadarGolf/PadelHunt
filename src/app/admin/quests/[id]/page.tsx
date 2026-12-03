@@ -68,7 +68,10 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
     reward_id: q.reward_id ? String(q.reward_id) : "",
     sort_order: q.sort_order,
     xp: q.xp == null ? "" : String(q.xp),
-    clubs: (clubs ?? []).map((c) => c.clubs?.slug).filter(Boolean).join("\n"),
+    clubs: (clubs ?? [])
+      .map((c) => c.clubs?.slug)
+      .filter(Boolean)
+      .join("\n"),
   };
   return (
     <>
@@ -76,7 +79,12 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
       <p className="text-sm text-white/60">
         {done.get(q.id) ?? 0} players finished
         {q.kind === "clubs" && ` · ${clubs?.length ?? 0} clubs listed`}
-        {notPartners > 0 && <span className="text-amber-300"> · {notPartners} of them aren&apos;t partners yet, so can&apos;t be scanned</span>}
+        {notPartners > 0 && (
+          <span className="text-amber-300">
+            {" "}
+            · {notPartners} of them aren&apos;t partners yet, so can&apos;t be scanned
+          </span>
+        )}
       </p>
       <QuestForm values={values} {...options} />
       {!q.published && (

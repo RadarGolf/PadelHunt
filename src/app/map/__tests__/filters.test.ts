@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { MapPin } from "@/lib/data/types";
-import { applyFilters, BASE_FILTERS, chipCounts, EMPTY_FILTERS, facilityFilter, pinsInView } from "../filters";
+import {
+  applyFilters,
+  BASE_FILTERS,
+  chipCounts,
+  EMPTY_FILTERS,
+  facilityFilter,
+  pinsInView,
+} from "../filters";
 
 const pin = (over: Partial<MapPin>): MapPin => ({
   id: 1,
@@ -84,11 +91,19 @@ describe("pinsInView", () => {
     expect(pinsInView(results, null)).toHaveLength(4);
   });
   it("keeps distance order when a place is set", () => {
-    const near = applyFilters(pins, { ...EMPTY_FILTERS, origin: { lat: 53.8, lng: -1.55, label: "Leeds" } }, available);
+    const near = applyFilters(
+      pins,
+      { ...EMPTY_FILTERS, origin: { lat: 53.8, lng: -1.55, label: "Leeds" } },
+      available,
+    );
     expect(pinsInView(near, null)[0].name).toBe("Leeds Padel");
   });
   it("filters on player ratings", () => {
-    const rated = applyFilters([pin({ id: 9, playerScore: 4.2 }), pin({ id: 8, playerScore: 3.9 })], { ...EMPTY_FILTERS, chips: ["players-4"] }, BASE_FILTERS);
+    const rated = applyFilters(
+      [pin({ id: 9, playerScore: 4.2 }), pin({ id: 8, playerScore: 3.9 })],
+      { ...EMPTY_FILTERS, chips: ["players-4"] },
+      BASE_FILTERS,
+    );
     expect(rated.map((p) => p.id)).toEqual([9]);
   });
 });

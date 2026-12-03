@@ -73,7 +73,10 @@ export async function uploadCodes(_: FormState, form: FormData): Promise<FormSta
   }
   refresh();
   const dupes = codes.length - added + skipped;
-  return { ok: true, message: `${added} codes added.${dupes ? ` ${dupes} skipped (duplicates or too short).` : ""}` };
+  return {
+    ok: true,
+    message: `${added} codes added.${dupes ? ` ${dupes} skipped (duplicates or too short).` : ""}`,
+  };
 }
 
 export async function toggleReward(form: FormData) {
@@ -81,7 +84,10 @@ export async function toggleReward(form: FormData) {
   const id = Number(form.get("id"));
   if (!Number.isInteger(id)) return;
   const supabase = await createClient();
-  const { error } = await supabase.from("rewards").update({ active: form.get("active") === "on" }).eq("id", id);
+  const { error } = await supabase
+    .from("rewards")
+    .update({ active: form.get("active") === "on" })
+    .eq("id", id);
   if (error) throw new Error(error.message);
   refresh();
 }

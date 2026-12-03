@@ -4,11 +4,21 @@ import { z } from "zod";
 export const QUESTIONS = {
   play_frequency: {
     label: "How often do you play?",
-    options: { new: "I'm new to padel", monthly: "About once a month", weekly: "Every week", several_weekly: "A few times a week" },
+    options: {
+      new: "I'm new to padel",
+      monthly: "About once a month",
+      weekly: "Every week",
+      several_weekly: "A few times a week",
+    },
   },
   play_level: {
     label: "How would you rate your game?",
-    options: { beginner: "Beginner", improver: "Improver", intermediate: "Intermediate", advanced: "Advanced" },
+    options: {
+      beginner: "Beginner",
+      improver: "Improver",
+      intermediate: "Intermediate",
+      advanced: "Advanced",
+    },
   },
   court_preference: {
     label: "Indoor or outdoor?",
@@ -41,7 +51,10 @@ const schema = z.object({
     .string()
     .trim()
     .transform((v) => v.replace(/^@/, ""))
-    .refine((v) => v === "" || /^[a-zA-Z0-9_]{3,24}$/.test(v), "Usernames are 3 to 24 letters, numbers or underscores."),
+    .refine(
+      (v) => v === "" || /^[a-zA-Z0-9_]{3,24}$/.test(v),
+      "Usernames are 3 to 24 letters, numbers or underscores.",
+    ),
   display_name: z.string().trim().max(60, "Keep your name under 60 characters."),
   home_area_id: z
     .string()
@@ -59,17 +72,35 @@ const schema = z.object({
 
 export type WelcomeAnswers = z.output<typeof schema>;
 
-export function parseWelcomeForm(form: FormData): { ok: true; data: WelcomeAnswers } | { ok: false; error: string } {
-  const keys = ["handle", "display_name", "home_area_id", "play_frequency", "play_level", "court_preference", "heard_from", "travel_miles"];
+export function parseWelcomeForm(
+  form: FormData,
+): { ok: true; data: WelcomeAnswers } | { ok: false; error: string } {
+  const keys = [
+    "handle",
+    "display_name",
+    "home_area_id",
+    "play_frequency",
+    "play_level",
+    "court_preference",
+    "heard_from",
+    "travel_miles",
+  ];
   const parsed = schema.safeParse(Object.fromEntries(keys.map((k) => [k, String(form.get(k) ?? "")])));
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check your answers." };
   return { ok: true, data: parsed.data };
 }
 
 /** Map defaults from a player's answers: indoor players start with the indoor filter, and their travel distance. */
-export function defaultMapFilters(prefs: { court_preference: string | null; travel_miles: number | null } | null) {
+export function defaultMapFilters(
+  prefs: { court_preference: string | null; travel_miles: number | null } | null,
+) {
   return {
-    facilities: prefs?.court_preference === "indoor" ? ["indoor"] : prefs?.court_preference === "outdoor" ? ["outdoor"] : [],
+    facilities:
+      prefs?.court_preference === "indoor"
+        ? ["indoor"]
+        : prefs?.court_preference === "outdoor"
+          ? ["outdoor"]
+          : [],
     radiusMiles: prefs?.travel_miles ?? null,
   };
 }
