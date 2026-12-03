@@ -8,11 +8,11 @@ import {
   getVersion,
   Map as MapLibre,
   NavigationControl,
-  Popup,
   setWorkerUrl,
   type MapLayerMouseEvent,
 } from "maplibre-gl";
 import type { Facility, MapPin } from "@/lib/data/types";
+import { MetalPin, type Tier } from "@/components/game";
 import { formatMiles } from "@/lib/geo";
 import { geocodePlace, getMyMapState } from "./actions";
 import {
@@ -83,7 +83,10 @@ export function ClubMap({
   const [searching, startSearch] = useTransition();
 
   const [collected, setCollected] = useState<Set<number> | null>(null);
+  const [tiers, setTiers] = useState<Record<number, Tier>>({});
   const [listOpen, setListOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
   const [listLimit, setListLimit] = useState(40);
   const [bounds, setBounds] = useState<Bounds | null>(null);
 
@@ -95,6 +98,7 @@ export function ClubMap({
       .then((state) => {
         if (!live || !state) return;
         setCollected(new Set(state.collected));
+        setTiers(state.tiers);
         setFilters((f) =>
           f.chips.length || f.radiusMiles != null
             ? f
@@ -144,7 +148,9 @@ export function ClubMap({
       ],
       attributionControl: { compact: true },
     });
-    map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    // Phones pinch to zoom; wider screens get + and - buttons.
+    if (window.matchMedia("(min-width: 768px)").matches)
+      map.addControl(new NavigationControl({ showCompass: false }), "bottom-left");
     mapRef.current = map;
     const el = container.current;
     el.dataset.state = "loading";
@@ -214,22 +220,15 @@ export function ClubMap({
         map.easeTo({ center: (feature.geometry as GeoJSON.Point).coordinates as [number, number], zoom });
       });
       map.on("click", "pins", (e: MapLayerMouseEvent) => {
-        const feature = e.features?.[0];
-        if (!feature) return;
-        const { slug, name, town, approximate } = feature.properties as Record<string, string | boolean>;
-        const el = document.createElement("div");
-        const title = document.createElement("a");
-        title.href = `/clubs/${slug}`;
-        title.textContent = String(name);
-        title.className = "block font-semibold text-ink-950 underline";
-        const sub = document.createElement("p");
-        sub.textContent = `${town}${approximate ? " · approximate location" : ""}`;
-        sub.className = "text-xs text-neutral-600";
-        el.append(title, sub);
-        new Popup({ offset: 10 })
-          .setLngLat((feature.geometry as GeoJSON.Point).coordinates as [number, number])
-          .setDOMContent(el)
-          .addTo(map);
+        const id = e.features?.[0]?.id;
+        if (id == null) return;
+        setSelected(Number(id));
+        setListOpen(false);
+        setFiltersOpen(false);
+      });
+      // Tapping empty map closes the club card.
+      map.on("click", (e) => {
+        if (!map.queryRenderedFeatures(e.point, { layers: ["pins", "clusters"] }).length) setSelected(null);
       });
       for (const layer of ["clusters", "pins"]) {
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
@@ -294,13 +293,39 @@ export function ClubMap({
     .map((g) => ({ g, items: available.filter((f) => f.group === g) }))
     .filter((x) => x.items.length > 0);
 
+  const active = filters.chips.length + (filters.query ? 1 : 0) + (filters.minCourts > COURTS_MIN ? 1 : 0);
+  const club = selected != null ? (results.find((p) => p.id === selected) ?? null) : null;
+  const sheet =
+    "absolute z-30 flex flex-col border-2 border-ink-700 bg-ink-900/97 shadow-[0_-6px_0_var(--color-ink-990)] backdrop-blur transition-transform duration-300 ease-out";
+  const pill =
+    "flex-none rounded-full border-2 border-ink-700 bg-ink-900/95 shadow-[0_4px_0_var(--color-ink-990)] backdrop-blur";
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <aside
-        aria-label="Search and filters"
-        className="order-2 flex max-h-[45vh] flex-col gap-4 overflow-y-auto border-cream/10 bg-ink-950 p-4 md:order-1 md:max-h-none md:w-96 md:border-r"
-      >
-        <form onSubmit={searchPlace} className="flex gap-2">
+    <div className="relative min-h-0 flex-1 overflow-hidden">
+      {/* MapLibre's CSS forces position: relative on the map element, so size it from a wrapper. */}
+      <div className="absolute inset-0">
+        <div ref={container} className="h-full w-full" data-testid="map" />
+      </div>
+
+      {/* Floating search and quick controls */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-3 md:right-auto md:w-[30rem]">
+        <form
+          onSubmit={searchPlace}
+          className={`pointer-events-auto flex items-center gap-1 p-1 pl-4 ${pill}`}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            aria-hidden
+            className="flex-none text-cream/60"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </svg>
           <label htmlFor="place" className="sr-only">
             Postcode or town
           </label>
@@ -309,231 +334,379 @@ export function ClubMap({
             value={place}
             onChange={(e) => setPlace(e.target.value)}
             placeholder="Postcode or town"
-            className="min-w-0 flex-1 rounded-md border border-cream/20 bg-cream/5 px-3 py-2"
+            className="min-w-0 flex-1 bg-transparent px-2 py-2 outline-none placeholder:text-cream/50"
           />
-          <button disabled={searching} className="rounded-md bg-brand-400 btn-chunky px-3 py-2 font-semibold text-ink-950">
-            {searching ? "…" : "Go"}
+          <button
+            disabled={searching}
+            className="rounded-full bg-brand-400 btn-chunky px-4 py-2 font-display text-sm text-ink-950"
+          >
+            {searching ? "…" : "GO"}
           </button>
         </form>
-        <div className="flex flex-wrap items-center gap-2">
-          <button onClick={nearMe} className="rounded-md border border-cream/20 px-3 py-1.5 text-sm">
+        <div className="pointer-events-auto -mx-3 flex gap-2 overflow-x-auto px-3 pb-1.5 [scrollbar-width:none]">
+          <button
+            type="button"
+            onClick={() => {
+              setFiltersOpen(true);
+              setListOpen(false);
+              setSelected(null);
+            }}
+            aria-expanded={filtersOpen}
+            aria-controls="map-filters"
+            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-bold ${pill}`}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              aria-hidden
+            >
+              <path d="M4 6h16M7 12h10M10 18h4" />
+            </svg>
+            Filters
+            {active > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-400 px-1 font-mono text-[11px] text-ink-950">
+                {active}
+              </span>
+            )}
+          </button>
+          <button type="button" onClick={nearMe} className={`px-3.5 py-2 text-sm font-bold ${pill}`}>
             Near me
           </button>
-          {filters.origin && (
-            <>
-              <label htmlFor="radius" className="sr-only">
-                Distance
-              </label>
-              <select
-                id="radius"
-                value={filters.radiusMiles ?? ""}
-                onChange={(e) =>
-                  setFilters((f) => ({ ...f, radiusMiles: e.target.value ? Number(e.target.value) : null }))
-                }
-                className="rounded-md border border-cream/20 bg-ink-900 px-2 py-1.5 text-sm"
-              >
-                {DISTANCE_OPTIONS_MILES.map((m) => (
-                  <option key={m} value={m}>
-                    Within {m} miles
-                  </option>
-                ))}
-                <option value="">Any distance</option>
-              </select>
-              <button
-                onClick={() => setFilters((f) => ({ ...f, origin: null, radiusMiles: null }))}
-                className="text-sm text-cream/60 underline"
-              >
-                Clear {filters.origin.label}
-              </button>
-            </>
-          )}
+          {available
+            .filter((f) => f.group === "type" || f.group === "game")
+            .map((f) => {
+              const on = filters.chips.includes(f.id);
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleChip(f.id)}
+                  className={`px-3.5 py-2 text-sm font-bold ${pill} ${on ? "!border-brand-400 !bg-brand-400 text-ink-950" : ""}`}
+                >
+                  {f.label}
+                </button>
+              );
+            })}
         </div>
+        {filters.origin && (
+          <div
+            className={`pointer-events-auto flex items-center gap-2 self-start py-1 pl-3 pr-1 text-sm ${pill}`}
+          >
+            <label htmlFor="radius" className="sr-only">
+              Distance
+            </label>
+            <select
+              id="radius"
+              value={filters.radiusMiles ?? ""}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, radiusMiles: e.target.value ? Number(e.target.value) : null }))
+              }
+              className="bg-transparent py-1 font-bold outline-none"
+            >
+              {DISTANCE_OPTIONS_MILES.map((m) => (
+                <option key={m} value={m} className="bg-ink-900">
+                  Within {m} miles
+                </option>
+              ))}
+              <option value="" className="bg-ink-900">
+                Any distance
+              </option>
+            </select>
+            <span className="text-cream/60">of {filters.origin.label}</span>
+            <button
+              type="button"
+              onClick={() => setFilters((f) => ({ ...f, origin: null, radiusMiles: null }))}
+              aria-label={`Clear ${filters.origin.label}`}
+              className="grid h-7 w-7 place-items-center rounded-full bg-ink-700"
+            >
+              ×
+            </button>
+          </div>
+        )}
         {message && (
-          <p role="status" className="text-sm text-red-300">
+          <p
+            role="status"
+            className="pointer-events-auto self-start rounded-full bg-red-950/90 px-3 py-1.5 text-sm text-red-200"
+          >
             {message}
           </p>
         )}
+      </div>
 
-        <div>
-          <label htmlFor="name-filter" className="sr-only">
-            Filter by club name
-          </label>
-          <input
-            id="name-filter"
-            value={filters.query}
-            onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
-            placeholder="Filter by club name"
-            className="w-full rounded-md border border-cream/10 bg-cream/5 px-3 py-1.5 text-sm"
-          />
-        </div>
-
-        {groups.map(({ g, items }) => (
-          <fieldset key={g}>
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-cream/50">
-              {GROUP_LABELS[g]}
-            </legend>
-            {g === "courts" && (
-              <div className="mb-3">
-                <label htmlFor="min-courts" className="flex justify-between text-sm">
-                  <span>Number of courts</span>
-                  <span className="text-cream/60" data-testid="courts-value">
-                    {filters.minCourts <= COURTS_MIN
-                      ? "Any"
-                      : filters.minCourts >= COURTS_MAX
-                        ? `${COURTS_MAX}+`
-                        : `${filters.minCourts}+`}
-                  </span>
-                </label>
-                <input
-                  id="min-courts"
-                  type="range"
-                  min={COURTS_MIN}
-                  max={COURTS_MAX}
-                  step={1}
-                  value={filters.minCourts}
-                  onChange={(e) => setFilters((f) => ({ ...f, minCourts: Number(e.target.value) }))}
-                  className="w-full accent-brand-400"
-                />
+      {/* Filters sheet: from the bottom on phones, a side panel on wider screens */}
+      <section
+        id="map-filters"
+        aria-label="Search and filters"
+        inert={!filtersOpen}
+        className={`${sheet} inset-x-0 bottom-0 max-h-[80%] rounded-t-3xl border-b-0 md:inset-y-3 md:left-3 md:right-auto md:max-h-none md:w-96 md:rounded-3xl md:border-b-2 ${
+          filtersOpen
+            ? "translate-y-0 md:translate-x-0"
+            : "pointer-events-none translate-y-full md:translate-x-[-110%] md:translate-y-0"
+        }`}
+      >
+        <header className="flex items-center justify-between gap-3 px-5 pb-2 pt-4">
+          <h2 className="text-xl">Filters</h2>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(false)}
+            aria-label="Close filters"
+            className="grid h-10 w-10 place-items-center rounded-full bg-ink-700 text-xl"
+          >
+            ×
+          </button>
+        </header>
+        <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pb-4">
+          <div>
+            <label htmlFor="name-filter" className="sr-only">
+              Filter by club name
+            </label>
+            <input
+              id="name-filter"
+              value={filters.query}
+              onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+              placeholder="Filter by club name"
+              className="w-full rounded-full border-2 border-ink-700 bg-ink-950 px-4 py-2 text-sm"
+            />
+          </div>
+          <div className="flex flex-wrap gap-3 text-xs text-cream/70">
+            <Legend colour={COLOURS.partner} label="Partner (scannable)" />
+            <Legend colour={COLOURS.tour} label="Chappers Tour" />
+            <Legend colour={COLOURS.club} label="Other club" />
+          </div>
+          {groups.map(({ g, items }) => (
+            <fieldset key={g}>
+              <legend className="mb-2 font-display text-xs tracking-wider text-cream/60">
+                {GROUP_LABELS[g].toUpperCase()}
+              </legend>
+              {g === "courts" && (
+                <div className="mb-3">
+                  <label htmlFor="min-courts" className="flex justify-between text-sm">
+                    <span>Number of courts</span>
+                    <span className="text-cream/60" data-testid="courts-value">
+                      {filters.minCourts <= COURTS_MIN
+                        ? "Any"
+                        : filters.minCourts >= COURTS_MAX
+                          ? `${COURTS_MAX}+`
+                          : `${filters.minCourts}+`}
+                    </span>
+                  </label>
+                  <input
+                    id="min-courts"
+                    type="range"
+                    min={COURTS_MIN}
+                    max={COURTS_MAX}
+                    step={1}
+                    value={filters.minCourts}
+                    onChange={(e) => setFilters((f) => ({ ...f, minCourts: Number(e.target.value) }))}
+                    className="w-full accent-brand-400"
+                  />
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {items.map((f) => {
+                  const on = filters.chips.includes(f.id);
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleChip(f.id)}
+                      className={`rounded-full border-2 px-3 py-1 text-sm ${
+                        on
+                          ? "border-brand-400 bg-brand-400 text-ink-950"
+                          : "border-ink-700 text-cream/85 hover:border-cream/40"
+                      }`}
+                    >
+                      {f.label}{" "}
+                      <span className={on ? "text-ink-950/60" : "text-cream/40"}>{counts[f.id]}</span>
+                    </button>
+                  );
+                })}
               </div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {items.map((f) => {
-                const on = filters.chips.includes(f.id);
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleChip(f.id)}
-                    className={`rounded-full border px-3 py-1 text-sm ${
-                      on
-                        ? "border-brand-400 bg-brand-400 btn-chunky text-ink-950"
-                        : "border-cream/15 text-cream/80 hover:border-cream/40"
-                    }`}
-                  >
-                    {f.label} <span className={on ? "text-ink-950/60" : "text-cream/40"}>{counts[f.id]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-        ))}
-
-        <div className="flex items-center justify-between border-t border-cream/10 pt-3 text-sm">
-          <span>
-            <strong data-testid="result-count">{results.length}</strong> clubs
-          </span>
-          {(filters.chips.length > 0 || filters.query || filters.minCourts > COURTS_MIN) && (
+            </fieldset>
+          ))}
+        </div>
+        {/* Phones: room for the raised Scan button below. */}
+        <footer className="flex items-center gap-3 border-t-2 border-ink-700 px-5 pb-11 pt-3 md:pb-3">
+          {active > 0 && (
             <button
+              type="button"
               onClick={() => setFilters((f) => ({ ...f, chips: [], query: "", minCourts: COURTS_MIN }))}
-              className="text-cream/60 underline"
+              className="text-sm text-cream/70 underline"
             >
-              Reset filters
+              Reset
             </button>
           )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setListOpen(true)}
-          className="rounded-md border border-cream/20 px-3 py-2 text-sm hover:border-cream/50"
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(false)}
+            className="ml-auto rounded-full bg-brand-400 btn-chunky px-5 py-2.5 font-display text-sm text-ink-950"
+          >
+            SHOW <span data-testid="result-count">{results.length}</span> CLUBS
+          </button>
+        </footer>
+      </section>
+
+      {/* Club card for a tapped pin */}
+      {club && (
+        <section
+          aria-label={club.name}
+          className="absolute inset-x-3 bottom-12 z-30 flex flex-col gap-3 rounded-3xl md:bottom-3 border-2 border-ink-700 bg-ink-900 p-4 shadow-[0_6px_0_var(--color-ink-990)] md:left-auto md:w-96"
         >
-          List the {listed.length} {listed.length === 1 ? "club" : "clubs"} in this area
-        </button>
-      </aside>
-      <div className="relative order-1 min-h-[55vh] flex-1 overflow-hidden md:order-2 md:min-h-0">
-        {/* MapLibre's CSS forces position: relative on the map element, so size it from a wrapper. */}
-        <div className="absolute inset-0">
-          <div ref={container} className="h-full w-full" data-testid="map" />
-        </div>
-        <div className="pointer-events-none absolute left-3 top-3 flex gap-3 rounded-md bg-black/70 px-3 py-2 text-xs">
-          <Legend colour={COLOURS.partner} label="Partner" />
-          <Legend colour={COLOURS.tour} label="Chappers Tour" />
-          <Legend colour={COLOURS.club} label="Club" />
-        </div>
-        <button
-          type="button"
-          onClick={() => setListOpen((o) => !o)}
-          aria-expanded={listOpen}
-          aria-controls="club-list"
-          className="absolute right-3 top-3 z-20 rounded-full bg-brand-400 btn-chunky px-4 py-2 text-sm font-semibold text-ink-950 shadow-lg"
-        >
-          {listOpen ? "Show map" : `List (${listed.length})`}
-        </button>
+          <div className="flex items-start gap-3">
+            <MetalPin name={club.name} look={tiers[club.id] ?? (club.collected ? "bronze" : "locked")} />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <h2 className="truncate text-lg leading-tight">{club.name}</h2>
+              <p className="truncate text-sm text-cream/65">
+                {[
+                  club.town,
+                  club.distance != null ? formatMiles(club.distance) : null,
+                  club.totalCourts ? `${club.totalCourts} courts` : null,
+                  club.approximate ? "approximate location" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              <ClubTags p={club} tier={tiers[club.id]} />
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              aria-label="Close"
+              className="grid h-9 w-9 flex-none place-items-center rounded-full bg-ink-700 text-lg"
+            >
+              ×
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href={`/clubs/${club.slug}`}
+              className="rounded-full bg-brand-400 btn-chunky py-2.5 text-center font-display text-sm text-ink-950"
+            >
+              VIEW CLUB
+            </Link>
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${club.lat},${club.lng}`}
+              target="_blank"
+              rel="noopener"
+              className="rounded-full border-2 border-ink-700 py-2.5 text-center font-display text-sm"
+            >
+              DIRECTIONS
+            </a>
+          </div>
+        </section>
+      )}
+
+      {/* Club list: a pull-up sheet on phones, a side panel on wider screens */}
+      {!club && (
         <section
           id="club-list"
           aria-label="Clubs in this area"
-          inert={!listOpen}
-          className={`absolute inset-0 z-10 flex flex-col bg-ink-950/95 backdrop-blur transition-transform duration-300 ease-out md:left-auto md:w-[26rem] md:border-l md:border-cream/10 md:shadow-2xl ${
-            listOpen ? "translate-x-0" : "pointer-events-none translate-x-full"
-          }`}
+          className={`${sheet} inset-x-0 bottom-0 rounded-t-3xl border-b-0 md:bottom-3 md:left-auto md:right-3 md:w-[26rem] md:rounded-3xl md:border-b-2 ${
+            listOpen ? "h-[70%] md:top-3 md:h-auto" : ""
+          } ${filtersOpen ? "pointer-events-none opacity-0 md:pointer-events-auto md:opacity-100" : ""}`}
         >
-          <header className="flex items-baseline justify-between gap-3 border-b border-cream/10 px-4 pb-3 pt-4 pr-36">
-            <h2 className="font-bold">
-              {listed.length} {listed.length === 1 ? "club" : "clubs"}
-              <span className="block text-xs font-normal text-cream/50">
+          <button
+            type="button"
+            onClick={() => setListOpen((o) => !o)}
+            aria-expanded={listOpen}
+            aria-controls="club-list-items"
+            className={`flex w-full flex-col items-center gap-1 px-5 pt-2 ${listOpen ? "pb-3" : "pb-10 md:pb-3"}`}
+          >
+            <span aria-hidden className="h-1.5 w-10 rounded-full bg-cream/25" />
+            <span className="flex w-full items-baseline justify-between gap-3">
+              <span className="font-display text-lg">
+                {listed.length} {listed.length === 1 ? "CLUB" : "CLUBS"}
+              </span>
+              <span className="text-xs text-cream/60">
                 {filters.origin ? `nearest to ${filters.origin.label}` : "in this part of the map"}
               </span>
-            </h2>
-          </header>
-          <ul className="flex-1 divide-y divide-cream/5 overflow-y-auto px-4" data-testid="club-list">
-            {listed.slice(0, listLimit).map((p) => (
-              <li key={p.id} className="flex items-start justify-between gap-3 py-3">
+            </span>
+            <span className="sr-only">{listOpen ? "Hide the list" : "Show the list"}</span>
+          </button>
+          {listOpen && (
+            <>
+              <ul
+                id="club-list-items"
+                className={`flex-1 divide-y divide-cream/5 overflow-y-auto px-4 ${listed.length > listLimit ? "" : "pb-10 md:pb-0"}`}
+                data-testid="club-list"
+              >
+                {listed.slice(0, listLimit).map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: 13 });
+                        setSelected(p.id);
+                        setListOpen(false);
+                      }}
+                      className="flex w-full items-center gap-3 py-3 text-left"
+                    >
+                      <MetalPin
+                        name={p.name}
+                        look={tiers[p.id] ?? (p.collected ? "bronze" : "locked")}
+                        size="sm"
+                      />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate font-bold">{p.name}</span>
+                        <span className="truncate text-xs text-cream/55">
+                          {[
+                            p.town,
+                            p.distance != null ? formatMiles(p.distance) : null,
+                            p.totalCourts ? `${p.totalCourts} courts` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                        <ClubTags p={p} tier={tiers[p.id]} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+                {listed.length === 0 && (
+                  <li className="py-6 text-sm text-cream/60">
+                    No clubs here. Zoom out or change the filters.
+                  </li>
+                )}
+              </ul>
+              {listed.length > listLimit && (
                 <button
                   type="button"
-                  onClick={() => {
-                    mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: 13 });
-                    if (window.matchMedia("(max-width: 767px)").matches) setListOpen(false);
-                  }}
-                  className="min-w-0 text-left"
+                  onClick={() => setListLimit((n) => n + 40)}
+                  className="border-t border-cream/10 pb-11 pt-3 text-sm text-brand-300 md:pb-3"
                 >
-                  <span className="block truncate font-medium">{p.name}</span>
-                  <span className="block text-xs text-cream/50">
-                    {[
-                      p.town,
-                      p.distance != null ? formatMiles(p.distance) : null,
-                      p.totalCourts ? `${p.totalCourts} courts` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                  <span className="mt-1 flex flex-wrap gap-1 text-[11px]">
-                    {p.partner && (
-                      <span className="rounded-full bg-brand-400/15 px-2 py-0.5 text-brand-300">Partner</span>
-                    )}
-                    {p.chappersTour && (
-                      <span className="rounded-full bg-yellow-400/15 px-2 py-0.5 text-yellow-300">
-                        Chappers Tour
-                      </span>
-                    )}
-                    {p.collected && <span className="rounded-full bg-cream/10 px-2 py-0.5">✓ Collected</span>}
-                    {p.playerScore != null && (
-                      <span className="rounded-full bg-cream/10 px-2 py-0.5">
-                        ★ {p.playerScore.toFixed(1)} <span className="text-cream/50">({p.reviewCount})</span>
-                      </span>
-                    )}
-                  </span>
+                  Show more ({listed.length - listLimit} left)
                 </button>
-                <Link href={`/clubs/${p.slug}`} className="shrink-0 pt-0.5 text-sm text-brand-300">
-                  View
-                </Link>
-              </li>
-            ))}
-            {listed.length === 0 && (
-              <li className="py-6 text-sm text-cream/60">No clubs here. Zoom out or change the filters.</li>
-            )}
-          </ul>
-          {listed.length > listLimit && (
-            <button
-              type="button"
-              onClick={() => setListLimit((n) => n + 40)}
-              className="border-t border-cream/10 py-3 text-sm text-brand-300"
-            >
-              Show more ({listed.length - listLimit} left)
-            </button>
+              )}
+            </>
           )}
         </section>
-      </div>
+      )}
     </div>
+  );
+}
+
+function ClubTags({ p, tier }: { p: PinResult; tier?: Tier }) {
+  return (
+    <span className="mt-1 flex flex-wrap gap-1 text-[11px]">
+      {p.partner && <span className="rounded-full bg-brand-400/15 px-2 py-0.5 text-brand-300">Partner</span>}
+      {p.chappersTour && <span className="rounded-full bg-ball/15 px-2 py-0.5 text-ball">Chappers Tour</span>}
+      {p.collected && (
+        <span className="rounded-full bg-cream/10 px-2 py-0.5 capitalize">
+          ✓ {tier ? `${tier} pin` : "Collected"}
+        </span>
+      )}
+      {p.playerScore != null && (
+        <span className="rounded-full bg-cream/10 px-2 py-0.5">
+          ★ {p.playerScore.toFixed(1)} <span className="text-cream/50">({p.reviewCount})</span>
+        </span>
+      )}
+    </span>
   );
 }
 

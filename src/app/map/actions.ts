@@ -49,6 +49,7 @@ export async function geocodePlace(input: string): Promise<GeocodeResult> {
  */
 export async function getMyMapState(): Promise<{
   collected: number[];
+  tiers: Record<number, "bronze" | "silver" | "gold">;
   chips: string[];
   radiusMiles: number | null;
 } | null> {
@@ -57,7 +58,7 @@ export async function getMyMapState(): Promise<{
   const userId = claims?.claims?.sub;
   if (!userId) return null;
   const [{ data }, { data: prefs }] = await Promise.all([
-    supabase.from("my_collection").select("club_id"),
+    supabase.from("my_collection").select("club_id, tier"),
     supabase
       .from("player_preferences")
       .select("court_preference, travel_miles")
@@ -67,6 +68,9 @@ export async function getMyMapState(): Promise<{
   const defaults = defaultMapFilters(prefs ?? null);
   return {
     collected: (data ?? []).flatMap((r) => (r.club_id != null ? [r.club_id] : [])),
+    tiers: Object.fromEntries(
+      (data ?? []).flatMap((r) => (r.club_id != null && r.tier ? [[r.club_id, r.tier]] : [])),
+    ),
     chips: defaults.facilities.map((f) => `facility:${f}`),
     radiusMiles: defaults.radiusMiles,
   };
