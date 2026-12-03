@@ -133,15 +133,6 @@ function pinImage(colour: string, metal = false) {
   c.lineWidth = 1.5 * k;
   c.strokeStyle = navy;
   c.stroke();
-  if (metal) {
-    // A bright rim catching the light, like a polished badge.
-    c.beginPath();
-    c.arc(cx, cy, r - 2 * k, Math.PI * 1.05, Math.PI * 1.6);
-    c.lineWidth = 1.2 * k;
-    c.lineCap = "round";
-    c.strokeStyle = "rgba(255,255,240,0.9)";
-    c.stroke();
-  }
   return { image: c.getImageData(0, 0, w, h), pixelRatio: k };
 }
 
