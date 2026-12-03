@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getUserId } from "@/lib/auth";
+import { getStaffRoles, getUserId } from "@/lib/auth";
 import { MetalPin, type Tier } from "@/components/game";
 import { getMyQuests } from "@/lib/data/quests";
 import { getPlayerSummary } from "@/lib/data/player";
@@ -105,6 +105,7 @@ async function Me() {
     { data: profile },
     { data: showcase },
     p,
+    staffRoles,
   ] = await Promise.all([
     supabase.from("my_collection").select("slug", { count: "exact", head: true }),
     supabase.from("my_rewards").select("code", { count: "exact", head: true }),
@@ -119,6 +120,7 @@ async function Me() {
       .maybeSingle(),
     supabase.rpc("my_showcase"),
     getPlayerSummary(supabase, userId),
+    getStaffRoles(userId),
   ]);
   const pins = (showcase as ShowcaseBadge[] | null) ?? [];
   const done = quests.filter((q) => q.completed_at).length;
@@ -189,6 +191,12 @@ async function Me() {
         <Tile href="/me/rewards" label="REWARDS" icon="rewards" count={rewards ?? 0} />
         <Tile href="/me/settings" label="SETTINGS" icon="settings" />
       </nav>
+
+      {staffRoles.length > 0 && (
+        <Link href="/admin" className="panel p-4 font-display text-sm text-ball">
+          ADMIN →
+        </Link>
+      )}
 
       {!!managed && (
         <Link href="/manage" className="panel p-4 font-display text-sm text-brand-300">

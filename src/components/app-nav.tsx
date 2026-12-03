@@ -72,22 +72,22 @@ const ScanIcon = ({ size = 30 }: { size?: number }) => (
 );
 
 /** Top bar on wide screens, a bottom tab bar with a raised Scan button on phones. Hidden in staff areas. */
-export function AppNav() {
+export function AppNav({ admin }: { admin?: React.ReactNode }) {
   // The address is only known per request, so the bar first renders with nothing highlighted.
   return (
-    <Suspense fallback={<NavBars path="" />}>
-      <CurrentNav />
+    <Suspense fallback={<NavBars path="" admin={admin} />}>
+      <CurrentNav admin={admin} />
     </Suspense>
   );
 }
 
-function CurrentNav() {
+function CurrentNav({ admin }: { admin?: React.ReactNode }) {
   const path = usePathname() ?? "/";
   if (path.startsWith("/admin")) return null;
-  return <NavBars path={path} />;
+  return <NavBars path={path} admin={admin} />;
 }
 
-function NavBars({ path }: { path: string }) {
+function NavBars({ path, admin }: { path: string; admin?: React.ReactNode }) {
   const [home, map, quests, me] = TABS;
   const tab = (t: Tab) => {
     const on = t.match(path);
@@ -128,6 +128,7 @@ function NavBars({ path }: { path: string }) {
           >
             Friends
           </Link>
+          {admin}
         </nav>
         <Link
           href="/scan"
