@@ -7,7 +7,7 @@ import { EmailForm } from "./email-form";
 export const metadata = { title: "Sign in" };
 
 const errors: Record<string, string> = {
-  link: "That sign-in link has expired or was already used. Please request a new one.",
+  link: "That sign-in link didn't work. It may have expired, been used already, or been opened in a different browser from the one you asked from. Please request a new one.",
   provider: "We couldn't reach that sign-in provider. Please try again.",
 };
 
@@ -28,7 +28,12 @@ async function SignInForms({ searchParams }: { searchParams: PageProps<"/sign-in
           <form action={signInWithProvider} className="flex flex-col gap-2">
             <input type="hidden" name="next" value={next} />
             {providers.map((p) => (
-              <button key={p} name="provider" value={p} className="rounded-md border border-white/20 px-4 py-2 font-medium">
+              <button
+                key={p}
+                name="provider"
+                value={p}
+                className="rounded-md border border-white/20 px-4 py-2 font-medium"
+              >
                 Continue with {p === "google" ? "Google" : "Apple"}
               </button>
             ))}

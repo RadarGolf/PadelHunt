@@ -1,0 +1,62 @@
+name: Configure sign-in
+
+# Run by hand from the Actions tab. Points Supabase sign-in at the live site and switches the
+# sign-in email to a link that works on any device (it is checked by our server, so it no longer
+# has to be opened in the same browser that asked for it).
+#
+# Sets, on the live Supabase project: Site URL, allowed redirect URLs, and the sign-in and
+# confirm-signup email templates (from supabase/templates/sign-in-link.html).
+# Needs these repository secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID.
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: "The live site address, e.g. https://padel-hunt.vercel.app"
+        required: true
+        type: string
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+      SITE_URL_INPUT: ${{ inputs.site_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check inputs
+        run: |
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_ID; do
+            [ -n "${!v}" ] || { echo "::error::Missing repository secret $v"; exit 1; }
+          done
+          site="${SITE_URL_INPUT%/}"
+          case "$site" in http*) ;; *) site="https://$site" ;; esac
+          site=$(node -e 'console.log(new URL(process.argv[1]).origin)' "$site")
+          case "$site" in https://*) ;; *) echo "::error::The site address must start with https://"; exit 1 ;; esac
+          echo "SITE=$site" >> "$GITHUB_ENV"
+          echo "Configuring sign-in for $site"
+      - name: Update Supabase auth settings
+        run: |
+          body=$(jq -n \
+            --arg site "$SITE" \
+            --arg allow "$SITE/**,http://localhost:3000/**" \
+            --rawfile template supabase/templates/sign-in-link.html \
+            '{
+              site_url: $site,
+              uri_allow_list: $allow,
+              mailer_subjects_magic_link: "Your PadelHunt sign-in link",
+              mailer_templates_magic_link_content: $template,
+              mailer_subjects_confirmation: "Your PadelHunt sign-in link",
+              mailer_templates_confirmation_content: $template
+            }')
+          status=$(curl -sS -o response.json -w '%{http_code}' -X PATCH \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$body")
+          if [ "$status" -ge 300 ]; then
+            echo "::error::Supabase said $status"; jq -r '.message // .' response.json; exit 1
+          fi
+          jq '{site_url, uri_allow_list, mailer_subjects_magic_link}' response.json
+          echo "Done. Request a new sign-in email: older emails still use the old link."

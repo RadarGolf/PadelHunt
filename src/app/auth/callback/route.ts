@@ -6,7 +6,8 @@ import { safeNext } from "@/lib/auth";
 // Handles both OAuth (?code=) and email link (?token_hash=&type=) sign in.
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
-  const next = safeNext(searchParams.get("next"));
+  // Links from the sign-in email template carry no "next", so land on the player's page.
+  const next = safeNext(searchParams.get("next") ?? (searchParams.get("token_hash") ? "/me" : "/"));
   const supabase = await createClient();
 
   const code = searchParams.get("code");

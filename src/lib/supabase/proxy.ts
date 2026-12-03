@@ -2,9 +2,13 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { publicEnv } from "@/lib/env";
+import { signInHandoff } from "@/lib/sign-in-handoff";
 
 /** Refreshes the Supabase session cookie on every request. */
 export async function updateSession(request: NextRequest) {
+  const handoff = signInHandoff(request);
+  if (handoff) return handoff;
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
