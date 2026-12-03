@@ -127,8 +127,8 @@ const NEEDS: Record<string, string> = {
 };
 
 const REWARD_NOTE: Record<string, string> = {
-  granted: "Reward unlocked: see Your rewards.",
-  already_given: "Reward unlocked: see Your rewards.",
+  granted: "Reward unlocked: find the code in Profile, Rewards.",
+  already_given: "Reward unlocked: find the code in Profile, Rewards.",
   needs_phone: "Check your phone number to unlock the reward.",
   out_of_codes: "Reward codes are on their way. We'll top them up soon.",
   unavailable: "This reward has ended.",

@@ -517,6 +517,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"profile_showcase": {
+                  Row: {
+                    "badge_id": number,"slot": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "badge_id": number,"slot": number,"user_id": string
+                  }
+                  Update: {
+                    "badge_id"?: number,"slot"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_showcase_badge_id_fkey"
+      columns: ["badge_id"]
+isOneToOne: false
+      referencedRelation: "badges"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_path": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"handle": string | null,"held_at": string | null,"held_reason": string | null,"home_area_id": number | null,"home_area_set_at": string | null,"home_club_id": number | null,"id": string,"invited_by": string | null,"is_public": boolean,"phone_verified_at": string | null,"public_hidden_at": string | null,"updated_at": string
@@ -1118,6 +1138,9 @@ isOneToOne: false
 "my_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"my_showcase":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "nation_from_location":
 { Args: { "g": unknown }; Returns: string
                            },
@@ -1222,11 +1245,17 @@ isOneToOne: false
 "set_partner":
 { Args: { "active": boolean,"target_club": number }; Returns: undefined
                            },
+"set_showcase":
+{ Args: { "badge_ids": (number)[] }; Returns: number
+                           },
 "setting_bool":
 { Args: { "fallback": boolean,"k": string }; Returns: boolean
                            },
 "setting_int":
 { Args: { "fallback": number,"k": string }; Returns: number
+                           },
+"showcase_for":
+{ Args: { "player": string }; Returns: Json
                            },
 "slugify":
 { Args: { "input": string }; Returns: string

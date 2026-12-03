@@ -14,6 +14,7 @@ type Profile = {
   clubs: number;
   counties: number;
   badges: { slug: string; name: string; tier: Tier; earned_at: string }[];
+  showcase?: { slug: string; name: string; tier: Tier }[];
   quests: { slug: string; title: string; completed_at: string }[];
 };
 
@@ -30,7 +31,10 @@ export async function generateMetadata({ params }: PageProps<"/u/[handle]">): Pr
   const p = await loadProfile((await params).handle);
   if (!p) return { title: "Player not found", robots: { index: false } };
   const name = p.display_name ?? `@${p.handle}`;
-  return { title: `${name} on PadelHunt`, description: `${name} has collected ${p.clubs} padel clubs and ${p.badges.length} badges.` };
+  return {
+    title: `${name} on PadelHunt`,
+    description: `${name} has collected ${p.clubs} padel clubs and ${p.badges.length} badges.`,
+  };
 }
 
 async function ProfileView({ params }: { params: PageProps<"/u/[handle]">["params"] }) {
@@ -41,7 +45,12 @@ async function ProfileView({ params }: { params: PageProps<"/u/[handle]">["param
       <header className="flex flex-col gap-1">
         <h1 className="text-4xl font-black">{p.display_name ?? `@${p.handle}`}</h1>
         <p className="text-cream/60">
-          @{p.handle} · hunting since {new Date(p.joined).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Europe/London" })}
+          @{p.handle} · hunting since{" "}
+          {new Date(p.joined).toLocaleDateString("en-GB", {
+            month: "long",
+            year: "numeric",
+            timeZone: "Europe/London",
+          })}
         </p>
         {p.bio && <p className="mt-2 text-cream/80">{p.bio}</p>}
       </header>
@@ -51,22 +60,27 @@ async function ProfileView({ params }: { params: PageProps<"/u/[handle]">["param
           ["Counties", p.counties],
           ["Badges", p.badges.length],
         ].map(([label, n]) => (
-          <div key={label} className="rounded-lg border border-cream/10 p-4">
+          <div key={label} className="panel p-4">
             <dt className="text-xs uppercase tracking-wide text-cream/50">{label}</dt>
             <dd className="text-3xl font-black text-brand-300">{n}</dd>
           </div>
         ))}
       </dl>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-bold">Badge cabinet</h2>
-        {p.badges.length ? (
-          <div className="flex flex-wrap gap-3">
-            {p.badges.map((b) => (
+      <section className="panel flex flex-col gap-3 p-4">
+        <h2 className="text-lg">Showcase</h2>
+        {p.showcase?.length ? (
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+            {p.showcase.map((b) => (
               <BadgePin key={b.slug} name={b.name} tier={b.tier} />
             ))}
           </div>
         ) : (
           <p className="text-cream/60">No badges yet.</p>
+        )}
+        {p.badges.length > (p.showcase?.length ?? 0) && (
+          <p className="text-sm text-cream/60">
+            {p.badges.length} badge{p.badges.length === 1 ? "" : "s"} earned in all.
+          </p>
         )}
       </section>
       {p.quests.length > 0 && (

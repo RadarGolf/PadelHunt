@@ -1,6 +1,9 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(48);
+-- These tests count visits against fixed club badge tiers, whatever the shipped defaults are.
+update public.settings set value = '5' where key = 'club_badge.silver_visits';
+update public.settings set value = '15' where key = 'club_badge.gold_visits';
 
 -- d1 hunter, d2 and d3 friends-to-be, d4 invited newcomer, d5 editor
 insert into auth.users (id, email) values

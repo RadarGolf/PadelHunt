@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { getUserId } from "@/lib/auth";
 import { readHomeClub } from "@/app/welcome/actions";
 import { friendlyError, type FormState } from "@/lib/forms";
@@ -137,4 +137,24 @@ export async function buyReward(_: FormState, form: FormData): Promise<FormState
     default:
       return { error: "This reward isn't available any more." };
   }
+}
+
+/** Save the badges a player shows on their profile, in order (up to 6). */
+export async function saveShowcase(_: FormState, form: FormData): Promise<FormState> {
+  const ids = form
+    .getAll("badge")
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 6);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_showcase", { badge_ids: ids });
+  if (error) return { error: friendlyError(error, "Couldn't save your showcase. Try again.") };
+  // The public profile is cached by handle, so show the new picks there straight away.
+  const userId = await getUserId();
+  const { data: me } = userId
+    ? await supabase.from("profiles").select("handle").eq("id", userId).maybeSingle()
+    : { data: null };
+  if (me?.handle) updateTag(`profile:${me.handle.toLowerCase()}`);
+  refresh();
+  return { ok: true, message: "Showcase saved." };
 }
