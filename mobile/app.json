@@ -8,9 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000000",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "exposdk:58.0.0",
     "ios": {
       "bundleIdentifier": "uk.co.padelhunt.app",
       "supportsTablet": false,
