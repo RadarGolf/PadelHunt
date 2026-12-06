@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { cascade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
 import { getProfile, searchAreas } from "@/lib/data";
@@ -87,7 +88,7 @@ export default function HomeTown() {
 
         <View style={{ gap: 8 }}>
           {results.slice(0, 6).map((r, i) => (
-            <Animated.View key={r.id} entering={FadeInDown.delay(i * 35)}>
+            <Animated.View key={r.id} entering={rise(cascade(i))}>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {

@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Share, StyleSheet, TextInput, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { cascade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
@@ -168,7 +169,7 @@ export default function FriendsScreen() {
           <View style={{ gap: 8 }}>
             <Kicker>{mates.length ? `Your crew · ${mates.length}` : "Your crew"}</Kicker>
             {mates.map((f, i) => (
-              <Animated.View key={f.userId} entering={FadeInDown.delay(Math.min(i, 8) * 40)}>
+              <Animated.View key={f.userId} entering={rise(cascade(i, 0, 8))}>
                 <Panel style={s.row}>
                   <Avatar name={f.handle} />
                   <View style={{ flex: 1 }}>

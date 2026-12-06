@@ -100,15 +100,3 @@ export function PulseRing({
     />
   );
 }
-
-/** Gentle up-down float for coins and the ball guide. */
-export function useBob(amount = 1.2, duration = 2400) {
-  const reduce = useReducedMotion();
-  const p = useSharedValue(0);
-  useEffect(() => {
-    if (reduce) return;
-    p.set(withRepeat(withTiming(1, { duration, easing: Easing.inOut(Easing.sin) }), -1, true));
-    return () => cancelAnimation(p);
-  }, [reduce, duration, p]);
-  return useAnimatedStyle(() => ({ transform: [{ translateY: -amount * p.value }] }));
-}

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { cascade, rise } from "@/ui/motion";
 import { dayLabel, type Board, type BoardMetric, type CrownBoard, type FeedItem } from "@/lib/data";
 import { CrownIcon } from "@/ui/icons";
 import { Kicker, Panel, Txt } from "@/ui/kit";
@@ -87,7 +88,7 @@ export function BoardList({ board }: { board: Board }) {
         </Txt>
       ) : null}
       {board.rows.map((r, i) => (
-        <Animated.View key={`${r.handle}-${r.rank}`} entering={FadeInDown.delay(Math.min(i, 10) * 30)}>
+        <Animated.View key={`${r.handle}-${r.rank}`} entering={rise(cascade(i, 0, 10))}>
           <RankRow {...r} suffix={unit(board.metric, r.score)} />
         </Animated.View>
       ))}
@@ -153,7 +154,7 @@ export function FeedList({ items }: { items: FeedItem[] }) {
       {items.map((it, i) => (
         <Animated.View
           key={`${it.handle}-${it.kind}-${it.title}-${i}`}
-          entering={FadeInDown.delay(Math.min(i, 10) * 30)}
+          entering={rise(cascade(i, 0, 10))}
         >
           <Pressable
             disabled={!it.club_slug}
