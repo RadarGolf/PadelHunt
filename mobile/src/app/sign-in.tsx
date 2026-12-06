@@ -93,7 +93,7 @@ export default function SignIn() {
             <GlassCoin size={96} label="1" />
           ) : (
             <Animated.Image
-              entering={ZoomIn.springify().damping(12)}
+              entering={ZoomIn.springify().damping(16)}
               source={require("../../assets/logo-orange.png")}
               style={{ width: 88, height: 90 }}
               resizeMode="contain"

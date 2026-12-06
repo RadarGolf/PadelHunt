@@ -20,7 +20,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const atClub = useAtClub();
   const stop = t.active ? TOUR_STOPS[t.step] : null;
   const current = state.routes[state.index]?.name;
-  const bob = useBob(4, 1600);
+  const bob = useBob(0.8, 1600);
 
   const open = (name: Name) => {
     const route = state.routes.find((r) => r.name === name);
@@ -73,7 +73,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             pointerEvents="none"
             style={[s.dim, { bottom: 0, height: 2000 }]}
           />
-          <Animated.View key={t.step} entering={FadeInDown.springify().damping(16)} style={s.tipWrap} pointerEvents="box-none">
+          <Animated.View key={t.step} entering={FadeInDown.springify().damping(18)} style={s.tipWrap} pointerEvents="box-none">
             <View style={s.tip}>
               <Animated.View style={[s.ball, bob]} />
               <View style={{ flex: 1, gap: 4 }}>

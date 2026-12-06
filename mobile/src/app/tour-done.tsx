@@ -11,13 +11,13 @@ import { colors } from "@/theme";
 /** End of the Rookie hunt. One way out: straight to the map (Sam, 5 Dec). */
 export default function TourDone() {
   const insets = useSafeAreaInsets();
-  const bob = useBob(7);
+  const bob = useBob(1.4);
   return (
     <View style={{ flex: 1, backgroundColor: colors.black, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20, paddingHorizontal: 20 }}>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <Rays size={600} opacity={0.2} />
         <Glow size={360} opacity={0.45} />
-        <Animated.View entering={ZoomIn.springify().damping(9)} style={bob}>
+        <Animated.View entering={ZoomIn.springify().damping(14)} style={bob}>
           <GlassCoin size={190} label="5" ticks />
         </Animated.View>
       </View>
