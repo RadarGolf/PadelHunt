@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authMessage } from "@/lib/auth";
 import { env } from "@/lib/env";
@@ -91,7 +92,13 @@ export default function SignIn() {
           {params.reason === "scan" ? (
             <GlassCoin size={96} label="1" />
           ) : (
-            <Image source={require("../../assets/logo-orange.png")} style={{ width: 88, height: 88 }} resizeMode="contain" accessibilityLabel="PadelHunt" />
+            <Animated.Image
+              entering={ZoomIn.springify().damping(12)}
+              source={require("../../assets/logo-orange.png")}
+              style={{ width: 88, height: 90 }}
+              resizeMode="contain"
+              accessibilityLabel="PadelHunt"
+            />
           )}
           <Txt v="display" style={{ textAlign: "center" }}>
             {params.reason === "scan" ? "Keep this coin" : mode === "in" ? "Welcome back" : "Join the hunt"}

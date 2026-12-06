@@ -5,6 +5,7 @@ import Animated, {
   Easing,
   FadeIn,
   FadeInDown,
+  FadeInLeft,
   FadeInUp,
   FadeOut,
   ZoomIn,
@@ -85,6 +86,9 @@ export default function Welcome() {
   );
 }
 
+/* Wordmark height on the splash; the full mark is 1924 x 159. */
+const WM_H = 26;
+
 /* ---------- 0. splash: ball bounces, court draws, logo shines ---------- */
 
 function Splash({ onDone: done }: { onDone: () => void }) {
@@ -111,7 +115,7 @@ function Splash({ onDone: done }: { onDone: () => void }) {
     ));
     court.set(withDelay(500, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) })));
     mark.set(withDelay(1250, withTiming(1, { duration: 450, easing: Easing.out(Easing.back(1.6)) })));
-    const t = setTimeout(onDone, 2800);
+    const t = setTimeout(onDone, 3200);
     return () => clearTimeout(t);
   }, [reduce, y, court, mark, onDone]);
   /* The ball lands, then turns into the logo. */
@@ -132,12 +136,26 @@ function Splash({ onDone: done }: { onDone: () => void }) {
       </Animated.View>
       <Animated.View style={[s.ball, ball]} />
       <Animated.View style={[{ position: "absolute" }, logo]}>
-        <Image source={require("../../assets/logo-orange.png")} style={{ width: 112, height: 112 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+        <Image source={require("../../assets/logo-orange.png")} style={{ width: 112, height: 114 }} resizeMode="contain" accessibilityIgnoresInvertColors />
       </Animated.View>
-      <Animated.View entering={reduce ? undefined : FadeInUp.delay(1100).duration(500)} style={{ position: "absolute", bottom: "22%", alignItems: "center", gap: 6 }}>
-        <Txt v="display" style={{ fontSize: 44, lineHeight: 48 }}>PADELHUNT</Txt>
-        <Kicker style={{ color: colors.grey }}>Bag every club</Kicker>
-      </Animated.View>
+      {/* Wordmark: PADEL slides in, then HUNT punches in orange, then the line. */}
+      <View style={{ position: "absolute", bottom: "22%", alignItems: "center", gap: 14 }} accessible accessibilityLabel="PadelHunt. Bag every club">
+        <View style={{ flexDirection: "row" }}>
+          <Animated.Image
+            entering={reduce ? undefined : FadeInLeft.delay(1150).duration(420).easing(Easing.out(Easing.cubic))}
+            source={require("../../assets/wordmark-padel.png")}
+            style={{ width: WM_H * (1053 / 159), height: WM_H }}
+          />
+          <Animated.Image
+            entering={reduce ? undefined : ZoomIn.delay(1500).springify().damping(11)}
+            source={require("../../assets/wordmark-hunt.png")}
+            style={{ width: WM_H * (871 / 159), height: WM_H }}
+          />
+        </View>
+        <Animated.View entering={reduce ? undefined : FadeInUp.delay(1850).duration(400)}>
+          <Kicker style={{ color: colors.grey }}>Bag every club</Kicker>
+        </Animated.View>
+      </View>
     </Pressable>
   );
 }
