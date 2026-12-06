@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -96,6 +96,7 @@ function Splash({ onDone: done }: { onDone: () => void }) {
   const onDone = useCallback(() => ref.current(), []);
   const y = useSharedValue(reduce ? 0 : -320);
   const court = useSharedValue(reduce ? 1 : 0);
+  const mark = useSharedValue(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       const t = setTimeout(onDone, 900);
@@ -109,10 +110,13 @@ function Splash({ onDone: done }: { onDone: () => void }) {
       withTiming(0, { duration: 150, easing: Easing.in(Easing.quad) }),
     ));
     court.set(withDelay(500, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) })));
-    const t = setTimeout(onDone, 2300);
+    mark.set(withDelay(1250, withTiming(1, { duration: 450, easing: Easing.out(Easing.back(1.6)) })));
+    const t = setTimeout(onDone, 2800);
     return () => clearTimeout(t);
-  }, [reduce, y, court, onDone]);
-  const ball = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }, { scaleY: y.value > -6 ? 0.85 : 1 }] }));
+  }, [reduce, y, court, mark, onDone]);
+  /* The ball lands, then turns into the logo. */
+  const ball = useAnimatedStyle(() => ({ opacity: 1 - mark.value, transform: [{ translateY: y.value }, { scaleY: y.value > -6 ? 0.85 : 1 }] }));
+  const logo = useAnimatedStyle(() => ({ opacity: mark.value, transform: [{ scale: 0.4 + mark.value * 0.6 }, { rotate: `${(1 - mark.value) * -30}deg` }] }));
   const courtStyle = useAnimatedStyle(() => ({ opacity: court.value, transform: [{ scaleX: 0.6 + court.value * 0.4 }] }));
   return (
     <Pressable style={{ flex: 1, alignItems: "center", justifyContent: "center" }} onPress={onDone} accessibilityLabel="PadelHunt. Tap to continue">
@@ -127,6 +131,9 @@ function Splash({ onDone: done }: { onDone: () => void }) {
         </Svg>
       </Animated.View>
       <Animated.View style={[s.ball, ball]} />
+      <Animated.View style={[{ position: "absolute" }, logo]}>
+        <Image source={require("../../assets/logo-orange.png")} style={{ width: 112, height: 112 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      </Animated.View>
       <Animated.View entering={reduce ? undefined : FadeInUp.delay(1100).duration(500)} style={{ position: "absolute", bottom: "22%", alignItems: "center", gap: 6 }}>
         <Txt v="display" style={{ fontSize: 44, lineHeight: 48 }}>PADELHUNT</Txt>
         <Kicker style={{ color: colors.grey }}>Bag every club</Kicker>
