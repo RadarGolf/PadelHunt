@@ -1,0 +1,389 @@
+import { router } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  FadeOut,
+  ZoomIn,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Line, Rect } from "react-native-svg";
+import { getPins } from "@/lib/data";
+import { setPrefs } from "@/lib/prefs";
+import { UK_DOTS } from "@/lib/ukdots";
+import { askLocation } from "@/lib/where";
+import { GlassCoin, MetalCoin } from "@/ui/coin";
+import { Glow, PulseRing, Rays, useBob } from "@/ui/fx";
+import { Button, Kicker, Ring, Txt, tap } from "@/ui/kit";
+import { colors, fonts, radius } from "@/theme";
+
+/**
+ * First open. Teaches by playing: a practice scan, three quick cards, then location and an account.
+ * Self-paced: after the splash nothing moves on until the player taps (Sam, 5 Dec).
+ */
+export default function Welcome() {
+  const insets = useSafeAreaInsets();
+  const [step, setStep] = useState(0);
+  const [total, setTotal] = useState<number | null>(null);
+  const [dots, setDots] = useState<[number, number][]>(UK_DOTS);
+
+  useEffect(() => {
+    getPins()
+      .then((p) => {
+        setTotal(p.length);
+        if (p.length > 40) setDots(project(p));
+      })
+      .catch(() => {});
+  }, []);
+
+  const go = (n: number) => {
+    tap();
+    setStep(n);
+  };
+
+  const finish = async (to: "up" | "in" | "guest") => {
+    await setPrefs({ introDone: true, guest: to === "guest" });
+    if (to === "guest") router.replace("/map");
+    else router.replace({ pathname: "/sign-in", params: { mode: to } });
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.black }}>
+      {step > 0 && step < 5 ? (
+        <View style={[s.top, { paddingTop: insets.top + 10 }]}>
+          <View style={{ flexDirection: "row", gap: 6 }}>
+            {[1, 2, 3, 4].map((i) => (
+              <View key={i} style={[s.pip, i <= step && s.pipOn, i === step && { width: 22 }]} />
+            ))}
+          </View>
+          <Pressable onPress={() => go(5)} accessibilityRole="button" hitSlop={12}>
+            <Txt style={{ fontFamily: fonts.bodySemi, color: colors.grey }}>Skip</Txt>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <View style={{ flex: 1, paddingTop: insets.top + 50, paddingBottom: insets.bottom + 20, paddingHorizontal: 20 }}>
+        {step === 0 ? <Splash onDone={() => setStep(1)} /> : null}
+        {step === 1 ? <Hook total={total} dots={dots} onNext={() => go(2)} /> : null}
+        {step === 2 ? <Practice onNext={() => go(3)} /> : null}
+        {step === 3 ? <Cards onNext={() => go(4)} /> : null}
+        {step === 4 ? <LocationPrimer onNext={() => go(5)} /> : null}
+        {step === 5 ? <KeepCoin onPick={finish} /> : null}
+      </View>
+    </View>
+  );
+}
+
+/** Real club positions squeezed into the hook's map box. */
+function project(pins: { lat: number; lng: number }[]): [number, number][] {
+  const lat0 = 49.9, lat1 = 58.8, lng0 = -6.5, lng1 = 1.8;
+  return pins
+    .filter((p) => p.lat > lat0 && p.lat < lat1 && p.lng > lng0 && p.lng < lng1)
+    .map((p) => [157 + ((p.lng - lng0) / (lng1 - lng0)) * 166, 572 - ((p.lat - lat0) / (lat1 - lat0)) * 440] as [number, number]);
+}
+
+/* ---------- 0. splash: ball bounces, court draws, logo shines ---------- */
+
+function Splash({ onDone: done }: { onDone: () => void }) {
+  const reduce = useReducedMotion();
+  const ref = useRef(done);
+  useEffect(() => {
+    ref.current = done;
+  });
+  const onDone = useCallback(() => ref.current(), []);
+  const y = useSharedValue(reduce ? 0 : -320);
+  const court = useSharedValue(reduce ? 1 : 0);
+  useEffect(() => {
+    if (reduce) {
+      const t = setTimeout(onDone, 900);
+      return () => clearTimeout(t);
+    }
+    y.set(withSequence(
+      withTiming(0, { duration: 420, easing: Easing.in(Easing.quad) }),
+      withTiming(-90, { duration: 260, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 260, easing: Easing.in(Easing.quad) }),
+      withTiming(-28, { duration: 150, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 150, easing: Easing.in(Easing.quad) }),
+    ));
+    court.set(withDelay(500, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) })));
+    const t = setTimeout(onDone, 2300);
+    return () => clearTimeout(t);
+  }, [reduce, y, court, onDone]);
+  const ball = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }, { scaleY: y.value > -6 ? 0.85 : 1 }] }));
+  const courtStyle = useAnimatedStyle(() => ({ opacity: court.value, transform: [{ scaleX: 0.6 + court.value * 0.4 }] }));
+  return (
+    <Pressable style={{ flex: 1, alignItems: "center", justifyContent: "center" }} onPress={onDone} accessibilityLabel="PadelHunt. Tap to continue">
+      <Glow size={420} opacity={0.35} />
+      <Animated.View style={[{ position: "absolute" }, courtStyle]}>
+        <Svg width={260} height={150}>
+          <Rect x={2} y={2} width={256} height={146} rx={6} stroke={colors.orange} strokeWidth={2} fill="none" />
+          <Line x1={130} y1={2} x2={130} y2={148} stroke={colors.orange} strokeWidth={2} />
+          <Line x1={40} y1={2} x2={40} y2={148} stroke={colors.orange} strokeOpacity={0.5} strokeWidth={1.5} />
+          <Line x1={220} y1={2} x2={220} y2={148} stroke={colors.orange} strokeOpacity={0.5} strokeWidth={1.5} />
+          <Line x1={40} y1={75} x2={220} y2={75} stroke={colors.orange} strokeOpacity={0.5} strokeWidth={1.5} />
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[s.ball, ball]} />
+      <Animated.View entering={reduce ? undefined : FadeInUp.delay(1100).duration(500)} style={{ position: "absolute", bottom: "22%", alignItems: "center", gap: 6 }}>
+        <Txt v="display" style={{ fontSize: 44, lineHeight: 48 }}>PADELHUNT</Txt>
+        <Kicker style={{ color: colors.grey }}>Bag every club</Kicker>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/* ---------- 1. hook: every club on one map ---------- */
+
+function Hook({ total, dots, onNext }: { total: number | null; dots: [number, number][]; onNext: () => void }) {
+  const { width } = useWindowDimensions();
+  const [n, setN] = useState(0);
+  const target = total ?? 700;
+  useEffect(() => {
+    const t0 = Date.now();
+    const id = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / 1400);
+      setN(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      if (k >= 1) clearInterval(id);
+    }, 30);
+    return () => clearInterval(id);
+  }, [target]);
+  const box = Math.min(width - 40, 360);
+  const scale = box / 240;
+  const shown = useMemo(() => dots.slice(0, 900), [dots]);
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ height: box * 1.2, alignItems: "center", justifyContent: "center" }}>
+        <Glow size={box} opacity={0.25} />
+        <Animated.View entering={FadeIn.duration(700)} style={{ width: box, height: box * 1.2 }}>
+          <Svg width={box} height={box * 1.2}>
+            {UK_DOTS.map(([x, y], i) => (
+              <Rect key={`uk${i}`} x={(x - 130) * scale} y={(y - 120) * scale * 0.82} width={4} height={4} rx={2} fill={colors.greyDark} />
+            ))}
+            {shown === UK_DOTS
+              ? null
+              : shown.map(([x, y], i) => (
+                  <Rect key={i} x={(x - 130) * scale} y={(y - 120) * scale * 0.82} width={4} height={4} rx={2} fill={colors.orange} opacity={0.85} />
+                ))}
+          </Svg>
+        </Animated.View>
+      </View>
+      <View style={{ flex: 1, justifyContent: "flex-end", gap: 12 }}>
+        <Txt style={{ fontFamily: fonts.display, fontSize: 64, lineHeight: 66, color: colors.orange }} accessibilityLabel={`${target} clubs`}>
+          {n}
+        </Txt>
+        <Txt v="display">padel clubs. How many can you bag?</Txt>
+        <Txt v="small">Scan the QR stand at a partner club to bag it. Collect coins, finish hunts, unlock rewards.</Txt>
+        <Button label="Show me how" onPress={onNext} style={{ marginTop: 8 }} />
+      </View>
+    </View>
+  );
+}
+
+/* ---------- 2. practice scan ---------- */
+
+function Practice({ onNext }: { onNext: () => void }) {
+  const reduce = useReducedMotion();
+  const [phase, setPhase] = useState<"idle" | "scan" | "won">("idle");
+  const laser = useSharedValue(0);
+  const scan = () => {
+    if (phase !== "idle") return;
+    tap("medium");
+    setPhase("scan");
+    if (!reduce) laser.set(withRepeat(withTiming(1, { duration: 380 }), 4, true));
+    setTimeout(() => {
+      setPhase("won");
+      tap("success");
+    }, reduce ? 200 : 1500);
+  };
+  const beam = useAnimatedStyle(() => ({ transform: [{ translateY: laser.value * 150 }] }));
+  const bob = useBob(6);
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        {phase === "won" ? (
+          <>
+            <Rays size={520} opacity={0.18} />
+            <Glow size={320} opacity={0.45} />
+            <Animated.View entering={ZoomIn.springify().damping(10)} style={bob}>
+              <GlassCoin size={170} label="1" ticks />
+            </Animated.View>
+            <Animated.View entering={FadeInDown.delay(250)} style={{ alignItems: "center", marginTop: 20, gap: 6 }}>
+              <Txt style={{ fontFamily: fonts.display, fontSize: 48, color: colors.orange }}>EASY.</Txt>
+              <Txt style={{ color: colors.grey, textAlign: "center" }}>That&apos;s how you bag a club. Every club is a coin.</Txt>
+            </Animated.View>
+          </>
+        ) : (
+          <Pressable onPress={scan} accessibilityRole="button" accessibilityLabel="Scan the practice stand" style={s.stand}>
+            <View style={s.qr}>
+              {Array.from({ length: 49 }, (_, i) => (
+                <View key={i} style={[s.qrCell, { opacity: [0, 1, 2, 7, 8, 9, 5, 6, 13, 35, 36, 42, 43, 44, 18, 24, 26, 31, 40].includes(i) || (i * 7) % 5 === 0 ? 1 : 0.08 }]} />
+              ))}
+              {phase === "scan" ? <Animated.View style={[s.laser, beam]} /> : null}
+            </View>
+            <Kicker style={{ color: colors.black, marginTop: 12 }}>Scan to bag this club</Kicker>
+          </Pressable>
+        )}
+      </View>
+      {phase === "won" ? (
+        <Animated.View entering={FadeIn.delay(400)}>
+          <Button label="Next" onPress={onNext} />
+        </Animated.View>
+      ) : (
+        <View style={{ gap: 10 }}>
+          <Txt v="title" style={{ textAlign: "center" }}>Have a go</Txt>
+          <Txt v="small" style={{ textAlign: "center" }}>This is a practice stand. Tap it like you&apos;d point your camera.</Txt>
+          <Button label={phase === "scan" ? "Scanning…" : "Scan it"} busy={phase === "scan"} onPress={scan} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/* ---------- 3. three cards ---------- */
+
+const CARDS = [
+  { kicker: "Collect", title: "Every visit makes your coin shine", body: "Bronze on your first visit, silver and gold as you keep coming back." },
+  { kicker: "Hunt", title: "Quests turn clubs into missions", body: "Bag every club in your town, try 3 new ones a month, or take on the Chappers tour." },
+  { kicker: "Win", title: "Finish hunts, unlock real rewards", body: "Discount codes from padel brands, earned on court." },
+];
+
+function Cards({ onNext }: { onNext: () => void }) {
+  const [i, setI] = useState(0);
+  const [ring, setRing] = useState(6);
+  useEffect(() => {
+    if (i !== 1) return;
+    const t = setTimeout(() => setRing(9), 500);
+    return () => clearTimeout(t);
+  }, [i]);
+  const c = CARDS[i]!;
+  return (
+    <View style={{ flex: 1 }}>
+      <Animated.View key={i} entering={FadeInDown.springify().damping(16)} exiting={FadeOut.duration(120)} style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 20 }}>
+        <View style={{ height: 220, alignItems: "center", justifyContent: "center" }}>
+          <Glow size={300} opacity={0.3} />
+          {i === 0 ? (
+            <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+              <Animated.View entering={ZoomIn.delay(100)}><MetalCoin size={84} tier="bronze" initials="1" /></Animated.View>
+              <Animated.View entering={ZoomIn.delay(250)}><MetalCoin size={110} tier="silver" initials="3" /></Animated.View>
+              <Animated.View entering={ZoomIn.delay(400)}><MetalCoin size={84} tier="gold" initials="5" /></Animated.View>
+            </View>
+          ) : i === 1 ? (
+            <View style={{ alignItems: "center", gap: 12 }}>
+              <View style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ position: "absolute" }}>
+                  <Ring value={ring / 9} size={150} stroke={12} />
+                </View>
+                <Txt style={{ fontFamily: fonts.display, fontSize: 36, color: colors.white }}>{ring}/9</Txt>
+              </View>
+              <Kicker style={{ color: colors.grey }}>Complete Manchester</Kicker>
+            </View>
+          ) : (
+            <Animated.View entering={ZoomIn.springify()} style={s.ticket}>
+              <View style={{ flex: 1, padding: 18, gap: 4 }}>
+                <Kicker style={{ color: colors.black }}>Reward</Kicker>
+                <Txt numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 34, color: colors.black }}>20% OFF</Txt>
+                <Txt style={{ color: colors.black, fontSize: 13 }}>Padel kit, unlocked by a hunt</Txt>
+              </View>
+              <View style={s.stub} />
+            </Animated.View>
+          )}
+        </View>
+        <View style={{ gap: 8, alignSelf: "stretch" }}>
+          <Kicker>{c.kicker}</Kicker>
+          <Txt v="display">{c.title}</Txt>
+          <Txt style={{ color: colors.grey }}>{c.body}</Txt>
+        </View>
+      </Animated.View>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        {i > 0 ? <Button kind="secondary" label="Back" onPress={() => setI(i - 1)} /> : null}
+        <Button label={i < 2 ? "Next" : "Got it"} style={{ flex: 1 }} onPress={() => {
+          setRing(6);
+          if (i < 2) setI(i + 1);
+          else onNext();
+        }} />
+      </View>
+    </View>
+  );
+}
+
+/* ---------- 4. location ---------- */
+
+function LocationPrimer({ onNext }: { onNext: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 120, height: 120, alignItems: "center", justifyContent: "center" }}>
+          <PulseRing size={120} />
+          <PulseRing size={120} delay={600} />
+          <PulseRing size={120} delay={1200} />
+          <View style={s.pin} />
+        </View>
+      </View>
+      <View style={{ gap: 10 }}>
+        <Txt v="display">Find the clubs near you</Txt>
+        <Txt style={{ color: colors.grey }}>
+          We use your location to show your nearest hunt and to check you&apos;re really at the club when you scan. Only while you use the app.
+        </Txt>
+        <Button
+          label="Turn on location"
+          busy={busy}
+          onPress={async () => {
+            setBusy(true);
+            await askLocation();
+            setBusy(false);
+            onNext();
+          }}
+        />
+        <Button kind="ghost" label="Not now" onPress={onNext} />
+      </View>
+    </View>
+  );
+}
+
+/* ---------- 5. keep your first coin ---------- */
+
+function KeepCoin({ onPick }: { onPick: (to: "up" | "in" | "guest") => void }) {
+  const bob = useBob(6);
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <Rays size={480} opacity={0.14} />
+        <Animated.View entering={ZoomIn.springify()} style={bob}>
+          <GlassCoin size={150} label="1" />
+        </Animated.View>
+      </View>
+      <Animated.View entering={FadeInDown} style={{ gap: 10 }}>
+        <Txt v="display">Keep your first coin</Txt>
+        <Txt style={{ color: colors.grey }}>Make an account so every club you bag is saved, and your friends can find you.</Txt>
+        <Button label="Create account" onPress={() => onPick("up")} />
+        <Button kind="secondary" label="I already have an account" onPress={() => onPick("in")} />
+        <Button kind="ghost" label="Look around first" onPress={() => onPick("guest")} />
+      </Animated.View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  top: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 2, flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20 },
+  pip: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.greyDark },
+  pipOn: { backgroundColor: colors.orange },
+  ball: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.orange, borderWidth: 3, borderColor: colors.sand, shadowColor: colors.orange, shadowOpacity: 0.8, shadowRadius: 20 },
+  stand: { backgroundColor: colors.white, borderRadius: radius.xl, padding: 22, alignItems: "center", shadowColor: colors.orange, shadowOpacity: 0.35, shadowRadius: 30 },
+  qr: { width: 154, height: 154, flexDirection: "row", flexWrap: "wrap", overflow: "hidden" },
+  qrCell: { width: 22, height: 22, backgroundColor: colors.black },
+  laser: { position: "absolute", left: 0, right: 0, top: 0, height: 4, backgroundColor: colors.orange, shadowColor: colors.orange, shadowOpacity: 1, shadowRadius: 12 },
+  ticket: { width: 300, flexDirection: "row", backgroundColor: colors.orange, borderRadius: radius.md, overflow: "hidden", transform: [{ rotate: "-4deg" }] },
+  stub: { width: 46, borderLeftWidth: 2, borderStyle: "dashed", borderColor: "rgba(0,0,0,0.4)" },
+  pin: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.orange, borderWidth: 3, borderColor: colors.sand },
+});

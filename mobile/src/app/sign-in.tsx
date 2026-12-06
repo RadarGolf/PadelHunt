@@ -1,0 +1,139 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { authMessage } from "@/lib/auth";
+import { env } from "@/lib/env";
+import { getProfile } from "@/lib/data";
+import { setPrefs } from "@/lib/prefs";
+import { clearPendingScan, collect, pendingScan } from "@/lib/scanflow";
+import { supabase } from "@/lib/supabase";
+import { GlassCoin } from "@/ui/coin";
+import { Field, type InputRef } from "@/ui/Field";
+import { Close } from "@/ui/icons";
+import { Button, Kicker, Panel, Txt } from "@/ui/kit";
+import { colors, fonts } from "@/theme";
+
+/** Email + password. Apple and Google sign-in arrive with the store builds. */
+export default function SignIn() {
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ mode?: string; reason?: string }>();
+  const [mode, setMode] = useState<"in" | "up">(params.mode === "up" ? "up" : "in");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<null | "confirm" | "reset">(null);
+  const pw = useRef<InputRef>(null);
+
+  const after = async (userId: string) => {
+    await setPrefs({ introDone: true, guest: false });
+    const profile = await getProfile(userId).catch(() => null);
+    const scan = pendingScan();
+    if (!profile?.handle) {
+      router.replace("/home-town");
+      return;
+    }
+    if (scan) {
+      clearPendingScan();
+      await collect(scan.slug, scan.code);
+      return;
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace("/map");
+  };
+
+  const submit = async () => {
+    setError(null);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter your email address.");
+    if (password.length < 7) return setError("Use at least 7 characters for your password.");
+    setBusy(true);
+    try {
+      if (mode === "in") {
+        const { data, error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (e) return setError(authMessage(e));
+        if (data.user) await after(data.user.id);
+      } else {
+        const { data, error: e } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: env.siteUrl },
+        });
+        if (e) return setError(authMessage(e));
+        if (data.session && data.user) await after(data.user.id);
+        else setSent("confirm");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const forgot = async () => {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter your email first, then tap Forgot password.");
+    setBusy(true);
+    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${env.siteUrl}/auth/callback?next=/account/password`,
+    });
+    setBusy(false);
+    if (e) setError(authMessage(e));
+    else setSent("reset");
+  };
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace("/map"));
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: colors.black }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 18 }}>
+        <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={14} style={{ alignSelf: "flex-end" }}>
+          <Close color={colors.white} />
+        </Pressable>
+        <View style={{ alignItems: "center", gap: 12 }}>
+          <GlassCoin size={96} label={params.reason === "scan" ? "1" : "PH"} />
+          <Txt v="display" style={{ textAlign: "center" }}>
+            {params.reason === "scan" ? "Keep this coin" : mode === "in" ? "Welcome back" : "Join the hunt"}
+          </Txt>
+          <Txt v="small" style={{ textAlign: "center" }}>
+            {params.reason === "scan"
+              ? "Sign in or make an account and we'll bag this club for you straight away."
+              : "Your clubs, coins and quests, saved to your account."}
+          </Txt>
+        </View>
+
+        {sent ? (
+          <Panel glow style={{ gap: 8 }}>
+            <Kicker>Check your inbox</Kicker>
+            <Txt>
+              {sent === "confirm"
+                ? `We've sent a link to ${email.trim()}. Tap it to confirm, then come back here and sign in.`
+                : `We've sent a password reset link to ${email.trim()}.`}
+            </Txt>
+            <Button kind="secondary" label="Back to sign in" onPress={() => { setSent(null); setMode("in"); }} />
+          </Panel>
+        ) : (
+          <>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {(["in", "up"] as const).map((m) => (
+                <Pressable
+                  key={m}
+                  onPress={() => { setMode(m); setError(null); }}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: mode === m }}
+                  style={{ flex: 1, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: mode === m ? colors.panel2 : "transparent", borderWidth: 1, borderColor: mode === m ? colors.orange : colors.line }}
+                >
+                  <Txt style={{ fontFamily: fonts.bodySemi }}>{m === "in" ? "Sign in" : "New account"}</Txt>
+                </Pressable>
+              ))}
+            </View>
+            <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => pw.current?.focus()} placeholder="you@example.com" />
+            <Field inputRef={pw} label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === "in" ? "current-password" : "new-password"} textContentType={mode === "in" ? "password" : "newPassword"} returnKeyType="go" onSubmitEditing={submit} placeholder="7 or more characters" />
+            {error ? <Txt style={{ color: "#FF8A65" }} accessibilityLiveRegion="polite">{error}</Txt> : null}
+            <Button label={mode === "in" ? "Sign in" : "Create account"} busy={busy} onPress={submit} />
+            {mode === "in" ? <Button kind="ghost" label="Forgot password?" onPress={forgot} /> : (
+              <Txt v="small" style={{ textAlign: "center" }}>By joining you agree to the PadelHunt terms and privacy policy.</Txt>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

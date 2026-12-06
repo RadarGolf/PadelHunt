@@ -1,0 +1,198 @@
+import { router } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/lib/auth";
+import { getCollection, getPlayer, getProfile, getRewards, getShowcase, useLoad } from "@/lib/data";
+import { GlassCoin, MetalCoin, initialsOf } from "@/ui/coin";
+import { Glow } from "@/ui/fx";
+import { Bar, Button, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
+import { colors, fonts, TAB_SPACE } from "@/theme";
+
+export default function MeScreen() {
+  const insets = useSafeAreaInsets();
+  const { session } = useAuth();
+  const uid = session?.user.id;
+  const data = useLoad(async () => {
+    if (!uid) return null;
+    const [player, profile, collection, showcase, rewards] = await Promise.all([
+      getPlayer(uid),
+      getProfile(uid),
+      getCollection(),
+      getShowcase(),
+      getRewards().catch(() => []),
+    ]);
+    return { player, profile, collection, showcase, rewards };
+  }, [uid]);
+
+  if (!session) {
+    return (
+      <View style={[s.fill, { paddingTop: insets.top + 12, paddingHorizontal: 16, gap: 16 }]}>
+        <Txt v="display">Me</Txt>
+        <Panel style={{ gap: 12, alignItems: "center", paddingVertical: 28 }}>
+          <GlassCoin size={96} label="1" />
+          <Txt v="h2" style={{ textAlign: "center" }}>
+            Your coins live here
+          </Txt>
+          <Txt v="small" style={{ textAlign: "center" }}>
+            Make an account to keep every club you bag, level up and earn rewards.
+          </Txt>
+          <Button label="Sign in or join" style={{ alignSelf: "stretch" }} onPress={() => router.push("/sign-in")} />
+        </Panel>
+        <Button kind="ghost" label="Settings" onPress={() => router.push("/settings")} />
+      </View>
+    );
+  }
+
+  const d = data.data;
+  const p = d?.player;
+  const name = d?.profile?.handle ? `@${d.profile.handle}` : (d?.profile?.displayName ?? "New hunter");
+  const towns = new Set((d?.collection ?? []).map((c) => c.town).filter(Boolean)).size;
+
+  return (
+    <ScrollView
+      style={s.fill}
+      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_SPACE + insets.bottom + 24, paddingHorizontal: 16, gap: 14 }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <View style={s.avatar}>
+          <Glow size={120} opacity={0.35} style={{ left: -24, top: -24 }} />
+          <Txt v="title" style={{ color: colors.black }}>
+            {name.replace("@", "").slice(0, 1).toUpperCase()}
+          </Txt>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt v="title" numberOfLines={1}>
+            {name}
+          </Txt>
+          <Txt v="small">
+            {[p?.title, p ? `Level ${p.level}` : null, d?.profile?.homeArea?.name].filter(Boolean).join(" · ")}
+          </Txt>
+        </View>
+        {p && p.streak > 0 ? (
+          <View style={s.streak}>
+            <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 11, color: colors.black }}>▲ WEEK {p.streak}</Txt>
+          </View>
+        ) : null}
+      </View>
+
+      {data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : null}
+      {!d && data.loading ? <Loading /> : null}
+
+      {d && p ? (
+        <>
+          <Animated.View entering={FadeInDown.delay(40)}>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/collection")}>
+              <Panel glow style={{ gap: 6 }}>
+                <Kicker>Your hunt</Kicker>
+                <Txt v="title" style={{ fontSize: 24 }}>
+                  {d.collection.length} {d.collection.length === 1 ? "club" : "clubs"} · {towns} {towns === 1 ? "town" : "towns"}
+                </Txt>
+                <View style={{ flexDirection: "row", marginTop: 6 }}>
+                  {d.collection.slice(0, 6).map((c, i) => (
+                    <View key={c.clubId} style={{ marginLeft: i ? -12 : 0 }}>
+                      <MetalCoin size={44} tier={c.tier} initials={initialsOf(c.name)} />
+                    </View>
+                  ))}
+                </View>
+                <Txt v="small" style={{ color: colors.orange, marginTop: 4 }}>
+                  See all coins ›
+                </Txt>
+              </Panel>
+            </Pressable>
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(80)}>
+            <Panel style={{ gap: 10 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+                <Txt v="title" style={{ fontSize: 22 }}>
+                  {p.xp.toLocaleString("en-GB")} XP
+                </Txt>
+                <Txt v="small">
+                  {p.nextXp != null && p.nextLevel ? `${(p.nextXp - p.xp).toLocaleString("en-GB")} XP to Level ${p.nextLevel}` : "Top level"}
+                </Txt>
+              </View>
+              <Bar value={p.bar} height={10} />
+              <View style={{ flexDirection: "row", gap: 6, marginTop: 4 }}>
+                {p.weeks.map((w) => (
+                  <View key={w.week} style={[s.week, w.scanned && s.weekOn, w.current && s.weekNow]} accessibilityLabel={`Week of ${w.week}: ${w.scanned ? "scanned" : "no scan"}`} />
+                ))}
+              </View>
+              <Txt v="small">{p.streak > 0 ? `${p.streak}-week streak. Scan once a week to keep it.` : "Scan once a week to start a streak."}</Txt>
+            </Panel>
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(120)} style={{ flexDirection: "row", gap: 10 }}>
+            <Stat label="COINS" value={String(p.coins)} />
+            <Stat label="BADGES" value={String(d.showcase.length)} />
+            <Stat label="REWARDS" value={String(d.rewards.length)} onPress={() => router.push("/rewards")} />
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(160)}>
+            <Panel style={{ gap: 12 }}>
+              <Kicker>Showcase</Kicker>
+              {d.showcase.length ? (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                  {d.showcase.map((b) => (
+                    <View key={b.id} style={{ width: 92, alignItems: "center", gap: 6 }}>
+                      <GlassCoin size={64} label={initialsOf(b.name)} glow={false} />
+                      <Txt v="small" style={{ textAlign: "center", color: colors.white }} numberOfLines={2}>
+                        {b.name}
+                      </Txt>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <Txt v="small">Finish quests to earn badges. Your first one comes with your first club.</Txt>
+              )}
+            </Panel>
+          </Animated.View>
+
+          <View style={{ gap: 10 }}>
+            <Button kind="secondary" label={`Rewards (${d.rewards.length})`} onPress={() => router.push("/rewards")} />
+            <Button kind="secondary" label="Settings" onPress={() => router.push("/settings")} />
+          </View>
+        </>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function Stat({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
+  return (
+    <Pressable
+      style={{ flex: 1 }}
+      disabled={!onPress}
+      onPress={() => {
+        tap();
+        onPress?.();
+      }}
+      accessibilityRole={onPress ? "button" : undefined}
+    >
+      <Panel style={{ alignItems: "center", gap: 2, paddingVertical: 12 }}>
+        <Txt v="title" style={{ fontSize: 22 }}>
+          {value}
+        </Txt>
+        <Kicker style={{ color: colors.grey }}>{label}</Kicker>
+      </Panel>
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: colors.black },
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 22,
+    backgroundColor: colors.orange,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: colors.sand,
+  },
+  streak: { backgroundColor: colors.orange, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  week: { flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.greyDark },
+  weekOn: { backgroundColor: colors.orange },
+  weekNow: { borderWidth: 1.5, borderColor: colors.white },
+});

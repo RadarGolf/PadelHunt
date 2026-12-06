@@ -1094,6 +1094,9 @@ isOneToOne: false
 "decide_scan_request":
 { Args: { "confirm": boolean,"request": number }; Returns: Json
                            },
+"delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "delete_review_reply":
 { Args: { "review": number }; Returns: undefined
                            },
