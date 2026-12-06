@@ -1,10 +1,11 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
   FadeInDown,
+  FadeInLeft,
   FadeInUp,
   FadeOut,
   ZoomIn,
@@ -85,6 +86,9 @@ export default function Welcome() {
   );
 }
 
+/* Wordmark height on the splash; the full mark is 1924 x 159. */
+const WM_H = 26;
+
 /* ---------- 0. splash: ball bounces, court draws, logo shines ---------- */
 
 function Splash({ onDone: done }: { onDone: () => void }) {
@@ -96,6 +100,7 @@ function Splash({ onDone: done }: { onDone: () => void }) {
   const onDone = useCallback(() => ref.current(), []);
   const y = useSharedValue(reduce ? 0 : -320);
   const court = useSharedValue(reduce ? 1 : 0);
+  const mark = useSharedValue(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       const t = setTimeout(onDone, 900);
@@ -109,10 +114,13 @@ function Splash({ onDone: done }: { onDone: () => void }) {
       withTiming(0, { duration: 150, easing: Easing.in(Easing.quad) }),
     ));
     court.set(withDelay(500, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) })));
-    const t = setTimeout(onDone, 2300);
+    mark.set(withDelay(1250, withTiming(1, { duration: 450, easing: Easing.out(Easing.back(1.6)) })));
+    const t = setTimeout(onDone, 3200);
     return () => clearTimeout(t);
-  }, [reduce, y, court, onDone]);
-  const ball = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }, { scaleY: y.value > -6 ? 0.85 : 1 }] }));
+  }, [reduce, y, court, mark, onDone]);
+  /* The ball lands, then turns into the logo. */
+  const ball = useAnimatedStyle(() => ({ opacity: 1 - mark.value, transform: [{ translateY: y.value }, { scaleY: y.value > -6 ? 0.85 : 1 }] }));
+  const logo = useAnimatedStyle(() => ({ opacity: mark.value, transform: [{ scale: 0.4 + mark.value * 0.6 }, { rotate: `${(1 - mark.value) * -30}deg` }] }));
   const courtStyle = useAnimatedStyle(() => ({ opacity: court.value, transform: [{ scaleX: 0.6 + court.value * 0.4 }] }));
   return (
     <Pressable style={{ flex: 1, alignItems: "center", justifyContent: "center" }} onPress={onDone} accessibilityLabel="PadelHunt. Tap to continue">
@@ -127,10 +135,27 @@ function Splash({ onDone: done }: { onDone: () => void }) {
         </Svg>
       </Animated.View>
       <Animated.View style={[s.ball, ball]} />
-      <Animated.View entering={reduce ? undefined : FadeInUp.delay(1100).duration(500)} style={{ position: "absolute", bottom: "22%", alignItems: "center", gap: 6 }}>
-        <Txt v="display" style={{ fontSize: 44, lineHeight: 48 }}>PADELHUNT</Txt>
-        <Kicker style={{ color: colors.grey }}>Bag every club</Kicker>
+      <Animated.View style={[{ position: "absolute" }, logo]}>
+        <Image source={require("../../assets/logo-orange.png")} style={{ width: 112, height: 114 }} resizeMode="contain" accessibilityIgnoresInvertColors />
       </Animated.View>
+      {/* Wordmark: PADEL slides in, then HUNT punches in orange, then the line. */}
+      <View style={{ position: "absolute", bottom: "22%", alignItems: "center", gap: 14 }} accessible accessibilityLabel="PadelHunt. Bag every club">
+        <View style={{ flexDirection: "row" }}>
+          <Animated.Image
+            entering={reduce ? undefined : FadeInLeft.delay(1150).duration(420).easing(Easing.out(Easing.cubic))}
+            source={require("../../assets/wordmark-padel.png")}
+            style={{ width: WM_H * (1053 / 159), height: WM_H }}
+          />
+          <Animated.Image
+            entering={reduce ? undefined : ZoomIn.delay(1500).springify().damping(11)}
+            source={require("../../assets/wordmark-hunt.png")}
+            style={{ width: WM_H * (871 / 159), height: WM_H }}
+          />
+        </View>
+        <Animated.View entering={reduce ? undefined : FadeInUp.delay(1850).duration(400)}>
+          <Kicker style={{ color: colors.grey }}>Bag every club</Kicker>
+        </Animated.View>
+      </View>
     </Pressable>
   );
 }
