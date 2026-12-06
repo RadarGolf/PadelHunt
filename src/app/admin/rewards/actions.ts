@@ -37,13 +37,20 @@ export async function addReward(_: FormState, form: FormData): Promise<FormState
     details: text(form, "details") || null,
     terms: text(form, "terms") || null,
     pro_only: form.get("pro_only") === "on",
-    coin_price: coinPrice,
+    kind: form.get("physical") === "on" ? "physical" : "code",
+    coin_price: form.get("physical") === "on" ? null : coinPrice,
     // End of the chosen day, UK time.
     expires_at: expires ? new Date(`${expires}T23:59:59Z`).toISOString() : null,
   });
   if (error) return { error: friendlyError(error, "Couldn't add the reward.") };
   refresh();
-  return { ok: true, message: "Reward added. Now upload its codes." };
+  return {
+    ok: true,
+    message:
+      form.get("physical") === "on"
+        ? "Posted reward added. Attach it to quests in the Quest Builder, then switch it on."
+        : "Reward added. Now upload its codes.",
+  };
 }
 
 export async function uploadCodes(_: FormState, form: FormData): Promise<FormState> {
@@ -107,6 +114,18 @@ export async function setCoinPrice(form: FormData) {
   if (!Number.isInteger(id) || price === undefined) return;
   const supabase = await createClient();
   const { error } = await supabase.from("rewards").update({ coin_price: price }).eq("id", id);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
+/** Marks a posted reward as sent (or cancelled). */
+export async function markShipment(form: FormData) {
+  await requireStaff(["editor"]);
+  const id = Number(form.get("id"));
+  const status = text(form, "status");
+  if (!Number.isInteger(id) || !["shipped", "cancelled", "address_given"].includes(status)) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("mark_shipment", { shipment: id, new_status: status });
   if (error) throw new Error(error.message);
   refresh();
 }

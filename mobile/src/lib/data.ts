@@ -373,3 +373,145 @@ export async function recordScan(
   }
   return data as unknown as ScanResult;
 }
+
+/* ---------- crowns, leaderboards, feed ---------- */
+
+export type CrownRow = { rank: number; handle: string; name: string | null; visits: number; me: boolean; crown: boolean };
+export type CrownBoard = {
+  club: string;
+  window_days: number;
+  min_visits: number;
+  holder: { handle: string; visits: number; me: boolean } | null;
+  rows: CrownRow[];
+  me: { visits: number; rank: number | null; ranked: boolean; holds: boolean; to_crown: number } | null;
+};
+
+export async function getCrownBoard(slug: string, rows = 10): Promise<CrownBoard | null> {
+  const { data, error } = await supabase.rpc("club_crown_board", { club_slug: slug, max_rows: rows });
+  if (error) throw new Error(error.message);
+  return (data as unknown as CrownBoard | null) ?? null;
+}
+
+export type BoardScope = "friends" | "town" | "uk";
+export type BoardMetric = "clubs" | "visits" | "crowns";
+export type BoardPeriod = "month" | "all";
+export type BoardRow = { rank: number; handle: string; name: string | null; score: number; me: boolean };
+export type Board = {
+  scope: BoardScope;
+  metric: BoardMetric;
+  period: BoardPeriod;
+  area?: string | null;
+  needs_home?: boolean;
+  players?: number;
+  rows: BoardRow[];
+  me: { rank: number; score: number; ranked: boolean; next_handle: string | null; to_next: number | null } | null;
+};
+
+export async function getLeaderboard(scope: BoardScope, metric: BoardMetric, period: BoardPeriod): Promise<Board> {
+  const { data, error } = await supabase.rpc("leaderboard", { scope, metric, period, max_rows: 50 });
+  if (error) throw new Error(error.message);
+  return data as unknown as Board;
+}
+
+export type FeedItem = {
+  kind: "bagged" | "quest";
+  handle: string;
+  name: string | null;
+  day: string;
+  title: string;
+  club_slug: string | null;
+  n: number | null;
+};
+export type Feed = { scope: "friends" | "town"; area: string | null; needs_home?: boolean; items: FeedItem[] };
+
+export async function getFeed(scope: "friends" | "town"): Promise<Feed> {
+  const { data, error } = await supabase.rpc("activity_feed", { scope, max_rows: 40 });
+  if (error) throw new Error(error.message);
+  return data as unknown as Feed;
+}
+
+export type MyCrown = { clubId: number; slug: string; name: string; town: string | null; visits: number };
+
+export async function getMyCrowns(): Promise<MyCrown[]> {
+  const rows = must(await supabase.rpc("my_crowns")) ?? [];
+  return rows.map((r) => ({ clubId: r.club_id, slug: r.slug, name: r.name, town: r.town, visits: r.visits }));
+}
+
+/* ---------- posted rewards ---------- */
+
+export type Shipment = {
+  id: number;
+  title: string;
+  details: string | null;
+  status: "needs_address" | "address_given" | "shipped" | "cancelled";
+  fullName: string | null;
+  line1: string | null;
+  line2: string | null;
+  town: string | null;
+  postcode: string | null;
+  shippedAt: string | null;
+};
+
+export async function getShipments(): Promise<Shipment[]> {
+  const rows = must(
+    await supabase
+      .from("my_shipments")
+      .select("id, title, details, status, full_name, address_line1, address_line2, town, postcode, shipped_at")
+      .order("created_at", { ascending: false }),
+  );
+  return (rows ?? []).map((r) => ({
+    id: r.id!,
+    title: r.title!,
+    details: r.details,
+    status: r.status as Shipment["status"],
+    fullName: r.full_name,
+    line1: r.address_line1,
+    line2: r.address_line2,
+    town: r.town,
+    postcode: r.postcode,
+    shippedAt: r.shipped_at,
+  }));
+}
+
+export async function giveAddress(
+  id: number,
+  a: { fullName: string; line1: string; line2: string; town: string; postcode: string },
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("give_shipping_address", {
+    shipment: id,
+    full_name: a.fullName,
+    line1: a.line1,
+    line2: a.line2,
+    town: a.town,
+    postcode: a.postcode,
+  });
+  if (error) throw new Error(/postcode|check/i.test(error.message) ? "Check the postcode and try again." : error.message);
+  return data === "saved";
+}
+
+/** Friendly day label: Today, Yesterday, or "3 Dec". */
+export function dayLabel(day: string, today = londonToday()): string {
+  if (day === today) return "Today";
+  const d = new Date(`${day}T12:00:00Z`);
+  const t = new Date(`${today}T12:00:00Z`);
+  const diff = Math.round((t.getTime() - d.getTime()) / 86_400_000);
+  if (diff === 1) return "Yesterday";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** Partner clubs in the player's home town that they haven't bagged yet: the empty slots in their album. */
+export async function getTownSlots(userId: string): Promise<{ area: string | null; clubs: Pin[] }> {
+  const profile = await getProfile(userId);
+  if (!profile?.homeArea) return { area: null, clubs: [] };
+  const [links, pins, mine] = await Promise.all([
+    supabase.from("club_areas").select("club_id").eq("area_id", profile.homeArea.id),
+    getPins(),
+    getCollection(),
+  ]);
+  const inTown = new Set((links.data ?? []).map((l) => l.club_id));
+  const bagged = new Set(mine.map((c) => c.clubId));
+  return {
+    area: profile.homeArea.name,
+    clubs: pins.filter((p) => p.partner && inTown.has(p.id) && !bagged.has(p.id)),
+  };
+}

@@ -2268,3 +2268,6 @@ select public.import_clubs($json$[
 
 -- Starter quests and badges (milestones, Chappers Quest, area quest drafts).
 select public.create_starter_quests();
+
+-- 6 Dec XP numbers (first scan = Level 2, quest XP grows with effort).
+select public.retune_quest_xp();

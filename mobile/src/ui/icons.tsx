@@ -67,3 +67,9 @@ export const Locate = ({ size = 22, color }: P) => (
     <Circle cx="12" cy="12" r="2" fill={color} />
   </Svg>
 );
+export const CrownIcon = ({ size = 20, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z" fill={color} fillOpacity={0.18} />
+    <Path d="M5 19h14" />
+  </Svg>
+);

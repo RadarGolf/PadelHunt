@@ -45,7 +45,7 @@ insert into public.quests (slug, title, cadence, target, published, starts_at, o
 -- ===== Engine =====
 insert into public.scans (user_id, club_id, method) values ('00000000-0000-0000-0000-0000000000b2', (select a from ids), 'location');
 select isnt((select completed_at from public.quest_progress qp join public.quests q on q.id = qp.quest_id
-             where q.slug = 'first-club' and qp.user_id = '00000000-0000-0000-0000-0000000000b2'), null, 'first scan completes First Blood');
+             where q.slug = 'first-club' and qp.user_id = '00000000-0000-0000-0000-0000000000b2'), null, 'first scan completes First Bag');
 select ok(exists (select 1 from public.user_badges ub join public.badges b on b.id = ub.badge_id
                   where b.slug = 'first-club' and ub.user_id = '00000000-0000-0000-0000-0000000000b2'), 'and earns its badge');
 select is((select progress from public.quest_progress qp join public.quests q on q.id = qp.quest_id
@@ -96,7 +96,7 @@ insert into public.club_scan_codes (club_id, code) values ((select c from ids), 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated","aal":"aal2"}';
 select is(public.record_scan((select slug from public.clubs where id = (select c from ids)), 'TESTCODE12345678', 53.8, -1.5, 10)
-          -> 'completed' -> 0 ->> 'badge', 'First Blood', 'the scan result names the quest just finished');
+          -> 'completed' -> 0 ->> 'badge', 'First Bag', 'the scan result names the quest just finished');
 
 select * from finish();
 rollback;

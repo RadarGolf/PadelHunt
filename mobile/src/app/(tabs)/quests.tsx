@@ -8,7 +8,7 @@ import { getPlayer, getQuests, questShare, useLoad, type Quest } from "@/lib/dat
 import { GlassCoin } from "@/ui/coin";
 import { Rays } from "@/ui/fx";
 import { Bar, Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Ring, Txt, tap } from "@/ui/kit";
-import { colors, TAB_SPACE, tierColor } from "@/theme";
+import { colors, fonts, TAB_SPACE, tierColor } from "@/theme";
 
 type Tab = "you" | "monthly" | "done";
 
@@ -31,6 +31,7 @@ export default function QuestsScreen() {
   const player = useLoad(() => (session ? getPlayer(session.user.id) : Promise.resolve(null)), [session?.user.id]);
   const [tab, setTab] = useState<Tab>("you");
   const [open, setOpen] = useState<number | null>(null);
+  const [openBook, setOpenBook] = useState<string | null>(null);
 
   const list = useMemo(() => quests.data ?? [], [quests.data]);
   const live = list.filter((q) => !q.completedAt);
@@ -39,7 +40,25 @@ export default function QuestsScreen() {
     if (tab === "monthly") return live.filter((q) => q.cadence === "monthly" || q.endsAt);
     return [...live].sort((a, b) => questShare(b) - questShare(a));
   }, [tab, list, live]);
-  const closest = tab === "you" ? live.filter((q) => q.progress > 0).sort((a, b) => questShare(b) - questShare(a))[0] : undefined;
+  // "Your hunts": up to 3 live quests, those in progress first, then the quickest to start.
+  const pinned = useMemo(() => {
+    const started = live.filter((q) => q.progress > 0).sort((a, b) => questShare(b) - questShare(a));
+    const fresh = live.filter((q) => q.progress === 0).sort((a, b) => goalOf(a) - goalOf(b) || (a.xp ?? 0) - (b.xp ?? 0));
+    return [...started, ...fresh].slice(0, 3);
+  }, [live]);
+  // The Hunt Book: everything else, by category.
+  const book = useMemo(() => {
+    const ids = new Set(pinned.map((q) => q.id));
+    const groups = new Map<string, { all: Quest[]; done: number }>();
+    for (const q of list) {
+      const key = q.category ?? "More hunts";
+      const g = groups.get(key) ?? { all: [], done: 0 };
+      if (q.completedAt) g.done += 1;
+      if (!q.completedAt && !ids.has(q.id)) g.all.push(q);
+      groups.set(key, g);
+    }
+    return [...groups.entries()].filter(([, g]) => g.all.length || g.done).map(([name, g]) => ({ name, ...g }));
+  }, [list, pinned]);
   const p = player.data;
 
   return (
@@ -68,23 +87,33 @@ export default function QuestsScreen() {
         </Panel>
       ) : null}
 
-      {closest ? (
-        <Animated.View entering={FadeIn.duration(400)}>
-          <Panel glow style={{ overflow: "hidden", gap: 12 }}>
-            <Rays size={420} opacity={0.08} style={{ right: -210, top: -160 }} />
-            <Kicker>Closest to done</Kicker>
-            <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
-              <GlassCoin size={72} label={String(Math.max(0, goalOf(closest) - closest.progress))} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Txt v="h2">{closest.title}</Txt>
-                <Txt v="small">
-                  {goalOf(closest) - closest.progress === 1 ? "One more to go" : `${goalOf(closest) - closest.progress} more to go`} · {line(closest)}
-                </Txt>
-              </View>
-            </View>
-            <Bar value={questShare(closest)} />
-          </Panel>
-        </Animated.View>
+      {tab === "you" && pinned.length ? (
+        <View style={{ gap: 10 }}>
+          <Kicker>Your hunts</Kicker>
+          {pinned.map((q, i) => {
+            const left = Math.max(0, goalOf(q) - q.progress);
+            return (
+              <Animated.View key={q.id} entering={FadeIn.delay(i * 80).duration(400)}>
+                <Panel glow={i === 0 && q.progress > 0} style={{ overflow: "hidden", gap: 12 }}>
+                  {i === 0 ? <Rays size={420} opacity={0.08} style={{ right: -210, top: -160 }} /> : null}
+                  <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
+                    <GlassCoin size={i === 0 ? 72 : 56} label={String(left)} locked={q.progress === 0} />
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Txt v="h2">{q.title}</Txt>
+                      <Txt v="small" style={{ color: colors.white }}>
+                        {q.description ?? (left === 1 ? "One more to go" : `${left} more to go`)}
+                      </Txt>
+                      <Txt v="small" style={{ color: colors.orange }}>
+                        {[q.reward, q.xp ? `${q.xp} XP` : null, q.coins ? `${q.coins} coins` : null].filter(Boolean).join(" · ")}
+                      </Txt>
+                    </View>
+                  </View>
+                  <Bar value={questShare(q)} />
+                </Panel>
+              </Animated.View>
+            );
+          })}
+        </View>
       ) : null}
 
       {quests.error ? <ErrorNote message={quests.error} onRetry={quests.reload} /> : null}
@@ -96,8 +125,67 @@ export default function QuestsScreen() {
         />
       ) : null}
 
+      {tab === "you" && book.length ? (
+        <View style={{ gap: 8 }}>
+          <Kicker>Hunt Book</Kicker>
+          {book.map((g) => {
+            const isOpen = openBook === g.name;
+            const total = g.all.length + g.done;
+            return (
+              <View key={g.name} style={{ gap: 8 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isOpen }}
+                  onPress={() => {
+                    tap();
+                    setOpenBook(isOpen ? null : g.name);
+                  }}
+                >
+                  <Panel style={s.chapter}>
+                    <View style={{ flex: 1 }}>
+                      <Txt v="h2" style={{ fontSize: 16 }}>
+                        {g.name}
+                      </Txt>
+                      <Txt v="small">
+                        {g.done} of {total} done
+                      </Txt>
+                    </View>
+                    <View style={{ flexDirection: "row", gap: 4 }}>
+                      {Array.from({ length: Math.min(total, 6) }, (_, k) => (
+                        <View key={k} style={[s.pip, k < g.done && { backgroundColor: colors.orange }]} />
+                      ))}
+                    </View>
+                    <Txt style={{ color: colors.grey, fontSize: 18 }}>{isOpen ? "−" : "+"}</Txt>
+                  </Panel>
+                </Pressable>
+                {isOpen
+                  ? g.all.map((q) => (
+                      <Panel key={q.id} style={s.bookRow}>
+                        <GlassCoin size={40} locked={q.progress === 0} label={String(goalOf(q))} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Txt v="h2" style={{ fontSize: 15 }} numberOfLines={1}>
+                            {q.title}
+                          </Txt>
+                          <Txt v="small" numberOfLines={2}>
+                            {q.description ?? line(q)}
+                          </Txt>
+                        </View>
+                        {q.progress > 0 ? (
+                          <Ring value={questShare(q)} label={`${q.progress}/${goalOf(q)}`} size={44} />
+                        ) : (
+                          <Txt style={s.xp}>{q.reward ? "Prize" : q.xp ? `${q.xp} XP` : ""}</Txt>
+                        )}
+                      </Panel>
+                    ))
+                  : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+
       <View style={{ gap: 10 }}>
-        {shown.map((q, i) => {
+        {(tab === "you" ? [] : shown).map((q, i) => {
           const share = questShare(q);
           const isOpen = open === q.id;
           return (
@@ -164,5 +252,9 @@ export default function QuestsScreen() {
 
 const s = StyleSheet.create({
   row: { paddingVertical: 12 },
+  chapter: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
+  pip: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.greyDark },
+  bookRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, marginLeft: 12 },
+  xp: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.orange },
   tier: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 8, gap: 2, alignItems: "center" },
 });

@@ -29,7 +29,7 @@ import { Button, Kicker, Ring, Txt, tap } from "@/ui/kit";
 import { colors, fonts, radius } from "@/theme";
 
 /**
- * First open. Teaches by playing: a practice scan, three quick cards, then location and an account.
+ * First open. Teaches by playing: a practice scan, one quick card, then location and an account.
  * Self-paced: after the splash nothing moves on until the player taps (Sam, 5 Dec).
  */
 export default function Welcome() {
@@ -44,8 +44,8 @@ export default function Welcome() {
       .catch(() => {});
   }, []);
 
-  /* Six dots: hook, practice, three cards, location. */
-  const pip = step === 1 ? 1 : step === 2 ? 2 : step === 3 ? 3 + card : 6;
+  /* Four dots: hook, practice, how it works, location. */
+  const pip = step === 1 ? 1 : step === 2 ? 2 : step === 3 ? 3 : 4;
 
   const go = (n: number) => {
     tap();
@@ -63,7 +63,7 @@ export default function Welcome() {
       {step > 0 && step < 5 ? (
         <View style={[s.top, { paddingTop: insets.top + 10 }]}>
           <View style={{ flexDirection: "row", gap: 6 }}>
-            {[1, 2, 3, 4, 5, 6].map((i) => (
+            {[1, 2, 3, 4].map((i) => (
               <View key={i} style={[s.pip, i <= pip && s.pipOn, i === pip && { width: 22 }]} />
             ))}
           </View>
@@ -276,10 +276,13 @@ function Practice({ onNext }: { onNext: () => void }) {
 
 /* ---------- 3. three cards ---------- */
 
+// One card, not three: the rest is taught in context (Sam, 6 Dec critique).
 const CARDS = [
-  { kicker: "Collect", title: "Every visit makes your coin shine", body: "Bronze on your first visit, silver and gold as you keep coming back." },
-  { kicker: "Hunt", title: "Quests turn clubs into missions", body: "Bag every club in your town, try 3 new ones a month, or take on the Chappers tour." },
-  { kicker: "Win", title: "Finish hunts, unlock real rewards", body: "Discount codes from padel brands, earned on court." },
+  {
+    kicker: "How it works",
+    title: "Bag clubs. Finish hunts. Win real things.",
+    body: "Your coin turns silver, then gold as you keep coming back. Most visits wins the club's crown. Finished hunts unlock rewards, even a real metal coin.",
+  },
 ];
 
 function Cards({ i, setI, onNext }: { i: number; setI: (i: number) => void; onNext: () => void }) {
@@ -336,9 +339,9 @@ function Cards({ i, setI, onNext }: { i: number; setI: (i: number) => void; onNe
       </Animated.View>
       <View style={{ flexDirection: "row", gap: 10 }}>
         {i > 0 ? <Button kind="secondary" label="Back" onPress={() => setI(i - 1)} /> : null}
-        <Button label={i < 2 ? "Next" : "Got it"} style={{ flex: 1 }} onPress={() => {
+        <Button label={i < CARDS.length - 1 ? "Next" : "Got it"} style={{ flex: 1 }} onPress={() => {
           setRing(6);
-          if (i < 2) setI(i + 1);
+          if (i < CARDS.length - 1) setI(i + 1);
           else onNext();
         }} />
       </View>

@@ -1,16 +1,18 @@
-import { ScrollView, Linking, View } from "react-native";
+import { ScrollView, Linking, TextInput, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getRewards, useLoad } from "@/lib/data";
+import { getRewards, getShipments, giveAddress, useLoad, type Shipment } from "@/lib/data";
 import { BackHeader } from "@/ui/Header";
-import { Button, Empty, ErrorNote, Kicker, Loading, Txt, tap } from "@/ui/kit";
+import { Button, Empty, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
 import { colors, fonts, radius } from "@/theme";
 
 export default function Rewards() {
   const insets = useSafeAreaInsets();
   const rewards = useLoad(getRewards);
+  const posted = useLoad(getShipments);
+  const parcels = (posted.data ?? []).filter((x) => x.status !== "cancelled");
   const [copied, setCopied] = useState<string | null>(null);
   const list = rewards.data ?? [];
   return (
@@ -19,7 +21,10 @@ export default function Rewards() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14 }}>
         {rewards.error ? <ErrorNote message={rewards.error} onRetry={rewards.reload} /> : null}
         {rewards.loading && !list.length ? <Loading /> : null}
-        {!rewards.loading && !list.length ? <Empty title="No rewards yet" body="Finish sponsored hunts to unlock discount codes from padel brands." /> : null}
+        {parcels.map((sh) => (
+          <ParcelCard key={sh.id} item={sh} onSaved={posted.reload} />
+        ))}
+        {!rewards.loading && !list.length && !parcels.length ? <Empty title="No rewards yet" body="Finish sponsored hunts to unlock discount codes from padel brands." /> : null}
         {list.map((r, i) => (
           <Animated.View key={r.code} entering={FadeInDown.delay(i * 50)} style={{ backgroundColor: colors.orange, borderRadius: radius.lg, overflow: "hidden" }}>
             <View style={{ padding: 18, gap: 6 }}>
@@ -52,3 +57,86 @@ export default function Rewards() {
     </View>
   );
 }
+
+/** A posted reward (like the metal coin): asks for an address, then shows where it's going. */
+function ParcelCard({ item, onSaved }: { item: Shipment; onSaved: () => void }) {
+  const [editing, setEditing] = useState(item.status === "needs_address");
+  const [f, setF] = useState({
+    fullName: item.fullName ?? "",
+    line1: item.line1 ?? "",
+    line2: item.line2 ?? "",
+    town: item.town ?? "",
+    postcode: item.postcode ?? "",
+  });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const ok = f.fullName.trim().length >= 2 && f.line1.trim().length >= 3 && f.town.trim().length >= 2 && f.postcode.trim().length >= 5;
+  const save = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      if (await giveAddress(item.id, f)) {
+        tap("success");
+        setEditing(false);
+        onSaved();
+      } else setErr("Couldn't save that. Try again.");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't save that.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const field = (k: keyof typeof f, label: string, extra?: object) => (
+    <TextInput
+      value={f[k]}
+      onChangeText={(v) => setF({ ...f, [k]: v })}
+      placeholder={label}
+      placeholderTextColor={colors.grey}
+      accessibilityLabel={label}
+      style={inputStyle}
+      {...extra}
+    />
+  );
+  return (
+    <Panel glow={item.status === "needs_address"} style={{ gap: 10 }}>
+      <Kicker>{item.status === "shipped" ? "On its way" : item.status === "address_given" ? "Getting it ready" : "Posted to you"}</Kicker>
+      <Txt style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 30 }}>{item.title}</Txt>
+      {item.details ? <Txt v="small" style={{ color: colors.white }}>{item.details}</Txt> : null}
+      {editing ? (
+        <View style={{ gap: 8 }}>
+          {field("fullName", "Full name", { autoComplete: "name", textContentType: "name" })}
+          {field("line1", "Address line 1", { autoComplete: "address-line1", textContentType: "streetAddressLine1" })}
+          {field("line2", "Address line 2 (optional)", { autoComplete: "address-line2", textContentType: "streetAddressLine2" })}
+          {field("town", "Town or city", { textContentType: "addressCity" })}
+          {field("postcode", "Postcode", { autoCapitalize: "characters", autoComplete: "postal-code", textContentType: "postalCode" })}
+          {err ? <Txt v="small" style={{ color: colors.white }}>{err}</Txt> : null}
+          <Button label="Send it to this address" busy={busy} disabled={!ok} onPress={save} />
+          <Txt v="small">Only you and the PadelHunt team can see this address. UK addresses only.</Txt>
+        </View>
+      ) : (
+        <View style={{ gap: 6 }}>
+          <Txt v="small" style={{ color: colors.white }}>
+            {[item.fullName, item.line1, item.line2, item.town, item.postcode].filter(Boolean).join(", ")}
+          </Txt>
+          {item.status === "shipped" && item.shippedAt ? (
+            <Txt v="small">Posted {new Date(item.shippedAt).toLocaleDateString("en-GB")}</Txt>
+          ) : item.status === "address_given" ? (
+            <Button kind="ghost" label="Change address" onPress={() => setEditing(true)} />
+          ) : null}
+        </View>
+      )}
+    </Panel>
+  );
+}
+
+const inputStyle = {
+  height: 52,
+  borderRadius: radius.md,
+  backgroundColor: colors.panel2,
+  borderWidth: 1,
+  borderColor: "rgba(249,249,249,0.14)",
+  color: colors.white,
+  paddingHorizontal: 14,
+  fontFamily: fonts.body,
+  fontSize: 16,
+} as const;

@@ -4,7 +4,9 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { getClub, getCollection, useLoad } from "@/lib/data";
+import { getClub, getCollection, getCrownBoard, useLoad } from "@/lib/data";
+import { CrownCard } from "@/ui/boards";
+import { PerkPass } from "@/ui/PerkPass";
 import { MetalCoin, initialsOf } from "@/ui/coin";
 import { Glow } from "@/ui/fx";
 import { BackHeader } from "@/ui/Header";
@@ -17,6 +19,7 @@ export default function ClubScreen() {
   const { session } = useAuth();
   const club = useLoad(() => getClub(slug), [slug]);
   const mine = useLoad(async () => (session ? (await getCollection()).find((c) => c.slug === slug) ?? null : null), [slug, session?.user.id]);
+  const crown = useLoad(() => getCrownBoard(slug, 5), [slug, session?.user.id]);
   const c = club.data;
   const visit = mine.data;
   const partner = c?.partner_status === "active";
@@ -83,12 +86,22 @@ export default function ClubScreen() {
             </Panel>
           </Animated.View>
 
+          {partner && crown.data ? (
+            <Animated.View entering={FadeInDown.delay(120)}>
+              <CrownCard board={crown.data} />
+            </Animated.View>
+          ) : null}
+
           {c.perk ? (
-            <Panel style={{ gap: 4 }}>
-              <Kicker>Club perk</Kicker>
-              <Txt v="h2">{c.perk.title}</Txt>
-              {c.perk.details ? <Txt v="small">{c.perk.details}</Txt> : null}
-            </Panel>
+            visit ? (
+              <PerkPass title={c.perk.title} details={c.perk.details} />
+            ) : (
+              <Panel style={{ gap: 4 }}>
+                <Kicker>Club perk</Kicker>
+                <Txt v="h2">{c.perk.title}</Txt>
+                <Txt v="small">{c.perk.details ? `${c.perk.details} ` : ""}Unlocks when you bag this club.</Txt>
+              </Panel>
+            )
           ) : null}
 
           <Panel style={{ gap: 6 }}>

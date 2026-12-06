@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ScrollView, Share, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
@@ -15,11 +15,14 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getCrownBoard, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
 import { describeScan } from "@/lib/scan-result";
 import { takeReveal } from "@/lib/scanflow";
+import { CrownCard } from "@/ui/boards";
 import { GlassCoin, MetalCoin, initialsOf } from "@/ui/coin";
+import { PerkPass } from "@/ui/PerkPass";
 import { Glow, PulseRing, Rays } from "@/ui/fx";
-import { Button, Kicker, Panel, Txt, tap } from "@/ui/kit";
+import { Bar, Button, Kicker, Panel, Txt, tap } from "@/ui/kit";
 import { colors, fonts, radius, tierColor } from "@/theme";
 
 /** Counts a number up, like an odometer. */
@@ -36,6 +39,45 @@ function useCount(to: number, start: boolean, ms = 900) {
     return () => clearInterval(id);
   }, [to, start, ms]);
   return start ? n : 0;
+}
+
+/** The live quest closest to done that this scan didn't finish: the "what's next" beat. */
+export function nextUp(quests: Quest[]): Quest | null {
+  const open = quests.filter((q) => !q.completedAt && (q.goal ?? q.target) > 0);
+  if (!open.length) return null;
+  return [...open].sort((a, b) => questShare(b) - questShare(a) || (a.goal ?? a.target) - (b.goal ?? b.target))[0]!;
+}
+
+function NextUp({ delay }: { delay: number }) {
+  const quests = useLoad(() => getQuests(), []);
+  const q = quests.data ? nextUp(quests.data) : null;
+  if (!q) return null;
+  const goal = q.goal ?? q.target;
+  const left = Math.max(0, goal - q.progress);
+  return (
+    <Animated.View entering={FadeInDown.delay(delay)} style={{ width: "100%" }}>
+      <Panel style={{ gap: 8 }}>
+        <Kicker>Next up</Kicker>
+        <Txt v="h2">{q.title}</Txt>
+        <Txt v="small" style={{ color: colors.white }}>
+          {left === 1 ? "One more to go" : `${left} more to go`}
+          {q.xp ? ` · ${q.xp} XP` : ""}
+          {q.reward ? ` · ${q.reward}` : ""}
+        </Txt>
+        <Bar value={questShare(q)} />
+      </Panel>
+    </Animated.View>
+  );
+}
+
+function Crown({ slug, delay }: { slug: string; delay: number }) {
+  const board = useLoad(() => getCrownBoard(slug, 3), [slug]);
+  if (!board.data) return null;
+  return (
+    <Animated.View entering={FadeInDown.delay(delay)} style={{ width: "100%" }}>
+      <CrownCard board={board.data} compact />
+    </Animated.View>
+  );
 }
 
 export default function RevealScreen() {
@@ -83,6 +125,26 @@ export default function RevealScreen() {
     );
   }
 
+  if (r.result === "already_today" && reveal) {
+    return (
+      <View style={s.fill}>
+        <ScrollView contentContainerStyle={{ paddingTop: insets.top + 40, paddingBottom: insets.bottom + 120, paddingHorizontal: 20, alignItems: "center", gap: 16 }}>
+          <GlassCoin size={96} label="✓" />
+          <Kicker>Visit already logged today</Kicker>
+          <Txt v="title" style={{ textAlign: "center" }}>
+            Welcome back to {r.club}
+          </Txt>
+          <Txt style={{ textAlign: "center", color: colors.grey }}>One visit a day counts. Here&apos;s where you stand.</Txt>
+          <Crown slug={reveal.slug} delay={150} />
+          <NextUp delay={300} />
+        </ScrollView>
+        <View style={[s.actions, { paddingBottom: insets.bottom + 16 }]}>
+          <Button label="Back to the hunt" onPress={done} />
+        </View>
+      </View>
+    );
+  }
+
   if (!win) {
     return (
       <View style={[s.fill, { paddingTop: insets.top + 60, paddingHorizontal: 20, paddingBottom: insets.bottom + 20 }]}>
@@ -110,6 +172,10 @@ export default function RevealScreen() {
   const tier = "bronze" as const;
   const lvl = r.level_up ? { level: r.level_up, coins: r.coins ?? 0 } : null;
   const after = reduce ? 0 : 900;
+  const beat = reduce ? 0 : 550; // one reward at a time
+  const questsAt = after + (lvl ? beat : 0);
+  const nQuests = (msg.steps?.length ?? 0) + (msg.completed?.length ?? 0);
+  const tail = questsAt + nQuests * beat;
 
   return (
     <View style={s.fill}>
@@ -152,41 +218,41 @@ export default function RevealScreen() {
             ) : null}
 
             {(msg.completed?.length || msg.steps?.length) ? (
-              <Animated.View entering={FadeInDown.delay(after + 250)} style={{ width: "100%", gap: 8 }}>
-                <Kicker>Quests</Kicker>
+              <View style={{ width: "100%", gap: 8 }}>
+                <Animated.View entering={FadeIn.delay(questsAt)}>
+                  <Kicker>{nQuests === 1 ? "Quest done" : `${nQuests} quests done`}</Kicker>
+                </Animated.View>
                 {msg.steps?.map((q, i) => (
-                  <Panel key={`s${i}`} style={s.qrow}>
+                  <Beat key={`s${i}`} at={questsAt + i * beat}>
+                  <Panel style={s.qrow}>
                     <GlassCoin size={44} glow={false} label="✓" />
                     <View style={{ flex: 1 }}>
                       <Txt v="h2" style={{ fontSize: 16 }}>{q.title}</Txt>
                       <Txt v="small" style={{ color: tierColor(q.tier) }}>{q.tier.toUpperCase()} reached</Txt>
                     </View>
                   </Panel>
+                  </Beat>
                 ))}
                 {msg.completed?.map((q, i) => (
-                  <Panel key={`c${i}`} glow style={s.qrow}>
+                  <Beat key={`c${i}`} at={questsAt + ((msg.steps?.length ?? 0) + i) * beat}>
+                  <Panel glow style={s.qrow}>
                     <GlassCoin size={44} label="✓" />
                     <View style={{ flex: 1 }}>
                       <Txt v="h2" style={{ fontSize: 16 }}>{q.title}</Txt>
                       <Txt v="small">{[q.badge ? `Badge: ${q.badge}` : null, q.reward].filter(Boolean).join(" · ") || "Complete"}</Txt>
                     </View>
                   </Panel>
+                  </Beat>
                 ))}
-              </Animated.View>
+              </View>
             ) : null}
 
+            {reveal ? <Crown slug={reveal.slug} delay={tail + 100} /> : null}
+            <NextUp delay={tail + 250} />
+
             {msg.perk ? (
-              <Animated.View entering={FadeInDown.delay(after + 450)} style={s.ticket}>
-                <View style={{ flex: 1, padding: 16, gap: 4 }}>
-                  <Kicker style={{ color: colors.black }}>Club perk</Kicker>
-                  <Txt style={{ fontFamily: fonts.display, fontSize: 20, color: colors.black }}>{msg.perk.title}</Txt>
-                  {msg.perk.details ? <Txt style={{ color: colors.black, fontSize: 13 }}>{msg.perk.details}</Txt> : null}
-                </View>
-                <View style={s.stub}>
-                  <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 10, color: colors.black, transform: [{ rotate: "90deg" }], width: 110, textAlign: "center" }}>
-                    SHOW AT DESK
-                  </Txt>
-                </View>
+              <Animated.View entering={FadeInDown.delay(tail + 400)} style={{ width: "100%" }}>
+                <PerkPass title={msg.perk.title} details={msg.perk.details} club={r.club} />
               </Animated.View>
             ) : null}
           </>
@@ -195,18 +261,30 @@ export default function RevealScreen() {
 
       {landed ? (
         <Animated.View entering={FadeIn.delay(after)} style={[s.actions, { paddingBottom: insets.bottom + 16 }]}>
-          <Button label="Nice. Back to the hunt" onPress={done} />
           <Button
-            kind="ghost"
-            label="Share"
+            label={first ? "Share your bag" : "Share"}
             onPress={() =>
-              Share.share({ message: `Just bagged ${r.club} on PadelHunt${first ? `. That's club ${r.collection_count}!` : "."}` }).catch(() => {})
+              Share.share({
+                message: first
+                  ? `Just bagged ${r.club} on PadelHunt. That's club ${r.collection_count}!`
+                  : `Back at ${r.club} on PadelHunt.`,
+              }).catch(() => {})
             }
           />
+          <Button kind="ghost" label="Back to the hunt" onPress={done} />
         </Animated.View>
       ) : null}
     </View>
   );
+}
+
+/** Shows its child at a set moment, with a tap of haptics, so rewards land one at a time. */
+function Beat({ at, children }: { at: number; children: ReactNode }) {
+  useEffect(() => {
+    const t = setTimeout(() => tap("medium"), at);
+    return () => clearTimeout(t);
+  }, [at]);
+  return <Animated.View entering={ZoomIn.delay(at).springify()}>{children}</Animated.View>;
 }
 
 const s = StyleSheet.create({
@@ -215,7 +293,5 @@ const s = StyleSheet.create({
   stamp: { position: "absolute", bottom: 14, backgroundColor: colors.orange, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8, borderWidth: 2, borderColor: colors.sand },
   deskCode: { backgroundColor: colors.orange, borderRadius: radius.lg, paddingHorizontal: 28, paddingVertical: 16, alignItems: "center", marginTop: 8 },
   qrow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
-  ticket: { width: "100%", flexDirection: "row", backgroundColor: colors.orange, borderRadius: radius.md, overflow: "hidden" },
-  stub: { width: 44, borderLeftWidth: 2, borderStyle: "dashed", borderColor: "rgba(0,0,0,0.4)", alignItems: "center", justifyContent: "center" },
   actions: { position: "absolute", left: 20, right: 20, bottom: 0, gap: 4, backgroundColor: "rgba(0,0,0,0.85)", paddingTop: 12 },
 });
