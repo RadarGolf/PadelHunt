@@ -2,30 +2,25 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  FadeInLeft,
-  FadeInUp,
   FadeOut,
-  ZoomIn,
+  useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
-  withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { EASE, Settle, Sheen, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 import { getPins, type Pin } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
 import { UK_MAP, UK_PATH, UK_TOWNS, inUkBox, ukPoint } from "@/lib/ukmap";
 import { askLocation } from "@/lib/where";
 import { GlassCoin, MetalCoin } from "@/ui/coin";
 import { PracticeQr } from "@/ui/PracticeQr";
-import { Glow, PulseRing, Rays, useBob } from "@/ui/fx";
+import { Glow, PulseRing, Rays } from "@/ui/fx";
 import { Button, Kicker, Ring, Txt, tap } from "@/ui/kit";
 import { colors, fonts, radius } from "@/theme";
 
@@ -88,8 +83,23 @@ export default function Welcome() {
 
 /* Wordmark height on the splash; the full mark is 1924 x 159. */
 const WM_H = 26;
+const WM_W = WM_H * (1924 / 159);
+const APath = Animated.createAnimatedComponent(Path);
 
-/* ---------- 0. splash: ball bounces, court draws, logo shines ---------- */
+/** One court line that draws itself. */
+function Draw({ d: path, delay, width = 2, faint }: { d: string; delay: number; width?: number; faint?: boolean }) {
+  const reduce = useReducedMotion();
+  const off = useSharedValue(reduce ? 0 : 1000);
+  useEffect(() => {
+    if (!reduce) off.set(withDelay(delay, withTiming(0, { duration: 1100, easing: EASE })));
+  }, [reduce, delay, off]);
+  const props = useAnimatedProps(() => ({ strokeDashoffset: off.value }));
+  return (
+    <APath d={path} stroke={colors.orange} strokeOpacity={faint ? 0.45 : 1} strokeWidth={width} fill="none" strokeDasharray={1000} animatedProps={props} />
+  );
+}
+
+/* ---------- 0. splash: court draws, icon settles and catches the light, wordmark wipes in ---------- */
 
 function Splash({ onDone: done }: { onDone: () => void }) {
   const reduce = useReducedMotion();
@@ -98,61 +108,46 @@ function Splash({ onDone: done }: { onDone: () => void }) {
     ref.current = done;
   });
   const onDone = useCallback(() => ref.current(), []);
-  const y = useSharedValue(reduce ? 0 : -320);
-  const court = useSharedValue(reduce ? 1 : 0);
-  const mark = useSharedValue(reduce ? 1 : 0);
+  const wipe = useSharedValue(reduce ? 1 : 0);
   useEffect(() => {
     if (reduce) {
       const t = setTimeout(onDone, 900);
       return () => clearTimeout(t);
     }
-    y.set(withSequence(
-      withTiming(0, { duration: 420, easing: Easing.in(Easing.quad) }),
-      withTiming(-18, { duration: 160, easing: Easing.out(Easing.quad) }),
-      withTiming(0, { duration: 160, easing: Easing.in(Easing.quad) }),
-      withTiming(-6, { duration: 90, easing: Easing.out(Easing.quad) }),
-      withTiming(0, { duration: 90, easing: Easing.in(Easing.quad) }),
-    ));
-    court.set(withDelay(500, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) })));
-    mark.set(withDelay(1250, withTiming(1, { duration: 450, easing: Easing.out(Easing.back(0.32)) })));
-    const t = setTimeout(onDone, 3200);
+    wipe.set(withDelay(1100, withTiming(1, { duration: 700, easing: EASE })));
+    const t = setTimeout(onDone, 3000);
     return () => clearTimeout(t);
-  }, [reduce, y, court, mark, onDone]);
-  /* The ball lands, then turns into the logo. */
-  const ball = useAnimatedStyle(() => ({ opacity: 1 - mark.value, transform: [{ translateY: y.value }, { scaleY: y.value > -2 ? 0.97 : 1 }] }));
-  const logo = useAnimatedStyle(() => ({ opacity: mark.value, transform: [{ scale: 0.4 + mark.value * 0.6 }, { rotate: `${(1 - mark.value) * -30}deg` }] }));
-  const courtStyle = useAnimatedStyle(() => ({ opacity: court.value, transform: [{ scaleX: 0.6 + court.value * 0.4 }] }));
+  }, [reduce, wipe, onDone]);
+  const wipeStyle = useAnimatedStyle(() => ({ width: WM_W * wipe.value }));
   return (
     <Pressable style={{ flex: 1, alignItems: "center", justifyContent: "center" }} onPress={onDone} accessibilityLabel="PadelHunt. Tap to continue">
-      <Glow size={420} opacity={0.35} />
-      <Animated.View style={[{ position: "absolute" }, courtStyle]}>
-        <Svg width={260} height={150}>
-          <Rect x={2} y={2} width={256} height={146} rx={6} stroke={colors.orange} strokeWidth={2} fill="none" />
-          <Line x1={130} y1={2} x2={130} y2={148} stroke={colors.orange} strokeWidth={2} />
-          <Line x1={40} y1={2} x2={40} y2={148} stroke={colors.orange} strokeOpacity={0.5} strokeWidth={1.5} />
-          <Line x1={220} y1={2} x2={220} y2={148} stroke={colors.orange} strokeOpacity={0.5} strokeWidth={1.5} />
-          <Line x1={40} y1={75} x2={220} y2={75} stroke={colors.orange} strokeOpacity={0.5} strokeWidth={1.5} />
-        </Svg>
+      <Animated.View entering={fade(0, 900)} style={{ position: "absolute", width: 420, height: 420 }}>
+        <Glow size={420} opacity={0.35} />
       </Animated.View>
-      <Animated.View style={[s.ball, ball]} />
-      <Animated.View style={[{ position: "absolute" }, logo]}>
-        <Image source={require("../../assets/logo-orange.png")} style={{ width: 112, height: 114 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-      </Animated.View>
-      {/* Wordmark: PADEL slides in, then HUNT punches in orange, then the line. */}
-      <View style={{ position: "absolute", bottom: "22%", alignItems: "center", gap: 14 }} accessible accessibilityLabel="PadelHunt. Bag every club">
-        <View style={{ flexDirection: "row" }}>
-          <Animated.Image
-            entering={reduce ? undefined : FadeInLeft.delay(1150).duration(420).easing(Easing.out(Easing.cubic))}
-            source={require("../../assets/wordmark-padel.png")}
-            style={{ width: WM_H * (1053 / 159), height: WM_H }}
-          />
-          <Animated.Image
-            entering={reduce ? undefined : ZoomIn.delay(1500).springify().damping(15)}
-            source={require("../../assets/wordmark-hunt.png")}
-            style={{ width: WM_H * (871 / 159), height: WM_H }}
-          />
+      <Svg width={300} height={172} style={{ position: "absolute" }}>
+        <Draw delay={0} d="M10 2 H290 Q298 2 298 10 V162 Q298 170 290 170 H10 Q2 170 2 162 V10 Q2 2 10 2 Z" />
+        <Draw delay={150} d="M150 2 V170" />
+        <Draw delay={250} d="M46 2 V170" width={1.5} faint />
+        <Draw delay={250} d="M254 2 V170" width={1.5} faint />
+        <Draw delay={350} d="M46 86 H254" width={1.5} faint />
+      </Svg>
+      <Settle delay={600} duration={700} style={{ position: "absolute" }}>
+        <View style={{ width: 112, height: 114, alignItems: "center", justifyContent: "center" }}>
+          <Image source={require("../../assets/logo-orange.png")} style={{ width: 112, height: 114 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Sheen size={112} delay={1200} />
         </View>
-        <Animated.View entering={reduce ? undefined : FadeInUp.delay(1850).duration(400)}>
+      </Settle>
+      {/* Wordmark wipes in left to right, then the line rises. */}
+      <View style={{ position: "absolute", bottom: "22%", alignItems: "center", gap: 14 }} accessible accessibilityLabel="PadelHunt. Bag every club">
+        <View style={{ width: WM_W, height: WM_H }}>
+          <Animated.View style={[{ height: WM_H, overflow: "hidden" }, wipeStyle]}>
+            <View style={{ flexDirection: "row", width: WM_W }}>
+              <Image source={require("../../assets/wordmark-padel.png")} style={{ width: WM_H * (1053 / 159), height: WM_H }} />
+              <Image source={require("../../assets/wordmark-hunt.png")} style={{ width: WM_H * (871 / 159), height: WM_H }} />
+            </View>
+          </Animated.View>
+        </View>
+        <Animated.View entering={rise(1600)}>
           <Kicker style={{ color: colors.grey }}>Bag every club</Kicker>
         </Animated.View>
       </View>
@@ -202,7 +197,7 @@ function Hook({ pins, onNext }: { pins: Pin[] | null; onNext: () => void }) {
     <View style={{ flex: 1 }}>
       <View style={{ height: mapH, alignItems: "center", justifyContent: "center" }}>
         <Glow size={mapH * 1.1} opacity={0.22} />
-        <Animated.View entering={FadeIn.duration(700)} style={{ width: mapW, height: mapH }}>
+        <Animated.View entering={fade(0, 700)} style={{ width: mapW, height: mapH }}>
           <Svg width={mapW} height={mapH} viewBox={`0 0 ${mapW} ${mapH}`}>
             <Path d={UK_PATH} scale={k} fill={colors.panel2} stroke={colors.greyDark} strokeWidth={0.8 / k} />
             {dots.map((d, i) =>
@@ -258,7 +253,6 @@ function Practice({ onNext }: { onNext: () => void }) {
     }, reduce ? 200 : 1500);
   };
   const beam = useAnimatedStyle(() => ({ transform: [{ translateY: laser.value * 166 }] }));
-  const bob = useBob(1.2);
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
@@ -266,10 +260,11 @@ function Practice({ onNext }: { onNext: () => void }) {
           <>
             <Rays size={520} opacity={0.18} />
             <Glow size={320} opacity={0.45} />
-            <Animated.View entering={ZoomIn.springify().damping(15)} style={bob}>
+            <Settle>
               <GlassCoin size={170} label="1" ticks />
-            </Animated.View>
-            <Animated.View entering={FadeInDown.delay(250)} style={{ alignItems: "center", marginTop: 20, gap: 6 }}>
+              <Sheen size={170} delay={450} />
+            </Settle>
+            <Animated.View entering={rise(250)} style={{ alignItems: "center", marginTop: 20, gap: 6 }}>
               <Txt style={{ fontFamily: fonts.display, fontSize: 48, color: colors.orange }}>EASY.</Txt>
               <Txt style={{ color: colors.grey, textAlign: "center" }}>That&apos;s how you bag a club. Every club is a coin.</Txt>
             </Animated.View>
@@ -285,7 +280,7 @@ function Practice({ onNext }: { onNext: () => void }) {
         )}
       </View>
       {phase === "won" ? (
-        <Animated.View entering={FadeIn.delay(400)}>
+        <Animated.View entering={fade(400)}>
           <Button label="Next" onPress={onNext} />
         </Animated.View>
       ) : (
@@ -320,14 +315,14 @@ function Cards({ i, setI, onNext }: { i: number; setI: (i: number) => void; onNe
   const c = CARDS[i]!;
   return (
     <View style={{ flex: 1 }}>
-      <Animated.View key={i} entering={FadeInDown.springify().damping(18)} exiting={FadeOut.duration(120)} style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 20 }}>
+      <Animated.View key={i} entering={rise()} exiting={FadeOut.duration(120)} style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 20 }}>
         <View style={{ height: 220, alignItems: "center", justifyContent: "center" }}>
           <Glow size={300} opacity={0.3} />
           {i === 0 ? (
             <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-              <Animated.View entering={ZoomIn.delay(100)}><MetalCoin size={84} tier="bronze" initials="1" /></Animated.View>
-              <Animated.View entering={ZoomIn.delay(250)}><MetalCoin size={110} tier="silver" initials="3" /></Animated.View>
-              <Animated.View entering={ZoomIn.delay(400)}><MetalCoin size={84} tier="gold" initials="5" /></Animated.View>
+              <Settle delay={100}><MetalCoin size={84} tier="bronze" initials="1" /></Settle>
+              <Settle delay={140}><MetalCoin size={110} tier="silver" initials="3" /></Settle>
+              <Settle delay={180}><MetalCoin size={84} tier="gold" initials="5" /></Settle>
             </View>
           ) : i === 1 ? (
             <View style={{ alignItems: "center", gap: 12 }}>
@@ -340,7 +335,7 @@ function Cards({ i, setI, onNext }: { i: number; setI: (i: number) => void; onNe
               <Kicker style={{ color: colors.grey }}>Complete Manchester</Kicker>
             </View>
           ) : (
-            <Animated.View entering={ZoomIn.springify().damping(15)} style={s.ticket}>
+            <Animated.View entering={rise(100)} style={s.ticket}>
               <View style={{ flex: 1, padding: 18, gap: 4 }}>
                 <Kicker style={{ color: colors.black }}>Reward</Kicker>
                 <Txt numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 34, color: colors.black }}>20% OFF</Txt>
@@ -412,16 +407,15 @@ function LocationPrimer({ onNext }: { onNext: () => void }) {
 /* ---------- 5. keep your first coin ---------- */
 
 function KeepCoin({ onPick }: { onPick: (to: "up" | "in" | "guest") => void }) {
-  const bob = useBob(1.2);
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <Rays size={480} opacity={0.14} />
-        <Animated.View entering={ZoomIn.springify().damping(15)} style={bob}>
+        <Settle>
           <GlassCoin size={150} label="1" />
-        </Animated.View>
+        </Settle>
       </View>
-      <Animated.View entering={FadeInDown} style={{ gap: 10 }}>
+      <Animated.View entering={rise()} style={{ gap: 10 }}>
         <Txt v="display">Keep your first coin</Txt>
         <Txt style={{ color: colors.grey }}>Make an account so every club you bag is saved, and your friends can find you.</Txt>
         <Button label="Create account" onPress={() => onPick("up")} />
@@ -436,7 +430,6 @@ const s = StyleSheet.create({
   top: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 2, flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20 },
   pip: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.greyDark },
   pipOn: { backgroundColor: colors.orange },
-  ball: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.orange, borderWidth: 3, borderColor: colors.sand, shadowColor: colors.orange, shadowOpacity: 0.8, shadowRadius: 20 },
   stand: { backgroundColor: colors.white, borderRadius: radius.xl, padding: 22, alignItems: "center", shadowColor: colors.orange, shadowOpacity: 0.35, shadowRadius: 30 },
   qr: { width: 170, height: 170, overflow: "hidden" },
   laser: { position: "absolute", left: 0, right: 0, top: 0, height: 4, backgroundColor: colors.orange, shadowColor: colors.orange, shadowOpacity: 1, shadowRadius: 12 },

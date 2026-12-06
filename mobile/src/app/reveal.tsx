@@ -2,18 +2,13 @@ import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ScrollView, Share, StyleSheet, View } from "react-native";
 import Animated, {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  ZoomIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
-  withSequence,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { EASE, Sheen, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getCrownBoard, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
 import { describeScan } from "@/lib/scan-result";
@@ -55,7 +50,7 @@ function NextUp({ delay }: { delay: number }) {
   const goal = q.goal ?? q.target;
   const left = Math.max(0, goal - q.progress);
   return (
-    <Animated.View entering={FadeInDown.delay(delay)} style={{ width: "100%" }}>
+    <Animated.View entering={rise(delay)} style={{ width: "100%" }}>
       <Panel style={{ gap: 8 }}>
         <Kicker>Next up</Kicker>
         <Txt v="h2">{q.title}</Txt>
@@ -74,7 +69,7 @@ function Crown({ slug, delay }: { slug: string; delay: number }) {
   const board = useLoad(() => getCrownBoard(slug, 3), [slug]);
   if (!board.data) return null;
   return (
-    <Animated.View entering={FadeInDown.delay(delay)} style={{ width: "100%" }}>
+    <Animated.View entering={rise(delay)} style={{ width: "100%" }}>
       <CrownCard board={board.data} compact />
     </Animated.View>
   );
@@ -93,23 +88,28 @@ export default function RevealScreen() {
   const [landed, setLanded] = useState(!!reduce);
   useEffect(() => {
     if (!win || reduce) return;
-    drop.set(withDelay(150, withSpring(1, { damping: 16, stiffness: 120 })));
+    drop.set(withDelay(150, withTiming(1, { duration: 800, easing: EASE })));
     const t = setTimeout(() => {
       setLanded(true);
       tap("success");
     }, 650);
     return () => clearTimeout(t);
   }, [win, reduce, drop]);
+  /* The coin comes into focus: a blurred copy fades up then away while the sharp coin settles from 96%. */
   const coinStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, drop.value * 2),
-    transform: [{ translateY: (1 - drop.value) * -260 }, { scale: 0.6 + drop.value * 0.4 }, { rotate: `${(1 - drop.value) * -25}deg` }],
+    opacity: Math.max(0, (drop.value - 0.15) / 0.85),
+    transform: [{ scale: 0.96 + drop.value * 0.04 }],
+  }));
+  const blurStyle = useAnimatedStyle(() => ({
+    opacity: drop.value < 0.3 ? drop.value / 0.3 : Math.max(0, (1 - drop.value) / 0.7),
+    transform: [{ scale: 0.96 + drop.value * 0.04 }],
   }));
 
   const stamp = useSharedValue(0);
   useEffect(() => {
-    if (landed) stamp.set(withSequence(withTiming(1.05, { duration: 120, easing: Easing.out(Easing.quad) }), withSpring(1, { damping: 14 })));
+    if (landed) stamp.set(withTiming(1, { duration: 420, easing: EASE }));
   }, [landed, stamp]);
-  const stampStyle = useAnimatedStyle(() => ({ opacity: stamp.value ? 1 : 0, transform: [{ scale: stamp.value || 1 }, { rotate: "-6deg" }] }));
+  const stampStyle = useAnimatedStyle(() => ({ opacity: stamp.value, transform: [{ scale: 0.96 + stamp.value * 0.04 }, { rotate: "-6deg" }] }));
 
   const xpTo = win && r && "xp" in r ? (r.xp ?? 0) : 0;
   const xp = useCount(xpTo, landed);
@@ -156,7 +156,7 @@ export default function RevealScreen() {
           </Txt>
           <Txt style={{ textAlign: "center", color: colors.grey }}>{msg.body}</Txt>
           {msg.code ? (
-            <Animated.View entering={ZoomIn.springify().damping(15)} style={s.deskCode}>
+            <Animated.View entering={rise(120)} style={s.deskCode}>
               <Kicker>Desk code</Kicker>
               <Txt style={{ fontFamily: fonts.display, fontSize: 56, letterSpacing: 10, color: colors.black }}>{msg.code}</Txt>
             </Animated.View>
@@ -183,9 +183,13 @@ export default function RevealScreen() {
         <View style={{ width: "100%", height: 280, alignItems: "center", justifyContent: "center" }}>
           {landed ? <Rays size={560} opacity={0.18} style={{ top: -140 }} /> : null}
           {landed ? <Glow size={340} opacity={0.45} style={{ top: -30 }} /> : null}
-          <Animated.View style={coinStyle}>
+          <Animated.View style={[{ position: "absolute" }, blurStyle]}>
+            <MetalCoin size={200} tier={tier} initials={initialsOf(r.club)} blur={14} />
+          </Animated.View>
+          <Animated.View style={[{ alignItems: "center", justifyContent: "center" }, coinStyle]}>
             {landed ? <PulseRing size={200} /> : null}
             <MetalCoin size={200} tier={tier} initials={initialsOf(r.club)} />
+            {landed ? <Sheen size={200} delay={100} duration={1100} /> : null}
           </Animated.View>
           <Animated.View style={[s.stamp, stampStyle]}>
             <Txt style={{ fontFamily: fonts.display, fontSize: 18, color: colors.black }}>{first ? "BAGGED" : "VISIT LOGGED"}</Txt>
@@ -194,7 +198,7 @@ export default function RevealScreen() {
 
         {landed ? (
           <>
-            <Animated.View entering={FadeInDown.delay(50)} style={{ alignItems: "center", gap: 6 }}>
+            <Animated.View entering={rise(50)} style={{ alignItems: "center", gap: 6 }}>
               <Kicker>{first ? `Club ${r.collection_count}` : "Welcome back"}</Kicker>
               <Txt v="display" style={{ textAlign: "center" }}>
                 {r.club}
@@ -208,7 +212,7 @@ export default function RevealScreen() {
             </Animated.View>
 
             {lvl ? (
-              <Animated.View entering={ZoomIn.delay(after).springify().damping(15)} style={{ width: "100%" }}>
+              <Animated.View entering={rise(after)} style={{ width: "100%" }}>
                 <Panel glow style={{ alignItems: "center", gap: 4 }}>
                   <Kicker>Level up</Kicker>
                   <Txt v="display">Level {lvl.level}</Txt>
@@ -219,7 +223,7 @@ export default function RevealScreen() {
 
             {(msg.completed?.length || msg.steps?.length) ? (
               <View style={{ width: "100%", gap: 8 }}>
-                <Animated.View entering={FadeIn.delay(questsAt)}>
+                <Animated.View entering={fade(questsAt)}>
                   <Kicker>{nQuests === 1 ? "Quest done" : `${nQuests} quests done`}</Kicker>
                 </Animated.View>
                 {msg.steps?.map((q, i) => (
@@ -251,7 +255,7 @@ export default function RevealScreen() {
             <NextUp delay={tail + 250} />
 
             {msg.perk ? (
-              <Animated.View entering={FadeInDown.delay(tail + 400)} style={{ width: "100%" }}>
+              <Animated.View entering={rise(tail + 400)} style={{ width: "100%" }}>
                 <PerkPass title={msg.perk.title} details={msg.perk.details} club={r.club} />
               </Animated.View>
             ) : null}
@@ -260,7 +264,7 @@ export default function RevealScreen() {
       </ScrollView>
 
       {landed ? (
-        <Animated.View entering={FadeIn.delay(after)} style={[s.actions, { paddingBottom: insets.bottom + 16 }]}>
+        <Animated.View entering={fade(after)} style={[s.actions, { paddingBottom: insets.bottom + 16 }]}>
           <Button
             label={first ? "Share your bag" : "Share"}
             onPress={() =>
@@ -284,7 +288,7 @@ function Beat({ at, children }: { at: number; children: ReactNode }) {
     const t = setTimeout(() => tap("medium"), at);
     return () => clearTimeout(t);
   }, [at]);
-  return <Animated.View entering={ZoomIn.delay(at).springify().damping(15)}>{children}</Animated.View>;
+  return <Animated.View entering={rise(at)}>{children}</Animated.View>;
 }
 
 const s = StyleSheet.create({

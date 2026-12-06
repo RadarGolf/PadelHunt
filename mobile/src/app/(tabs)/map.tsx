@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import Animated, { FadeOutDown } from "react-native-reanimated";
+import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getCollection, getPins, useLoad, type Pin } from "@/lib/data";
@@ -153,7 +154,7 @@ export default function MapScreen() {
       </Pressable>
 
       {card ? (
-        <Animated.View key={card.id} entering={FadeInDown.springify().damping(18)} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
+        <Animated.View key={card.id} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel style={{ gap: 10 }}>
             <Kicker>{selected ? (collected.has(card.id) ? "Bagged" : card.partner ? "Partner club" : "Not a partner yet") : "Your nearest hunt"}</Kicker>
             <View>
@@ -184,7 +185,7 @@ export default function MapScreen() {
           </Panel>
         </Animated.View>
       ) : !fix && !pins.loading ? (
-        <Animated.View entering={FadeInDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
+        <Animated.View entering={rise()} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel style={{ gap: 10 }}>
             <Kicker>Find clubs near you</Kicker>
             <Txt v="small">Turn on location to see your nearest hunt and check in when you scan.</Txt>

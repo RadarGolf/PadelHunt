@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { FlatList, Pressable, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { cascade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getCollection, getTownSlots, useLoad } from "@/lib/data";
@@ -61,7 +62,7 @@ export default function Collection() {
           )
         }
         renderItem={({ item, index }) => (
-          <Animated.View entering={FadeInDown.delay(Math.min(index, 12) * 30)} style={{ flex: 1 / 3 }}>
+          <Animated.View entering={rise(cascade(index, 0, 12))} style={{ flex: 1 / 3 }}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${item.name}, ${item.tier ?? "bagged"}, ${item.visits} visits`} onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: item.slug } })} style={{ alignItems: "center", gap: 6 }}>
               <MetalCoin size={88} tier={item.tier} initials={initialsOf(item.name)} />
               <Txt v="small" numberOfLines={2} style={{ textAlign: "center", color: colors.white }}>{item.name}</Txt>

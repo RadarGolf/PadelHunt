@@ -2,7 +2,8 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, Easing, withRepeat } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming, Easing, withRepeat } from "react-native-reanimated";
+import { EASE, fade } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { parseStandQr } from "@/lib/qr";
 import { collect } from "@/lib/scanflow";
@@ -44,7 +45,7 @@ export default function ScanScreen() {
     locked.current = true;
     setStatus("lock");
     tap("medium");
-    snap.set(withSequence(withSpring(1, { damping: 14 }), withTiming(1)));
+    snap.set(withTiming(1, { duration: 260, easing: EASE }));
     setTimeout(() => setStatus("busy"), 260);
     try {
       await collect(stand.slug, stand.code);
@@ -86,7 +87,7 @@ export default function ScanScreen() {
             ))}
             <Animated.View style={[s.laser, beam]} />
           </Animated.View>
-          <Animated.View key={status} entering={FadeIn} style={{ marginTop: 28, alignItems: "center", gap: 8 }}>
+          <Animated.View key={status} entering={fade()} style={{ marginTop: 28, alignItems: "center", gap: 8 }}>
             {status === "busy" ? <ActivityIndicator color={colors.orange} /> : null}
             <Txt v="h2" style={{ textAlign: "center" }}>
               {status === "busy" ? "Bagging it…" : status === "lock" ? "Got it" : status === "bad" ? "That's not a PadelHunt stand" : "Point at the club's QR stand"}

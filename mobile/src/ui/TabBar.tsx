@@ -2,12 +2,13 @@ import type { BottomTabBarProps } from "expo-router/tabs";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
+import Animated, { FadeOut } from "react-native-reanimated";
+import { fade, rise } from "@/ui/motion";
 import { setPrefs } from "@/lib/prefs";
 import { tour, TOUR_STOPS, useTour } from "@/lib/tour";
 import { useAtClub } from "@/lib/where";
 import { colors, fonts, radius } from "@/theme";
-import { PulseRing, useBob } from "./fx";
+import { PulseRing } from "./fx";
 import { FriendsIcon, MapIcon, MeIcon, QuestsIcon, ScanIcon } from "./icons";
 import { tap } from "./kit";
 
@@ -20,7 +21,6 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const atClub = useAtClub();
   const stop = t.active ? TOUR_STOPS[t.step] : null;
   const current = state.routes[state.index]?.name;
-  const bob = useBob(0.8, 1600);
 
   const open = (name: Name) => {
     const route = state.routes.find((r) => r.name === name);
@@ -68,14 +68,14 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         <>
           {/* Dims the screen behind the tip. Touches pass through: people can still look around. */}
           <Animated.View
-            entering={FadeIn}
+            entering={fade()}
             exiting={FadeOut}
             pointerEvents="none"
             style={[s.dim, { bottom: 0, height: 2000 }]}
           />
-          <Animated.View key={t.step} entering={FadeInDown.springify().damping(18)} style={s.tipWrap} pointerEvents="box-none">
+          <Animated.View key={t.step} entering={rise()} style={s.tipWrap} pointerEvents="box-none">
             <View style={s.tip}>
-              <Animated.View style={[s.ball, bob]} />
+              <View style={s.ball} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={s.tipKicker}>ROOKIE HUNT · {t.step + 2} OF 5</Text>
                 <Text style={s.tipText}>{stop.tip}</Text>
@@ -110,7 +110,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
               </LinearGradient>
             </View>
             {atClub ? (
-              <Animated.Text entering={FadeIn} style={s.atClub} numberOfLines={1}>
+              <Animated.Text entering={fade()} style={s.atClub} numberOfLines={1}>
                 SCAN HERE
               </Animated.Text>
             ) : null}

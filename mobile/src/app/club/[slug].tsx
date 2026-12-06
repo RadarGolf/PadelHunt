@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Linking, Platform, ScrollView, Share, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
@@ -67,7 +68,7 @@ export default function ClubScreen() {
             <Button kind="secondary" label="Share" onPress={() => Share.share({ message: `${c.name} on PadelHunt: ${env.siteUrl}/clubs/${c.slug}` }).catch(() => {})} />
           </View>
 
-          <Animated.View entering={FadeInDown.delay(60)}>
+          <Animated.View entering={rise(60)}>
             <Panel glow={!!visit} style={{ gap: 8 }}>
               <Kicker>Your visits</Kicker>
               {visit ? (
@@ -87,7 +88,7 @@ export default function ClubScreen() {
           </Animated.View>
 
           {partner && crown.data ? (
-            <Animated.View entering={FadeInDown.delay(120)}>
+            <Animated.View entering={rise(120)}>
               <CrownCard board={crown.data} />
             </Animated.View>
           ) : null}

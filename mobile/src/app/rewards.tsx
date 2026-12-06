@@ -1,7 +1,8 @@
 import { ScrollView, Linking, TextInput, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { cascade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getRewards, getShipments, giveAddress, useLoad, type Shipment } from "@/lib/data";
 import { BackHeader } from "@/ui/Header";
@@ -26,7 +27,7 @@ export default function Rewards() {
         ))}
         {!rewards.loading && !list.length && !parcels.length ? <Empty title="No rewards yet" body="Finish sponsored hunts to unlock discount codes from padel brands." /> : null}
         {list.map((r, i) => (
-          <Animated.View key={r.code} entering={FadeInDown.delay(i * 50)} style={{ backgroundColor: colors.orange, borderRadius: radius.lg, overflow: "hidden" }}>
+          <Animated.View key={r.code} entering={rise(cascade(i))} style={{ backgroundColor: colors.orange, borderRadius: radius.lg, overflow: "hidden" }}>
             <View style={{ padding: 18, gap: 6 }}>
               <Kicker style={{ color: colors.black }}>{r.retailer}</Kicker>
               <Txt style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 30, color: colors.black }}>{r.title}</Txt>

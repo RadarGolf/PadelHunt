@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import Animated, { FadeIn, FadeInDown, LinearTransition } from "react-native-reanimated";
+import Animated, { LinearTransition } from "react-native-reanimated";
+import { cascade, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getPlayer, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
@@ -93,7 +94,7 @@ export default function QuestsScreen() {
           {pinned.map((q, i) => {
             const left = Math.max(0, goalOf(q) - q.progress);
             return (
-              <Animated.View key={q.id} entering={FadeIn.delay(i * 80).duration(400)}>
+              <Animated.View key={q.id} entering={rise(cascade(i))}>
                 <Panel glow={i === 0 && q.progress > 0} style={{ overflow: "hidden", gap: 12 }}>
                   {i === 0 ? <Rays size={420} opacity={0.08} style={{ right: -210, top: -160 }} /> : null}
                   <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
@@ -189,7 +190,7 @@ export default function QuestsScreen() {
           const share = questShare(q);
           const isOpen = open === q.id;
           return (
-            <Animated.View key={q.id} entering={FadeInDown.delay(Math.min(i, 8) * 40)} layout={LinearTransition}>
+            <Animated.View key={q.id} entering={rise(cascade(i, 0, 8))} layout={LinearTransition}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: isOpen }}
@@ -218,7 +219,7 @@ export default function QuestsScreen() {
                     <Ring value={share} label={`${Math.round(share * 100)}%`} />
                   </View>
                   {isOpen ? (
-                    <Animated.View entering={FadeIn} style={{ gap: 10, marginTop: 12 }}>
+                    <Animated.View entering={fade()} style={{ gap: 10, marginTop: 12 }}>
                       {q.description ? <Txt style={{ color: colors.white }}>{q.description}</Txt> : null}
                       {q.tierTargets?.length ? (
                         <View style={{ flexDirection: "row", gap: 8 }}>

@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { Settle, Sheen, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authMessage } from "@/lib/auth";
 import { env } from "@/lib/env";
@@ -89,17 +90,17 @@ export default function SignIn() {
           <Close color={colors.white} />
         </Pressable>
         <View style={{ alignItems: "center", gap: 12 }}>
-          {params.reason === "scan" ? (
-            <GlassCoin size={96} label="1" />
-          ) : (
-            <Animated.Image
-              entering={ZoomIn.springify().damping(16)}
-              source={require("../../assets/logo-orange.png")}
-              style={{ width: 88, height: 90 }}
-              resizeMode="contain"
-              accessibilityLabel="PadelHunt"
-            />
-          )}
+          <Settle>
+            {params.reason === "scan" ? (
+              <GlassCoin size={96} label="1" />
+            ) : (
+              <View style={{ width: 88, height: 90, alignItems: "center", justifyContent: "center" }}>
+                <Image source={require("../../assets/logo-orange.png")} style={{ width: 88, height: 90 }} resizeMode="contain" accessibilityLabel="PadelHunt" />
+                <Sheen size={88} delay={500} />
+              </View>
+            )}
+          </Settle>
+          <Animated.View entering={rise(80)}>
           <Txt v="display" style={{ textAlign: "center" }}>
             {params.reason === "scan" ? "Keep this coin" : mode === "in" ? "Welcome back" : "Join the hunt"}
           </Txt>
@@ -108,6 +109,7 @@ export default function SignIn() {
               ? "Sign in or make an account and we'll bag this club for you straight away."
               : "Your clubs, coins and quests, saved to your account."}
           </Txt>
+          </Animated.View>
         </View>
 
         {sent ? (
@@ -121,7 +123,7 @@ export default function SignIn() {
             <Button kind="secondary" label="Back to sign in" onPress={() => { setSent(null); setMode("in"); }} />
           </Panel>
         ) : (
-          <>
+          <Animated.View entering={rise(160)} style={{ gap: 18 }}>
             <View style={{ flexDirection: "row", gap: 8 }}>
               {(["in", "up"] as const).map((m) => (
                 <Pressable
@@ -142,7 +144,7 @@ export default function SignIn() {
             {mode === "in" ? <Button kind="ghost" label="Forgot password?" onPress={forgot} /> : (
               <Txt v="small" style={{ textAlign: "center" }}>By joining you agree to the PadelHunt terms and privacy policy.</Txt>
             )}
-          </>
+          </Animated.View>
         )}
       </ScrollView>
     </KeyboardAvoidingView>

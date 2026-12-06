@@ -69,12 +69,12 @@ export function GlassCoin({
 }
 
 /** Club coin: bronze, silver or gold metal with the club's initials stamped in (grey when not bagged). */
-export function MetalCoin({ size = 72, tier, initials }: { size?: number; tier: Tier; initials?: string }) {
+export function MetalCoin({ size = 72, tier, initials, blur }: { size?: number; tier: Tier; initials?: string; blur?: number }) {
   const [ink, light] = ENGRAVE[tier ?? "none"]!;
   return (
     <View style={box(size)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Image alt="" source={tier ? IMG[tier] : IMG.metalLocked} style={{ position: "absolute", width: size, height: size }} resizeMode="contain" />
-      {initials ? (
+      <Image alt="" source={tier ? IMG[tier] : IMG.metalLocked} style={{ position: "absolute", width: size, height: size }} resizeMode="contain" blurRadius={blur} />
+      {initials && !blur ? (
         <Text
           style={{
             fontFamily: fonts.display,

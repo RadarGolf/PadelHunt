@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getCollection, getMyCrowns, getPlayer, getProfile, getRewards, getShipments, getShowcase, useLoad } from "@/lib/data";
@@ -86,7 +87,7 @@ export default function MeScreen() {
 
       {d && p ? (
         <>
-          <Animated.View entering={FadeInDown.delay(40)}>
+          <Animated.View entering={rise(40)}>
             <Pressable accessibilityRole="button" onPress={() => router.push("/collection")}>
               <Panel glow style={{ gap: 6 }}>
                 <Kicker>Your hunt</Kicker>
@@ -107,7 +108,7 @@ export default function MeScreen() {
             </Pressable>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(80)}>
+          <Animated.View entering={rise(80)}>
             <Panel style={{ gap: 10 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
                 <Txt v="title" style={{ fontSize: 22 }}>
@@ -127,7 +128,7 @@ export default function MeScreen() {
             </Panel>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(120)} style={{ flexDirection: "row", gap: 10 }}>
+          <Animated.View entering={rise(120)} style={{ flexDirection: "row", gap: 10 }}>
             <Stat label="COINS" value={String(p.coins)} />
             <Stat label="BADGES" value={String(d.showcase.length)} />
             <Stat label="CROWNS" value={String(d.crowns.length)} />
@@ -163,7 +164,7 @@ export default function MeScreen() {
             </Panel>
           ) : null}
 
-          <Animated.View entering={FadeInDown.delay(160)}>
+          <Animated.View entering={rise(160)}>
             <Panel style={{ gap: 12 }}>
               <Kicker>Showcase</Kicker>
               {d.showcase.length ? (
