@@ -25,6 +25,10 @@ insert into public.club_members (club_id, user_id, role) values ((select a from 
 update public.quests set published = false
  where slug not in ('first-club', 'clubs-5', 'clubs-10', 'clubs-25', 'clubs-50', 'counties-3', 'counties-10', 'chappers-quest');
 
+-- Mechanics only: use the original tuning (the 6 Dec numbers are tested in crowns_leaderboards.test.sql).
+update public.quests set xp = null where slug = 'first-club';
+update public.levels set xp_required = 500 where level = 3;
+
 -- ===== XP from scans and quests =====
 insert into public.scans (user_id, club_id, method) values ('00000000-0000-0000-0000-0000000000c1', (select a from ids), 'location');
 select is((select sum(amount)::int from public.xp_events where user_id = '00000000-0000-0000-0000-0000000000c1' and reason = 'new_club'),

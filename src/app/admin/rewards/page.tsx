@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { addRetailer, addReward, toggleReward, uploadCodes, setCoinPrice } from "./actions";
+import { addRetailer, addReward, markShipment, toggleReward, uploadCodes, setCoinPrice } from "./actions";
 
 const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2 text-sm";
 const card = "flex flex-col gap-3 rounded-lg border border-cream/10 p-4";
@@ -10,13 +10,21 @@ const card = "flex flex-col gap-3 rounded-lg border border-cream/10 p-4";
 async function Rewards() {
   await requireStaff(["editor"]);
   const supabase = await createClient();
-  const [{ data: retailers }, { data: rewards }, { data: stock }] = await Promise.all([
+  const [{ data: retailers }, { data: rewards }, { data: stock }, { data: shipments }] = await Promise.all([
     supabase.from("retailers").select("id, name, website_url, active").order("name"),
     supabase
       .from("rewards")
-      .select("id, title, pro_only, active, expires_at, coin_price, retailers ( name )")
+      .select("id, title, kind, pro_only, active, expires_at, coin_price, retailers ( name )")
       .order("created_at", { ascending: false }),
     supabase.from("reward_stock").select("reward_id, remaining, given"),
+    supabase
+      .from("reward_shipments")
+      .select(
+        "id, status, full_name, address_line1, address_line2, town, postcode, created_at, shipped_at, rewards ( title )",
+      )
+      .in("status", ["needs_address", "address_given", "shipped"])
+      .order("created_at", { ascending: true })
+      .limit(200),
   ]);
   const stockBy = new Map((stock ?? []).map((s) => [s.reward_id, s]));
 
@@ -49,6 +57,7 @@ async function Rewards() {
                   <td className="py-2 pr-4">
                     {r.title}
                     {r.pro_only && <span className="ml-2 text-xs text-yellow-300">Pro</span>}
+                    {r.kind === "physical" && <span className="ml-2 text-xs text-cream/60">Posted</span>}
                     {r.expires_at && (
                       <span className="ml-2 text-xs text-cream/40">
                         ends{" "}
@@ -57,7 +66,9 @@ async function Rewards() {
                     )}
                   </td>
                   <td className="py-2 pr-4 text-cream/70">{r.retailers?.name}</td>
-                  <td className={`py-2 pr-4 ${low ? "text-amber-300" : ""}`}>{s?.remaining ?? 0}</td>
+                  <td className={`py-2 pr-4 ${low && r.kind !== "physical" ? "text-amber-300" : ""}`}>
+                    {r.kind === "physical" ? "Posted" : (s?.remaining ?? 0)}
+                  </td>
                   <td className="py-2 pr-4">{s?.given ?? 0}</td>
                   <td className="py-2 pr-4">
                     <form action={setCoinPrice} className="flex gap-1">
@@ -99,6 +110,65 @@ async function Rewards() {
           </tbody>
         </table>
       </div>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">Posted rewards to send</h2>
+        <p className="text-sm text-cream/60">
+          Addresses are private: only staff and the player can see them. Mark each one sent once it&apos;s in the post.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-cream/50">
+              <tr>
+                <th className="py-2 pr-4 font-medium">Reward</th>
+                <th className="py-2 pr-4 font-medium">Send to</th>
+                <th className="py-2 pr-4 font-medium">Status</th>
+                <th className="py-2 pr-4 font-medium" />
+              </tr>
+            </thead>
+            <tbody>
+              {(shipments ?? []).map((sh) => (
+                <tr key={sh.id} className="border-t border-cream/5 align-top">
+                  <td className="py-2 pr-4">{sh.rewards?.title}</td>
+                  <td className="py-2 pr-4 whitespace-pre-line text-cream/80">
+                    {sh.status === "needs_address"
+                      ? "Waiting for the player's address"
+                      : [sh.full_name, sh.address_line1, sh.address_line2, sh.town, sh.postcode].filter(Boolean).join("\n")}
+                  </td>
+                  <td className="py-2 pr-4">
+                    {sh.status === "shipped"
+                      ? `Sent ${sh.shipped_at ? new Date(sh.shipped_at).toLocaleDateString("en-GB", { timeZone: "Europe/London" }) : ""}`
+                      : sh.status === "address_given"
+                        ? "Ready to post"
+                        : "No address yet"}
+                  </td>
+                  <td className="py-2 pr-4">
+                    {sh.status === "address_given" && (
+                      <form action={markShipment}>
+                        <input type="hidden" name="id" value={sh.id} />
+                        <button
+                          name="status"
+                          value="shipped"
+                          className="rounded-full bg-brand-400 btn-chunky px-2 py-0.5 text-xs text-ink-950"
+                        >
+                          Mark sent
+                        </button>
+                      </form>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {!shipments?.length && (
+                <tr>
+                  <td colSpan={4} className="py-3 text-cream/50">
+                    Nothing to post yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <section className={card}>
@@ -172,6 +242,10 @@ async function Rewards() {
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="pro_only" /> Hunter Pro only
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="physical" /> Posted item (like the metal coin): players give an address,
+              no codes
             </label>
           </ActionForm>
         </section>

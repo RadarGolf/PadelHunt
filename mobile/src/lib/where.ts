@@ -29,7 +29,7 @@ export const metres = (a: { lat: number; lng: number }, b: { lat: number; lng: n
   return 2 * R * Math.asin(Math.sqrt(s));
 };
 
-export const miles = (m: number) => (m < 160 ? "here" : `${(m / 1609.34).toFixed(m < 16093 ? 1 : 0)} mi`);
+export const miles = (m: number) => (m < 160 ? "You're here" : `${(m / 1609.34).toFixed(m < 16093 ? 1 : 0)} mi`);
 
 export function sharePins(p: Pin[]) {
   pins = p;

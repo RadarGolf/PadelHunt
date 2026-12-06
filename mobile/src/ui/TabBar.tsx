@@ -111,7 +111,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             </View>
             {atClub ? (
               <Animated.Text entering={FadeIn} style={s.atClub} numberOfLines={1}>
-                AT {atClub.name.toUpperCase()}
+                SCAN HERE
               </Animated.Text>
             ) : null}
           </Pressable>

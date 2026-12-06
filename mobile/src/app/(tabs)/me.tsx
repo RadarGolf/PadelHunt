@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getCollection, getPlayer, getProfile, getRewards, getShowcase, useLoad } from "@/lib/data";
+import { getCollection, getMyCrowns, getPlayer, getProfile, getRewards, getShipments, getShowcase, useLoad } from "@/lib/data";
+import { CrownIcon } from "@/ui/icons";
 import { GlassCoin, MetalCoin, initialsOf } from "@/ui/coin";
 import { Glow } from "@/ui/fx";
 import { Bar, Button, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
@@ -15,14 +16,18 @@ export default function MeScreen() {
   const uid = session?.user.id;
   const data = useLoad(async () => {
     if (!uid) return null;
-    const [player, profile, collection, showcase, rewards] = await Promise.all([
+    const [player, profile, collection, showcase, codes, posted, crowns] = await Promise.all([
       getPlayer(uid),
       getProfile(uid),
       getCollection(),
       getShowcase(),
       getRewards().catch(() => []),
+      getShipments().catch(() => []),
+      getMyCrowns().catch(() => []),
     ]);
-    return { player, profile, collection, showcase, rewards };
+    const rewards = { length: codes.length + posted.filter((x) => x.status !== "cancelled").length };
+    const needsAddress = posted.some((x) => x.status === "needs_address");
+    return { player, profile, collection, showcase, rewards, needsAddress, crowns };
   }, [uid]);
 
   if (!session) {
@@ -125,8 +130,38 @@ export default function MeScreen() {
           <Animated.View entering={FadeInDown.delay(120)} style={{ flexDirection: "row", gap: 10 }}>
             <Stat label="COINS" value={String(p.coins)} />
             <Stat label="BADGES" value={String(d.showcase.length)} />
+            <Stat label="CROWNS" value={String(d.crowns.length)} />
             <Stat label="REWARDS" value={String(d.rewards.length)} onPress={() => router.push("/rewards")} />
           </Animated.View>
+
+          {d.needsAddress ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push("/rewards")}>
+              <Panel glow style={{ gap: 4 }}>
+                <Kicker>Something to post to you</Kicker>
+                <Txt v="h2">Add your address to get your reward</Txt>
+              </Panel>
+            </Pressable>
+          ) : null}
+
+          {d.crowns.length ? (
+            <Panel style={{ gap: 8 }}>
+              <Kicker>Your crowns</Kicker>
+              {d.crowns.map((c) => (
+                <Pressable
+                  key={c.clubId}
+                  accessibilityRole="link"
+                  onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: c.slug } })}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+                >
+                  <CrownIcon size={18} color={colors.gold} />
+                  <Txt style={{ flex: 1 }} numberOfLines={1}>
+                    {c.name}
+                  </Txt>
+                  <Txt v="small">{c.visits} visits</Txt>
+                </Pressable>
+              ))}
+            </Panel>
+          ) : null}
 
           <Animated.View entering={FadeInDown.delay(160)}>
             <Panel style={{ gap: 12 }}>
@@ -149,7 +184,6 @@ export default function MeScreen() {
           </Animated.View>
 
           <View style={{ gap: 10 }}>
-            <Button kind="secondary" label={`Rewards (${d.rewards.length})`} onPress={() => router.push("/rewards")} />
             <Button kind="secondary" label="Settings" onPress={() => router.push("/settings")} />
           </View>
         </>
