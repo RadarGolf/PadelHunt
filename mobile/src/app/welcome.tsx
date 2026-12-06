@@ -17,12 +17,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Line, Rect } from "react-native-svg";
-import { getPins } from "@/lib/data";
+import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
+import { getPins, type Pin } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
-import { UK_DOTS } from "@/lib/ukdots";
+import { UK_MAP, UK_PATH, UK_TOWNS, inUkBox, ukPoint } from "@/lib/ukmap";
 import { askLocation } from "@/lib/where";
 import { GlassCoin, MetalCoin } from "@/ui/coin";
+import { PracticeQr } from "@/ui/PracticeQr";
 import { Glow, PulseRing, Rays, useBob } from "@/ui/fx";
 import { Button, Kicker, Ring, Txt, tap } from "@/ui/kit";
 import { colors, fonts, radius } from "@/theme";
@@ -34,17 +35,17 @@ import { colors, fonts, radius } from "@/theme";
 export default function Welcome() {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
-  const [total, setTotal] = useState<number | null>(null);
-  const [dots, setDots] = useState<[number, number][]>(UK_DOTS);
+  const [pins, setPins] = useState<Pin[] | null>(null);
+  const [card, setCard] = useState(0);
 
   useEffect(() => {
     getPins()
-      .then((p) => {
-        setTotal(p.length);
-        if (p.length > 40) setDots(project(p));
-      })
+      .then(setPins)
       .catch(() => {});
   }, []);
+
+  /* Six dots: hook, practice, three cards, location. */
+  const pip = step === 1 ? 1 : step === 2 ? 2 : step === 3 ? 3 + card : 6;
 
   const go = (n: number) => {
     tap();
@@ -62,8 +63,8 @@ export default function Welcome() {
       {step > 0 && step < 5 ? (
         <View style={[s.top, { paddingTop: insets.top + 10 }]}>
           <View style={{ flexDirection: "row", gap: 6 }}>
-            {[1, 2, 3, 4].map((i) => (
-              <View key={i} style={[s.pip, i <= step && s.pipOn, i === step && { width: 22 }]} />
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <View key={i} style={[s.pip, i <= pip && s.pipOn, i === pip && { width: 22 }]} />
             ))}
           </View>
           <Pressable onPress={() => go(5)} accessibilityRole="button" hitSlop={12}>
@@ -74,22 +75,14 @@ export default function Welcome() {
 
       <View style={{ flex: 1, paddingTop: insets.top + 50, paddingBottom: insets.bottom + 20, paddingHorizontal: 20 }}>
         {step === 0 ? <Splash onDone={() => setStep(1)} /> : null}
-        {step === 1 ? <Hook total={total} dots={dots} onNext={() => go(2)} /> : null}
+        {step === 1 ? <Hook pins={pins} onNext={() => go(2)} /> : null}
         {step === 2 ? <Practice onNext={() => go(3)} /> : null}
-        {step === 3 ? <Cards onNext={() => go(4)} /> : null}
+        {step === 3 ? <Cards i={card} setI={setCard} onNext={() => go(4)} /> : null}
         {step === 4 ? <LocationPrimer onNext={() => go(5)} /> : null}
         {step === 5 ? <KeepCoin onPick={finish} /> : null}
       </View>
     </View>
   );
-}
-
-/** Real club positions squeezed into the hook's map box. */
-function project(pins: { lat: number; lng: number }[]): [number, number][] {
-  const lat0 = 49.9, lat1 = 58.8, lng0 = -6.5, lng1 = 1.8;
-  return pins
-    .filter((p) => p.lat > lat0 && p.lat < lat1 && p.lng > lng0 && p.lng < lng1)
-    .map((p) => [157 + ((p.lng - lng0) / (lng1 - lng0)) * 166, 572 - ((p.lat - lat0) / (lat1 - lat0)) * 440] as [number, number]);
 }
 
 /* ---------- 0. splash: ball bounces, court draws, logo shines ---------- */
@@ -144,10 +137,10 @@ function Splash({ onDone: done }: { onDone: () => void }) {
 
 /* ---------- 1. hook: every club on one map ---------- */
 
-function Hook({ total, dots, onNext }: { total: number | null; dots: [number, number][]; onNext: () => void }) {
-  const { width } = useWindowDimensions();
+function Hook({ pins, onNext }: { pins: Pin[] | null; onNext: () => void }) {
+  const { width, height } = useWindowDimensions();
   const [n, setN] = useState(0);
-  const target = total ?? 700;
+  const target = pins?.length || 700;
   useEffect(() => {
     const t0 = Date.now();
     const id = setInterval(() => {
@@ -157,34 +150,68 @@ function Hook({ total, dots, onNext }: { total: number | null; dots: [number, nu
     }, 30);
     return () => clearInterval(id);
   }, [target]);
-  const box = Math.min(width - 40, 360);
-  const scale = box / 240;
-  const shown = useMemo(() => dots.slice(0, 900), [dots]);
+  const mapH = Math.min(height * 0.44, ((width - 40) * UK_MAP.height) / UK_MAP.width);
+  const k = mapH / UK_MAP.height;
+  const mapW = UK_MAP.width * k;
+  /* Partner clubs glow orange; the rest vary between sand and grey so the map reads as real places. */
+  const dots = useMemo(() => {
+    const list = pins?.length
+      ? pins.filter((p) => inUkBox(p.lat, p.lng)).map((p) => ({ at: ukPoint(p.lat, p.lng), partner: p.partner, seed: p.id }))
+      : UK_TOWNS.map(([lat, lng], i) => ({ at: ukPoint(lat, lng), partner: i % 4 === 0, seed: i }));
+    return list
+      .sort((a, b) => Number(a.partner) - Number(b.partner))
+      .map((d) => {
+        const h = (Number(d.seed) * 2654435761) % 1000 / 1000;
+        return {
+          x: d.at[0] * k,
+          y: d.at[1] * k,
+          partner: d.partner,
+          r: d.partner ? 2.8 : 1.3 + h * 1.1,
+          fill: d.partner ? colors.orange : h < 0.45 ? colors.sand : h < 0.8 ? colors.grey : colors.orangeHot,
+          opacity: d.partner ? 1 : 0.35 + h * 0.4,
+        };
+      });
+  }, [pins, k]);
+  const partners = pins?.filter((p) => p.partner).length ?? 0;
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ height: box * 1.2, alignItems: "center", justifyContent: "center" }}>
-        <Glow size={box} opacity={0.25} />
-        <Animated.View entering={FadeIn.duration(700)} style={{ width: box, height: box * 1.2 }}>
-          <Svg width={box} height={box * 1.2}>
-            {UK_DOTS.map(([x, y], i) => (
-              <Rect key={`uk${i}`} x={(x - 130) * scale} y={(y - 120) * scale * 0.82} width={4} height={4} rx={2} fill={colors.greyDark} />
+      <View style={{ height: mapH, alignItems: "center", justifyContent: "center" }}>
+        <Glow size={mapH * 1.1} opacity={0.22} />
+        <Animated.View entering={FadeIn.duration(700)} style={{ width: mapW, height: mapH }}>
+          <Svg width={mapW} height={mapH} viewBox={`0 0 ${mapW} ${mapH}`}>
+            <Path d={UK_PATH} scale={k} fill={colors.panel2} stroke={colors.greyDark} strokeWidth={0.8 / k} />
+            {dots.map((d, i) =>
+              d.partner ? (
+                <Circle key={i} cx={d.x} cy={d.y} r={d.r * 2.4} fill={colors.orange} opacity={0.22} />
+              ) : null,
+            )}
+            {dots.map((d, i) => (
+              <Circle key={`d${i}`} cx={d.x} cy={d.y} r={d.r} fill={d.fill} opacity={d.opacity} />
             ))}
-            {shown === UK_DOTS
-              ? null
-              : shown.map(([x, y], i) => (
-                  <Rect key={i} x={(x - 130) * scale} y={(y - 120) * scale * 0.82} width={4} height={4} rx={2} fill={colors.orange} opacity={0.85} />
-                ))}
           </Svg>
         </Animated.View>
       </View>
-      <View style={{ flex: 1, justifyContent: "flex-end", gap: 12 }}>
-        <Txt style={{ fontFamily: fonts.display, fontSize: 64, lineHeight: 66, color: colors.orange }} accessibilityLabel={`${target} clubs`}>
+      <View style={{ flexDirection: "row", justifyContent: "center", gap: 16, marginTop: 6 }}>
+        <Legend color={colors.orange} label={partners ? `${partners} partner clubs` : "Partner clubs"} />
+        <Legend color={colors.sand} label="Every other club" />
+      </View>
+      <View style={{ flex: 1, justifyContent: "flex-end", gap: 10 }}>
+        <Txt style={{ fontFamily: fonts.display, fontSize: 64, color: colors.orange }} accessibilityLabel={`${target} clubs`}>
           {n}
         </Txt>
-        <Txt v="display">padel clubs. How many can you bag?</Txt>
+        <Txt v="display" style={{ marginTop: -8 }}>padel clubs. How many can you bag?</Txt>
         <Txt v="small">Scan the QR stand at a partner club to bag it. Collect coins, finish hunts, unlock rewards.</Txt>
         <Button label="Show me how" onPress={onNext} style={{ marginTop: 8 }} />
       </View>
+    </View>
+  );
+}
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+      <Txt v="mono" style={{ fontSize: 11 }}>{label}</Txt>
     </View>
   );
 }
@@ -205,7 +232,7 @@ function Practice({ onNext }: { onNext: () => void }) {
       tap("success");
     }, reduce ? 200 : 1500);
   };
-  const beam = useAnimatedStyle(() => ({ transform: [{ translateY: laser.value * 150 }] }));
+  const beam = useAnimatedStyle(() => ({ transform: [{ translateY: laser.value * 166 }] }));
   const bob = useBob(6);
   return (
     <View style={{ flex: 1 }}>
@@ -225,9 +252,7 @@ function Practice({ onNext }: { onNext: () => void }) {
         ) : (
           <Pressable onPress={scan} accessibilityRole="button" accessibilityLabel="Scan the practice stand" style={s.stand}>
             <View style={s.qr}>
-              {Array.from({ length: 49 }, (_, i) => (
-                <View key={i} style={[s.qrCell, { opacity: [0, 1, 2, 7, 8, 9, 5, 6, 13, 35, 36, 42, 43, 44, 18, 24, 26, 31, 40].includes(i) || (i * 7) % 5 === 0 ? 1 : 0.08 }]} />
-              ))}
+              <PracticeQr size={170} />
               {phase === "scan" ? <Animated.View style={[s.laser, beam]} /> : null}
             </View>
             <Kicker style={{ color: colors.black, marginTop: 12 }}>Scan to bag this club</Kicker>
@@ -257,8 +282,7 @@ const CARDS = [
   { kicker: "Win", title: "Finish hunts, unlock real rewards", body: "Discount codes from padel brands, earned on court." },
 ];
 
-function Cards({ onNext }: { onNext: () => void }) {
-  const [i, setI] = useState(0);
+function Cards({ i, setI, onNext }: { i: number; setI: (i: number) => void; onNext: () => void }) {
   const [ring, setRing] = useState(6);
   useEffect(() => {
     if (i !== 1) return;
@@ -294,7 +318,13 @@ function Cards({ onNext }: { onNext: () => void }) {
                 <Txt numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 34, color: colors.black }}>20% OFF</Txt>
                 <Txt style={{ color: colors.black, fontSize: 13 }}>Padel kit, unlocked by a hunt</Txt>
               </View>
-              <View style={s.stub} />
+              <View style={s.stub}>
+                <Txt style={s.stubText}>KEEP</Txt>
+                <View style={s.stubDot} />
+                <Txt style={s.stubText}>CODE</Txt>
+              </View>
+              <View style={[s.notch, { top: -12 }]} />
+              <View style={[s.notch, { bottom: -12 }]} />
             </Animated.View>
           )}
         </View>
@@ -380,10 +410,12 @@ const s = StyleSheet.create({
   pipOn: { backgroundColor: colors.orange },
   ball: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.orange, borderWidth: 3, borderColor: colors.sand, shadowColor: colors.orange, shadowOpacity: 0.8, shadowRadius: 20 },
   stand: { backgroundColor: colors.white, borderRadius: radius.xl, padding: 22, alignItems: "center", shadowColor: colors.orange, shadowOpacity: 0.35, shadowRadius: 30 },
-  qr: { width: 154, height: 154, flexDirection: "row", flexWrap: "wrap", overflow: "hidden" },
-  qrCell: { width: 22, height: 22, backgroundColor: colors.black },
+  qr: { width: 170, height: 170, overflow: "hidden" },
   laser: { position: "absolute", left: 0, right: 0, top: 0, height: 4, backgroundColor: colors.orange, shadowColor: colors.orange, shadowOpacity: 1, shadowRadius: 12 },
   ticket: { width: 300, flexDirection: "row", backgroundColor: colors.orange, borderRadius: radius.md, overflow: "hidden", transform: [{ rotate: "-4deg" }] },
-  stub: { width: 46, borderLeftWidth: 2, borderStyle: "dashed", borderColor: "rgba(0,0,0,0.4)" },
+  stub: { width: 54, borderLeftWidth: 2, borderStyle: "dashed", borderColor: "rgba(0,0,0,0.4)", alignItems: "center", justifyContent: "center", gap: 6 },
+  stubText: { fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 2, color: colors.black },
+  stubDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.black },
+  notch: { position: "absolute", right: 41, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.black },
   pin: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.orange, borderWidth: 3, borderColor: colors.sand },
 });

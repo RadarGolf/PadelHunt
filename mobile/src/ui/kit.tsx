@@ -20,8 +20,8 @@ import { colors, fonts, gradient, radius } from "@/theme";
 
 type Variant = "display" | "title" | "h2" | "body" | "small" | "kicker" | "mono";
 const T: Record<Variant, TextStyle> = {
-  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.white },
-  title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30, color: colors.white },
+  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: colors.white },
+  title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: colors.white },
   h2: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 23, color: colors.white },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.white },
   small: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.grey },
@@ -29,8 +29,18 @@ const T: Record<Variant, TextStyle> = {
   mono: { fontFamily: fonts.mono, fontSize: 13, color: colors.grey },
 };
 
+/**
+ * A size override without its own line height would keep the variant's (e.g. 22 for body), which
+ * crops big text on Android. So a bigger or smaller font gets a line height to match.
+ */
 export function Txt({ v = "body", style, ...rest }: TextProps & { v?: Variant }) {
-  return <Text {...rest} style={[T[v], style]} />;
+  const own = StyleSheet.flatten(style) ?? {};
+  const merged = { ...T[v], ...own };
+  if (own.fontSize && own.lineHeight == null && merged.fontSize) {
+    const display = merged.fontFamily === fonts.display;
+    merged.lineHeight = Math.ceil(merged.fontSize * (display ? 1.22 : 1.35));
+  }
+  return <Text {...rest} style={merged} />;
 }
 
 /** Small mono label above a section, spaced out like the wireframes. */
