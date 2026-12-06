@@ -66,11 +66,6 @@ jobs:
             echo "EXPO_PUBLIC_SITE_URL=https://padel-hunt.vercel.app"
           } >> "$GITHUB_ENV"
 
-      - name: Link the Expo project (creates it the first time)
-        run: |
-          npx eas-cli@latest init --non-interactive --force
-          npx eas-cli@latest update:configure --platform all --non-interactive || true
-
       - name: Publish to the preview channel
         if: github.event_name == 'push' || inputs.what == 'update'
         env:
