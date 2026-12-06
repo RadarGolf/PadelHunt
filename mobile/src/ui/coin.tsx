@@ -4,7 +4,6 @@ import { colors, fonts } from "@/theme";
 type Tier = "bronze" | "silver" | "gold" | null | undefined;
 
 /* Blender renders from the badges thread (circle set, 128 pt box with @2x/@3x picked automatically). */
-/* eslint-disable @typescript-eslint/no-require-imports */
 const IMG = {
   glassTicks: require("../../assets/coins/coin-circle-glass-blank.webp"),
   glassPlain: require("../../assets/coins/coin-circle-glass-plain.webp"),
@@ -14,7 +13,6 @@ const IMG = {
   gold: require("../../assets/coins/coin-circle-gold-blank.webp"),
   metalLocked: require("../../assets/coins/coin-circle-metal-locked-blank.webp"),
 };
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 /** Engraving colours: dark ink with a light lower edge, so text reads as stamped into the metal. */
 const ENGRAVE: Record<string, [string, string]> = {
