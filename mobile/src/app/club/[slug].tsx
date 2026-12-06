@@ -1,0 +1,107 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { Linking, Platform, ScrollView, Share, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/lib/auth";
+import { env } from "@/lib/env";
+import { getClub, getCollection, useLoad } from "@/lib/data";
+import { MetalCoin, initialsOf } from "@/ui/coin";
+import { Glow } from "@/ui/fx";
+import { BackHeader } from "@/ui/Header";
+import { Button, ErrorNote, Kicker, Loading, Panel, Txt } from "@/ui/kit";
+import { colors, tierColor } from "@/theme";
+
+export default function ClubScreen() {
+  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const insets = useSafeAreaInsets();
+  const { session } = useAuth();
+  const club = useLoad(() => getClub(slug), [slug]);
+  const mine = useLoad(async () => (session ? (await getCollection()).find((c) => c.slug === slug) ?? null : null), [slug, session?.user.id]);
+  const c = club.data;
+  const visit = mine.data;
+  const partner = c?.partner_status === "active";
+  const courts = (c?.indoor_courts ?? 0) + (c?.outdoor_courts ?? 0);
+  const facilities = (c?.club_facilities ?? [])
+    .map((f) => (f as unknown as { facilities: { label: string } | null }).facilities?.label)
+    .filter(Boolean) as string[];
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.black }}>
+      <BackHeader />
+      {club.error ? <View style={{ padding: 16 }}><ErrorNote message={club.error} onRetry={club.reload} /></View> : null}
+      {!c && club.loading ? <Loading /> : null}
+      {!c && !club.loading && !club.error ? <Txt style={{ padding: 20 }}>We couldn&apos;t find that club.</Txt> : null}
+      {c ? (
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 30, gap: 14 }}>
+          <View style={{ flexDirection: "row", gap: 16, alignItems: "center" }}>
+            <View>
+              <Glow size={160} opacity={visit ? 0.4 : 0} style={{ left: -40, top: -40 }} />
+              <MetalCoin size={84} tier={visit?.tier ?? null} initials={initialsOf(c.name)} />
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Kicker style={{ color: partner ? colors.orange : colors.grey }}>{partner ? "Partner club" : "Not a partner yet"}</Kicker>
+              <Txt v="title">{c.name}</Txt>
+              <Txt v="small">
+                {[c.town, courts ? `${courts} courts` : null, c.pin?.player_score ? `★ ${Number(c.pin.player_score).toFixed(1)} (${c.pin.review_count})` : null, c.chappers_rating ? `Chappers ${c.chappers_rating}` : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Txt>
+            </View>
+          </View>
+
+          {c.description ? <Txt style={{ color: colors.white }}>{c.description}</Txt> : null}
+
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Button
+              label="Directions"
+              style={{ flex: 1 }}
+              onPress={() => {
+                const ll = c.pin?.lat != null ? `${c.pin.lat},${c.pin.lng}` : encodeURIComponent(`${c.name} ${c.postcode ?? c.town ?? ""}`);
+                Linking.openURL(Platform.OS === "ios" ? `maps://?daddr=${ll}` : `https://www.google.com/maps/dir/?api=1&destination=${ll}`).catch(() => {});
+              }}
+            />
+            {c.booking_url ? <Button kind="secondary" label="Book" onPress={() => Linking.openURL(c.booking_url!).catch(() => {})} /> : null}
+            <Button kind="secondary" label="Share" onPress={() => Share.share({ message: `${c.name} on PadelHunt: ${env.siteUrl}/clubs/${c.slug}` }).catch(() => {})} />
+          </View>
+
+          <Animated.View entering={FadeInDown.delay(60)}>
+            <Panel glow={!!visit} style={{ gap: 8 }}>
+              <Kicker>Your visits</Kicker>
+              {visit ? (
+                <>
+                  <Txt v="h2" style={{ color: tierColor(visit.tier) }}>{(visit.tier ?? "bagged").toUpperCase()} · {visit.visits} {visit.visits === 1 ? "visit" : "visits"}</Txt>
+                  <Txt v="small">Keep coming back to turn your coin silver, then gold.</Txt>
+                </>
+              ) : partner ? (
+                <>
+                  <Txt>Bag it with a scan here. Bronze on your first visit, then silver and gold as you come back.</Txt>
+                  <Button label="Scan at this club" onPress={() => router.push("/scan")} />
+                </>
+              ) : (
+                <Txt v="small">This club isn&apos;t collectable yet. Ask them to join PadelHunt and put up a QR stand.</Txt>
+              )}
+            </Panel>
+          </Animated.View>
+
+          {c.perk ? (
+            <Panel style={{ gap: 4 }}>
+              <Kicker>Club perk</Kicker>
+              <Txt v="h2">{c.perk.title}</Txt>
+              {c.perk.details ? <Txt v="small">{c.perk.details}</Txt> : null}
+            </Panel>
+          ) : null}
+
+          <Panel style={{ gap: 6 }}>
+            <Kicker>The club</Kicker>
+            {c.address_line || c.postcode ? <Txt>{[c.address_line, c.town, c.postcode].filter(Boolean).join(", ")}</Txt> : null}
+            {c.indoor_courts != null || c.outdoor_courts != null ? (
+              <Txt v="small">{c.indoor_courts ?? 0} indoor · {c.outdoor_courts ?? 0} outdoor courts</Txt>
+            ) : null}
+            {facilities.length ? <Txt v="small">{facilities.join(" · ")}</Txt> : null}
+            {c.website_url ? <Button kind="ghost" label="Club website" onPress={() => Linking.openURL(c.website_url!).catch(() => {})} /> : null}
+          </Panel>
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+}

@@ -45,3 +45,28 @@ jobs:
           } >> "$GITHUB_ENV"
       - run: npm run typecheck
       - run: npm run build
+
+  app:
+    name: Phone app (lint, types, tests, iOS + Android bundles)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Check the database types match the website's
+        run: diff -q src/lib/database.types.ts ../src/lib/database.types.ts
+      - name: Bundle for iOS and Android
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_KEY: ci-placeholder
+        run: npx expo export --platform ios --platform android --output-dir /tmp/app-bundle

@@ -1,0 +1,67 @@
+import { BowlbyOne_400Regular } from "@expo-google-fonts/bowlby-one";
+import { DMMono_400Regular, DMMono_500Medium } from "@expo-google-fonts/dm-mono";
+import {
+  FamiljenGrotesk_400Regular,
+  FamiljenGrotesk_500Medium,
+  FamiljenGrotesk_600SemiBold,
+  FamiljenGrotesk_700Bold,
+} from "@expo-google-fonts/familjen-grotesk";
+import { useFonts } from "expo-font";
+import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AuthProvider } from "@/lib/auth";
+import { colors } from "@/theme";
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const theme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: colors.black, card: colors.black, primary: colors.orange, text: colors.white },
+};
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    BowlbyOne_400Regular,
+    FamiljenGrotesk_400Regular,
+    FamiljenGrotesk_500Medium,
+    FamiljenGrotesk_600SemiBold,
+    FamiljenGrotesk_700Bold,
+    DMMono_400Regular,
+    DMMono_500Medium,
+  });
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded, error]);
+  if (!loaded && !error) return null;
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.black }}>
+      <SafeAreaProvider>
+        <ThemeProvider value={theme}>
+          <AuthProvider>
+            <StatusBar style="light" />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.black }, animation: "fade" }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="sign-in" options={{ animation: "slide_from_bottom" }} />
+              <Stack.Screen name="scan" options={{ presentation: "fullScreenModal", animation: "fade" }} />
+              <Stack.Screen name="reveal" options={{ presentation: "fullScreenModal", animation: "fade", gestureEnabled: false }} />
+              <Stack.Screen name="tour-done" options={{ animation: "fade", gestureEnabled: false }} />
+              <Stack.Screen name="club/[slug]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="s/[slug]/[code]" options={{ presentation: "fullScreenModal" }} />
+              <Stack.Screen name="home-town" options={{ animation: "slide_from_bottom" }} />
+              <Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="collection" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="rewards" options={{ animation: "slide_from_right" }} />
+            </Stack>
+          </AuthProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

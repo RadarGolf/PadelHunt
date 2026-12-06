@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "public/maplibre/**",
+    // The phone app has its own lint setup (mobile/).
+    "mobile/**",
   ]),
 ]);
 
