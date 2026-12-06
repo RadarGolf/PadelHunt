@@ -93,7 +93,7 @@ export default function RevealScreen() {
   const [landed, setLanded] = useState(!!reduce);
   useEffect(() => {
     if (!win || reduce) return;
-    drop.set(withDelay(150, withSpring(1, { damping: 11, stiffness: 120 })));
+    drop.set(withDelay(150, withSpring(1, { damping: 16, stiffness: 120 })));
     const t = setTimeout(() => {
       setLanded(true);
       tap("success");
@@ -107,7 +107,7 @@ export default function RevealScreen() {
 
   const stamp = useSharedValue(0);
   useEffect(() => {
-    if (landed) stamp.set(withSequence(withTiming(1.25, { duration: 120, easing: Easing.out(Easing.quad) }), withSpring(1, { damping: 8 })));
+    if (landed) stamp.set(withSequence(withTiming(1.05, { duration: 120, easing: Easing.out(Easing.quad) }), withSpring(1, { damping: 14 })));
   }, [landed, stamp]);
   const stampStyle = useAnimatedStyle(() => ({ opacity: stamp.value ? 1 : 0, transform: [{ scale: stamp.value || 1 }, { rotate: "-6deg" }] }));
 
@@ -156,7 +156,7 @@ export default function RevealScreen() {
           </Txt>
           <Txt style={{ textAlign: "center", color: colors.grey }}>{msg.body}</Txt>
           {msg.code ? (
-            <Animated.View entering={ZoomIn.springify()} style={s.deskCode}>
+            <Animated.View entering={ZoomIn.springify().damping(15)} style={s.deskCode}>
               <Kicker>Desk code</Kicker>
               <Txt style={{ fontFamily: fonts.display, fontSize: 56, letterSpacing: 10, color: colors.black }}>{msg.code}</Txt>
             </Animated.View>
@@ -208,7 +208,7 @@ export default function RevealScreen() {
             </Animated.View>
 
             {lvl ? (
-              <Animated.View entering={ZoomIn.delay(after).springify()} style={{ width: "100%" }}>
+              <Animated.View entering={ZoomIn.delay(after).springify().damping(15)} style={{ width: "100%" }}>
                 <Panel glow style={{ alignItems: "center", gap: 4 }}>
                   <Kicker>Level up</Kicker>
                   <Txt v="display">Level {lvl.level}</Txt>
@@ -284,7 +284,7 @@ function Beat({ at, children }: { at: number; children: ReactNode }) {
     const t = setTimeout(() => tap("medium"), at);
     return () => clearTimeout(t);
   }, [at]);
-  return <Animated.View entering={ZoomIn.delay(at).springify()}>{children}</Animated.View>;
+  return <Animated.View entering={ZoomIn.delay(at).springify().damping(15)}>{children}</Animated.View>;
 }
 
 const s = StyleSheet.create({

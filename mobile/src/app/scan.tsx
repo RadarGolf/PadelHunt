@@ -44,7 +44,7 @@ export default function ScanScreen() {
     locked.current = true;
     setStatus("lock");
     tap("medium");
-    snap.set(withSequence(withSpring(1, { damping: 9 }), withTiming(1)));
+    snap.set(withSequence(withSpring(1, { damping: 14 }), withTiming(1)));
     setTimeout(() => setStatus("busy"), 260);
     try {
       await collect(stand.slug, stand.code);

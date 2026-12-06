@@ -108,18 +108,18 @@ function Splash({ onDone: done }: { onDone: () => void }) {
     }
     y.set(withSequence(
       withTiming(0, { duration: 420, easing: Easing.in(Easing.quad) }),
-      withTiming(-90, { duration: 260, easing: Easing.out(Easing.quad) }),
-      withTiming(0, { duration: 260, easing: Easing.in(Easing.quad) }),
-      withTiming(-28, { duration: 150, easing: Easing.out(Easing.quad) }),
-      withTiming(0, { duration: 150, easing: Easing.in(Easing.quad) }),
+      withTiming(-18, { duration: 160, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 160, easing: Easing.in(Easing.quad) }),
+      withTiming(-6, { duration: 90, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 90, easing: Easing.in(Easing.quad) }),
     ));
     court.set(withDelay(500, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) })));
-    mark.set(withDelay(1250, withTiming(1, { duration: 450, easing: Easing.out(Easing.back(1.6)) })));
+    mark.set(withDelay(1250, withTiming(1, { duration: 450, easing: Easing.out(Easing.back(0.32)) })));
     const t = setTimeout(onDone, 3200);
     return () => clearTimeout(t);
   }, [reduce, y, court, mark, onDone]);
   /* The ball lands, then turns into the logo. */
-  const ball = useAnimatedStyle(() => ({ opacity: 1 - mark.value, transform: [{ translateY: y.value }, { scaleY: y.value > -6 ? 0.85 : 1 }] }));
+  const ball = useAnimatedStyle(() => ({ opacity: 1 - mark.value, transform: [{ translateY: y.value }, { scaleY: y.value > -2 ? 0.97 : 1 }] }));
   const logo = useAnimatedStyle(() => ({ opacity: mark.value, transform: [{ scale: 0.4 + mark.value * 0.6 }, { rotate: `${(1 - mark.value) * -30}deg` }] }));
   const courtStyle = useAnimatedStyle(() => ({ opacity: court.value, transform: [{ scaleX: 0.6 + court.value * 0.4 }] }));
   return (
@@ -147,7 +147,7 @@ function Splash({ onDone: done }: { onDone: () => void }) {
             style={{ width: WM_H * (1053 / 159), height: WM_H }}
           />
           <Animated.Image
-            entering={reduce ? undefined : ZoomIn.delay(1500).springify().damping(11)}
+            entering={reduce ? undefined : ZoomIn.delay(1500).springify().damping(15)}
             source={require("../../assets/wordmark-hunt.png")}
             style={{ width: WM_H * (871 / 159), height: WM_H }}
           />
@@ -258,7 +258,7 @@ function Practice({ onNext }: { onNext: () => void }) {
     }, reduce ? 200 : 1500);
   };
   const beam = useAnimatedStyle(() => ({ transform: [{ translateY: laser.value * 166 }] }));
-  const bob = useBob(6);
+  const bob = useBob(1.2);
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
@@ -266,7 +266,7 @@ function Practice({ onNext }: { onNext: () => void }) {
           <>
             <Rays size={520} opacity={0.18} />
             <Glow size={320} opacity={0.45} />
-            <Animated.View entering={ZoomIn.springify().damping(10)} style={bob}>
+            <Animated.View entering={ZoomIn.springify().damping(15)} style={bob}>
               <GlassCoin size={170} label="1" ticks />
             </Animated.View>
             <Animated.View entering={FadeInDown.delay(250)} style={{ alignItems: "center", marginTop: 20, gap: 6 }}>
@@ -320,7 +320,7 @@ function Cards({ i, setI, onNext }: { i: number; setI: (i: number) => void; onNe
   const c = CARDS[i]!;
   return (
     <View style={{ flex: 1 }}>
-      <Animated.View key={i} entering={FadeInDown.springify().damping(16)} exiting={FadeOut.duration(120)} style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 20 }}>
+      <Animated.View key={i} entering={FadeInDown.springify().damping(18)} exiting={FadeOut.duration(120)} style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 20 }}>
         <View style={{ height: 220, alignItems: "center", justifyContent: "center" }}>
           <Glow size={300} opacity={0.3} />
           {i === 0 ? (
@@ -340,7 +340,7 @@ function Cards({ i, setI, onNext }: { i: number; setI: (i: number) => void; onNe
               <Kicker style={{ color: colors.grey }}>Complete Manchester</Kicker>
             </View>
           ) : (
-            <Animated.View entering={ZoomIn.springify()} style={s.ticket}>
+            <Animated.View entering={ZoomIn.springify().damping(15)} style={s.ticket}>
               <View style={{ flex: 1, padding: 18, gap: 4 }}>
                 <Kicker style={{ color: colors.black }}>Reward</Kicker>
                 <Txt numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 34, color: colors.black }}>20% OFF</Txt>
@@ -412,12 +412,12 @@ function LocationPrimer({ onNext }: { onNext: () => void }) {
 /* ---------- 5. keep your first coin ---------- */
 
 function KeepCoin({ onPick }: { onPick: (to: "up" | "in" | "guest") => void }) {
-  const bob = useBob(6);
+  const bob = useBob(1.2);
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <Rays size={480} opacity={0.14} />
-        <Animated.View entering={ZoomIn.springify()} style={bob}>
+        <Animated.View entering={ZoomIn.springify().damping(15)} style={bob}>
           <GlassCoin size={150} label="1" />
         </Animated.View>
       </View>
