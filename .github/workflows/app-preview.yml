@@ -58,8 +58,8 @@ jobs:
             | jq -r '([.[] | select(.type == "publishable")][0].api_key) // ([.[] | select(.name == "anon")][0].api_key) // empty')
           if [ -z "$key" ]; then echo "::error::Couldn't read the Supabase public key"; exit 1; fi
           echo "::add-mask::$key"
-          url="${SUPABASE_URL%/}"
-          case "$url" in http*) ;; *) url="https://$url" ;; esac
+          # The app needs the bare project address: the secret may carry /rest/v1 or a trailing slash.
+          url="https://$SUPABASE_PROJECT_ID.supabase.co"
           {
             echo "EXPO_PUBLIC_SUPABASE_URL=$url"
             echo "EXPO_PUBLIC_SUPABASE_KEY=$key"

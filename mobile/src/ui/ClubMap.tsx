@@ -18,7 +18,8 @@ export function ClubMap({ pins, collected, selected, onSelect, focus, onRegion, 
       provider={PROVIDER_DEFAULT}
       style={StyleSheet.absoluteFill}
       initialRegion={focus ?? UK}
-      userInterfaceStyle="dark"
+      /* On Android a colour scheme overrides our own black style, so only iOS gets it. */
+      userInterfaceStyle={Platform.OS === "ios" ? "dark" : undefined}
       customMapStyle={Platform.OS === "android" ? darkMapStyle : undefined}
       showsUserLocation={showUser}
       showsMyLocationButton={false}

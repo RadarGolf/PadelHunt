@@ -52,7 +52,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         style={s.item}
       >
         <View style={[s.iconWrap, spot && s.spot]}>
-          {spot ? <PulseRing size={52} borderRadius={16} /> : null}
+          {spot ? <PulseRing size={52} /> : null}
           <Icon color={active || spot ? colors.white : colors.grey} size={24} />
         </View>
         <Text style={[s.label, { color: active ? colors.white : colors.grey }]}>{LABEL[name]}</Text>
@@ -128,7 +128,7 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-around", paddingHorizontal: 8 },
   item: { alignItems: "center", width: 64, gap: 2, paddingTop: 6 },
   iconWrap: { width: 52, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 16 },
-  spot: { backgroundColor: "rgba(232,80,2,0.25)", height: 52, marginTop: -16 },
+  spot: { backgroundColor: "rgba(232,80,2,0.22)", width: 52, height: 52, borderRadius: 26, marginTop: -14, borderWidth: 1.5, borderColor: colors.orange },
   label: { fontFamily: fonts.bodySemi, fontSize: 11 },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.orange, marginTop: 2 },
   scanCell: { alignItems: "center", width: 84, marginTop: -30 },
@@ -177,5 +177,5 @@ const s = StyleSheet.create({
   },
   tipKicker: { fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 1.6, color: colors.orange },
   tipText: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 21, color: colors.white },
-  skip: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.grey, textDecorationLine: "underline" },
+  skip: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white, backgroundColor: colors.panel2, borderWidth: 1, borderColor: colors.greyDark, borderRadius: 18, overflow: "hidden", paddingHorizontal: 16, paddingVertical: 7 },
 });
