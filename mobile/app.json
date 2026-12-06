@@ -8,11 +8,16 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000000",
-    "runtimeVersion": { "policy": "appVersion" },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "ios": {
       "bundleIdentifier": "uk.co.padelhunt.app",
       "supportsTablet": false,
-      "associatedDomains": ["applinks:padelhunt.co.uk", "applinks:padel-hunt.vercel.app"],
+      "associatedDomains": [
+        "applinks:padelhunt.co.uk",
+        "applinks:padel-hunt.vercel.app"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -31,10 +36,21 @@
           "action": "VIEW",
           "autoVerify": true,
           "data": [
-            { "scheme": "https", "host": "padelhunt.co.uk", "pathPrefix": "/s/" },
-            { "scheme": "https", "host": "padel-hunt.vercel.app", "pathPrefix": "/s/" }
+            {
+              "scheme": "https",
+              "host": "padelhunt.co.uk",
+              "pathPrefix": "/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "padel-hunt.vercel.app",
+              "pathPrefix": "/s/"
+            }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
@@ -71,6 +87,14 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4c28b11f-de42-423b-a22f-06335db23b27"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4c28b11f-de42-423b-a22f-06335db23b27"
     }
   }
 }
