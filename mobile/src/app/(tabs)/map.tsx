@@ -1,19 +1,27 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { BackHandler, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeOutDown } from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getCollection, getNotifications, getPins, markNotificationsRead, useLoad, type Pin } from "@/lib/data";
+import { getCollection, getNotifications, getPins, getRecentScans, markNotificationsRead, useLoad, type Pin } from "@/lib/data";
+import { clubsInPlace, kmToMiles, placeHint, searchClubs, searchPlaces, type Place, type PlaceRow, type Ranked } from "@/lib/places";
+import UK_PLACES from "@/lib/uk-places.json";
 import { askLocation, metres, miles, sharePins, useFix } from "@/lib/where";
 import { ClubMap } from "@/ui/ClubMap";
 import type { Region } from "@/ui/clubmap-types";
-import { Locate, Search } from "@/ui/icons";
+import { Close, ListIcon, Locate, PlaceIcon, Search } from "@/ui/icons";
 import { Button, Chip, Kicker, Panel, Txt, tap } from "@/ui/kit";
+import { PlaceList, type Tier } from "@/ui/PlaceList";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
 
 type Filter = "all" | "partner" | "todo" | "quest";
+
+const PLACES = UK_PLACES as PlaceRow[];
+
+/** What the player searched for: a town or city, or (when no place matches) some text to match club names. */
+type Hunt = { kind: "place"; place: Place } | { kind: "text"; q: string };
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -50,11 +58,57 @@ export default function MapScreen() {
     [all, filter, collected],
   );
 
-  const matches = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (t.length < 2) return [];
-    return all.filter((p) => p.name.toLowerCase().includes(t) || (p.town ?? "").toLowerCase().includes(t)).slice(0, 6);
-  }, [q, all]);
+  // Search: towns and cities first (each opens a list of every club there), then clubs by name.
+  const [hunt, setHunt] = useState<Hunt | null>(null);
+  const [view, setView] = useState<"list" | "map">("list");
+  const scans = useLoad(() => getRecentScans().catch(() => new Map<number, number>()));
+  const tiers = useMemo(() => new Map((coll.data ?? []).filter((c) => c.tier).map((c) => [c.clubId, c.tier as Tier])), [coll.data]);
+  const placeHits = useMemo(
+    () => searchPlaces(q, PLACES).map((p) => ({ place: p, count: clubsInPlace(p, all).results.length })),
+    [q, all],
+  );
+  const matches = useMemo(() => searchClubs(q, all, 4), [q, all]);
+
+  const results = useMemo((): Ranked<Pin>[] => {
+    if (!hunt) return [];
+    if (hunt.kind === "place") return clubsInPlace(hunt.place, filtered, scans.data ?? undefined).results;
+    return searchClubs(hunt.q, filtered, 100).map((club) => ({ club, km: 0, scans: 0 }));
+  }, [hunt, filtered, scans.data]);
+  const reach = hunt?.kind === "place" ? clubsInPlace(hunt.place, all).reachKm : 0;
+
+  const openPlace = (place: Place) => {
+    Keyboard.dismiss();
+    tap();
+    setQ("");
+    setSelected(null);
+    setHunt({ kind: "place", place });
+    setView("list");
+    const span = (clubsInPlace(place, all).reachKm / 111) * 2.4;
+    setFocus({ latitude: place.lat, longitude: place.lng, latitudeDelta: span, longitudeDelta: span });
+  };
+  const submit = () => {
+    const t = q.trim();
+    if (t.length < 2) return;
+    if (placeHits.length) return openPlace(placeHits[0].place);
+    Keyboard.dismiss();
+    setQ("");
+    setHunt({ kind: "text", q: t });
+    setView("list");
+  };
+  const endHunt = () => {
+    setHunt(null);
+    setView("list");
+  };
+
+  // Android back closes the list before leaving the map.
+  useEffect(() => {
+    if (!hunt) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      endHunt();
+      return true;
+    });
+    return () => sub.remove();
+  }, [hunt]);
 
   const nearest = useMemo(() => {
     if (!fix) return null;
@@ -91,6 +145,10 @@ export default function MapScreen() {
   };
 
   const card = selected ?? nearest?.p ?? null;
+  // The bottom card's height, so the locate button and List pill always sit just above it.
+  const [cardH, setCardH] = useState(178);
+  const cardShown = !!(card || (joined && !selected) || (!fix && !pins.loading));
+  const measure = (e: { nativeEvent: { layout: { height: number } } }) => setCardH(Math.round(e.nativeEvent.layout.height));
   const dist = card && fix ? miles(metres(fix, card)) : null;
   const partnerCount = all.filter((p) => p.partner).length;
 
@@ -110,18 +168,63 @@ export default function MapScreen() {
       <View style={[s.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
         <View style={s.search}>
           <Search color={colors.grey} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Search town, postcode or club"
-            placeholderTextColor={colors.grey}
-            style={s.input}
-            returnKeyType="search"
-            accessibilityLabel="Search clubs"
-          />
+          {hunt && !q ? (
+            <Pressable style={{ flex: 1, height: 50, justifyContent: "center" }} onPress={() => setView("list")} accessibilityRole="button" accessibilityLabel="Show the list">
+              <Txt style={{ fontFamily: fonts.bodySemi, color: colors.white }} numberOfLines={1}>
+                {hunt.kind === "place" ? `Padel in ${hunt.place.name}` : `“${hunt.q}”`}
+              </Txt>
+            </Pressable>
+          ) : (
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              onSubmitEditing={submit}
+              placeholder="Search a town, city or club"
+              placeholderTextColor={colors.grey}
+              style={s.input}
+              returnKeyType="search"
+              accessibilityLabel="Search a town, city or club"
+            />
+          )}
+          {hunt || q ? (
+            <Pressable
+              onPress={() => {
+                setQ("");
+                endHunt();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              hitSlop={10}
+            >
+              <Close size={20} color={colors.grey} />
+            </Pressable>
+          ) : null}
         </View>
-        {matches.length ? (
+        {placeHits.length || matches.length ? (
           <Panel style={{ padding: 6, marginTop: 8 }}>
+            {placeHits.map(({ place, count }) => (
+              <Pressable
+                key={`${place.name}-${place.lat}`}
+                accessibilityRole="button"
+                accessibilityLabel={`${place.name}, ${placeHint(place)}. ${count} clubs`}
+                onPress={() => openPlace(place)}
+                style={[s.match, { flexDirection: "row", alignItems: "center", gap: 12 }]}
+              >
+                <View style={s.placeIcon}>
+                  <PlaceIcon color={colors.orange} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Txt v="h2" style={{ fontSize: 15 }} numberOfLines={1}>
+                    {place.name}
+                  </Txt>
+                  <Txt v="small">{placeHint(place)}</Txt>
+                </View>
+                <Txt v="mono" style={{ color: count ? colors.white : colors.grey }}>
+                  {count === 1 ? "1 club" : `${count} clubs`}
+                </Txt>
+              </Pressable>
+            ))}
+            {placeHits.length && matches.length ? <View style={{ height: 1, backgroundColor: colors.line, marginVertical: 4, marginHorizontal: 10 }} /> : null}
             {matches.map((p) => (
               <Pressable
                 key={p.id}
@@ -158,12 +261,29 @@ export default function MapScreen() {
         </Kicker>
       </View>
 
-      <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Show my location" style={[s.locate, { bottom: TAB_SPACE + insets.bottom + (card || (joined && !selected) ? 190 : 20) }]}>
+      {hunt && view === "map" && !q ? (
+        <View pointerEvents="box-none" style={[s.listWrap, { bottom: TAB_SPACE + insets.bottom + (cardShown ? cardH + 12 : 20) }]}>
+          <Pressable
+            onPress={() => {
+              tap();
+              setView("list");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Show the list of clubs"
+            style={s.listPill}
+          >
+            <Txt style={{ fontFamily: fonts.bodyBold, color: colors.black, fontSize: 16 }}>List</Txt>
+            <ListIcon color={colors.black} />
+          </Pressable>
+        </View>
+      ) : null}
+
+      <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Show my location" style={[s.locate, { bottom: TAB_SPACE + insets.bottom + (cardShown ? cardH + 12 : 20) }]}>
         <Locate color={fix ? colors.orange : colors.white} />
       </Pressable>
 
       {joined && !selected ? (
-        <Animated.View key={`note-${joined.id}`} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
+        <Animated.View key={`note-${joined.id}`} onLayout={measure} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel glow style={{ gap: 10 }}>
             <Kicker>A club you wanted just joined</Kicker>
             <View>
@@ -186,7 +306,7 @@ export default function MapScreen() {
           </Panel>
         </Animated.View>
       ) : card ? (
-        <Animated.View key={card.id} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
+        <Animated.View key={card.id} onLayout={measure} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel style={{ gap: 10 }}>
             <Kicker>{selected ? (collected.has(card.id) ? "Bagged" : card.partner ? "Partner club" : "Not a partner yet") : "Your nearest hunt"}</Kicker>
             <View>
@@ -217,13 +337,35 @@ export default function MapScreen() {
           </Panel>
         </Animated.View>
       ) : !fix && !pins.loading ? (
-        <Animated.View entering={rise()} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
+        <Animated.View onLayout={measure} entering={rise()} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel style={{ gap: 10 }}>
             <Kicker>Find clubs near you</Kicker>
             <Txt v="small">Turn on location to see your nearest hunt and check in when you scan.</Txt>
             <Button label="Use my location" onPress={askLocation} />
           </Panel>
         </Animated.View>
+      ) : null}
+
+      {hunt && view === "list" ? (
+        <PlaceList
+          title={hunt.kind === "place" ? `Padel in ${hunt.place.name}` : `Clubs matching “${hunt.q}”`}
+          subtitle={
+            hunt.kind === "place" ? `${placeHint(hunt.place)} · within ${Math.round(kmToMiles(reach))} mi` : "Club names and towns"
+          }
+          from={hunt.kind === "place" ? hunt.place.name : null}
+          results={results}
+          tiers={tiers}
+          filter={filter}
+          onFilter={setFilter}
+          onBack={endHunt}
+          onMap={() => {
+            // A name search has no place to centre on, so show its first club.
+            const first = results[0]?.club;
+            if (hunt.kind === "text" && first) flyTo(first.lat, first.lng, 0.3);
+            setView("map");
+          }}
+          onOpen={(p) => router.push({ pathname: "/club/[slug]", params: { slug: p.slug } })}
+        />
       ) : null}
     </View>
   );
@@ -257,4 +399,20 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   card: { position: "absolute", left: 12, right: 12 },
+  placeIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(232,80,2,0.12)", alignItems: "center", justifyContent: "center" },
+  listWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  listPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    height: 44,
+    paddingHorizontal: 20,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    shadowColor: "#000",
+    shadowOpacity: 0.5,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
 });

@@ -1172,6 +1172,11 @@ isOneToOne: false
 "club_is_listed":
 { Args: { "s": Database["public"]['Enums']["club_status"] }; Returns: boolean
                            },
+"club_recent_scans":
+{ Args: { "days"?: number }; Returns: {
+              "club_id": number,"scans": number
+            }[]
+                           },
 "club_tags":
 { Args: { "c": Omit<Database["public"]['Tables']["clubs"]['Row'], Database["public"]['Tables']["clubs"]['ComputedFields']> }; Returns: (string)[]
                            },
