@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select plan(53);
 -- These tests count visits against fixed club badge tiers, whatever the shipped defaults are.
 update public.settings set value = '5' where key = 'club_badge.silver_visits';
 update public.settings set value = '15' where key = 'club_badge.gold_visits';
@@ -68,6 +68,7 @@ select is((select title || ' ' || target from public.quests where slug = 'clubs-
 select is((select tier::text from public.badges where slug = 'clubs-75'), 'gold', 'with a gold badge');
 select is((select rule -> 'scan' ->> 'joined_within_days' from public.quests where slug = 'first-footer'), '30',
           'First Footer only counts newly added clubs');
+select is((select published from public.quests where slug = 'glass-act'), false, 'Glass Act is cut from the quest set');
 select is((select published from public.quests where slug = 'farming-clubs'), false, 'quests needing club facts we lack start as drafts');
 select is(public.nation_from_postcode('CF10 1AA') || ' ' || public.nation_from_postcode('EH1 1AA') || ' ' ||
           public.nation_from_postcode('BT1 1AA') || ' ' || public.nation_from_postcode('M1 1AA') || ' ' ||
