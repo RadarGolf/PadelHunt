@@ -71,6 +71,8 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     .eq("status", "live")
     .order("created_at", { ascending: false })
     .limit(30);
+  const { data: wantsRaw } = await supabase.rpc("club_wants_summary", { club_slug: club.slug });
+  const wanted = (wantsRaw as { count?: number } | null)?.count ?? 0;
   const chosen = new Set((mine.data ?? []).map((r) => r.facility_id));
   const hoursByDay = new Map((hours.data ?? []).map((h) => [h.weekday, h]));
   const perk = perks.data?.[0];
@@ -95,6 +97,20 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           {club.partner_status === "active" ? " · Partner club" : " · Not a partner yet"}
         </p>
       </header>
+
+      {club.partner_status !== "active" && (
+        <section className={`${card} border-brand-400/40`} aria-labelledby="wanted">
+          <h2 id="wanted" className="text-xl font-bold">
+            <span className="text-brand-300">{wanted}</span> {wanted === 1 ? "player wants" : "players want"}{" "}
+            to collect your club
+          </h2>
+          <p className="text-sm text-cream/70">
+            PadelHunt players tap &ldquo;I want to collect this club&rdquo; on your page in the app. The day
+            you become a partner club, every one of them is told you&apos;ve joined, so they can come and bag
+            you, earn XP and come back for silver and gold.
+          </p>
+        </section>
+      )}
 
       {partner && (
         <section className={card} aria-labelledby="desk">
@@ -440,7 +456,10 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
               return (
                 <li key={r.id} className="flex flex-col gap-2 border-t border-cream/10 pt-3">
                   <p className="text-sm">
-                    <span className="tracking-wider text-brand-300" aria-label={`${r.overall} out of 5 stars`}>
+                    <span
+                      className="tracking-wider text-brand-300"
+                      aria-label={`${r.overall} out of 5 stars`}
+                    >
                       {starString(r.overall)}
                     </span>
                     {r.verified_visit && <span className="ml-2 text-xs text-brand-300">Verified visit</span>}

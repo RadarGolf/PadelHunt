@@ -5,7 +5,9 @@ import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { getClub, getCollection, getCrownBoard, useLoad } from "@/lib/data";
+import { useState } from "react";
+import { getClub, getClubWants, getCollection, getCrownBoard, useLoad, type ClubWants } from "@/lib/data";
+import { WantClub } from "@/ui/WantClub";
 import { CrownCard } from "@/ui/boards";
 import { PerkPass } from "@/ui/PerkPass";
 import { MetalCoin, initialsOf } from "@/ui/coin";
@@ -21,6 +23,11 @@ export default function ClubScreen() {
   const club = useLoad(() => getClub(slug), [slug]);
   const mine = useLoad(async () => (session ? (await getCollection()).find((c) => c.slug === slug) ?? null : null), [slug, session?.user.id]);
   const crown = useLoad(() => getCrownBoard(slug, 5), [slug, session?.user.id]);
+  const wantsLoad = useLoad(() => getClubWants(slug), [slug, session?.user.id]);
+  // The tally after the player taps, so it updates without waiting for a reload.
+  const [wantsTap, setWantsTap] = useState<{ key: string; value: ClubWants } | null>(null);
+  const wantsKey = `${slug}:${session?.user.id ?? ""}`;
+  const wants = wantsTap?.key === wantsKey ? wantsTap.value : wantsLoad.data;
   const c = club.data;
   const visit = mine.data;
   const partner = c?.partner_status === "active";
@@ -58,6 +65,7 @@ export default function ClubScreen() {
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Button
               label="Directions"
+              kind={partner ? "primary" : "secondary"}
               style={{ flex: 1 }}
               onPress={() => {
                 const ll = c.pin?.lat != null ? `${c.pin.lat},${c.pin.lng}` : encodeURIComponent(`${c.name} ${c.postcode ?? c.town ?? ""}`);
@@ -68,7 +76,12 @@ export default function ClubScreen() {
             <Button kind="secondary" label="Share" onPress={() => Share.share({ message: `${c.name} on PadelHunt: ${env.siteUrl}/clubs/${c.slug}` }).catch(() => {})} />
           </View>
 
-          <Animated.View entering={rise(60)}>
+          {!visit && !partner && wants?.open ? (
+            <Animated.View key="wants" entering={rise(60)}>
+              <WantClub slug={c.slug} wants={wants} signedIn={!!session} onChange={(value) => setWantsTap({ key: wantsKey, value })} />
+            </Animated.View>
+          ) : !visit && !partner && wantsLoad.loading ? null : (
+          <Animated.View key="visits" entering={rise(60)}>
             <Panel glow={!!visit} style={{ gap: 8 }}>
               <Kicker>Your visits</Kicker>
               {visit ? (
@@ -86,6 +99,7 @@ export default function ClubScreen() {
               )}
             </Panel>
           </Animated.View>
+          )}
 
           {partner && crown.data ? (
             <Animated.View entering={rise(120)}>

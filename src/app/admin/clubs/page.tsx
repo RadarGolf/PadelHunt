@@ -31,7 +31,21 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
   if (filter === "hidden") query = query.eq("status", "hidden");
   if (filter === "rejected") query = query.eq("status", "rejected");
   if (filter === "partners") query = query.eq("partner_status", "active");
-  const { data, count } = await query;
+  // "Most wanted": non-partner clubs with the most "I want to collect this club" votes, top first.
+  let wantedOrder: number[] | null = null;
+  if (filter === "wanted") {
+    const { data: top } = await supabase.rpc("most_wanted_clubs", { max_rows: 500 });
+    wantedOrder = (top ?? []).map((r) => r.club_id);
+    query = query.in("id", wantedOrder.length ? wantedOrder : [-1]);
+  }
+  const { data: rows, count } = await query;
+  const data = wantedOrder
+    ? [...(rows ?? [])].sort((a, b) => wantedOrder.indexOf(a.id) - wantedOrder.indexOf(b.id))
+    : rows;
+  const { data: tallies } = await supabase.rpc("club_want_counts", {
+    club_ids: (data ?? []).map((c) => c.id),
+  });
+  const wants = new Map((tallies ?? []).map((t) => [t.club_id, t.wants]));
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
   return (
@@ -56,6 +70,7 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
           <option value="hidden">Waiting for review</option>
           <option value="rejected">Rejected</option>
           <option value="partners">Partners</option>
+          <option value="wanted">Most wanted by players</option>
         </select>
         <button className="rounded-md border border-cream/20 px-3 py-2">Search</button>
       </form>
@@ -80,7 +95,10 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
           <button name="decision" value="hidden" className="rounded-md border border-cream/20 px-3 py-1.5">
             Back to review
           </button>
-          <button formAction={makePartners} className="rounded-md border border-brand-400/60 px-3 py-1.5 text-brand-300">
+          <button
+            formAction={makePartners}
+            className="rounded-md border border-brand-400/60 px-3 py-1.5 text-brand-300"
+          >
             Make partner
           </button>
           <button formAction={pausePartners} className="rounded-md border border-cream/20 px-3 py-1.5">
@@ -98,6 +116,12 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
                 <th className="py-2 pr-4 font-medium">Town</th>
                 <th className="py-2 pr-4 font-medium">Status</th>
                 <th className="py-2 pr-4 font-medium">Location</th>
+                <th
+                  className="py-2 pr-4 font-medium"
+                  title="Players who tapped “I want to collect this club”"
+                >
+                  Wanted by
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -140,6 +164,13 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
                       <span className="text-amber-300">approximate</span>
                     ) : (
                       c.location_precision
+                    )}
+                  </td>
+                  <td className="py-2 pr-4 tabular-nums">
+                    {wants.get(c.id) ? (
+                      <span className="font-semibold text-brand-300">{wants.get(c.id)}</span>
+                    ) : (
+                      <span className="text-cream/30">0</span>
                     )}
                   </td>
                 </tr>

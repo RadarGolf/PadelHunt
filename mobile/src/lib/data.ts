@@ -140,6 +140,44 @@ export async function getClub(slug: string) {
   return { ...club, pin, perk };
 }
 
+/* ---------- "I want to collect this club" ---------- */
+
+export type ClubWants = { count: number; mine: boolean; open: boolean };
+
+export async function getClubWants(slug: string): Promise<ClubWants | null> {
+  const { data, error } = await supabase.rpc("club_wants_summary", { club_slug: slug });
+  if (error) throw new Error(error.message);
+  return (data as unknown as ClubWants | null) ?? null;
+}
+
+export async function setClubWant(slug: string, wanted: boolean): Promise<ClubWants> {
+  const { data, error } = await supabase.rpc("want_club", { club_slug: slug, wanted });
+  if (error) throw new Error(error.code === "28000" ? "Sign in first." : "Couldn't save that. Check your signal and try again.");
+  return data as unknown as ClubWants;
+}
+
+/* ---------- notifications (in the app now; push later sends the same ones) ---------- */
+
+export type PlayerNote = {
+  id: number;
+  kind: "club_joined";
+  created_at: string;
+  club_slug: string | null;
+  club_name: string | null;
+  club_town: string | null;
+};
+
+export async function getNotifications(): Promise<PlayerNote[]> {
+  const { data, error } = await supabase.rpc("my_notifications", { max_rows: 20 });
+  if (error) throw new Error(error.message);
+  return (data as unknown as PlayerNote[] | null) ?? [];
+}
+
+export async function markNotificationsRead(ids: number[]): Promise<void> {
+  const { error } = await supabase.rpc("mark_notifications_read", { ids });
+  if (error) throw new Error(error.message);
+}
+
 /* ---------- player ---------- */
 
 export type PlayerSummary = {
