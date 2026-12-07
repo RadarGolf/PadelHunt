@@ -8,6 +8,7 @@ const nav: { href: string; label: string; soon?: string }[] = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/clubs", label: "Clubs" },
   { href: "/admin/claims", label: "Claims" },
+  { href: "/admin/invites", label: "Club invites" },
   { href: "/admin/rewards", label: "Rewards" },
   { href: "/admin/quests", label: "Quests & badges" },
   { href: "/admin/levels", label: "Levels & XP" },

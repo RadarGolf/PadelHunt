@@ -135,6 +135,11 @@ async function ClubList({ searchParams }: { searchParams: PageProps<"/admin/club
                       {c.name}
                     </Link>
                     <span className="ml-2 text-xs text-cream/40">{c.slug}</span>
+                    {c.partner_status !== "active" && (
+                      <Link href={`/admin/invites?club=${c.slug}`} className="ml-2 text-xs text-brand-300 underline">
+                        Invite
+                      </Link>
+                    )}
                     {c.on_chappers_tour && <span className="ml-2 text-xs text-yellow-300">Tour</span>}
                     {c.website_url && (
                       <a

@@ -16,6 +16,16 @@
 }
 
 @theme {
+  /* 2026 brand (club sign-up journey first; the rest of the site moves over in the design overhaul). */
+  --color-hunt: #e85002;
+  --color-hunt-deep: #c10801;
+  --color-night: #000000;
+  --color-coal: #0d0d0d;
+  --color-soot: #1a1a1a;
+  --color-ash: #333333;
+  --color-smoke: #646464;
+  --color-mist: #a7a7a7;
+  --color-paper: #f9f9f9;
   --color-brand-100: #ffe1d4;
   --color-brand-200: #ffb894;
   --color-brand-300: #ff8a5c;
@@ -104,4 +114,13 @@ body {
 }
 .club-hover.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
   border-top-color: var(--color-ink-700);
+}
+
+/* Club sign-up journey: plain bold headings in the body face, not the display face. */
+.join-shell h1,
+.join-shell h2,
+.join-shell h3 {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }

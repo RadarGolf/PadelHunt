@@ -1,0 +1,47 @@
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { gbp, quote, type Billing, type PlanTier } from "@/lib/club-join";
+import { getInvite, getPlanPrices } from "@/lib/club-join-data";
+import { stripeConfigured } from "@/lib/stripe";
+import { createClient } from "@/lib/supabase/server";
+import { DeadLink, JoinHeader } from "../../ui";
+import { PlanPicker, type Prices } from "./picker";
+
+export const metadata = { title: "Pick a plan", robots: { index: false, follow: false } };
+
+async function Plan({ params }: { params: PageProps<"/join/[token]/plan">["params"] }) {
+  const { token } = await params;
+  const invite = await getInvite(token);
+  if (!invite) return <DeadLink state="missing" />;
+  if (!invite.member) redirect(`/join/${token}/account`);
+  if (invite.club.tier !== "inactive") redirect(`/manage/${invite.club.slug}`);
+
+  const raw = await getPlanPrices(await createClient());
+  const line = (tier: PlanTier, billing: Billing) => {
+    const q = quote(tier, billing, raw, invite.founding_open);
+    if (billing === "month") return { big: gbp(q.today), small: "Billed monthly." + (invite.founding_open ? " The founding deal is yearly only." : "") };
+    return q.founding
+      ? { big: gbp(q.today), small: `${gbp(q.perMonthToday)} a month, billed yearly. Then ${gbp(q.renews)} a year.` }
+      : { big: gbp(q.today), small: `${gbp(q.perMonthToday)} a month, billed yearly.` };
+  };
+  const prices: Prices = {
+    basic: { year: line("basic", "year"), month: line("basic", "month") },
+    gold: { year: line("gold", "year"), month: line("gold", "month") },
+  };
+  return (
+    <main className="mx-auto w-full max-w-[1160px] px-6 pt-10 pb-14">
+      <PlanPicker token={token} slug={invite.club.slug} prices={prices} foundingOpen={invite.founding_open} stripeOn={stripeConfigured()} />
+    </main>
+  );
+}
+
+export default function PlanPage(props: PageProps<"/join/[token]/plan">) {
+  return (
+    <>
+      <JoinHeader step={1} />
+      <Suspense fallback={<p className="px-6 py-16 text-mist">Loading plans…</p>}>
+        <Plan params={props.params} />
+      </Suspense>
+    </>
+  );
+}

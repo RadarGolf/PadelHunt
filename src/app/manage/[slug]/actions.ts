@@ -1,6 +1,9 @@
 "use server";
 
 import { refresh as refreshPage, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { publicEnv } from "@/lib/env";
+import { createBillingPortal, stripeConfigured } from "@/lib/stripe";
 import { CLUBS_TAG } from "@/lib/data/clubs";
 import { parseDetails, parseHours } from "@/lib/club-forms";
 import { friendlyError, type FormState } from "@/lib/forms";
@@ -152,4 +155,18 @@ export async function saveQuestFacts(_: FormState, form: FormData): Promise<Form
   refresh(club.slug);
   refreshPage();
   return { ok: true, message: "Saved. Quest progress updates on each player's next scan." };
+}
+
+/** Stripe's own billing page: invoices, card details, changing or cancelling the plan. */
+export async function openBilling(form: FormData) {
+  const slug = String(form.get("slug") ?? "");
+  const { supabase, club } = await requireClubAccess(slug);
+  const { data: sub } = await supabase
+    .from("club_subscriptions")
+    .select("stripe_customer_id")
+    .eq("club_id", club.id)
+    .maybeSingle();
+  if (!stripeConfigured() || !sub?.stripe_customer_id) return;
+  const url = await createBillingPortal(sub.stripe_customer_id, `${publicEnv.NEXT_PUBLIC_SITE_URL}/manage/${club.slug}`);
+  redirect(url);
 }

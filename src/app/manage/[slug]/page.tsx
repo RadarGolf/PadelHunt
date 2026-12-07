@@ -10,6 +10,7 @@ import { scanUrl } from "@/lib/scan-url";
 import { monthLabel, starString } from "@/lib/reviews";
 import {
   decideDeskRequest,
+  openBilling,
   replyToReview,
   rotateCode,
   saveDetails,
@@ -72,6 +73,11 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     .order("created_at", { ascending: false })
     .limit(30);
   const { data: wantsRaw } = await supabase.rpc("club_wants_summary", { club_slug: club.slug });
+  const { data: plan } = await supabase
+    .from("club_subscriptions")
+    .select("tier, billing, founding, status, stripe_customer_id, current_period_end")
+    .eq("club_id", club.id)
+    .maybeSingle();
   const wanted = (wantsRaw as { count?: number } | null)?.count ?? 0;
   const chosen = new Set((mine.data ?? []).map((r) => r.facility_id));
   const hoursByDay = new Map((hours.data ?? []).map((h) => [h.weekday, h]));
@@ -97,6 +103,45 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           {club.partner_status === "active" ? " · Partner club" : " · Not a partner yet"}
         </p>
       </header>
+
+      <section className={card} aria-labelledby="plan">
+        <h2 id="plan" className="text-xl font-bold">
+          Plan and billing
+        </h2>
+        {plan && (plan.status === "active" || plan.status === "past_due") ? (
+          <>
+            <p>
+              <strong>{plan.tier === "gold" ? "Gold" : "Basic"}</strong>, {plan.billing === "year" ? "yearly" : "monthly"}
+              {plan.founding ? " · founding club" : ""}
+              {plan.current_period_end &&
+                ` · renews ${new Date(plan.current_period_end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
+            </p>
+            {plan.status === "past_due" && (
+              <p role="alert" className="text-amber-300">
+                Your last payment didn&apos;t go through. Update your card so players can keep collecting you.
+              </p>
+            )}
+            {plan.stripe_customer_id && (
+              <form action={openBilling}>
+                <input type="hidden" name="slug" value={club.slug} />
+                <button className="rounded-md border border-cream/30 px-4 py-2 text-sm hover:bg-cream/10">
+                  Invoices, card and cancelling
+                </button>
+              </form>
+            )}
+          </>
+        ) : plan?.status === "pending" ? (
+          <p className="text-sm text-cream/70">
+            You picked {plan.tier === "gold" ? "Gold" : "Basic"} but it isn&apos;t paid yet, so your club is still grey
+            on the map. We&apos;ll be in touch, or ask us for your link to finish paying.
+          </p>
+        ) : (
+          <p className="text-sm text-cream/70">
+            Free (inactive): your pin is grey and players can&apos;t collect you. Basic or Gold makes you collectable,
+            adds a Book here button and tells every player who wants you.
+          </p>
+        )}
+      </section>
 
       {club.partner_status !== "active" && (
         <section className={`${card} border-brand-400/40`} aria-labelledby="wanted">
