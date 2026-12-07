@@ -239,6 +239,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"club_invites": {
+                  Row: {
+                    "claimed_at": string | null,"claimed_by": string | null,"club_id": number,"contact_name": string | null,"created_at": string,"email": string,"expires_at": string,"id": number,"opened_at": string | null,"revoked_at": string | null,"sent_by": string | null,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claimed_at"?: string | null,"claimed_by"?: string | null,"club_id": number,"contact_name"?: string | null,"created_at"?: string,"email": string,"expires_at": string,"id"?: never,"opened_at"?: string | null,"revoked_at"?: string | null,"sent_by"?: string | null,"token_hash": string
+                  }
+                  Update: {
+                    "claimed_at"?: string | null,"claimed_by"?: string | null,"club_id"?: number,"contact_name"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: never,"opened_at"?: string | null,"revoked_at"?: string | null,"sent_by"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_invites_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_invites_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"club_members": {
                   Row: {
                     "club_id": number,"created_at": string,"role": Database["public"]['Enums']["club_member_role"],"user_id": string
@@ -337,6 +363,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     },{
       foreignKeyName: "club_scan_codes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"club_subscriptions": {
+                  Row: {
+                    "billing": string,"chosen_by": string | null,"club_id": number,"current_period_end": string | null,"founding": boolean,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"tier": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing": string,"chosen_by"?: string | null,"club_id": number,"current_period_end"?: string | null,"founding"?: boolean,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "billing"?: string,"chosen_by"?: string | null,"club_id"?: number,"current_period_end"?: string | null,"founding"?: boolean,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_subscriptions_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_subscriptions_club_id_fkey"
       columns: ["club_id"]
 isOneToOne: true
       referencedRelation: "clubs"
@@ -1145,7 +1197,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accept_invite":
+            "accept_club_invite":
+{ Args: { "contact_name": string,"role_at_club": string,"token": string }; Returns: Json
+                           },
+"accept_invite":
 { Args: { "code": string }; Returns: string
                            },
 "activity_feed":
@@ -1154,11 +1209,17 @@ isOneToOne: false
 "apply_quest_coin_names":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"apply_stripe_subscription":
+{ Args: { "customer_id": string,"new_status": string,"period_end"?: string,"plan_billing": string,"plan_tier": string,"subscription_id": string,"target_club": number }; Returns: undefined
+                           },
 "board_visible":
 { Args: { "player": string }; Returns: boolean
                            },
 "buy_reward":
 { Args: { "target_reward": number }; Returns: Json
+                           },
+"choose_club_plan":
+{ Args: { "plan_billing": string,"plan_tier": string,"target_club": number }; Returns: Json
                            },
 "claim_pending_rewards":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -1169,11 +1230,19 @@ isOneToOne: false
 "club_crown_board":
 { Args: { "club_slug": string,"max_rows"?: number }; Returns: Json
                            },
+"club_invite_report":
+{ Args: { "max_rows"?: number }; Returns: {
+              "claimed_at": string,"club_name": string,"club_slug": string,"contact_name": string,"created_at": string,"email": string,"expires_at": string,"id": number,"opened_at": string,"plan_status": string,"revoked_at": string,"sent_by_name": string,"tier": string
+            }[]
+                           },
 "club_is_listed":
 { Args: { "s": Database["public"]['Enums']["club_status"] }; Returns: boolean
                            },
 "club_tags":
 { Args: { "c": Omit<Database["public"]['Tables']["clubs"]['Row'], Database["public"]['Tables']["clubs"]['ComputedFields']> }; Returns: (string)[]
+                           },
+"club_tier":
+{ Args: { "target_club": number }; Returns: string
                            },
 "club_visit_ranks":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1195,6 +1264,9 @@ isOneToOne: false
                            },
 "create_base_quests":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"create_club_invite":
+{ Args: { "invite_email": string,"invite_name"?: string,"target_club": number }; Returns: string
                            },
 "create_starter_quests":
 { Args: { "min_partners"?: number }; Returns: Json
@@ -1219,6 +1291,9 @@ isOneToOne: false
 "email_domain_matches":
 { Args: { "email": string,"website": string }; Returns: boolean
                            },
+"founding_deal_open":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "friend_ids":
 { Args: { "target_user": string }; Returns: (string)[]
                            },
@@ -1236,6 +1311,12 @@ isOneToOne: false
                            },
 "import_clubs":
 { Args: { "rows": Json }; Returns: Json
+                           },
+"invite_preview":
+{ Args: { "token": string }; Returns: Json
+                           },
+"invite_token_hash":
+{ Args: { "token": string }; Returns: string
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -1378,6 +1459,9 @@ isOneToOne: false
 "review_clubs":
 { Args: { "decision": Database["public"]['Enums']["club_status"],"ids": (number)[] }; Returns: number
                            },
+"revoke_club_invite":
+{ Args: { "invite": number }; Returns: undefined
+                           },
 "rotate_scan_code":
 { Args: { "target_club": number }; Returns: string
                            },
@@ -1421,6 +1505,9 @@ isOneToOne: false
 "staff_session_ok":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"staff_set_club_plan":
+{ Args: { "make_active": boolean,"plan_billing": string,"plan_tier": string,"target_club": number }; Returns: undefined
+                           },
 "submit_claim":
 { Args: { "contact_name": string,"message"?: string,"phone"?: string,"role_at_club": string,"target_club": number,"work_email": string }; Returns: number
                            },
@@ -1429,6 +1516,9 @@ isOneToOne: false
                            },
 "suggest_county_neighbours":
 { Args: { "miles"?: number }; Returns: number
+                           },
+"sync_partner_from_plan":
+{ Args: { "target_club": number }; Returns: undefined
                            },
 "sync_player_progress":
 { Args: { "target_user": string }; Returns: undefined
