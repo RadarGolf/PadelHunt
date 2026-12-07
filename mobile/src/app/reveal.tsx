@@ -14,7 +14,7 @@ import { getCrownBoard, getQuests, questShare, useLoad, type Quest } from "@/lib
 import { describeScan } from "@/lib/scan-result";
 import { takeReveal } from "@/lib/scanflow";
 import { CrownCard } from "@/ui/boards";
-import { GlassCoin, MetalCoin, initialsOf } from "@/ui/coin";
+import { GlassCoin, MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { PerkPass } from "@/ui/PerkPass";
 import { Glow, PulseRing, Rays } from "@/ui/fx";
 import { Bar, Button, Kicker, Panel, Txt, tap } from "@/ui/kit";
@@ -229,7 +229,7 @@ export default function RevealScreen() {
                 {msg.steps?.map((q, i) => (
                   <Beat key={`s${i}`} at={questsAt + i * beat}>
                   <Panel style={s.qrow}>
-                    <GlassCoin size={44} glow={false} label="✓" />
+                    <QuestCoin slug={q.slug ?? ""} size={44} label="✓" />
                     <View style={{ flex: 1 }}>
                       <Txt v="h2" style={{ fontSize: 16 }}>{q.title}</Txt>
                       <Txt v="small" style={{ color: tierColor(q.tier) }}>{q.tier.toUpperCase()} reached</Txt>
@@ -240,7 +240,7 @@ export default function RevealScreen() {
                 {msg.completed?.map((q, i) => (
                   <Beat key={`c${i}`} at={questsAt + ((msg.steps?.length ?? 0) + i) * beat}>
                   <Panel glow style={s.qrow}>
-                    <GlassCoin size={44} label="✓" />
+                    <QuestCoin slug={q.slug ?? ""} size={44} label="✓" />
                     <View style={{ flex: 1 }}>
                       <Txt v="h2" style={{ fontSize: 16 }}>{q.title}</Txt>
                       <Txt v="small">{[q.badge ? `Badge: ${q.badge}` : null, q.reward].filter(Boolean).join(" · ") || "Complete"}</Txt>

@@ -18,7 +18,7 @@ import { getPins, type Pin } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
 import { UK_MAP, UK_PATH, UK_TOWNS, inUkBox, ukPoint } from "@/lib/ukmap";
 import { askLocation } from "@/lib/where";
-import { GlassCoin, MetalCoin } from "@/ui/coin";
+import { MetalCoin, QuestCoin } from "@/ui/coin";
 import { PracticeQr } from "@/ui/PracticeQr";
 import { Glow, PulseRing, Rays } from "@/ui/fx";
 import { Button, Kicker, Ring, Txt, tap } from "@/ui/kit";
@@ -261,7 +261,7 @@ function Practice({ onNext }: { onNext: () => void }) {
             <Rays size={520} opacity={0.18} />
             <Glow size={320} opacity={0.45} />
             <Settle>
-              <GlassCoin size={170} label="1" ticks />
+              <QuestCoin slug="first-club" size={170} />
               <Sheen size={170} delay={450} />
             </Settle>
             <Animated.View entering={rise(250)} style={{ alignItems: "center", marginTop: 20, gap: 6 }}>
@@ -412,7 +412,7 @@ function KeepCoin({ onPick }: { onPick: (to: "up" | "in" | "guest") => void }) {
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <Rays size={480} opacity={0.14} />
         <Settle>
-          <GlassCoin size={150} label="1" />
+          <QuestCoin slug="first-club" size={150} />
         </Settle>
       </View>
       <Animated.View entering={rise()} style={{ gap: 10 }}>

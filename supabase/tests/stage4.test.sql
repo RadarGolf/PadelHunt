@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b1', 'editor4@test.local'),
@@ -95,8 +95,10 @@ update public.clubs set partner_status = 'active', location_precision = 'exact',
 insert into public.club_scan_codes (club_id, code) values ((select c from ids), 'TESTCODE12345678');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated","aal":"aal2"}';
-select is(public.record_scan((select slug from public.clubs where id = (select c from ids)), 'TESTCODE12345678', 53.8, -1.5, 10)
-          -> 'completed' -> 0 ->> 'badge', 'First Bag', 'the scan result names the quest just finished');
+create temp table scan_out as
+  select public.record_scan((select slug from public.clubs where id = (select c from ids)), 'TESTCODE12345678', 53.8, -1.5, 10) as r;
+select is((select r -> 'completed' -> 0 ->> 'badge' from scan_out), 'First Bag', 'the scan result names the quest just finished');
+select is((select r -> 'completed' -> 0 ->> 'slug' from scan_out), 'first-club', 'the scan result carries the quest slug for its coin');
 
 select * from finish();
 rollback;

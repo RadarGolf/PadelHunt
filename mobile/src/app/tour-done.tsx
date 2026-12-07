@@ -4,7 +4,7 @@ import Animated from "react-native-reanimated";
 import { Settle, Sheen, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { setPrefs } from "@/lib/prefs";
-import { GlassCoin } from "@/ui/coin";
+import { QuestCoin } from "@/ui/coin";
 import { Glow, Rays } from "@/ui/fx";
 import { Button, Kicker, Txt, tap } from "@/ui/kit";
 import { colors } from "@/theme";
@@ -18,7 +18,7 @@ export default function TourDone() {
         <Rays size={600} opacity={0.2} />
         <Glow size={360} opacity={0.45} />
         <Settle>
-          <GlassCoin size={190} label="5" ticks />
+          <QuestCoin slug="clubs-5" size={190} />
           <Sheen size={190} delay={450} />
         </Settle>
       </View>

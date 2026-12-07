@@ -1,5 +1,7 @@
 /** What record_scan() returns. Kept in one place so the scan screen and tests agree. */
 export type CompletedQuest = {
+  /** Quest slug, picks the quest's coin art (older servers may not send it). */
+  slug?: string;
   title: string;
   cadence: string;
   badge: string | null;
@@ -9,7 +11,7 @@ export type CompletedQuest = {
 };
 
 /** A tiered quest step (Bronze or Silver) reached by this scan. */
-export type QuestStep = { title: string; badge: string | null; tier: "bronze" | "silver" | "gold" };
+export type QuestStep = { slug?: string; title: string; badge: string | null; tier: "bronze" | "silver" | "gold" };
 
 export type ScanResult =
   | {

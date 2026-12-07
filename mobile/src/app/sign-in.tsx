@@ -10,7 +10,7 @@ import { getProfile } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
 import { clearPendingScan, collect, pendingScan } from "@/lib/scanflow";
 import { supabase } from "@/lib/supabase";
-import { GlassCoin } from "@/ui/coin";
+import { QuestCoin } from "@/ui/coin";
 import { Field, type InputRef } from "@/ui/Field";
 import { Close } from "@/ui/icons";
 import { Button, Kicker, Panel, Txt } from "@/ui/kit";
@@ -92,7 +92,7 @@ export default function SignIn() {
         <View style={{ alignItems: "center", gap: 12 }}>
           <Settle>
             {params.reason === "scan" ? (
-              <GlassCoin size={96} label="1" />
+              <QuestCoin slug="first-club" size={96} />
             ) : (
               <View style={{ width: 88, height: 90, alignItems: "center", justifyContent: "center" }}>
                 <Image source={require("../../assets/logo-orange.png")} style={{ width: 88, height: 90 }} resizeMode="contain" accessibilityLabel="PadelHunt" />
