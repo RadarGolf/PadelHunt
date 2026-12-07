@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getCollection, getMyCrowns, getPlayer, getProfile, getRewards, getShipments, getShowcase, useLoad } from "@/lib/data";
 import { CrownIcon } from "@/ui/icons";
-import { GlassCoin, MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
+import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { Glow } from "@/ui/fx";
 import { Bar, Button, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
 import { colors, fonts, TAB_SPACE } from "@/theme";
@@ -36,7 +36,7 @@ export default function MeScreen() {
       <View style={[s.fill, { paddingTop: insets.top + 12, paddingHorizontal: 16, gap: 16 }]}>
         <Txt v="display">Me</Txt>
         <Panel style={{ gap: 12, alignItems: "center", paddingVertical: 28 }}>
-          <GlassCoin size={96} label="1" />
+          <QuestCoin slug="first-club" size={96} />
           <Txt v="h2" style={{ textAlign: "center" }}>
             Your coins live here
           </Txt>

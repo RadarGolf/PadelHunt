@@ -19,7 +19,7 @@ import {
   type BoardScope,
 } from "@/lib/data";
 import { BoardList, FeedList } from "@/ui/boards";
-import { GlassCoin } from "@/ui/coin";
+import { QuestCoin } from "@/ui/coin";
 import { Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Txt } from "@/ui/kit";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
 
@@ -37,7 +37,7 @@ export default function FriendsScreen() {
       <View style={[s.fill, { paddingTop: insets.top + 12, paddingHorizontal: 16, gap: 16 }]}>
         <Txt v="display">Friends</Txt>
         <Panel style={{ gap: 12, alignItems: "center", paddingVertical: 28 }}>
-          <GlassCoin size={88} label="2" />
+          <QuestCoin slug="ooo-friends" size={88} />
           <Txt v="h2" style={{ textAlign: "center" }}>
             Hunt with your padel crew
           </Txt>
