@@ -3,6 +3,9 @@ export const UK_MAP = { width: 240, height: 367 };
 
 const LNG0 = -10.7, LAT1 = 60.9, K = 0.573576, S = 33.208510;
 
+/** How the map's units line up with lat/lng (used to lay the coastline under the web map preview). */
+export const UK_MAP_UNITS = { lng0: LNG0, lat1: LAT1, perLng: K * S, perLat: S };
+
 /** Lat/lng to the map's own units (0..240 across). */
 export const ukPoint = (lat: number, lng: number): [number, number] => [(lng - LNG0) * K * S, (LAT1 - lat) * S];
 
