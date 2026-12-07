@@ -1099,6 +1099,9 @@ isOneToOne: false
 "activity_feed":
 { Args: { "max_rows"?: number,"scope"?: string }; Returns: Json
                            },
+"apply_quest_coin_names":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "board_visible":
 { Args: { "player": string }; Returns: boolean
                            },

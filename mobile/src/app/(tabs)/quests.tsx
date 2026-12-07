@@ -6,7 +6,7 @@ import { cascade, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getPlayer, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
-import { GlassCoin } from "@/ui/coin";
+import { QuestCoin } from "@/ui/coin";
 import { Rays } from "@/ui/fx";
 import { Bar, Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Ring, Txt, tap } from "@/ui/kit";
 import { colors, fonts, TAB_SPACE, tierColor } from "@/theme";
@@ -98,7 +98,7 @@ export default function QuestsScreen() {
                 <Panel glow={i === 0 && q.progress > 0} style={{ overflow: "hidden", gap: 12 }}>
                   {i === 0 ? <Rays size={420} opacity={0.08} style={{ right: -210, top: -160 }} /> : null}
                   <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
-                    <GlassCoin size={i === 0 ? 72 : 56} label={String(left)} locked={q.progress === 0} />
+                    <QuestCoin slug={q.slug} size={i === 0 ? 72 : 56} label={String(left)} locked={q.progress === 0} />
                     <View style={{ flex: 1, gap: 4 }}>
                       <Txt v="h2">{q.title}</Txt>
                       <Txt v="small" style={{ color: colors.white }}>
@@ -162,7 +162,7 @@ export default function QuestsScreen() {
                 {isOpen
                   ? g.all.map((q) => (
                       <Panel key={q.id} style={s.bookRow}>
-                        <GlassCoin size={40} locked={q.progress === 0} label={String(goalOf(q))} />
+                        <QuestCoin slug={q.slug} size={40} locked={q.progress === 0} label={String(goalOf(q))} />
                         <View style={{ flex: 1, gap: 2 }}>
                           <Txt v="h2" style={{ fontSize: 15 }} numberOfLines={1}>
                             {q.title}
@@ -202,9 +202,9 @@ export default function QuestsScreen() {
               >
                 <Panel style={[s.row, q.completedAt ? { borderColor: "rgba(91,211,138,0.35)" } : null]}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                    <GlassCoin
+                    <QuestCoin
+                      slug={q.slug}
                       size={52}
-                      glow={false}
                       locked={!q.completedAt && q.progress === 0}
                       label={q.completedAt ? "✓" : String(goalOf(q))}
                     />
