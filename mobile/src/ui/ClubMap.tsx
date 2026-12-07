@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import { Platform, StyleSheet } from "react-native";
+import { cityCounts, visibleCities, type CityLabel } from "@/lib/cities";
+import { CityMark } from "./CityMark";
 import { darkMapStyle } from "./mapStyle";
 import { PinMark } from "./PinMark";
 import { UK, visiblePins, type ClubMapProps, type Region } from "./clubmap-types";
@@ -11,7 +13,10 @@ export function ClubMap({ pins, collected, selected, onSelect, focus, onRegion, 
   useEffect(() => {
     if (focus) ref.current?.animateToRegion(focus, 650);
   }, [focus]);
+  const [size, setSize] = useState({ w: 400, h: 850 });
   const shown = useMemo(() => visiblePins(pins, region, collected, selected), [pins, region, collected, selected]);
+  const counts = useMemo(() => cityCounts(pins), [pins]);
+  const cities = useMemo(() => visibleCities(region, size.w, size.h), [region, size]);
   return (
     <MapView
       ref={ref}
@@ -27,6 +32,7 @@ export function ClubMap({ pins, collected, selected, onSelect, focus, onRegion, 
       showsCompass={false}
       toolbarEnabled={false}
       pitchEnabled={false}
+      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       mapPadding={{ top: 120, right: 0, bottom: bottomInset, left: 0 }}
       onRegionChangeComplete={(r) => {
         setRegion(r);
@@ -36,6 +42,14 @@ export function ClubMap({ pins, collected, selected, onSelect, focus, onRegion, 
         if (e.nativeEvent.action !== "marker-press") onSelect(null);
       }}
     >
+      {cities.map((c) => (
+        <CityMarker
+          key={`${c.name}-${counts.get(c.name) ?? 0}-${c.above ? "a" : "b"}`}
+          city={c}
+          clubs={counts.get(c.name) ?? 0}
+          onPress={() => ref.current?.animateToRegion({ latitude: c.lat, longitude: c.lng, latitudeDelta: 0.6, longitudeDelta: 0.6 }, 650)}
+        />
+      ))}
       {shown.map((p) => (
         <Marker
           key={`${p.id}-${p.id === selected ? "s" : ""}-${collected.has(p.id) ? "b" : ""}`}
@@ -49,5 +63,26 @@ export function ClubMap({ pins, collected, selected, onSelect, focus, onRegion, 
         </Marker>
       ))}
     </MapView>
+  );
+}
+
+/** Android snapshots custom markers; let the text lay out first, then freeze it so panning stays smooth. */
+function CityMarker({ city, clubs, onPress }: { city: CityLabel; clubs: number; onPress: () => void }) {
+  const [track, setTrack] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setTrack(false), 800);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <Marker
+      coordinate={{ latitude: city.lat, longitude: city.lng }}
+      onPress={onPress}
+      tracksViewChanges={track}
+      anchor={{ x: 0.5, y: city.above ? 1 : 0 }}
+      zIndex={-1}
+      accessibilityLabel={`${city.name}, ${clubs} clubs. Zoom in`}
+    >
+      <CityMark name={city.name} clubs={clubs} />
+    </Marker>
   );
 }
