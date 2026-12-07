@@ -1,5 +1,6 @@
 import { Image, Text, View } from "react-native";
 import { colors, fonts } from "@/theme";
+import { QUEST_COINS } from "@/ui/questCoins";
 
 type Tier = "bronze" | "silver" | "gold" | null | undefined;
 
@@ -64,6 +65,30 @@ export function GlassCoin({
           {label}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * A quest's own metal coin (by quest slug), dimmed until the player has started it.
+ * Quests without their own coin fall back to the glass coin with a number or label in the centre.
+ */
+export function QuestCoin({
+  slug,
+  size = 56,
+  locked,
+  label,
+}: {
+  slug: string;
+  size?: number;
+  locked?: boolean;
+  label?: string;
+}) {
+  const art = QUEST_COINS[slug];
+  if (!art) return <GlassCoin size={size} locked={locked} label={label} />;
+  return (
+    <View style={box(size)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image alt="" source={art} style={{ width: size, height: size, opacity: locked ? 0.35 : 1 }} resizeMode="contain" />
     </View>
   );
 }

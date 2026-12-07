@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(52);
 -- These tests count visits against fixed club badge tiers, whatever the shipped defaults are.
 update public.settings set value = '5' where key = 'club_badge.silver_visits';
 update public.settings set value = '15' where key = 'club_badge.gold_visits';
@@ -29,6 +29,8 @@ update public.clubs set nation = 'scotland' where id = (select b from ids);
 update public.clubs set nation = 'wales' where id = (select c from ids);
 update public.clubs set nation = 'northern-ireland' where id = (select d from ids);
 update public.clubs set partner_status = 'active' where id in ((select a from ids), (select b from ids));
+-- Club a joined PadelHunt just before the test scans, so it counts as newly added for First Footer.
+update public.clubs set partner_since = '2026-11-01 09:00+00' where id = (select a from ids);
 insert into public.areas (kind, name, slug) values ('city', 'Testville', 'city-testville');
 insert into public.club_areas (club_id, area_id)
 select x, (select id from public.areas where slug = 'city-testville') from (select a as x from ids union all select b from ids) t;
@@ -59,7 +61,13 @@ select is((select count(*)::int from public.quests where slug in (
   'full-court-press','recruitment-drive','follow-the-leader','away-day','swapsies','first-footer','trailblazer',
   'clubs-10','clubs-25','the-centurion','bronze-age','silver-service','golden-balls','clean-sweep')), 57,
   'all 57 approved quests exist');
-select is((select title from public.quests where slug = 'clubs-50'), 'Ultimate Hunter', 'old milestones take the approved names');
+select is((select title from public.quests where slug = 'clubs-50'), 'Padel Nomad', 'milestones take their coin names');
+select is((select string_agg(title, ', ' order by slug) from public.quests where slug in ('clubs-10', 'clubs-25', 'counties-3', 'counties-10')),
+          'Club Collector, Road Warrior, Country Mile, County Hopper', 'and the other milestones too');
+select is((select title || ' ' || target from public.quests where slug = 'clubs-75'), 'Ultimate Hunter 75', 'Ultimate Hunter is 75 clubs');
+select is((select tier::text from public.badges where slug = 'clubs-75'), 'gold', 'with a gold badge');
+select is((select rule -> 'scan' ->> 'joined_within_days' from public.quests where slug = 'first-footer'), '30',
+          'First Footer only counts newly added clubs');
 select is((select published from public.quests where slug = 'farming-clubs'), false, 'quests needing club facts we lack start as drafts');
 select is(public.nation_from_postcode('CF10 1AA') || ' ' || public.nation_from_postcode('EH1 1AA') || ' ' ||
           public.nation_from_postcode('BT1 1AA') || ' ' || public.nation_from_postcode('M1 1AA') || ' ' ||
@@ -89,7 +97,7 @@ select ok(pg_temp.done('d1', 'week-long-wonder'), 'Week-Long Wonder: 7 days in a
 select is(pg_temp.progress('d1', 'same-time-next-week'), 3, 'Same Time Next Week: 3 weeks in a row at one club');
 select pg_temp.scan('d1', (select a from ids), '2026-11-23 19:00');
 select ok(pg_temp.done('d1', 'same-time-next-week'), 'Same Time Next Week: 4 weeks in a row');
-select ok(pg_temp.done('d1', 'first-footer'), 'First Footer: first player to scan a club');
+select ok(pg_temp.done('d1', 'first-footer'), 'First Footer: first player to scan a newly added club');
 
 -- ===== Home =====
 set local role authenticated;

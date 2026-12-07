@@ -2271,3 +2271,4 @@ select public.create_starter_quests();
 
 -- 6 Dec XP numbers (first scan = Level 2, quest XP grows with effort).
 select public.retune_quest_xp();
+select public.apply_quest_coin_names();
