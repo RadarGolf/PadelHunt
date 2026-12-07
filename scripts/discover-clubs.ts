@@ -7,11 +7,18 @@
  * Env: GOOGLE_PLACES_API_KEY (for --google), NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY (for --apply).
  * Options: --max-calls N (default 3000, a cost safety limit), --step DEG (start grid size, default 1).
  * Venues Google finds without "padel" in the name and no OpenStreetMap match load as hidden, for review in /admin/clubs.
+ * Places Google files as shops, brands or trade businesses (and not somewhere to play) load as rejected.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { discoverGoogle, gridRects } from "../src/lib/discovery/google";
-import { mergeVenues, matchExisting, needsReview, type MergedVenue } from "../src/lib/discovery/merge";
+import {
+  importStatus,
+  mergeVenues,
+  matchExisting,
+  needsReview,
+  type MergedVenue,
+} from "../src/lib/discovery/merge";
 import { fetchOsm } from "../src/lib/discovery/osm";
 import { UK_RECT, type FoundVenue } from "../src/lib/discovery/types";
 
@@ -88,7 +95,7 @@ async function apply(merged: MergedVenue[]) {
       address: v.address,
       postcode: v.postcode,
       website: v.website,
-      status: needsReview(v) ? "hidden" : "unclaimed",
+      status: importStatus(v),
       source: v.sources.includes("osm") ? "osm" : "google",
     };
   });
@@ -105,8 +112,9 @@ async function apply(merged: MergedVenue[]) {
     };
   }
   const review = rows.filter((r) => r.status === "hidden").length;
+  const shops = rows.filter((r) => r.status === "rejected").length;
   console.log(
-    `Applied: ${totals.inserted} new, ${totals.updated} matched existing clubs, ${review} hidden for review`,
+    `Applied: ${totals.inserted} new, ${totals.updated} matched existing clubs, ${review} hidden for review, ${shops} shops or brands rejected`,
   );
 }
 
