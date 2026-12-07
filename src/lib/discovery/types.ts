@@ -10,6 +10,8 @@ export type FoundVenue = {
   postcode?: string;
   website?: string;
   closed?: boolean;
+  /** Google's business types (e.g. sporting_goods_store). Used to sort venues at import, never stored. */
+  types?: string[];
 };
 
 export type Rect = { south: number; west: number; north: number; east: number };

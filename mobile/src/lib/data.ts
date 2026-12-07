@@ -92,6 +92,12 @@ export async function getPins(): Promise<Pin[]> {
     }));
 }
 
+/** QR scans per partner club in the last 90 days (totals only), for ranking town and city search. */
+export async function getRecentScans(): Promise<Map<number, number>> {
+  const rows = must(await supabase.rpc("club_recent_scans", { days: 90 })) ?? [];
+  return new Map(rows.map((r) => [r.club_id, r.scans]));
+}
+
 export type CollectedClub = {
   clubId: number;
   slug: string;

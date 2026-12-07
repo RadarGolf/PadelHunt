@@ -110,6 +110,7 @@ export default function Settings() {
           </View>
         ) : null}
         <Txt v="small" style={{ textAlign: "center", color: colors.greyDim }}>PadelHunt 0.1.0 preview</Txt>
+        <Txt v="small" style={{ textAlign: "center", color: colors.grey }}>Town and city data © GeoNames (CC BY 4.0)</Txt>
       </ScrollView>
     </View>
   );

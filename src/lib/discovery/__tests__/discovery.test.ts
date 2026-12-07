@@ -205,3 +205,38 @@ describe("tour club matching", () => {
     expect(needsReview(v)).toBe(true);
   });
 });
+
+describe("shops and brands", () => {
+  it("rejects places Google files only as shops or trade businesses", async () => {
+    const { importStatus } = await import("../merge");
+    for (const types of [
+      ["sporting_goods_store", "sportswear_store", "clothing_store", "store"],
+      ["wholesaler", "service"],
+      ["general_contractor", "service"],
+      ["travel_agency", "service"],
+    ]) {
+      const [v] = mergeVenues([venue({ name: "Nossa Padel", types })]);
+      expect(importStatus(v)).toBe("rejected");
+    }
+  });
+  it("keeps clubs that also sell kit or coffee", async () => {
+    const { importStatus } = await import("../merge");
+    const [v] = mergeVenues([
+      venue({
+        name: "Rocket Padel",
+        types: ["sporting_goods_store", "sports_club", "sports_activity_location", "store"],
+      }),
+    ]);
+    expect(importStatus(v)).toBe("unclaimed");
+    const [plain] = mergeVenues([
+      venue({ name: "Square One Padel", types: ["point_of_interest", "establishment"] }),
+    ]);
+    expect(importStatus(plain)).toBe("unclaimed");
+  });
+  it("sends racket stringers and shops by name to review", () => {
+    for (const name of ["Padel Restringing Leeds", "Padel Rackets Direct", "Sports Direct Padel"]) {
+      const [v] = mergeVenues([venue({ name })]);
+      expect(needsReview(v)).toBe(true);
+    }
+  });
+});

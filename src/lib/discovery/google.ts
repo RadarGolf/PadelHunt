@@ -9,6 +9,7 @@ const FIELD_MASK = [
   "places.formattedAddress",
   "places.businessStatus",
   "places.websiteUri",
+  "places.types",
   "nextPageToken",
 ].join(",");
 
@@ -23,6 +24,7 @@ type PlacesResponse = {
     formattedAddress?: string;
     businessStatus?: string;
     websiteUri?: string;
+    types?: string[];
   }[];
   nextPageToken?: string;
 };
@@ -88,6 +90,7 @@ export async function searchRect(
         postcode: postcodeFromAddress(p.formattedAddress),
         website: p.websiteUri,
         closed: p.businessStatus === "CLOSED_PERMANENTLY",
+        types: p.types,
       });
     }
     pageToken = body.nextPageToken;
