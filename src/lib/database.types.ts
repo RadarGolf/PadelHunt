@@ -515,6 +515,32 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"player_notifications": {
+                  Row: {
+                    "club_id": number | null,"created_at": string,"id": number,"kind": string,"pushed_at": string | null,"read_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id"?: number | null,"created_at"?: string,"id"?: never,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "club_id"?: number | null,"created_at"?: string,"id"?: never,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_notifications_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_notifications_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"player_preferences": {
                   Row: {
                     "answered_at": string | null,"court_preference": string | null,"heard_from": string | null,"play_frequency": string | null,"play_level": string | null,"skipped_at": string | null,"travel_miles": number | null,"updated_at": string,"user_id": string
@@ -1223,6 +1249,9 @@ isOneToOne: false
 "link_club_areas_by_boundary":
 { Args: { "target_club": number }; Returns: undefined
                            },
+"mark_notifications_read":
+{ Args: { "ids"?: (number)[] }; Returns: undefined
+                           },
 "mark_shipment":
 { Args: { "new_status": string,"shipment": number }; Returns: undefined
                            },
@@ -1249,6 +1278,9 @@ isOneToOne: false
                            },
 "my_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"my_notifications":
+{ Args: { "max_rows"?: number }; Returns: Json
                            },
 "my_showcase":
 { Args: Record<PropertyKey, never>; Returns: Json

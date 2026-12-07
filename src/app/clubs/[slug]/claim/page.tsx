@@ -28,7 +28,7 @@ async function Claim({ params }: { params: PageProps<"/clubs/[slug]/claim">["par
         <p className="rounded-lg border border-brand-400/40 bg-brand-400/10 p-4 text-lg">
           <strong className="text-brand-300">{wanted}</strong>{" "}
           {wanted === 1 ? "PadelHunt player wants" : "PadelHunt players want"} to collect your club. Join as a
-          partner club and they can come and bag it.
+          partner club and they&apos;re all told the same day.
         </p>
       )}
       <p className="text-cream/70">

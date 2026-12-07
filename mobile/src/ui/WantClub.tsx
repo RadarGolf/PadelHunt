@@ -72,8 +72,8 @@ export function WantClub({
       </View>
       <Txt v="small">
         {wants.mine
-          ? "You're on the list. We show the club how many hunters are waiting, and you'll be able to bag it once they join."
-          : "Add your name and we'll show the club how many hunters are waiting to bag it here."}
+          ? "You're on the list, and you'll be first to be notified when they join!"
+          : "Add your name and we'll show the club how many hunters are waiting. You'll be first to know when they join."}
       </Txt>
       {wants.mine ? (
         <Button kind="ghost" label="Take my name off" busy={busy} onPress={() => vote(false)} />

@@ -5,7 +5,7 @@ import Animated, { FadeOutDown } from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getCollection, getPins, useLoad, type Pin } from "@/lib/data";
+import { getCollection, getNotifications, getPins, markNotificationsRead, useLoad, type Pin } from "@/lib/data";
 import { askLocation, metres, miles, sharePins, useFix } from "@/lib/where";
 import { ClubMap } from "@/ui/ClubMap";
 import type { Region } from "@/ui/clubmap-types";
@@ -26,6 +26,15 @@ export default function MapScreen() {
   });
   const coll = useLoad(() => (session ? getCollection() : Promise.resolve([])), [session?.user.id]);
   const collected = useMemo(() => new Set((coll.data ?? []).map((c) => c.clubId)), [coll.data]);
+
+  // "A club you wanted has joined": shown in place of the nearest-hunt card until dismissed.
+  const notes = useLoad(() => (session ? getNotifications() : Promise.resolve([])), [session?.user.id]);
+  const [seen, setSeen] = useState<number[]>([]);
+  const joined = (notes.data ?? []).find((n) => n.kind === "club_joined" && n.club_slug && !seen.includes(n.id)) ?? null;
+  const dismiss = (id: number) => {
+    setSeen((s) => [...s, id]);
+    markNotificationsRead([id]).catch(() => {});
+  };
 
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
@@ -149,11 +158,34 @@ export default function MapScreen() {
         </Kicker>
       </View>
 
-      <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Show my location" style={[s.locate, { bottom: TAB_SPACE + insets.bottom + (card ? 190 : 20) }]}>
+      <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Show my location" style={[s.locate, { bottom: TAB_SPACE + insets.bottom + (card || (joined && !selected) ? 190 : 20) }]}>
         <Locate color={fix ? colors.orange : colors.white} />
       </Pressable>
 
-      {card ? (
+      {joined && !selected ? (
+        <Animated.View key={`note-${joined.id}`} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
+          <Panel glow style={{ gap: 10 }}>
+            <Kicker>A club you wanted just joined</Kicker>
+            <View>
+              <Txt v="title" style={{ fontSize: 22, lineHeight: 26 }} numberOfLines={2}>
+                {joined.club_name}
+              </Txt>
+              <Txt v="small">{joined.club_town ? `${joined.club_town} · ` : ""}It&apos;s collectable now. Go and bag it!</Txt>
+            </View>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Button
+                label="Open club"
+                style={{ flex: 1 }}
+                onPress={() => {
+                  dismiss(joined.id);
+                  router.push({ pathname: "/club/[slug]", params: { slug: joined.club_slug! } });
+                }}
+              />
+              <Button kind="secondary" label="Later" onPress={() => dismiss(joined.id)} />
+            </View>
+          </Panel>
+        </Animated.View>
+      ) : card ? (
         <Animated.View key={card.id} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel style={{ gap: 10 }}>
             <Kicker>{selected ? (collected.has(card.id) ? "Bagged" : card.partner ? "Partner club" : "Not a partner yet") : "Your nearest hunt"}</Kicker>

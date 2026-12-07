@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(28);
 
 -- w1, w2 players; w3 staff. Club A is not a partner, club B is an active partner.
 insert into auth.users (id, email) values
@@ -66,6 +66,31 @@ reset role;
 -- ---------- merging duplicates moves the votes ----------
 update public.clubs set merged_into = (select c from ids), status = 'rejected' where id = (select a from ids);
 select is((select count(*)::int from public.club_wants where club_id = (select c from ids)), 1, 'votes move to the club that is kept');
+
+-- ---------- the club joins: everyone on the list hears about it ----------
+update public.clubs set partner_status = 'active' where id = (select c from ids);
+select is((select count(*)::int from public.player_notifications where club_id = (select c from ids) and kind = 'club_joined'),
+          1, 'wanters get a club-joined notification');
+select pg_temp.as_player('f1');
+select is(jsonb_array_length(public.my_notifications()), 1, 'the player sees it');
+select is(public.my_notifications()->0->>'club_slug', (select slug from public.clubs where id = (select c from ids)),
+          'it names the club');
+select throws_ok('update public.player_notifications set read_at = now()', '42501', null, 'no direct updates');
+reset role;
+select pg_temp.as_player('f2');
+select is(jsonb_array_length(public.my_notifications()), 0, 'players who took their name off are not told');
+reset role;
+select pg_temp.as_player('f1');
+select public.mark_notifications_read();
+select is(jsonb_array_length(public.my_notifications()), 0, 'marked read');
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.clubs set partner_status = 'paused' where id = (select c from ids);
+update public.clubs set partner_status = 'active' where id = (select c from ids);
+select is((select count(*)::int from public.player_notifications where club_id = (select c from ids)), 1,
+          'pausing and restarting does not notify again');
+select ok((select relrowsecurity from pg_class where oid = 'public.player_notifications'::regclass),
+          'player_notifications has row level security');
 
 select * from finish();
 rollback;

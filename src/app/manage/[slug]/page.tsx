@@ -105,9 +105,9 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             to collect your club
           </h2>
           <p className="text-sm text-cream/70">
-            PadelHunt players tap &ldquo;I want to collect this club&rdquo; on your page in the app. Become a
-            partner club to put up a QR stand so they can come and bag you, earn XP and come back for silver
-            and gold.
+            PadelHunt players tap &ldquo;I want to collect this club&rdquo; on your page in the app. The day
+            you become a partner club, every one of them is told you&apos;ve joined, so they can come and bag
+            you, earn XP and come back for silver and gold.
           </p>
         </section>
       )}
