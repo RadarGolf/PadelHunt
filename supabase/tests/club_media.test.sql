@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(31);
 
 -- m1 = club team member, m2 = a player, m3 = editor.
 insert into auth.users (id, email) values
@@ -115,6 +115,18 @@ set local role anon;
 select is((select count(*)::int from public.club_media_public((select a_slug from ids)) where kind = 'photo'), 6,
           'after a downgrade to Basic, only 6 photos show');
 select is((select count(*)::int from public.club_media_public((select a_slug from ids)) where kind = 'video'), 0, 'and no video');
+
+-- ---------- search cards ----------
+select is((select tier from public.club_cards() where club_id = (select a from ids)), 'basic', 'cards carry the plan');
+select is((select jsonb_array_length(photos) from public.club_cards() where club_id = (select a from ids)), 5, 'and up to 5 photos');
+select is((select photos->0->>'path' from public.club_cards() where club_id = (select a from ids)),
+          (select a from ids) || '/photo/p2.webp', 'cover first');
+select isnt((select logo_path from public.club_cards() where club_id = (select a from ids)), null, 'and the logo');
+reset role;
+update public.club_subscriptions set status = 'cancelled' where club_id = (select a from ids);
+set local role anon;
+select is((select jsonb_array_length(photos) from public.club_cards() where club_id = (select a from ids)), 0,
+          'a club with no plan shows no photos on its card');
 reset role;
 
 select * from finish();

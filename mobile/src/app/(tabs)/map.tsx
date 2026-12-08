@@ -71,7 +71,11 @@ export default function MapScreen() {
 
   const results = useMemo((): Ranked<Pin>[] => {
     if (!hunt) return [];
-    if (hunt.kind === "place") return clubsInPlace(hunt.place, filtered, scans.data ?? undefined).results;
+    if (hunt.kind === "place") {
+      // Gold clubs are featured: they go first, then the usual order (partners, recent scans, distance).
+      const ranked = clubsInPlace(hunt.place, filtered, scans.data ?? undefined).results;
+      return [...ranked.filter((r) => r.club.plan === "gold"), ...ranked.filter((r) => r.club.plan !== "gold")];
+    }
     return searchClubs(hunt.q, filtered, 100).map((club) => ({ club, km: 0, scans: 0 }));
   }, [hunt, filtered, scans.data]);
   const reach = hunt?.kind === "place" ? clubsInPlace(hunt.place, all).reachKm : 0;

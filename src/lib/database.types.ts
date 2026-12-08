@@ -1259,6 +1259,11 @@ isOneToOne: false
 "club_badge_visits":
 { Args: { "tier": string }; Returns: number
                            },
+"club_cards":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "booking_url": string,"club_id": number,"logo_path": string,"photos": Json,"tier": string
+            }[]
+                           },
 "club_crown_board":
 { Args: { "club_slug": string,"max_rows"?: number }; Returns: Json
                            },

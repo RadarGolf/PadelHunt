@@ -12,9 +12,13 @@ import { CrownCard } from "@/ui/boards";
 import { PerkPass } from "@/ui/PerkPass";
 import { MetalCoin, initialsOf } from "@/ui/coin";
 import { Glow } from "@/ui/fx";
+import { ClubVideo } from "@/ui/ClubVideo";
 import { BackHeader } from "@/ui/Header";
 import { Button, ErrorNote, Kicker, Loading, Panel, Txt } from "@/ui/kit";
 import { colors, tierColor } from "@/theme";
+
+/** The club Gold plan colour (not the gold a player bags). */
+const GOLD = "#F2C14E";
 
 export default function ClubScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -48,20 +52,30 @@ export default function ClubScreen() {
             <View>
               <Glow size={160} opacity={visit ? 0.4 : 0} style={{ left: -40, top: -40 }} />
               <MetalCoin size={84} tier={visit?.tier ?? null} initials={initialsOf(c.name)} />
+              {c.logoUri ? (
+                <Image
+                  source={{ uri: c.logoUri }}
+                  accessibilityLabel={`${c.name} logo`}
+                  style={{
+                    position: "absolute",
+                    right: -6,
+                    bottom: -6,
+                    width: 38,
+                    height: 38,
+                    borderRadius: 11,
+                    backgroundColor: colors.black,
+                    borderWidth: 2,
+                    borderColor: c.plan === "gold" ? GOLD : colors.greyDark,
+                  }}
+                  resizeMode="contain"
+                />
+              ) : null}
             </View>
             <View style={{ flex: 1, gap: 4 }}>
-              <Kicker style={{ color: partner ? colors.orange : colors.grey }}>{partner ? "Partner club" : "Not a partner yet"}</Kicker>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                {c.logoUri ? (
-                  <Image
-                    source={{ uri: c.logoUri }}
-                    accessibilityLabel={`${c.name} logo`}
-                    style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: colors.black }}
-                    resizeMode="contain"
-                  />
-                ) : null}
-                <Txt v="title" style={{ flex: 1 }}>{c.name}</Txt>
-              </View>
+              <Kicker style={{ color: c.plan === "gold" ? GOLD : partner ? colors.orange : colors.grey }}>
+                {c.plan === "gold" ? "Gold club" : partner ? "Partner club" : "Not a partner yet"}
+              </Kicker>
+              <Txt v="title">{c.name}</Txt>
               <Txt v="small">
                 {[c.town, courts ? `${courts} courts` : null, c.pin?.player_score ? `★ ${Number(c.pin.player_score).toFixed(1)} (${c.pin.review_count})` : null, c.chappers_rating ? `Chappers ${c.chappers_rating}` : null]
                   .filter(Boolean)
@@ -90,6 +104,8 @@ export default function ClubScreen() {
               ))}
             </ScrollView>
           ) : null}
+
+          {c.videoUri ? <ClubVideo uri={c.videoUri} name={c.name} /> : null}
 
           {c.description ? <Txt style={{ color: colors.white }}>{c.description}</Txt> : null}
 
@@ -132,7 +148,8 @@ export default function ClubScreen() {
           </Animated.View>
           )}
 
-          {partner && crown.data ? (
+          {/* The Club Crown leaderboard is a Gold feature. */}
+          {partner && c.plan === "gold" && crown.data ? (
             <Animated.View entering={rise(120)}>
               <CrownCard board={crown.data} />
             </Animated.View>
