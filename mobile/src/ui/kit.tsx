@@ -67,6 +67,13 @@ export const tap = (kind: "light" | "medium" | "heavy" | "success" = "light") =>
 
 /* ---------- buttons ---------- */
 
+/**
+ * Primary button face, option B "Soft glow" (Sam, 7 Dec): a smooth fade from a slightly brighter
+ * top edge into brand orange, no hard highlight line. Pressed goes a shade darker.
+ */
+const BTN_FACE = ["#F26A12", colors.orange, "#D94A02"] as const;
+const BTN_PRESSED = ["#D94A02", "#C94500"] as const;
+
 export function Button({
   label,
   onPress,
@@ -119,17 +126,24 @@ export function Button({
       }}
       style={({ pressed }) => [
         s.btn,
-        kind === "primary" && s.btnGlow,
+        kind === "primary" && (pressed ? s.btnGlowPressed : s.btnGlow),
         kind === "secondary" && s.btnSecondary,
         { opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
         style,
       ]}
     >
-      {kind === "primary" ? (
-        <LinearGradient colors={[colors.orangeHot, colors.orange]} style={[StyleSheet.absoluteFill, { borderRadius: radius.md }]} />
-      ) : null}
-      {kind === "primary" ? <View style={s.btnShine} /> : null}
-      {inner}
+      {({ pressed }) => (
+        <>
+          {kind === "primary" ? (
+            <LinearGradient
+              colors={pressed ? BTN_PRESSED : BTN_FACE}
+              locations={pressed ? undefined : [0, 0.55, 1]}
+              style={[StyleSheet.absoluteFill, { borderRadius: radius.md }]}
+            />
+          ) : null}
+          {inner}
+        </>
+      )}
     </Pressable>
   );
 }
@@ -240,18 +254,17 @@ const s = StyleSheet.create({
   },
   btnGlow: {
     shadowColor: colors.orange,
-    shadowOpacity: 0.45,
-    shadowRadius: 18,
+    shadowOpacity: 0.38,
+    shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
-  btnShine: {
-    position: "absolute",
-    top: 0,
-    left: 10,
-    right: 10,
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.35)",
+  btnGlowPressed: {
+    shadowColor: colors.orange,
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   btnSecondary: { backgroundColor: colors.panel2, borderWidth: 1, borderColor: "rgba(249,249,249,0.14)" },
   btnInner: { flexDirection: "row", alignItems: "center", gap: 10 },

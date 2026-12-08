@@ -48,6 +48,8 @@ export type MergedVenue = {
   address?: string;
   postcode?: string;
   website?: string;
+  /** Google business types, kept only for the import decision. */
+  types?: string[];
   sources: FoundVenue["source"][];
 };
 
@@ -81,6 +83,7 @@ export function mergeVenues(venues: FoundVenue[]): MergedVenue[] {
         address: v.address,
         postcode: v.postcode,
         website: v.website,
+        types: v.types,
         sources: [v.source],
       });
       continue;
@@ -90,6 +93,7 @@ export function mergeVenues(venues: FoundVenue[]): MergedVenue[] {
     match.postcode ??= v.postcode;
     match.website ??= v.website;
     match.address ??= v.address;
+    if (v.types?.length) match.types = [...new Set([...(match.types ?? []), ...v.types])];
     if (!match.sources.includes(v.source)) match.sources.push(v.source);
   }
   return merged;
@@ -170,9 +174,61 @@ export function matchExisting(v: MergedVenue, clubs: ExistingClub[]): ExistingCl
   return best?.club;
 }
 
-/** Names that are usually a person, company or service rather than a place to play. */
+/** Names that are usually a person, company, shop or service rather than a place to play. */
 const NOT_A_VENUE =
-  /\b(coach(ing)?|holidays?|breaks|agency|shop|store|ltd|limited|consult\w*|marketing|events?|restring\w*|apparel|clothing|maintenance|install\w*|manufactur\w*|construction|builders?|surfaces?|suppl\w*)\b/i;
+  /\b(coach(ing)?|holidays?|breaks|travel|agency|shop|store|ltd|limited|consult\w*|marketing|events?|re-?string\w*|stringers?|stringing|strings|rackets?|apparel|clothing|wear|maintenance|clean(ing)?|install\w*|manufactur\w*|construction|builders?|surfaces?|suppl\w*|wholesale\w*|distribut\w*|sports direct|decathlon)\b/i;
+
+/** Google types that mean a shop, brand or trade business. */
+const RETAIL_TYPES = new Set([
+  "store",
+  "sporting_goods_store",
+  "sportswear_store",
+  "clothing_store",
+  "shoe_store",
+  "gift_shop",
+  "department_store",
+  "wholesaler",
+  "supplier",
+  "manufacturer",
+  "general_contractor",
+  "building_materials_store",
+  "corporate_office",
+  "consultant",
+  "travel_agency",
+  "tour_agency",
+  "finance",
+]);
+
+/** Google types that mean somewhere you can actually go and play. */
+const PLAY_TYPES = new Set([
+  "sports_club",
+  "sports_activity_location",
+  "sports_complex",
+  "tennis_court",
+  "athletic_field",
+  "gym",
+  "fitness_center",
+  "swimming_pool",
+  "golf_course",
+  "indoor_golf_course",
+  "adventure_sports_center",
+  "park",
+  "community_center",
+  "event_venue",
+  "hotel",
+  "resort_hotel",
+  "lodging",
+]);
+
+/**
+ * True when Google says the place is a shop, brand or trade business (court builder,
+ * wholesaler, travel agent) and nothing about it is somewhere to play. These load as
+ * "rejected", so they never reach the map or the review queue, and a re-run keeps them out.
+ */
+export function isRetailer(v: { types?: string[] }): boolean {
+  const types = v.types ?? [];
+  return types.some((t) => RETAIL_TYPES.has(t)) && !types.some((t) => PLAY_TYPES.has(t));
+}
 
 /**
  * Google's text search also returns tennis clubs, gyms, shops, coaches and companies.
@@ -182,4 +238,10 @@ const NOT_A_VENUE =
 export function needsReview(v: MergedVenue): boolean {
   if (v.sources.includes("osm")) return false;
   return !/padel/i.test(v.name) || NOT_A_VENUE.test(v.name);
+}
+
+/** What a discovered venue loads as: rejected (a shop), hidden (needs a look) or listed. */
+export function importStatus(v: MergedVenue): "rejected" | "hidden" | "unclaimed" {
+  if (!v.sources.includes("osm") && isRetailer(v)) return "rejected";
+  return needsReview(v) ? "hidden" : "unclaimed";
 }
