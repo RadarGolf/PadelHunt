@@ -265,6 +265,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"club_media": {
+                  Row: {
+                    "bytes": number,"club_id": number,"created_at": string,"created_by": string | null,"height": number | null,"id": number,"kind": string,"mime": string,"path": string,"seconds": number | null,"sort": number,"width": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bytes": number,"club_id": number,"created_at"?: string,"created_by"?: string | null,"height"?: number | null,"id"?: never,"kind": string,"mime": string,"path": string,"seconds"?: number | null,"sort"?: number,"width"?: number | null
+                  }
+                  Update: {
+                    "bytes"?: number,"club_id"?: number,"created_at"?: string,"created_by"?: string | null,"height"?: number | null,"id"?: never,"kind"?: string,"mime"?: string,"path"?: string,"seconds"?: number | null,"sort"?: number,"width"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_media_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_media_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"club_members": {
                   Row: {
                     "club_id": number,"created_at": string,"role": Database["public"]['Enums']["club_member_role"],"user_id": string
@@ -1206,6 +1232,9 @@ isOneToOne: false
 "activity_feed":
 { Args: { "max_rows"?: number,"scope"?: string }; Returns: Json
                            },
+"add_club_media":
+{ Args: { "media_height"?: number,"media_seconds"?: number,"media_width"?: number,"object_path": string,"target_club": number }; Returns: Json
+                           },
 "apply_quest_coin_names":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1217,6 +1246,9 @@ isOneToOne: false
                            },
 "buy_reward":
 { Args: { "target_reward": number }; Returns: Json
+                           },
+"can_edit_club_media":
+{ Args: { "target_club": number }; Returns: boolean
                            },
 "choose_club_plan":
 { Args: { "plan_billing": string,"plan_tier": string,"target_club": number }; Returns: Json
@@ -1237,6 +1269,17 @@ isOneToOne: false
                            },
 "club_is_listed":
 { Args: { "s": Database["public"]['Enums']["club_status"] }; Returns: boolean
+                           },
+"club_media_allowance":
+{ Args: { "media_kind": string,"target_club": number }; Returns: number
+                           },
+"club_media_folder_club":
+{ Args: { "object_name": string }; Returns: number
+                           },
+"club_media_public":
+{ Args: { "club_slug": string }; Returns: {
+              "height": number,"kind": string,"path": string,"seconds": number,"width": number
+            }[]
                            },
 "club_recent_scans":
 { Args: { "days"?: number }; Returns: {
@@ -1352,6 +1395,9 @@ isOneToOne: false
               "club_id": number,"last_want": string,"name": string,"slug": string,"status": Database["public"]['Enums']["club_status"],"town": string,"wants": number
             }[]
                            },
+"move_club_media":
+{ Args: { "media_id": number,"step": number }; Returns: undefined
+                           },
 "my_crowns":
 { Args: Record<PropertyKey, never>; Returns: {
               "club_id": number,"name": string,"slug": string,"town": string,"visits": number
@@ -1445,6 +1491,9 @@ isOneToOne: false
                            },
 "refresh_review_stats":
 { Args: { "target_club": number }; Returns: undefined
+                           },
+"remove_club_media":
+{ Args: { "media_id": number }; Returns: string
                            },
 "remove_friend":
 { Args: { "other": string }; Returns: undefined

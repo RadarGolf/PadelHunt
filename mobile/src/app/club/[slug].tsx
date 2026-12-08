@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Linking, Platform, ScrollView, Share, View } from "react-native";
+import { Image, Linking, Platform, ScrollView, Share, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -51,7 +51,17 @@ export default function ClubScreen() {
             </View>
             <View style={{ flex: 1, gap: 4 }}>
               <Kicker style={{ color: partner ? colors.orange : colors.grey }}>{partner ? "Partner club" : "Not a partner yet"}</Kicker>
-              <Txt v="title">{c.name}</Txt>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                {c.logoUri ? (
+                  <Image
+                    source={{ uri: c.logoUri }}
+                    accessibilityLabel={`${c.name} logo`}
+                    style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: colors.black }}
+                    resizeMode="contain"
+                  />
+                ) : null}
+                <Txt v="title" style={{ flex: 1 }}>{c.name}</Txt>
+              </View>
               <Txt v="small">
                 {[c.town, courts ? `${courts} courts` : null, c.pin?.player_score ? `★ ${Number(c.pin.player_score).toFixed(1)} (${c.pin.review_count})` : null, c.chappers_rating ? `Chappers ${c.chappers_rating}` : null]
                   .filter(Boolean)
@@ -59,6 +69,27 @@ export default function ClubScreen() {
               </Txt>
             </View>
           </View>
+
+          {c.photos.length ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              snapToInterval={292}
+              style={{ marginHorizontal: -16 }}
+              contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+            >
+              {c.photos.map((p, i) => (
+                <Image
+                  key={p.uri}
+                  source={{ uri: p.uri }}
+                  accessibilityLabel={`${c.name}, photo ${i + 1} of ${c.photos.length}`}
+                  style={{ width: 280, height: 210, borderRadius: 14, backgroundColor: colors.greyDark }}
+                  resizeMode="cover"
+                />
+              ))}
+            </ScrollView>
+          ) : null}
 
           {c.description ? <Txt style={{ color: colors.white }}>{c.description}</Txt> : null}
 

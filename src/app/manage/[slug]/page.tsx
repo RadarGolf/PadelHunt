@@ -8,6 +8,8 @@ import { getStaffRoles } from "@/lib/auth";
 import { getDeskRequests, requireClubAccess } from "@/lib/manage";
 import { scanUrl } from "@/lib/scan-url";
 import { monthLabel, starString } from "@/lib/reviews";
+import { limitsFrom, type MediaKind } from "@/lib/club-media";
+import { MediaManager } from "./media";
 import {
   decideDeskRequest,
   openBilling,
@@ -78,6 +80,17 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     .select("tier, billing, founding, status, stripe_customer_id, current_period_end")
     .eq("club_id", club.id)
     .maybeSingle();
+  const [{ data: media }, { data: mediaSettings }, { data: tier }] = await Promise.all([
+    supabase
+      .from("club_media")
+      .select("id, kind, path, width, height")
+      .eq("club_id", club.id)
+      .order("sort")
+      .order("id"),
+    supabase.from("settings").select("key, value").like("key", "media.%"),
+    supabase.rpc("club_tier", { target_club: club.id }),
+  ]);
+  const mediaLimits = limitsFrom(mediaSettings ?? [], tier ?? "inactive");
   const wanted = (wantsRaw as { count?: number } | null)?.count ?? 0;
   const chosen = new Set((mine.data ?? []).map((r) => r.facility_id));
   const hoursByDay = new Map((hours.data ?? []).map((h) => [h.weekday, h]));
@@ -141,6 +154,20 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             adds a Book here button and tells every player who wants you.
           </p>
         )}
+      </section>
+
+      <section className={card} aria-labelledby="media">
+        <h2 id="media" className="text-xl font-bold">
+          Photos, video and logo
+        </h2>
+        <MediaManager
+          slug={club.slug}
+          clubId={club.id}
+          clubName={club.name}
+          tier={tier ?? "inactive"}
+          limits={mediaLimits}
+          items={(media ?? []).map((m) => ({ ...m, kind: m.kind as MediaKind }))}
+        />
       </section>
 
       {club.partner_status !== "active" && (
