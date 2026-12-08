@@ -10,6 +10,7 @@ import { scanUrl } from "@/lib/scan-url";
 import { monthLabel, starString } from "@/lib/reviews";
 import { limitsFrom, type MediaKind } from "@/lib/club-media";
 import { MediaManager } from "./media";
+import { JoinHeader } from "@/app/join/ui";
 import {
   decideDeskRequest,
   openBilling,
@@ -24,8 +25,8 @@ import {
 
 export const metadata = { title: "Manage your club", robots: { index: false } };
 
-const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2";
-const card = "flex flex-col gap-4 rounded-lg border border-cream/10 p-5";
+const input = "club-field";
+const card = "club-panel flex flex-col gap-4 p-5 sm:p-6";
 const GROUPS: Record<string, string> = {
   courts: "Courts",
   format: "Court format",
@@ -107,13 +108,16 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-black">{club.name}</h1>
-        <p className="text-sm text-cream/60">
-          <Link href={`/clubs/${club.slug}`} className="text-brand-300 underline">
+      <header className="flex flex-col gap-2">
+        <span className="kicker">
+          {tier === "gold" ? "Gold club" : tier === "basic" ? "Basic club" : "Not live yet"}
+          {club.partner_status === "active" ? " · collectable" : ""}
+        </span>
+        <h1 className="text-4xl sm:text-5xl">{club.name}</h1>
+        <p className="text-sm text-mist">
+          <Link href={`/clubs/${club.slug}`} className="text-paper underline decoration-hunt underline-offset-4">
             See your public page
           </Link>
-          {club.partner_status === "active" ? " · Partner club" : " · Not a partner yet"}
         </p>
       </header>
 
@@ -137,7 +141,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             {plan.stripe_customer_id && (
               <form action={openBilling}>
                 <input type="hidden" name="slug" value={club.slug} />
-                <button className="rounded-md border border-cream/30 px-4 py-2 text-sm hover:bg-cream/10">
+                <button className="btn-quiet px-4 py-2.5 text-sm font-semibold">
                   Invoices, card and cancelling
                 </button>
               </form>
@@ -171,7 +175,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
       </section>
 
       {club.partner_status !== "active" && (
-        <section className={`${card} border-brand-400/40`} aria-labelledby="wanted">
+        <section className={`${card} club-panel-glow`} aria-labelledby="wanted">
           <h2 id="wanted" className="text-xl font-bold">
             <span className="text-brand-300">{wanted}</span> {wanted === 1 ? "player wants" : "players want"}{" "}
             to collect your club
@@ -196,7 +200,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           {desk.data?.length ? (
             <ul className="flex flex-col gap-2">
               {desk.data.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-md bg-cream/5 p-3">
+                <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-panel-2 p-3">
                   <span className="font-mono text-2xl font-black tracking-widest">{r.short_code}</span>
                   <span className="text-sm text-cream/60">
                     {REASONS[r.reason] ?? r.reason} ·{" "}
@@ -219,7 +223,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
                     <button
                       name="decision"
                       value="decline"
-                      className="rounded-md border border-cream/20 px-3 py-1.5 text-sm"
+                      className="btn-quiet px-3 py-1.5 text-sm font-semibold"
                     >
                       Decline
                     </button>
@@ -239,7 +243,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             Your QR stand
           </h2>
           <div className="flex flex-wrap items-start gap-5">
-            <div className="w-40 rounded-md bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg! }} />
+            <div className="w-40 rounded-2xl bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg! }} />
             <div className="flex flex-1 flex-col gap-3 text-sm">
               <p>
                 Print this and put it at reception. Players scan it to add {club.name} to their collection.
@@ -584,13 +588,19 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 
 export default function ManageClubPage(props: PageProps<"/manage/[slug]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
-      <Link href="/manage" className="text-sm text-brand-300">
-        ← Your clubs
-      </Link>
-      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
-        <Dashboard params={props.params} />
-      </Suspense>
-    </main>
+    <>
+      <JoinHeader
+        right={
+          <Link href="/manage" className="text-sm font-semibold text-mist hover:text-paper">
+            Your clubs
+          </Link>
+        }
+      />
+      <main className="rise mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-10">
+        <Suspense fallback={<p className="text-mist">Loading…</p>}>
+          <Dashboard params={props.params} />
+        </Suspense>
+      </main>
+    </>
   );
 }

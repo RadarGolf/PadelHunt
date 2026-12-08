@@ -1,15 +1,14 @@
 import Link from "next/link";
 
-/** Shared look for the club sign-up journey: black, PadelHunt orange, no bounce. */
+/** Shared look for the club pages: the phone app's blacks, soft-glow orange buttons and panels, no bounce. */
 export const btn =
-  "inline-flex items-center justify-center rounded-full bg-hunt px-6 py-3.5 text-base font-bold text-night transition-colors hover:bg-[#ff6a1f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper disabled:opacity-60";
+  "btn-glow inline-flex items-center justify-center px-6 py-3.5 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper disabled:opacity-50";
 export const ghost =
-  "inline-flex items-center justify-center rounded-full border border-smoke px-5 py-3 text-[15px] font-semibold text-paper transition-colors hover:border-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper";
-export const card = "rounded-[20px] border border-ash bg-coal p-6 sm:p-7";
-export const field =
-  "w-full rounded-[10px] border border-smoke bg-coal px-3.5 py-3 text-base text-paper placeholder:text-smoke focus:border-hunt focus:outline-none";
+  "btn-quiet inline-flex items-center justify-center px-5 py-3 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper";
+export const card = "club-panel p-6 sm:p-7";
+export const field = "club-field text-base";
 export const label = "flex flex-col gap-1.5 text-sm font-semibold";
-export const mono = "font-mono text-xs tracking-wide text-mist";
+export const mono = "kicker";
 
 export function Wordmark() {
   return (

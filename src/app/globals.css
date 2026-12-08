@@ -26,6 +26,8 @@
   --color-smoke: #646464;
   --color-mist: #a7a7a7;
   --color-paper: #f9f9f9;
+  --color-panel: #0e0e0e;
+  --color-panel-2: #161616;
   --color-brand-100: #ffe1d4;
   --color-brand-200: #ffb894;
   --color-brand-300: #ff8a5c;
@@ -116,11 +118,155 @@ body {
   border-top-color: var(--color-ink-700);
 }
 
-/* Club sign-up journey: plain bold headings in the body face, not the display face. */
-.join-shell h1,
-.join-shell h2,
-.join-shell h3 {
+/* ---------------------------------------------------------------------------
+   Club pages (sign-up journey and club dashboard): the phone app's look.
+   Black surfaces, #E85002 orange, Bowlby One titles, Familjen Grotesk body, DM Mono kickers,
+   soft-glow orange buttons, no bounce. Older navy/cream utilities inside are remapped here so
+   shared components (forms, buttons) pick up the app palette too.
+   --------------------------------------------------------------------------- */
+.club-theme {
+  --color-ink-990: #000000;
+  --color-ink-950: #000000;
+  --color-ink-900: #0e0e0e;
+  --color-ink-800: #161616;
+  --color-ink-700: #333333;
+  --color-cream: #f9f9f9;
+  --color-brand-100: #ffe1d4;
+  --color-brand-200: #ffb48c;
+  --color-brand-300: #ff7a33;
+  --color-brand-400: #e85002;
+  --color-brand-500: #d94a02;
+  --color-brand-700: #c94500;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  color: #f9f9f9;
+  background:
+    radial-gradient(900px 420px at 50% -180px, rgba(232, 80, 2, 0.16), transparent 70%),
+    #000000;
+}
+body:has(.club-theme) {
+  background: #000000;
+  padding-bottom: 0;
+}
+
+.club-theme h1 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+.club-theme h2,
+.club-theme h3 {
   font-family: var(--font-body), system-ui, sans-serif;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
+}
+
+/* Kicker: small orange mono capitals above a title, as in the app. */
+.club-theme .kicker {
+  font-family: var(--font-code), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #e85002;
+}
+
+/* Primary button: the app's "soft glow" orange (gradient face, warm glow, presses in, no bounce). */
+.club-theme .btn-chunky,
+.btn-glow {
+  background-color: #e85002;
+  background-image: linear-gradient(180deg, #f26a12 0%, #e85002 55%, #d94a02 100%);
+  color: #000000;
+  border-radius: 16px;
+  box-shadow: 0 10px 24px -6px rgba(232, 80, 2, 0.38);
+  transition:
+    transform 160ms var(--ease-out-soft, ease-out),
+    box-shadow 160ms var(--ease-out-soft, ease-out),
+    background-image 160ms ease-out;
+}
+.club-theme .btn-chunky:hover:not(:disabled),
+.btn-glow:hover:not(:disabled) {
+  box-shadow: 0 12px 28px -6px rgba(232, 80, 2, 0.5);
+}
+.club-theme .btn-chunky:active:not(:disabled),
+.btn-glow:active:not(:disabled) {
+  transform: scale(0.97);
+  background-image: linear-gradient(180deg, #d94a02, #c94500);
+  box-shadow: 0 4px 10px -4px rgba(232, 80, 2, 0.3);
+}
+
+/* Secondary button: dark raised panel with a hairline, like the app. */
+.btn-quiet {
+  background: #161616;
+  border: 1px solid rgba(249, 249, 249, 0.14);
+  color: #f9f9f9;
+  border-radius: 16px;
+  transition:
+    border-color 160ms ease-out,
+    transform 160ms var(--ease-out-soft, ease-out);
+}
+.btn-quiet:hover:not(:disabled) {
+  border-color: rgba(249, 249, 249, 0.32);
+}
+.btn-quiet:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Panels: the app's #0E0E0E card with a faint line; "glow" for the one that matters most. */
+.club-panel {
+  background: #0e0e0e;
+  border: 1px solid rgba(249, 249, 249, 0.08);
+  border-radius: 22px;
+}
+.club-panel-glow {
+  border-color: rgba(232, 80, 2, 0.45);
+  box-shadow: 0 0 40px -12px rgba(232, 80, 2, 0.35);
+}
+
+/* Fields */
+.club-field {
+  width: 100%;
+  background: #161616;
+  border: 1px solid rgba(249, 249, 249, 0.14);
+  border-radius: 12px;
+  padding: 11px 14px;
+  color: #f9f9f9;
+}
+.club-field::placeholder {
+  color: #646464;
+}
+.club-field:focus {
+  outline: none;
+  border-color: #e85002;
+  box-shadow: 0 0 0 3px rgba(232, 80, 2, 0.25);
+}
+
+/* Entrance: fade and rise 14px with the app's ease-out, a 40 ms cascade, no overshoot. */
+@keyframes club-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.club-theme .rise > * {
+  animation: club-rise 520ms var(--ease-out-soft, ease-out) both;
+}
+.club-theme .rise > *:nth-child(2) { animation-delay: 40ms; }
+.club-theme .rise > *:nth-child(3) { animation-delay: 80ms; }
+.club-theme .rise > *:nth-child(4) { animation-delay: 120ms; }
+.club-theme .rise > *:nth-child(5) { animation-delay: 160ms; }
+.club-theme .rise > *:nth-child(n + 6) { animation-delay: 200ms; }
+@media (prefers-reduced-motion: reduce) {
+  .club-theme .rise > * {
+    animation: none;
+  }
+}
+
+.club-theme input[type="checkbox"],
+.club-theme input[type="radio"] {
+  accent-color: #e85002;
 }

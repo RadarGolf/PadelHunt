@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Michroma } from "next/font/google";
 import { Suspense } from "react";
 import { requireClubAccess } from "@/lib/manage";
 import { JoinHeader, Pin, btn, card, ghost, mono } from "../../../join/ui";
@@ -7,7 +6,6 @@ import { Refresher } from "./refresher";
 
 export const metadata = { title: "You're live", robots: { index: false } };
 
-const wordmark = Michroma({ variable: "--font-wordmark", weight: "400", subsets: ["latin"] });
 
 async function Live({ params }: { params: PageProps<"/manage/[slug]/live">["params"] }) {
   const { slug } = await params;
@@ -74,11 +72,11 @@ async function Live({ params }: { params: PageProps<"/manage/[slug]/live">["para
 
 export default function LivePage(props: PageProps<"/manage/[slug]/live">) {
   return (
-    <div className={`${wordmark.variable} join-shell flex min-h-dvh flex-1 flex-col bg-night text-paper`}>
+    <>
       <JoinHeader step={4} />
       <Suspense fallback={<p className="px-6 py-16 text-mist">Loading…</p>}>
         <Live params={props.params} />
       </Suspense>
-    </div>
+    </>
   );
 }

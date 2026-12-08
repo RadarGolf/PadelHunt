@@ -28,9 +28,9 @@ type Props = {
   items: MediaItem[];
 };
 
-const btn = "rounded-md bg-brand-400 btn-chunky px-4 py-2 text-sm font-semibold text-ink-950 disabled:opacity-50";
-const ghost = "rounded-md border border-cream/30 px-3 py-1.5 text-sm hover:bg-cream/10 disabled:opacity-40";
-const small = "rounded border border-cream/25 bg-ink-950/80 px-2 py-1 text-xs hover:bg-cream/10 disabled:opacity-30";
+const btn = "btn-glow px-5 py-2.5 text-sm font-bold disabled:opacity-50";
+const ghost = "btn-quiet px-4 py-2 text-sm font-semibold disabled:opacity-40";
+const small = "rounded-lg border border-paper/15 bg-black/75 px-2.5 py-1 text-xs font-semibold backdrop-blur hover:border-paper/40 disabled:opacity-30";
 
 /** Shrinks a photo or logo in the browser and re-encodes it (which also drops location data). */
 async function shrink(file: File, kind: "photo" | "logo") {
@@ -168,7 +168,7 @@ export function MediaManager({ slug, clubId, clubName, tier, limits, items }: Pr
     <div className="flex flex-col gap-6">
       {/* Logo */}
       <div className="flex flex-wrap items-center gap-4">
-        <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-xl border border-cream/15 bg-black">
+        <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl border border-paper/10 bg-black">
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element -- storage URL, already sized
             <img src={mediaUrl(logo.path)} alt={`${clubName} logo`} className="max-h-full max-w-full object-contain p-2" />
@@ -225,7 +225,7 @@ export function MediaManager({ slug, clubId, clubName, tier, limits, items }: Pr
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {photos.map((p, i) => (
-              <li key={p.id} className="relative overflow-hidden rounded-lg border border-cream/10 bg-black">
+              <li key={p.id} className="relative overflow-hidden rounded-2xl border border-paper/10 bg-black">
                 {/* eslint-disable-next-line @next/next/no-img-element -- storage URL, already shrunk */}
                 <img
                   src={mediaUrl(p.path)}
@@ -236,7 +236,7 @@ export function MediaManager({ slug, clubId, clubName, tier, limits, items }: Pr
                   className={`aspect-[4/3] w-full object-cover ${i >= limits.photos ? "opacity-40" : ""}`}
                 />
                 {i === 0 && (
-                  <span className="absolute left-2 top-2 rounded bg-brand-400 px-2 py-0.5 text-xs font-semibold text-ink-950">
+                  <span className="absolute left-2 top-2 rounded-md bg-hunt px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-black">
                     Cover
                   </span>
                 )}
@@ -277,10 +277,10 @@ export function MediaManager({ slug, clubId, clubName, tier, limits, items }: Pr
                   type="button"
                   disabled={working}
                   onClick={() => photoInput.current?.click()}
-                  className="grid aspect-[4/3] w-full place-items-center rounded-lg border border-dashed border-cream/30 text-sm text-cream/70 hover:border-brand-400 hover:text-brand-300 disabled:opacity-50"
+                  className="grid aspect-[4/3] w-full place-items-center rounded-2xl border border-dashed border-paper/20 bg-panel text-sm font-semibold text-paper hover:border-hunt disabled:opacity-50"
                 >
                   + Add photos
-                  <span className="block text-xs text-cream/50">{photosLeft} left</span>
+                  <span className="mt-1 block font-mono text-[11px] font-normal text-mist">{photosLeft} left</span>
                 </button>
               </li>
             )}
@@ -324,7 +324,7 @@ export function MediaManager({ slug, clubId, clubName, tier, limits, items }: Pr
                   controls
                   playsInline
                   preload="metadata"
-                  className="aspect-video w-full max-w-xl rounded-lg bg-black"
+                  className="aspect-video w-full max-w-xl rounded-2xl bg-black"
                 >
                   <track kind="captions" />
                 </video>
