@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getUserId } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { JoinHeader } from "@/app/join/ui";
 
 export const metadata = { title: "Your clubs", robots: { index: false } };
 
@@ -23,14 +24,14 @@ async function MyClubs() {
               <li key={m.clubs.slug}>
                 <Link
                   href={`/manage/${m.clubs.slug}`}
-                  className="flex items-center justify-between rounded-lg border border-cream/10 p-4 hover:bg-cream/5"
+                  className="club-panel flex items-center justify-between p-5 transition-colors hover:border-paper/25"
                 >
                   <span>
                     <span className="font-semibold">{m.clubs.name}</span>
-                    {m.clubs.town && <span className="text-cream/50"> · {m.clubs.town}</span>}
+                    {m.clubs.town && <span className="text-mist"> · {m.clubs.town}</span>}
                   </span>
                   {m.clubs.partner_status === "active" && (
-                    <span className="rounded-full bg-brand-400 btn-chunky px-2 py-0.5 text-xs font-semibold text-ink-950">Partner</span>
+                    <span className="kicker">Live</span>
                   )}
                 </Link>
               </li>
@@ -38,8 +39,8 @@ async function MyClubs() {
           )}
         </ul>
       ) : (
-        <p className="text-cream/60">
-          You don&apos;t manage any clubs yet. Find your club on the <Link href="/map" className="text-brand-300 underline">map</Link> and
+        <p className="text-mist">
+          You don&apos;t manage any clubs yet. Find your club on the <Link href="/map" className="text-paper underline decoration-hunt underline-offset-4">map</Link> and
           press &ldquo;Claim this club&rdquo;.
         </p>
       )}
@@ -54,11 +55,15 @@ async function MyClubs() {
 
 export default function ManagePage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
-      <h1 className="text-3xl font-black">Your clubs</h1>
-      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
+    <>
+    <JoinHeader />
+    <main className="rise mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
+      <span className="kicker">Club dashboard</span>
+      <h1 className="-mt-3 text-4xl">Your clubs</h1>
+      <Suspense fallback={<p className="text-mist">Loading…</p>}>
         <MyClubs />
       </Suspense>
     </main>
+    </>
   );
 }

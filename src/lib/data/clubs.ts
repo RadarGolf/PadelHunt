@@ -76,5 +76,6 @@ export async function getClub(slug: string) {
     .select("lat, lng")
     .eq("slug", slug)
     .maybeSingle();
-  return { ...data, lat: pin?.lat ?? null, lng: pin?.lng ?? null };
+  const { data: media } = await supabase.rpc("club_media_public", { club_slug: slug });
+  return { ...data, lat: pin?.lat ?? null, lng: pin?.lng ?? null, media: media ?? [] };
 }

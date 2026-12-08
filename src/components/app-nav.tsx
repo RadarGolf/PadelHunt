@@ -83,7 +83,8 @@ export function AppNav({ admin }: { admin?: React.ReactNode }) {
 
 function CurrentNav({ admin }: { admin?: React.ReactNode }) {
   const path = usePathname() ?? "/";
-  if (path.startsWith("/admin")) return null;
+  // The admin area and the club sign-up journey have their own headers.
+  if (path.startsWith("/admin") || path.startsWith("/join") || path.startsWith("/manage")) return null;
   return <NavBars path={path} admin={admin} />;
 }
 

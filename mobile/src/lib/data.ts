@@ -1,5 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { env } from "./env";
 import { supabase } from "./supabase";
 import { londonToday, streakSince, weekStreak, type StreakWeek } from "./streak";
 import type { ScanResult } from "./scan-result";
@@ -139,11 +140,18 @@ export async function getClub(slug: string) {
       .maybeSingle();
   if (error) throw new Error(error.message);
   if (!club) return null;
-  const [{ data: pin }, { data: perk }] = await Promise.all([
+  const [{ data: pin }, { data: perk }, { data: media }] = await Promise.all([
     supabase.from("club_map_pins").select("lat, lng, player_score, review_count").eq("slug", slug).maybeSingle(),
     supabase.from("club_perks").select("title, details").eq("club_id", club.id).eq("active", true).limit(1).maybeSingle(),
+    supabase.rpc("club_media_public", { club_slug: slug }),
   ]);
-  return { ...club, pin, perk };
+  const url = (path: string) =>
+    `${env.supabaseUrl}/storage/v1/object/public/club-media/${path.split("/").map(encodeURIComponent).join("/")}`;
+  const photos = (media ?? [])
+    .filter((m) => m.kind === "photo")
+    .map((m) => ({ uri: url(m.path), width: m.width, height: m.height }));
+  const logo = (media ?? []).find((m) => m.kind === "logo");
+  return { ...club, pin, perk, photos, logoUri: logo ? url(logo.path) : null };
 }
 
 /* ---------- "I want to collect this club" ---------- */

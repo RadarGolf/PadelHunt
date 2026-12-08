@@ -1,12 +1,16 @@
 "use server";
 
 import { refresh as refreshPage, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { publicEnv } from "@/lib/env";
+import { createBillingPortal, stripeConfigured } from "@/lib/stripe";
 import { CLUBS_TAG } from "@/lib/data/clubs";
 import { parseDetails, parseHours } from "@/lib/club-forms";
 import { friendlyError, type FormState } from "@/lib/forms";
 import { requireStaff } from "@/lib/auth";
 import { requireClubAccess } from "@/lib/manage";
 import { reviewsTag } from "@/lib/data/reviews";
+import { isMediaPath, MEDIA_BUCKET } from "@/lib/club-media";
 
 function slugOf(form: FormData) {
   return String(form.get("slug") ?? "");
@@ -152,4 +156,77 @@ export async function saveQuestFacts(_: FormState, form: FormData): Promise<Form
   refresh(club.slug);
   refreshPage();
   return { ok: true, message: "Saved. Quest progress updates on each player's next scan." };
+}
+
+/** Stripe's own billing page: invoices, card details, changing or cancelling the plan. */
+export async function openBilling(form: FormData) {
+  const slug = String(form.get("slug") ?? "");
+  const { supabase, club } = await requireClubAccess(slug);
+  const { data: sub } = await supabase
+    .from("club_subscriptions")
+    .select("stripe_customer_id")
+    .eq("club_id", club.id)
+    .maybeSingle();
+  if (!stripeConfigured() || !sub?.stripe_customer_id) return;
+  const url = await createBillingPortal(sub.stripe_customer_id, `${publicEnv.NEXT_PUBLIC_SITE_URL}/manage/${club.slug}`);
+  redirect(url);
+}
+
+// ---------------------------------------------------------------------------
+// Photos, video and logo. The browser uploads straight to storage (into the club's own folder, which
+// the storage rules check); these list, reorder and remove files. add_club_media() checks the stored
+// file's real type and size and the plan allowance; anything it refuses is deleted again.
+// ---------------------------------------------------------------------------
+
+export type MediaResult = { ok?: true; error?: string };
+
+function mediaError(e: { message?: string; code?: string } | null, fallback: string) {
+  if (e?.code === "22023") return e.message ?? fallback;
+  return friendlyError(e, fallback);
+}
+
+export async function addMedia(
+  slug: string,
+  path: string,
+  size: { width?: number; height?: number; seconds?: number },
+): Promise<MediaResult> {
+  const { supabase, club } = await requireClubAccess(slug);
+  if (!isMediaPath(club.id, path)) return { error: "That upload isn't in your club's folder." };
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : undefined);
+  const { data, error } = await supabase.rpc("add_club_media", {
+    target_club: club.id,
+    object_path: path,
+    media_width: n(size.width) && Math.round(size.width!),
+    media_height: n(size.height) && Math.round(size.height!),
+    media_seconds: n(size.seconds) && Math.round(size.seconds! * 10) / 10,
+  });
+  const bucket = supabase.storage.from(MEDIA_BUCKET);
+  if (error) {
+    await bucket.remove([path]);
+    return { error: mediaError(error, "Couldn't add that file. Try again.") };
+  }
+  const replaced = (data as { replaced_path?: string | null } | null)?.replaced_path;
+  if (replaced) await bucket.remove([replaced]);
+  refresh(club.slug);
+  refreshPage();
+  return { ok: true };
+}
+
+export async function removeMedia(slug: string, id: number): Promise<MediaResult> {
+  const { supabase, club } = await requireClubAccess(slug);
+  const { data: path, error } = await supabase.rpc("remove_club_media", { media_id: id });
+  if (error) return { error: mediaError(error, "Couldn't remove that. Try again.") };
+  if (path) await supabase.storage.from(MEDIA_BUCKET).remove([path]);
+  refresh(club.slug);
+  refreshPage();
+  return { ok: true };
+}
+
+export async function moveMedia(slug: string, id: number, step: -1 | 1): Promise<MediaResult> {
+  const { supabase, club } = await requireClubAccess(slug);
+  const { error } = await supabase.rpc("move_club_media", { media_id: id, step: step < 0 ? -1 : 1 });
+  if (error) return { error: mediaError(error, "Couldn't move that. Try again.") };
+  refresh(club.slug);
+  refreshPage();
+  return { ok: true };
 }

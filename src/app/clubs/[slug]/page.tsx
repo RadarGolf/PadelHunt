@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getClub, getMapPins } from "@/lib/data/clubs";
+import { ClubGallery, ClubLogo } from "@/components/club-gallery";
 import { ReviewsSection } from "./reviews";
 
 export async function generateStaticParams() {
@@ -44,7 +45,10 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
           {club.on_chappers_tour && <Badge tone="gold">Chappers Tour</Badge>}
           {!claimed && <Badge tone="grey">Unclaimed</Badge>}
         </div>
-        <h1 className="text-4xl font-black">{club.name}</h1>
+        <div className="flex items-center gap-4">
+          <ClubLogo media={club.media} name={club.name} />
+          <h1 className="text-4xl font-black">{club.name}</h1>
+        </div>
         <p className="text-cream/60">
           {(club.postcode && !club.address_line?.toUpperCase().includes(club.postcode.toUpperCase())
             ? [club.address_line, club.postcode]
@@ -87,6 +91,8 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[slug]">) {
           )}
         </div>
       </header>
+
+      <ClubGallery media={club.media} name={club.name} />
 
       {club.chappers_rating != null && (
         <section

@@ -8,8 +8,12 @@ import { getStaffRoles } from "@/lib/auth";
 import { getDeskRequests, requireClubAccess } from "@/lib/manage";
 import { scanUrl } from "@/lib/scan-url";
 import { monthLabel, starString } from "@/lib/reviews";
+import { limitsFrom, type MediaKind } from "@/lib/club-media";
+import { MediaManager } from "./media";
+import { JoinHeader } from "@/app/join/ui";
 import {
   decideDeskRequest,
+  openBilling,
   replyToReview,
   rotateCode,
   saveDetails,
@@ -21,8 +25,8 @@ import {
 
 export const metadata = { title: "Manage your club", robots: { index: false } };
 
-const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2";
-const card = "flex flex-col gap-4 rounded-lg border border-cream/10 p-5";
+const input = "club-field";
+const card = "club-panel flex flex-col gap-4 p-5 sm:p-6";
 const GROUPS: Record<string, string> = {
   courts: "Courts",
   format: "Court format",
@@ -72,6 +76,22 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     .order("created_at", { ascending: false })
     .limit(30);
   const { data: wantsRaw } = await supabase.rpc("club_wants_summary", { club_slug: club.slug });
+  const { data: plan } = await supabase
+    .from("club_subscriptions")
+    .select("tier, billing, founding, status, stripe_customer_id, current_period_end")
+    .eq("club_id", club.id)
+    .maybeSingle();
+  const [{ data: media }, { data: mediaSettings }, { data: tier }] = await Promise.all([
+    supabase
+      .from("club_media")
+      .select("id, kind, path, width, height")
+      .eq("club_id", club.id)
+      .order("sort")
+      .order("id"),
+    supabase.from("settings").select("key, value").like("key", "media.%"),
+    supabase.rpc("club_tier", { target_club: club.id }),
+  ]);
+  const mediaLimits = limitsFrom(mediaSettings ?? [], tier ?? "inactive");
   const wanted = (wantsRaw as { count?: number } | null)?.count ?? 0;
   const chosen = new Set((mine.data ?? []).map((r) => r.facility_id));
   const hoursByDay = new Map((hours.data ?? []).map((h) => [h.weekday, h]));
@@ -88,18 +108,74 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-black">{club.name}</h1>
-        <p className="text-sm text-cream/60">
-          <Link href={`/clubs/${club.slug}`} className="text-brand-300 underline">
+      <header className="flex flex-col gap-2">
+        <span className="kicker">
+          {tier === "gold" ? "Gold club" : tier === "basic" ? "Basic club" : "Not live yet"}
+          {club.partner_status === "active" ? " · collectable" : ""}
+        </span>
+        <h1 className="text-4xl sm:text-5xl">{club.name}</h1>
+        <p className="text-sm text-mist">
+          <Link href={`/clubs/${club.slug}`} className="text-paper underline decoration-hunt underline-offset-4">
             See your public page
           </Link>
-          {club.partner_status === "active" ? " · Partner club" : " · Not a partner yet"}
         </p>
       </header>
 
+      <section className={card} aria-labelledby="plan">
+        <h2 id="plan" className="text-xl font-bold">
+          Plan and billing
+        </h2>
+        {plan && (plan.status === "active" || plan.status === "past_due") ? (
+          <>
+            <p>
+              <strong>{plan.tier === "gold" ? "Gold" : "Basic"}</strong>, {plan.billing === "year" ? "yearly" : "monthly"}
+              {plan.founding ? " · founding club" : ""}
+              {plan.current_period_end &&
+                ` · renews ${new Date(plan.current_period_end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
+            </p>
+            {plan.status === "past_due" && (
+              <p role="alert" className="text-amber-300">
+                Your last payment didn&apos;t go through. Update your card so players can keep collecting you.
+              </p>
+            )}
+            {plan.stripe_customer_id && (
+              <form action={openBilling}>
+                <input type="hidden" name="slug" value={club.slug} />
+                <button className="btn-quiet px-4 py-2.5 text-sm font-semibold">
+                  Invoices, card and cancelling
+                </button>
+              </form>
+            )}
+          </>
+        ) : plan?.status === "pending" ? (
+          <p className="text-sm text-cream/70">
+            You picked {plan.tier === "gold" ? "Gold" : "Basic"} but it isn&apos;t paid yet, so your club is still grey
+            on the map. We&apos;ll be in touch, or ask us for your link to finish paying.
+          </p>
+        ) : (
+          <p className="text-sm text-cream/70">
+            Free (inactive): your pin is grey and players can&apos;t collect you. Basic or Gold makes you collectable,
+            adds a Book here button and tells every player who wants you.
+          </p>
+        )}
+      </section>
+
+      <section className={card} aria-labelledby="media">
+        <h2 id="media" className="text-xl font-bold">
+          Photos, video and logo
+        </h2>
+        <MediaManager
+          slug={club.slug}
+          clubId={club.id}
+          clubName={club.name}
+          tier={tier ?? "inactive"}
+          limits={mediaLimits}
+          items={(media ?? []).map((m) => ({ ...m, kind: m.kind as MediaKind }))}
+        />
+      </section>
+
       {club.partner_status !== "active" && (
-        <section className={`${card} border-brand-400/40`} aria-labelledby="wanted">
+        <section className={`${card} club-panel-glow`} aria-labelledby="wanted">
           <h2 id="wanted" className="text-xl font-bold">
             <span className="text-brand-300">{wanted}</span> {wanted === 1 ? "player wants" : "players want"}{" "}
             to collect your club
@@ -124,7 +200,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           {desk.data?.length ? (
             <ul className="flex flex-col gap-2">
               {desk.data.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-md bg-cream/5 p-3">
+                <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-panel-2 p-3">
                   <span className="font-mono text-2xl font-black tracking-widest">{r.short_code}</span>
                   <span className="text-sm text-cream/60">
                     {REASONS[r.reason] ?? r.reason} ·{" "}
@@ -147,7 +223,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
                     <button
                       name="decision"
                       value="decline"
-                      className="rounded-md border border-cream/20 px-3 py-1.5 text-sm"
+                      className="btn-quiet px-3 py-1.5 text-sm font-semibold"
                     >
                       Decline
                     </button>
@@ -167,7 +243,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             Your QR stand
           </h2>
           <div className="flex flex-wrap items-start gap-5">
-            <div className="w-40 rounded-md bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg! }} />
+            <div className="w-40 rounded-2xl bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg! }} />
             <div className="flex flex-1 flex-col gap-3 text-sm">
               <p>
                 Print this and put it at reception. Players scan it to add {club.name} to their collection.
@@ -512,13 +588,19 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 
 export default function ManageClubPage(props: PageProps<"/manage/[slug]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
-      <Link href="/manage" className="text-sm text-brand-300">
-        ← Your clubs
-      </Link>
-      <Suspense fallback={<p className="text-cream/60">Loading…</p>}>
-        <Dashboard params={props.params} />
-      </Suspense>
-    </main>
+    <>
+      <JoinHeader
+        right={
+          <Link href="/manage" className="text-sm font-semibold text-mist hover:text-paper">
+            Your clubs
+          </Link>
+        }
+      />
+      <main className="rise mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-10">
+        <Suspense fallback={<p className="text-mist">Loading…</p>}>
+          <Dashboard params={props.params} />
+        </Suspense>
+      </main>
+    </>
   );
 }
