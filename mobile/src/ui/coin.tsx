@@ -1,6 +1,7 @@
-import { Image, Text, View } from "react-native";
+import { router } from "expo-router";
+import { Image, Pressable, Text, View } from "react-native";
 import { colors, fonts } from "@/theme";
-import { QUEST_COINS } from "@/ui/questCoins";
+import { QUEST_COINS, QUEST_COINS_FULL } from "@/ui/questCoins";
 
 type Tier = "bronze" | "silver" | "gold" | null | undefined;
 
@@ -69,26 +70,58 @@ export function GlassCoin({
   );
 }
 
+/** What the full-screen coin viewer shows under the coin. */
+export type CoinView = { title: string; sub?: string | null; status?: string | null };
+
+/** Opens the full-screen coin viewer for a quest coin. */
+export function openCoin(slug: string, view: CoinView, locked?: boolean) {
+  router.push({
+    pathname: "/coin",
+    params: { slug, title: view.title, sub: view.sub ?? "", status: view.status ?? "", locked: locked ? "1" : "" },
+  });
+}
+
+/** Big views use the 1024 px renders so the coin stays sharp on 3x screens; small ones use the 128 pt set. */
+export const BIG_COIN = 120;
+export const hasCoinArt = (slug: string | null | undefined) => !!slug && !!QUEST_COINS[slug];
+
 /**
  * A quest's own metal coin (by quest slug), dimmed until the player has started it.
  * Quests without their own coin fall back to the glass coin with a number or label in the centre.
+ * Pass `view` to make the coin tappable: it opens full screen.
  */
 export function QuestCoin({
   slug,
   size = 56,
   locked,
   label,
+  view,
 }: {
   slug: string;
   size?: number;
   locked?: boolean;
   label?: string;
+  view?: CoinView;
 }) {
-  const art = QUEST_COINS[slug];
+  const art = (size >= BIG_COIN ? QUEST_COINS_FULL[slug] : undefined) ?? QUEST_COINS[slug];
   if (!art) return <GlassCoin size={size} locked={locked} label={label} />;
+  const img = <Image alt="" source={art} style={{ width: size, height: size, opacity: locked ? 0.35 : 1 }} resizeMode="contain" />;
+  if (view) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`View the ${view.title} coin`}
+        hitSlop={6}
+        onPress={() => openCoin(slug, view, locked)}
+        style={({ pressed }) => [box(size), { opacity: pressed ? 0.8 : 1 }]}
+      >
+        {img}
+      </Pressable>
+    );
+  }
   return (
     <View style={box(size)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Image alt="" source={art} style={{ width: size, height: size, opacity: locked ? 0.35 : 1 }} resizeMode="contain" />
+      {img}
     </View>
   );
 }

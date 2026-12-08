@@ -58,6 +58,7 @@ export default function RootLayout() {
               <Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="collection" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="rewards" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="coin" options={{ presentation: "fullScreenModal", animation: "fade" }} />
             </Stack>
           </AuthProvider>
         </ThemeProvider>

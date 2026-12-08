@@ -171,7 +171,7 @@ export default function MeScreen() {
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
                   {d.showcase.map((b) => (
                     <View key={b.id} style={{ width: 92, alignItems: "center", gap: 6 }}>
-                      <QuestCoin slug={b.slug} size={64} label={initialsOf(b.name)} />
+                      <QuestCoin slug={b.slug} size={64} label={initialsOf(b.name)} view={{ title: b.name, status: "In your showcase" }} />
                       <Txt v="small" style={{ textAlign: "center", color: colors.white }} numberOfLines={2}>
                         {b.name}
                       </Txt>
