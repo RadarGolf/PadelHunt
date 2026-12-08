@@ -11,10 +11,10 @@ import Animated, {
 import { EASE, Sheen, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getCrownBoard, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
-import { describeScan } from "@/lib/scan-result";
+import { describeScan, type CompletedQuest } from "@/lib/scan-result";
 import { takeReveal } from "@/lib/scanflow";
 import { CrownCard } from "@/ui/boards";
-import { GlassCoin, MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
+import { GlassCoin, MetalCoin, QuestCoin, hasCoinArt, initialsOf } from "@/ui/coin";
 import { PerkPass } from "@/ui/PerkPass";
 import { Glow, PulseRing, Rays } from "@/ui/fx";
 import { Bar, Button, Kicker, Panel, Txt, tap } from "@/ui/kit";
@@ -169,13 +169,16 @@ export default function RevealScreen() {
   }
 
   const first = r.result === "collected";
+  /* A finished quest with its own coin takes the big spot: the coin is the reward. Best tier wins. */
+  const hero = pickHero(msg.completed);
+  const others = msg.completed?.filter((q) => q !== hero);
   const tier = "bronze" as const;
   const lvl = r.level_up ? { level: r.level_up, coins: r.coins ?? 0 } : null;
   const after = reduce ? 0 : 900;
   const beat = reduce ? 0 : 550; // one reward at a time
   const questsAt = after + (lvl ? beat : 0);
-  const nQuests = (msg.steps?.length ?? 0) + (msg.completed?.length ?? 0);
-  const tail = questsAt + nQuests * beat;
+  const nList = (msg.steps?.length ?? 0) + (others?.length ?? 0);
+  const tail = questsAt + nList * beat;
 
   return (
     <View style={s.fill}>
@@ -184,25 +187,30 @@ export default function RevealScreen() {
           {landed ? <Rays size={560} opacity={0.18} style={{ top: -140 }} /> : null}
           {landed ? <Glow size={340} opacity={0.45} style={{ top: -30 }} /> : null}
           <Animated.View style={[{ position: "absolute" }, blurStyle]}>
-            <MetalCoin size={200} tier={tier} initials={initialsOf(r.club)} blur={14} />
+            {hero ? null : <MetalCoin size={200} tier={tier} initials={initialsOf(r.club)} blur={14} />}
           </Animated.View>
           <Animated.View style={[{ alignItems: "center", justifyContent: "center" }, coinStyle]}>
             {landed ? <PulseRing size={200} /> : null}
-            <MetalCoin size={200} tier={tier} initials={initialsOf(r.club)} />
+            {hero ? (
+              <QuestCoin slug={hero.slug!} size={220} view={{ title: hero.title, sub: hero.badge ? `Badge: ${hero.badge}` : null, status: "Quest done" }} />
+            ) : (
+              <MetalCoin size={200} tier={tier} initials={initialsOf(r.club)} />
+            )}
             {landed ? <Sheen size={200} delay={100} duration={1100} /> : null}
           </Animated.View>
           <Animated.View style={[s.stamp, stampStyle]}>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 18, color: colors.black }}>{first ? "BAGGED" : "VISIT LOGGED"}</Txt>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 18, color: colors.black }}>{hero ? "QUEST DONE" : first ? "BAGGED" : "VISIT LOGGED"}</Txt>
           </Animated.View>
         </View>
 
         {landed ? (
           <>
             <Animated.View entering={rise(50)} style={{ alignItems: "center", gap: 6 }}>
-              <Kicker>{first ? `Club ${r.collection_count}` : "Welcome back"}</Kicker>
+              <Kicker>{first ? `Club ${r.collection_count}${hero ? " bagged" : ""}` : "Welcome back"}</Kicker>
               <Txt v="display" style={{ textAlign: "center" }}>
-                {r.club}
+                {hero ? hero.title : r.club}
               </Txt>
+              {hero ? <Txt style={{ textAlign: "center", color: colors.white }}>{first ? `You bagged ${r.club} and finished a quest.` : `Back at ${r.club}, and a quest finished.`}</Txt> : null}
               {xpTo > 0 ? (
                 <Txt style={{ fontFamily: fonts.display, fontSize: 30, color: colors.orange }} accessibilityLabel={`Plus ${xpTo} XP`}>
                   +{xp}&nbsp;XP
@@ -221,15 +229,15 @@ export default function RevealScreen() {
               </Animated.View>
             ) : null}
 
-            {(msg.completed?.length || msg.steps?.length) ? (
+            {nList ? (
               <View style={{ width: "100%", gap: 8 }}>
                 <Animated.View entering={fade(questsAt)}>
-                  <Kicker>{nQuests === 1 ? "Quest done" : `${nQuests} quests done`}</Kicker>
+                  <Kicker>{hero ? (nList === 1 ? "Also done" : `${nList} more done`) : nList === 1 ? "Quest done" : `${nList} quests done`}</Kicker>
                 </Animated.View>
                 {msg.steps?.map((q, i) => (
                   <Beat key={`s${i}`} at={questsAt + i * beat}>
                   <Panel style={s.qrow}>
-                    <QuestCoin slug={q.slug ?? ""} size={44} label="✓" />
+                    <QuestCoin slug={q.slug ?? ""} size={44} label="✓" view={{ title: q.title, status: `${q.tier} reached` }} />
                     <View style={{ flex: 1 }}>
                       <Txt v="h2" style={{ fontSize: 16 }}>{q.title}</Txt>
                       <Txt v="small" style={{ color: tierColor(q.tier) }}>{q.tier.toUpperCase()} reached</Txt>
@@ -237,10 +245,10 @@ export default function RevealScreen() {
                   </Panel>
                   </Beat>
                 ))}
-                {msg.completed?.map((q, i) => (
+                {others?.map((q, i) => (
                   <Beat key={`c${i}`} at={questsAt + ((msg.steps?.length ?? 0) + i) * beat}>
                   <Panel glow style={s.qrow}>
-                    <QuestCoin slug={q.slug ?? ""} size={44} label="✓" />
+                    <QuestCoin slug={q.slug ?? ""} size={44} label="✓" view={{ title: q.title, sub: q.badge ? `Badge: ${q.badge}` : null, status: "Quest done" }} />
                     <View style={{ flex: 1 }}>
                       <Txt v="h2" style={{ fontSize: 16 }}>{q.title}</Txt>
                       <Txt v="small">{[q.badge ? `Badge: ${q.badge}` : null, q.reward].filter(Boolean).join(" · ") || "Complete"}</Txt>
@@ -280,6 +288,16 @@ export default function RevealScreen() {
       ) : null}
     </View>
   );
+}
+
+const TIER_RANK = { gold: 3, silver: 2, bronze: 1 } as const;
+
+/** The finished quest whose coin leads the reveal: only quests with their own coin art, best badge tier first. */
+export function pickHero(done: CompletedQuest[] | undefined): CompletedQuest | null {
+  const withArt = (done ?? []).filter((q) => hasCoinArt(q.slug));
+  if (!withArt.length) return null;
+  const rank = (q: CompletedQuest) => (q.badge_tier ? TIER_RANK[q.badge_tier] : 0);
+  return withArt.reduce((best, q) => (rank(q) > rank(best) ? q : best));
 }
 
 /** Shows its child at a set moment, with a tap of haptics, so rewards land one at a time. */
