@@ -1,15 +1,16 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Line, Rect } from "react-native-svg";
-import type { Pin } from "@/lib/data";
+import type { Photo, Pin } from "@/lib/data";
 import { kmToMiles, type Ranked } from "@/lib/places";
 import { colors, fonts, radius, TAB_SPACE, tierColor } from "@/theme";
 import { MetalCoin, initialsOf } from "./coin";
 import { Glow } from "./fx";
 import { ChevronLeft, MapIcon } from "./icons";
-import { Chip, Empty, Kicker, Txt, tap } from "./kit";
+import { Button, Chip, Empty, Kicker, Txt, tap } from "./kit";
 import { cascade, fade, rise } from "./motion";
 
 export type Tier = "bronze" | "silver" | "gold";
@@ -123,26 +124,36 @@ export function PlaceList({
   );
 }
 
-/** One club: a coin "photo" up top (real club photos arrive with club plans), facts underneath. */
+/** Gold frame colours (the club's Gold plan, not a player's gold bag). */
+const GOLD = ["#FBE29A", "#E0A93A", "#B9812A", "#F2C14E"] as const;
+
+/**
+ * One club. Clubs on a plan show their own photos (Gold: swipe through up to 5) with the coin in the
+ * corner; free clubs show the coin on a court. Gold clubs get a gold frame, Featured badge, rating
+ * and a Book a court button, and sit at the top of the list.
+ */
 export function ClubCard({ r, tier, from, onPress }: { r: Ranked<Pin>; tier: Tier | null; from: string | null; onPress: () => void }) {
   const c = r.club;
+  const gold = c.plan === "gold";
+  const photos = c.plan ? (gold ? c.photos : c.photos.slice(0, 1)) : [];
   const courts = c.courts ? `${c.courts} ${c.courts === 1 ? "court" : "courts"}${c.indoor ? ` · ${c.indoor === c.courts ? "all" : c.indoor} indoor` : ""}` : null;
   const where = from ? (mi(r.km) === "In the centre" ? `In ${from} centre` : `${mi(r.km)} from ${from} centre`) : c.town;
   const tags = [c.hasPerk ? "Club perk" : null, c.inQuest ? "Live quest" : null, c.chappers ? "Chappers Tour" : null].filter(Boolean) as string[];
   const label = [
     c.name,
-    c.partner ? "Partner club" : "Not a partner yet",
+    gold ? "Featured Gold club" : c.partner ? "Partner club" : "Not a partner yet",
     tier ? `Bagged, ${tier}` : null,
     where,
     courts,
     c.score ? `Rated ${c.score.toFixed(1)} from ${c.reviews} reviews` : null,
     r.scans ? `${r.scans} scans in the last 90 days` : null,
+    photos.length > 1 ? `${photos.length} photos` : null,
     ...tags,
   ]
     .filter(Boolean)
     .join(". ");
 
-  return (
+  const body = (
     <Pressable
       onPress={() => {
         tap();
@@ -150,24 +161,47 @@ export function ClubCard({ r, tier, from, onPress }: { r: Ranked<Pin>; tier: Tie
       }}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [s.card, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+      style={({ pressed }) => [gold ? s.goldInner : s.card, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
-      <View style={s.hero}>
-        <LinearGradient
-          colors={c.partner ? ["#1A0701", "#070302", colors.black] : [colors.panel2, colors.panel, colors.black]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <Court partner={c.partner} />
-        {c.partner ? <Glow size={240} opacity={tier ? 0.55 : 0.35} style={{ left: "50%", top: "50%", marginLeft: -120, marginTop: -120 }} /> : null}
-        <MetalCoin size={104} tier={tier} initials={initialsOf(c.name)} />
+      <View style={[s.hero, gold && { height: 214 }]}>
+        {photos.length ? (
+          <>
+            <PhotoStrip photos={photos} />
+            <LinearGradient
+              colors={["rgba(0,0,0,0.45)", "rgba(0,0,0,0)", "rgba(0,0,0,0.55)"]}
+              locations={[0, 0.4, 1]}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+            <View style={s.coinCorner} pointerEvents="none">
+              <MetalCoin size={50} tier={tier} initials={initialsOf(c.name)} />
+            </View>
+          </>
+        ) : (
+          <>
+            <LinearGradient
+              colors={c.partner ? ["#1A0701", "#070302", colors.black] : [colors.panel2, colors.panel, colors.black]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <Court partner={c.partner} />
+            {c.partner ? <Glow size={240} opacity={tier ? 0.55 : 0.35} style={{ left: "50%", top: "50%", marginLeft: -120, marginTop: -120 }} /> : null}
+            <MetalCoin size={104} tier={tier} initials={initialsOf(c.name)} />
+          </>
+        )}
 
-        <View style={[s.badge, c.partner ? s.badgeOn : null]}>
-          <Txt style={[s.badgeText, c.partner ? { color: colors.black } : null]}>{c.partner ? "Partner club" : "Not a partner yet"}</Txt>
-        </View>
+        {gold ? (
+          <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.badge, { borderWidth: 0 }]} pointerEvents="none">
+            <Txt style={[s.badgeText, { color: colors.black, fontFamily: fonts.bodyBold }]}>★ Featured</Txt>
+          </LinearGradient>
+        ) : (
+          <View style={[s.badge, c.partner ? s.badgeOn : null]} pointerEvents="none">
+            <Txt style={[s.badgeText, c.partner ? { color: colors.black } : null]}>{c.partner ? "Partner club" : "Not a partner yet"}</Txt>
+          </View>
+        )}
         {tier ? (
-          <View style={[s.badge, s.badgeRight, { borderColor: tierColor(tier) }]}>
+          <View style={[s.badge, s.badgeRight, { borderColor: tierColor(tier) }]} pointerEvents="none">
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tierColor(tier) }} />
             <Txt style={[s.badgeText, { color: colors.white }]}>Bagged</Txt>
           </View>
@@ -175,8 +209,10 @@ export function ClubCard({ r, tier, from, onPress }: { r: Ranked<Pin>; tier: Tie
       </View>
 
       <View style={{ padding: 16, paddingTop: 14, gap: 3 }}>
-        <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
-          <Txt v="h2" style={{ flex: 1 }} numberOfLines={2}>
+        {gold ? <Kicker style={{ color: GOLD[3] }}>Gold club</Kicker> : null}
+        <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+          {c.logo ? <Image source={{ uri: c.logo }} style={s.logo} resizeMode="contain" accessibilityIgnoresInvertColors alt="" /> : null}
+          <Txt v="h2" style={{ flex: 1, fontSize: gold ? 20 : 18 }} numberOfLines={2}>
             {c.name}
           </Txt>
           {c.score ? (
@@ -201,8 +237,52 @@ export function ClubCard({ r, tier, from, onPress }: { r: Ranked<Pin>; tier: Tie
             ))}
           </View>
         ) : null}
+        {gold && c.bookingUrl ? (
+          <Button label="Book a court" style={{ marginTop: 12 }} onPress={() => Linking.openURL(c.bookingUrl!).catch(() => {})} />
+        ) : null}
       </View>
     </Pressable>
+  );
+
+  if (!gold) return body;
+  return (
+    <View style={s.goldGlow}>
+      <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.goldFrame}>
+        {body}
+      </LinearGradient>
+    </View>
+  );
+}
+
+/** The club's photos filling the card top. Swipe sideways when there is more than one. */
+function PhotoStrip({ photos }: { photos: Photo[] }) {
+  const [width, setWidth] = useState(0);
+  const [page, setPage] = useState(0);
+  return (
+    <View style={StyleSheet.absoluteFill} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {width ? (
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          scrollEnabled={photos.length > 1}
+          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+          onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+          scrollEventThrottle={64}
+        >
+          {photos.map((p) => (
+            <Image key={p.uri} source={{ uri: p.uri }} style={{ width, height: "100%", backgroundColor: colors.panel2 }} resizeMode="cover" alt="" />
+          ))}
+        </ScrollView>
+      ) : null}
+      {photos.length > 1 ? (
+        <View style={s.dots} pointerEvents="none">
+          {photos.map((p, i) => (
+            <View key={p.uri} style={[s.dot, i === page && s.dotOn]} />
+          ))}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -260,6 +340,14 @@ const s = StyleSheet.create({
   line: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.grey },
   tag: { paddingHorizontal: 10, height: 26, borderRadius: radius.pill, backgroundColor: colors.panel2, justifyContent: "center", borderWidth: 1, borderColor: colors.line },
   tagText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.white },
+  logo: { width: 30, height: 30, borderRadius: 8, backgroundColor: colors.black, borderWidth: 1, borderColor: colors.line },
+  coinCorner: { position: "absolute", left: 12, bottom: 12 },
+  dots: { position: "absolute", bottom: 14, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(249,249,249,0.55)" },
+  dotOn: { width: 16, backgroundColor: colors.white },
+  goldGlow: { borderRadius: radius.xl + 2, shadowColor: GOLD[3], shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
+  goldFrame: { borderRadius: radius.xl + 2, padding: 2 },
+  goldInner: { backgroundColor: colors.panel, borderRadius: radius.xl, overflow: "hidden" },
   mapWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   mapPill: {
     flexDirection: "row",
