@@ -859,6 +859,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"push_tokens": {
+                  Row: {
+                    "created_at": string,"platform": string,"token": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"platform": string,"token": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"platform"?: string,"token"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"quest_clubs": {
                   Row: {
                     "club_id": number,"quest_id": number
@@ -1406,6 +1420,14 @@ isOneToOne: false
                         Relationships: [
                     
                   ]
+                },"push_outbox": {
+                  Row: {
+                    "msg": Json | null,"note_id": number,"token": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"reward_code_report": {
                   Row: {
                     "assigned_at": string | null,"code": string,"expires_at": string | null,"retailer": string,"reward": string,"reward_id": number,"used_at": string | null,"used_by": string | null
@@ -1686,6 +1708,9 @@ isOneToOne: false
 "public_profile":
 { Args: { "profile_handle": string }; Returns: Json
                            },
+"push_message":
+{ Args: { "note_id": number }; Returns: Json
+                           },
 "quest_club_ok":
 { Args: { "c": Omit<Database["public"]['Tables']["clubs"]['Row'], Database["public"]['Tables']["clubs"]['ComputedFields']>,"ctx": Database["public"]['CompositeTypes']["quest_context"],"for_target": boolean,"my_first": string,"quest": number,"r": Json,"target_user": string }; Returns: boolean
                            },
@@ -1749,6 +1774,9 @@ isOneToOne: false
 "refresh_review_stats":
 { Args: { "target_club": number }; Returns: undefined
                            },
+"register_push_token":
+{ Args: { "device_platform": string,"push_token": string }; Returns: undefined
+                           },
 "release_held_rewards":
 { Args: { "target_user": string }; Returns: number
                            },
@@ -1794,6 +1822,9 @@ isOneToOne: false
                            },
 "send_friend_request":
 { Args: { "target_handle": string }; Returns: string
+                           },
+"send_pushes":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "set_account_hold":
 { Args: { "hold": boolean,"reason"?: string,"target_user": string }; Returns: undefined
@@ -1851,6 +1882,9 @@ isOneToOne: false
                            },
 "text_needs_review":
 { Args: { "t": string }; Returns: string
+                           },
+"unregister_push_token":
+{ Args: { "push_token": string }; Returns: undefined
                            },
 "want_club":
 { Args: { "club_slug": string,"wanted"?: boolean }; Returns: Json

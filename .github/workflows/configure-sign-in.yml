@@ -47,7 +47,7 @@ jobs:
         run: |
           body=$(jq -n \
             --arg site "$SITE" \
-            --arg allow "$SITE/**,http://localhost:3000/**" \
+            --arg allow "$SITE/**,http://localhost:3000/**,padelhunt://**" \
             --rawfile template supabase/templates/sign-in-link.html \
             --argjson templates "${{ inputs.email_template }}" \
             '{ site_url: $site, uri_allow_list: $allow,

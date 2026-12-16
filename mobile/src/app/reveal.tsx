@@ -12,6 +12,7 @@ import { EASE, Sheen, cascade, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getCrownBoard, getQuests, questShare, timeLeft, useLoad, type Quest } from "@/lib/data";
 import { describeScan, revealBeats, type CompletedQuest, type RevealBeat, type ScanMessage, type ScanPrize, type ScanResult } from "@/lib/scan-result";
+import { enablePush } from "@/lib/push";
 import { takeReveal } from "@/lib/scanflow";
 import { CrownCard } from "@/ui/boards";
 import { GlassCoin, MetalCoin, QuestCoin, hasCoinArt, initialsOf } from "@/ui/coin";
@@ -178,6 +179,8 @@ function WinReveal({ r, msg, slug, done }: { r: Win; msg: ScanMessage; slug: str
 
   useEffect(() => {
     if (at > 0) tap(beat.kind === "summary" ? "light" : "medium");
+    // A good moment to ask for notifications: they've just won something worth hearing about.
+    if (beat.kind === "summary") enablePush("first-time").catch(() => {});
   }, [at, beat.kind]);
 
   const next = () => {
