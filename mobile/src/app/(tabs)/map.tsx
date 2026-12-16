@@ -5,7 +5,7 @@ import Animated, { FadeOutDown } from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getCollection, getNotifications, getPins, getRecentScans, markNotificationsRead, useLoad, type Pin } from "@/lib/data";
+import { getCollection, getNotifications, getPins, getRecentScans, markNotificationsRead, timeLeft, useLoad, type Pin } from "@/lib/data";
 import { clubsInPlace, kmToMiles, placeHint, searchClubs, searchPlaces, type Place, type PlaceRow, type Ranked } from "@/lib/places";
 import UK_PLACES from "@/lib/uk-places.json";
 import { askLocation, metres, miles, sharePins, useFix } from "@/lib/where";
@@ -38,7 +38,11 @@ export default function MapScreen() {
   // "A club you wanted has joined": shown in place of the nearest-hunt card until dismissed.
   const notes = useLoad(() => (session ? getNotifications() : Promise.resolve([])), [session?.user.id]);
   const [seen, setSeen] = useState<number[]>([]);
-  const joined = (notes.data ?? []).find((n) => n.kind === "club_joined" && n.club_slug && !seen.includes(n.id)) ?? null;
+  const [now] = useState(() => Date.now());
+  const joined =
+    (notes.data ?? []).find((n) => !seen.includes(n.id) && (n.kind === "club_joined" ? !!n.club_slug : n.kind === "prize_released" || (!!n.hold_until && new Date(n.hold_until).getTime() > now))) ?? null;
+  const prize = joined && joined.kind !== "club_joined" ? joined : null;
+  const prizeName = prize ? `${prize.reward_title ?? "A prize"}${prize.retailer ? ` from ${prize.retailer}` : ""}` : "";
   const dismiss = (id: number) => {
     setSeen((s) => [...s, id]);
     markNotificationsRead([id]).catch(() => {});
@@ -289,20 +293,27 @@ export default function MapScreen() {
       {joined && !selected ? (
         <Animated.View key={`note-${joined.id}`} onLayout={measure} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel glow style={{ gap: 10 }}>
-            <Kicker>A club you wanted just joined</Kicker>
+            <Kicker>{prize ? (prize.kind === "prize_released" ? "Prize unlocked" : prize.kind === "prize_expiring" ? "Prize going soon" : "Prize held for you") : "A club you wanted just joined"}</Kicker>
             <View>
               <Txt v="title" style={{ fontSize: 22, lineHeight: 26 }} numberOfLines={2}>
-                {joined.club_name}
+                {prize ? prizeName : joined.club_name}
               </Txt>
-              <Txt v="small">{joined.club_town ? `${joined.club_town} · ` : ""}It&apos;s collectable now. Go and bag it!</Txt>
+              <Txt v="small">
+                {prize
+                  ? prize.kind === "prize_released"
+                    ? "It's waiting in Rewards."
+                    : `Hunter Pro claims it. It goes in ${timeLeft(prize.hold_until!)}.`
+                  : `${joined.club_town ? `${joined.club_town} · ` : ""}It's collectable now. Go and bag it!`}
+              </Txt>
             </View>
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Button
-                label="Open club"
+                label={prize ? (prize.kind === "prize_released" ? "Open Rewards" : "See Hunter Pro") : "Open club"}
                 style={{ flex: 1 }}
                 onPress={() => {
                   dismiss(joined.id);
-                  router.push({ pathname: "/club/[slug]", params: { slug: joined.club_slug! } });
+                  if (!prize) router.push({ pathname: "/club/[slug]", params: { slug: joined.club_slug! } });
+                  else router.push(prize.kind === "prize_released" ? "/rewards" : "/pro");
                 }}
               />
               <Button kind="secondary" label="Later" onPress={() => dismiss(joined.id)} />

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { useState } from "react";
-import { getClub, getClubWants, getCollection, getCrownBoard, useLoad, type ClubWants } from "@/lib/data";
+import { boostNow, getBoosts, getClub, getClubReviews, getClubWants, getCollection, getCrownBoard, useLoad, type ClubWants } from "@/lib/data";
 import { WantClub } from "@/ui/WantClub";
 import { CrownCard } from "@/ui/boards";
 import { PerkPass } from "@/ui/PerkPass";
@@ -15,7 +15,7 @@ import { Glow } from "@/ui/fx";
 import { ClubVideo } from "@/ui/ClubVideo";
 import { BackHeader } from "@/ui/Header";
 import { Button, ErrorNote, Kicker, Loading, Panel, Txt } from "@/ui/kit";
-import { colors, tierColor } from "@/theme";
+import { colors, fonts, tierColor } from "@/theme";
 
 /** The club Gold plan colour (not the gold a player bags). */
 const GOLD = "#F2C14E";
@@ -28,11 +28,14 @@ export default function ClubScreen() {
   const mine = useLoad(async () => (session ? (await getCollection()).find((c) => c.slug === slug) ?? null : null), [slug, session?.user.id]);
   const crown = useLoad(() => getCrownBoard(slug, 5), [slug, session?.user.id]);
   const wantsLoad = useLoad(() => getClubWants(slug), [slug, session?.user.id]);
+  const boosts = useLoad(getBoosts, []);
+  const reviews = useLoad(async () => (club.data?.plan === "gold" ? getClubReviews(club.data.id) : []), [club.data?.id, club.data?.plan]);
   // The tally after the player taps, so it updates without waiting for a reload.
   const [wantsTap, setWantsTap] = useState<{ key: string; value: ClubWants } | null>(null);
   const wantsKey = `${slug}:${session?.user.id ?? ""}`;
   const wants = wantsTap?.key === wantsKey ? wantsTap.value : wantsLoad.data;
   const c = club.data;
+  const boost = boostNow(boosts.data, slug);
   const visit = mine.data;
   const partner = c?.partner_status === "active";
   const courts = (c?.indoor_courts ?? 0) + (c?.outdoor_courts ?? 0);
@@ -107,6 +110,19 @@ export default function ClubScreen() {
 
           {c.videoUri ? <ClubVideo uri={c.videoUri} name={c.name} /> : null}
 
+          {boost ? (
+            <Panel glow style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <Txt style={{ fontFamily: fonts.display, fontSize: 28, color: colors.orange }}>{boost.multiplier}x</Txt>
+              <View style={{ flex: 1 }}>
+                <Txt v="h2">Double XP week</Txt>
+                <Txt v="small">
+                  Scans here pay {boost.multiplier}x XP until{" "}
+                  {new Date(boost.endsAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}.
+                </Txt>
+              </View>
+            </Panel>
+          ) : null}
+
           {c.description ? <Txt style={{ color: colors.white }}>{c.description}</Txt> : null}
 
           <View style={{ flexDirection: "row", gap: 10 }}>
@@ -152,6 +168,38 @@ export default function ClubScreen() {
           {partner && c.plan === "gold" && crown.data ? (
             <Animated.View entering={rise(120)}>
               <CrownCard board={crown.data} />
+            </Animated.View>
+          ) : null}
+
+          {/* Ratings and reviews are a Gold feature. */}
+          {c.plan === "gold" ? (
+            <Animated.View entering={rise(140)}>
+              <Panel style={{ gap: 10 }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+                  <Kicker>Hunter reviews</Kicker>
+                  {c.pin?.player_score ? (
+                    <Txt v="small">
+                      ★ {Number(c.pin.player_score).toFixed(1)} · {c.pin.review_count} {c.pin.review_count === 1 ? "review" : "reviews"}
+                    </Txt>
+                  ) : null}
+                </View>
+                {(reviews.data ?? []).slice(0, 5).map((rv) => (
+                  <View key={rv.id} style={{ gap: 2, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 }}>
+                    <Txt style={{ color: colors.orange }}>
+                      {"★".repeat(rv.overall)}
+                      <Txt v="small"> {rv.author ?? "A hunter"}</Txt>
+                    </Txt>
+                    {rv.body ? <Txt v="small" style={{ color: colors.white }}>{rv.body}</Txt> : null}
+                    {rv.reply ? <Txt v="small">Club: {rv.reply}</Txt> : null}
+                  </View>
+                ))}
+                {!reviews.loading && !(reviews.data ?? []).length ? <Txt v="small">No reviews yet.</Txt> : null}
+                {visit ? (
+                  <Button kind="secondary" label="Rate this club" onPress={() => router.push({ pathname: "/review/[slug]", params: { slug: c.slug } })} />
+                ) : (
+                  <Txt v="small">Bag this club with a scan to rate it.</Txt>
+                )}
+              </Panel>
             </Animated.View>
           ) : null}
 

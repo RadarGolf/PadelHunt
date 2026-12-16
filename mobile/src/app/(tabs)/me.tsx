@@ -4,7 +4,7 @@ import Animated from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getCollection, getMyCrowns, getPlayer, getProfile, getRewards, getShipments, getShowcase, useLoad } from "@/lib/data";
+import { getCollection, getMyCrowns, getPlayer, getPro, getProfile, getRewards, getShipments, getShowcase, useLoad } from "@/lib/data";
 import { CrownIcon } from "@/ui/icons";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { Glow } from "@/ui/fx";
@@ -17,7 +17,7 @@ export default function MeScreen() {
   const uid = session?.user.id;
   const data = useLoad(async () => {
     if (!uid) return null;
-    const [player, profile, collection, showcase, codes, posted, crowns] = await Promise.all([
+    const [player, profile, collection, showcase, codes, posted, crowns, pro] = await Promise.all([
       getPlayer(uid),
       getProfile(uid),
       getCollection(),
@@ -25,10 +25,11 @@ export default function MeScreen() {
       getRewards().catch(() => []),
       getShipments().catch(() => []),
       getMyCrowns().catch(() => []),
+      getPro().catch(() => null),
     ]);
     const rewards = { length: codes.length + posted.filter((x) => x.status !== "cancelled").length };
     const needsAddress = posted.some((x) => x.status === "needs_address");
-    return { player, profile, collection, showcase, rewards, needsAddress, crowns };
+    return { player, profile, collection, showcase, rewards, needsAddress, crowns, pro };
   }, [uid]);
 
   if (!session) {
@@ -72,7 +73,7 @@ export default function MeScreen() {
             {name}
           </Txt>
           <Txt v="small">
-            {[p?.title, p ? `Level ${p.level}` : null, d?.profile?.homeArea?.name].filter(Boolean).join(" · ")}
+            {[d?.pro?.pro ? "Hunter Pro" : null, p?.title, p ? `Level ${p.level}` : null, d?.profile?.homeArea?.name].filter(Boolean).join(" · ")}
           </Txt>
         </View>
         {p && p.streak > 0 ? (
@@ -109,6 +110,7 @@ export default function MeScreen() {
           </Animated.View>
 
           <Animated.View entering={rise(80)}>
+            <Pressable accessibilityRole="button" accessibilityHint="Opens the level road" onPress={() => router.push("/level-road")}>
             <Panel style={{ gap: 10 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
                 <Txt v="title" style={{ fontSize: 22 }}>
@@ -125,7 +127,39 @@ export default function MeScreen() {
                 ))}
               </View>
               <Txt v="small">{p.streak > 0 ? `${p.streak}-week streak. Scan once a week to keep it.` : "Scan once a week to start a streak."}</Txt>
+              <Txt v="small" style={{ color: colors.orange }}>
+                Level road ›
+              </Txt>
             </Panel>
+            </Pressable>
+          </Animated.View>
+
+          <Animated.View entering={rise(100)}>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/pro")}>
+              <Panel glow={!d.pro?.pro && (d.pro?.held ?? 0) > 0} style={{ gap: 4 }}>
+                <Kicker>Hunter Pro</Kicker>
+                {d.pro?.pro ? (
+                  <>
+                    <Txt v="h2">1.5x XP is on</Txt>
+                    <Txt v="small">
+                      {d.pro.saved_pence > 0 ? `Saved you £${(d.pro.saved_pence / 100).toFixed(2).replace(/\.00$/, "")} so far. ` : ""}Manage your membership ›
+                    </Txt>
+                  </>
+                ) : (d.pro?.held ?? 0) > 0 ? (
+                  <>
+                    <Txt v="h2">
+                      {d.pro!.held} {d.pro!.held === 1 ? "prize is" : "prizes are"} held for you
+                    </Txt>
+                    <Txt v="small">Go Pro within 30 days to claim {d.pro!.held === 1 ? "it" : "them"} ›</Txt>
+                  </>
+                ) : (
+                  <>
+                    <Txt v="h2">1.5x XP, Pro quests and shop prizes</Txt>
+                    <Txt v="small">See what Pro adds ›</Txt>
+                  </>
+                )}
+              </Panel>
+            </Pressable>
           </Animated.View>
 
           <Animated.View entering={rise(120)} style={{ flexDirection: "row", gap: 10 }}>
@@ -166,7 +200,14 @@ export default function MeScreen() {
 
           <Animated.View entering={rise(160)}>
             <Panel style={{ gap: 12 }}>
-              <Kicker>Showcase</Kicker>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Kicker>Showcase</Kicker>
+                <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push("/showcase")}>
+                  <Txt v="small" style={{ color: colors.orange }}>
+                    Edit
+                  </Txt>
+                </Pressable>
+              </View>
               {d.showcase.length ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
                   {d.showcase.map((b) => (

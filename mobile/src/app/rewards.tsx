@@ -1,10 +1,11 @@
+import { router } from "expo-router";
 import { ScrollView, Linking, TextInput, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getRewards, getShipments, giveAddress, useLoad, type Shipment } from "@/lib/data";
+import { getHeldPrizes, getPro, getRewards, getShipments, giveAddress, markRewardUsed, timeLeft, useLoad, type Reward, type Shipment } from "@/lib/data";
 import { BackHeader } from "@/ui/Header";
 import { Button, Empty, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
 import { colors, fonts, radius } from "@/theme";
@@ -13,26 +14,69 @@ export default function Rewards() {
   const insets = useSafeAreaInsets();
   const rewards = useLoad(getRewards);
   const posted = useLoad(getShipments);
+  const held = useLoad(getHeldPrizes);
+  const pro = useLoad(getPro);
   const parcels = (posted.data ?? []).filter((x) => x.status !== "cancelled");
   const [copied, setCopied] = useState<string | null>(null);
+  const [busy, setBusy] = useState<number | null>(null);
   const list = rewards.data ?? [];
+  const ready = list.filter((r) => r.state === "ready");
+  const done = list.filter((r) => r.state !== "ready");
+  const holds = held.data ?? [];
+  const saved = pro.data?.saved_pence ?? 0;
+
+  const setUsed = async (r: Reward, used: boolean) => {
+    if (r.id == null) return;
+    setBusy(r.id);
+    try {
+      await markRewardUsed(r.id, used);
+      tap("success");
+      rewards.reload();
+      pro.reload();
+    } catch {
+      // the list stays as it was; the next pull tries again
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const nothing = !rewards.loading && !list.length && !parcels.length && !holds.length;
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
       <BackHeader title="Rewards" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14 }}>
         {rewards.error ? <ErrorNote message={rewards.error} onRetry={rewards.reload} /> : null}
         {rewards.loading && !list.length ? <Loading /> : null}
+        {saved > 0 ? (
+          <Txt v="h2" style={{ color: colors.orange }}>
+            Pro has saved you £{(saved / 100).toFixed(2).replace(/\.00$/, "")}
+          </Txt>
+        ) : null}
+        {holds.length ? (
+          <Panel glow style={{ gap: 10 }}>
+            <Kicker>Held for you</Kicker>
+            {holds.map((h) => (
+              <View key={h.id} style={{ gap: 2 }}>
+                <Txt v="h2">{h.title}</Txt>
+                <Txt v="small">
+                  {h.retailer} · {h.level ? `Level ${h.level} prize` : (h.quest ?? "Quest prize")} · goes in {timeLeft(h.holdUntil)}
+                </Txt>
+              </View>
+            ))}
+            <Button label="Claim with Hunter Pro" onPress={() => router.push("/pro")} />
+          </Panel>
+        ) : null}
         {parcels.map((sh) => (
           <ParcelCard key={sh.id} item={sh} onSaved={posted.reload} />
         ))}
-        {!rewards.loading && !list.length && !parcels.length ? <Empty title="No rewards yet" body="Finish sponsored hunts to unlock discount codes from padel brands." /> : null}
-        {list.map((r, i) => (
+        {nothing ? <Empty title="No rewards yet" body="Level up and finish sponsored hunts to earn prizes from padel shops." /> : null}
+        {ready.map((r, i) => (
           <Animated.View key={r.code} entering={rise(cascade(i))} style={{ backgroundColor: colors.orange, borderRadius: radius.lg, overflow: "hidden" }}>
             <View style={{ padding: 18, gap: 6 }}>
               <Kicker style={{ color: colors.black }}>{r.retailer}</Kicker>
               <Txt style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 30, color: colors.black }}>{r.title}</Txt>
               {r.details ? <Txt style={{ color: colors.black }}>{r.details}</Txt> : null}
-              {r.expires_at ? <Txt style={{ color: colors.black, fontSize: 12 }}>Use by {new Date(r.expires_at).toLocaleDateString("en-GB")}</Txt> : null}
+              {r.code_expires_at ? <Txt style={{ color: colors.black, fontSize: 12 }}>Use by {new Date(r.code_expires_at).toLocaleDateString("en-GB")}</Txt> : null}
             </View>
             <View style={{ borderTopWidth: 2, borderStyle: "dashed", borderColor: "rgba(0,0,0,0.35)", padding: 14, backgroundColor: "rgba(0,0,0,0.88)", gap: 10 }}>
               <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 22, letterSpacing: 3, textAlign: "center" }} selectable>
@@ -43,17 +87,39 @@ export default function Rewards() {
                   label={copied === r.code ? "Copied" : "Copy code"}
                   style={{ flex: 1 }}
                   onPress={async () => {
-                    await Clipboard.setStringAsync(r.code);
+                    await Clipboard.setStringAsync(r.code!);
                     tap("success");
                     setCopied(r.code);
                   }}
                 />
                 {r.website_url ? <Button kind="secondary" label="Shop" onPress={() => Linking.openURL(r.website_url!).catch(() => {})} /> : null}
               </View>
+              <Button kind="ghost" label="I've used this" busy={busy === r.id} onPress={() => setUsed(r, true)} />
               {r.terms ? <Txt v="small">{r.terms}</Txt> : null}
             </View>
           </Animated.View>
         ))}
+        {done.length ? (
+          <View style={{ gap: 10, marginTop: 8 }}>
+            <Kicker>Used and expired</Kicker>
+            {done.map((r) => (
+              <Panel key={r.code} style={{ gap: 4, opacity: 0.6 }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                  <Kicker style={{ color: colors.grey }}>{r.retailer}</Kicker>
+                  <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 11, color: colors.grey, borderWidth: 1, borderColor: colors.grey, borderRadius: 6, paddingHorizontal: 6 }}>
+                    {r.state === "used" ? "USED" : "EXPIRED"}
+                  </Txt>
+                </View>
+                <Txt v="h2">{r.title}</Txt>
+                <Txt v="small" selectable>
+                  {r.code}
+                  {r.state === "used" && r.used_at ? ` · used ${new Date(r.used_at).toLocaleDateString("en-GB")}` : ""}
+                </Txt>
+                {r.state === "used" ? <Button kind="ghost" label="Not used it yet" busy={busy === r.id} onPress={() => setUsed(r, false)} /> : null}
+              </Panel>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );

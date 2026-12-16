@@ -17,6 +17,14 @@ export const env = {
   supabaseUrl: originOf(process.env.EXPO_PUBLIC_SUPABASE_URL),
   supabaseKey: (process.env.EXPO_PUBLIC_SUPABASE_KEY ?? "").trim(),
   siteUrl: strip(process.env.EXPO_PUBLIC_SITE_URL) || "https://padel-hunt.vercel.app",
+  /** RevenueCat public SDK keys (Hunter Pro purchases). Empty until the store accounts exist. */
+  revenueCatIos: (process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? "").trim(),
+  revenueCatAndroid: (process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? "").trim(),
+  /** Extra sign-in buttons, e.g. "apple,google". Each needs setting up in Supabase first. */
+  authProviders: (process.env.EXPO_PUBLIC_AUTH_PROVIDERS ?? "")
+    .split(",")
+    .map((s: string) => s.trim().toLowerCase())
+    .filter(Boolean),
 };
 
 export const configured = Boolean(env.supabaseUrl && env.supabaseKey);

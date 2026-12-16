@@ -5,7 +5,7 @@ import Animated, { LinearTransition } from "react-native-reanimated";
 import { cascade, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getPlayer, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
+import { getPlayer, getPro, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
 import { QuestCoin } from "@/ui/coin";
 import { Rays } from "@/ui/fx";
 import { Bar, Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Ring, Txt, tap } from "@/ui/kit";
@@ -22,6 +22,7 @@ const coinView = (q: Quest) => ({
 });
 const line = (q: Quest) => {
   const bits = [`${Math.min(q.progress, goalOf(q))} of ${goalOf(q)}`];
+  if (q.proOnly) bits.unshift("PRO");
   if (q.endsAt) {
     const days = Math.ceil((new Date(q.endsAt).getTime() - Date.now()) / 86400000);
     if (days >= 0 && !q.completedAt) bits.push(days === 0 ? "ends today" : `${days} days left`);
@@ -36,11 +37,15 @@ export default function QuestsScreen() {
   const { session } = useAuth();
   const quests = useLoad(getQuests, [session?.user.id]);
   const player = useLoad(() => (session ? getPlayer(session.user.id) : Promise.resolve(null)), [session?.user.id]);
+  const pro = useLoad(() => (session ? getPro() : Promise.resolve(null)), [session?.user.id]);
+  const isPro = !!pro.data?.pro;
   const [tab, setTab] = useState<Tab>("you");
   const [open, setOpen] = useState<number | null>(null);
   const [openBook, setOpenBook] = useState<string | null>(null);
 
-  const list = useMemo(() => quests.data ?? [], [quests.data]);
+  // Hunter Pro quests count for Pro players; free players see them locked in their own section.
+  const list = useMemo(() => (quests.data ?? []).filter((q) => isPro || !q.proOnly), [quests.data, isPro]);
+  const lockedPro = useMemo(() => (isPro ? [] : (quests.data ?? []).filter((q) => q.proOnly)), [quests.data, isPro]);
   const live = list.filter((q) => !q.completedAt);
   const shown = useMemo(() => {
     if (tab === "done") return list.filter((q) => q.completedAt);
@@ -92,6 +97,28 @@ export default function QuestsScreen() {
           <Txt v="small">Sign in and every club you scan counts towards these hunts.</Txt>
           <Button label="Sign in or join" onPress={() => router.push("/sign-in")} />
         </Panel>
+      ) : null}
+
+      {tab === "you" && lockedPro.length ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push("/pro")}>
+          <Panel style={{ gap: 10, borderStyle: "dashed", borderWidth: 1, borderColor: colors.orange }}>
+            <Kicker>Hunter Pro quests</Kicker>
+            {lockedPro.slice(0, 3).map((q) => (
+              <View key={q.id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <QuestCoin slug={q.slug} size={40} locked label={String(goalOf(q))} />
+                <View style={{ flex: 1 }}>
+                  <Txt numberOfLines={1}>{q.title}</Txt>
+                  <Txt v="small" numberOfLines={1}>
+                    {line(q)}
+                  </Txt>
+                </View>
+              </View>
+            ))}
+            <Txt v="small" style={{ color: colors.orange }}>
+              {lockedPro.length} Pro {lockedPro.length === 1 ? "quest" : "quests"} · unlock with Hunter Pro ›
+            </Txt>
+          </Panel>
+        </Pressable>
       ) : null}
 
       {tab === "you" && pinned.length ? (

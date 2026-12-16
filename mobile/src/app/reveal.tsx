@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { ScrollView, Share, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -8,10 +8,10 @@ import Animated, {
   withDelay,
   withTiming,
 } from "react-native-reanimated";
-import { EASE, Sheen, fade, rise } from "@/ui/motion";
+import { EASE, Sheen, cascade, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getCrownBoard, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
-import { describeScan, type CompletedQuest } from "@/lib/scan-result";
+import { getCrownBoard, getQuests, questShare, timeLeft, useLoad, type Quest } from "@/lib/data";
+import { describeScan, revealBeats, type CompletedQuest, type RevealBeat, type ScanMessage, type ScanPrize, type ScanResult } from "@/lib/scan-result";
 import { takeReveal } from "@/lib/scanflow";
 import { CrownCard } from "@/ui/boards";
 import { GlassCoin, MetalCoin, QuestCoin, hasCoinArt, initialsOf } from "@/ui/coin";
@@ -77,42 +77,10 @@ function Crown({ slug, delay }: { slug: string; delay: number }) {
 
 export default function RevealScreen() {
   const insets = useSafeAreaInsets();
-  const reduce = useReducedMotion();
-  const reveal = takeReveal();
+  const [reveal] = useState(() => takeReveal());
   const r = reveal?.result;
-  const msg = r ? describeScan(r) : null;
+  const msg = useMemo(() => (r ? describeScan(r) : null), [r]);
   const win = r?.result === "collected" || r?.result === "visited";
-
-  // coin drop
-  const drop = useSharedValue(reduce ? 1 : 0);
-  const [landed, setLanded] = useState(!!reduce);
-  useEffect(() => {
-    if (!win || reduce) return;
-    drop.set(withDelay(150, withTiming(1, { duration: 800, easing: EASE })));
-    const t = setTimeout(() => {
-      setLanded(true);
-      tap("success");
-    }, 650);
-    return () => clearTimeout(t);
-  }, [win, reduce, drop]);
-  /* The coin comes into focus: a blurred copy fades up then away while the sharp coin settles from 96%. */
-  const coinStyle = useAnimatedStyle(() => ({
-    opacity: Math.max(0, (drop.value - 0.15) / 0.85),
-    transform: [{ scale: 0.96 + drop.value * 0.04 }],
-  }));
-  const blurStyle = useAnimatedStyle(() => ({
-    opacity: drop.value < 0.3 ? drop.value / 0.3 : Math.max(0, (1 - drop.value) / 0.7),
-    transform: [{ scale: 0.96 + drop.value * 0.04 }],
-  }));
-
-  const stamp = useSharedValue(0);
-  useEffect(() => {
-    if (landed) stamp.set(withTiming(1, { duration: 420, easing: EASE }));
-  }, [landed, stamp]);
-  const stampStyle = useAnimatedStyle(() => ({ opacity: stamp.value, transform: [{ scale: 0.96 + stamp.value * 0.04 }, { rotate: "-6deg" }] }));
-
-  const xpTo = win && r && "xp" in r ? (r.xp ?? 0) : 0;
-  const xp = useCount(xpTo, landed);
 
   const done = () => router.replace("/map");
 
@@ -168,125 +136,304 @@ export default function RevealScreen() {
     );
   }
 
+  return <WinReveal r={r} msg={msg} slug={reveal?.slug ?? null} done={done} />;
+}
+
+type Win = Extract<ScanResult, { result: "collected" | "visited" }>;
+
+/**
+ * The win reveal, one beat at a time (Sam approved 16 Dec): club coin, each quest coin,
+ * XP and level up, coins, each prize, then a summary. Tap anywhere to go on; Skip jumps
+ * to the summary. The rays and glow stay put while each beat slides up and fades in.
+ */
+function WinReveal({ r, msg, slug, done }: { r: Win; msg: ScanMessage; slug: string | null; done: () => void }) {
+  const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
+  const beats = useMemo(() => revealBeats(msg), [msg]);
+  const [at, setAt] = useState(0);
+  const beat = beats[at]!;
+  const last = at === beats.length - 1;
   const first = r.result === "collected";
-  /* A finished quest with its own coin takes the big spot: the coin is the reward. Best tier wins. */
-  const hero = pickHero(msg.completed);
-  const others = msg.completed?.filter((q) => q !== hero);
-  const tier = "bronze" as const;
-  const lvl = r.level_up ? { level: r.level_up, coins: r.coins ?? 0 } : null;
-  const after = reduce ? 0 : 900;
-  const beat = reduce ? 0 : 550; // one reward at a time
-  const questsAt = after + (lvl ? beat : 0);
-  const nList = (msg.steps?.length ?? 0) + (others?.length ?? 0);
-  const tail = questsAt + nList * beat;
+
+  // The club coin comes into focus: a blurred copy fades up then away while the sharp coin settles from 96%.
+  const drop = useSharedValue(reduce ? 1 : 0);
+  const [landed, setLanded] = useState(!!reduce);
+  useEffect(() => {
+    if (reduce) return;
+    drop.set(withDelay(150, withTiming(1, { duration: 800, easing: EASE })));
+    const t = setTimeout(() => {
+      setLanded(true);
+      tap("success");
+    }, 650);
+    return () => clearTimeout(t);
+  }, [reduce, drop]);
+  const coinStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(0, (drop.value - 0.15) / 0.85),
+    transform: [{ scale: 0.96 + drop.value * 0.04 }],
+  }));
+  const blurStyle = useAnimatedStyle(() => ({
+    opacity: drop.value < 0.3 ? drop.value / 0.3 : Math.max(0, (1 - drop.value) / 0.7),
+    transform: [{ scale: 0.96 + drop.value * 0.04 }],
+  }));
+
+  useEffect(() => {
+    if (at > 0) tap(beat.kind === "summary" ? "light" : "medium");
+  }, [at, beat.kind]);
+
+  const next = () => {
+    if (!landed && at === 0) return;
+    setAt((n) => Math.min(n + 1, beats.length - 1));
+  };
+
+  const share = () =>
+    Share.share({
+      message: first ? `Just bagged ${r.club} on PadelHunt. That's club ${r.collection_count}!` : `Back at ${r.club} on PadelHunt.`,
+    }).catch(() => {});
+
+  if (beat.kind === "summary") {
+    return (
+      <View style={s.fill}>
+        <Summary r={r} msg={msg} slug={slug} />
+        <Animated.View entering={fade()} style={[s.actions, { paddingBottom: insets.bottom + 16 }]}>
+          <Button label={first ? "Share your bag" : "Share"} onPress={share} />
+          <Button kind="ghost" label="Back to the hunt" onPress={done} />
+        </Animated.View>
+      </View>
+    );
+  }
 
   return (
-    <View style={s.fill}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 140, paddingHorizontal: 20, alignItems: "center", gap: 18 }}>
-        <View style={{ width: "100%", height: 280, alignItems: "center", justifyContent: "center" }}>
-          {landed ? <Rays size={560} opacity={0.18} style={{ top: -140 }} /> : null}
-          {landed ? <Glow size={340} opacity={0.45} style={{ top: -30 }} /> : null}
-          <Animated.View style={[{ position: "absolute" }, blurStyle]}>
-            {hero ? null : <MetalCoin size={200} tier={tier} initials={initialsOf(r.club)} blur={14} />}
-          </Animated.View>
-          <Animated.View style={[{ alignItems: "center", justifyContent: "center" }, coinStyle]}>
-            {landed ? <PulseRing size={200} /> : null}
-            {hero ? (
-              <QuestCoin slug={hero.slug!} size={220} view={{ title: hero.title, sub: hero.badge ? `Badge: ${hero.badge}` : null, status: "Quest done" }} />
-            ) : (
-              <MetalCoin size={200} tier={tier} initials={initialsOf(r.club)} />
-            )}
-            {landed ? <Sheen size={200} delay={100} duration={1100} /> : null}
-          </Animated.View>
-          <Animated.View style={[s.stamp, stampStyle]}>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 18, color: colors.black }}>{hero ? "QUEST DONE" : first ? "BAGGED" : "VISIT LOGGED"}</Txt>
-          </Animated.View>
-        </View>
+    <Pressable
+      style={[s.fill, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
+      onPress={next}
+      accessibilityRole="button"
+      accessibilityLabel="Tap to continue"
+    >
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
+        {landed ? <Rays size={620} opacity={0.16} /> : null}
+        {landed ? <Glow size={380} opacity={beat.kind === "prize" ? 0.3 : 0.42} style={{ top: "22%" }} /> : null}
+      </View>
 
-        {landed ? (
-          <>
-            <Animated.View entering={rise(50)} style={{ alignItems: "center", gap: 6 }}>
-              <Kicker>{first ? `Club ${r.collection_count}${hero ? " bagged" : ""}` : "Welcome back"}</Kicker>
-              <Txt v="display" style={{ textAlign: "center" }}>
-                {hero ? hero.title : r.club}
-              </Txt>
-              {hero ? <Txt style={{ textAlign: "center", color: colors.white }}>{first ? `You bagged ${r.club} and finished a quest.` : `Back at ${r.club}, and a quest finished.`}</Txt> : null}
-              {xpTo > 0 ? (
-                <Txt style={{ fontFamily: fonts.display, fontSize: 30, color: colors.orange }} accessibilityLabel={`Plus ${xpTo} XP`}>
-                  +{xp}&nbsp;XP
-                </Txt>
-              ) : null}
-              {r.flagged ? <Txt v="small" style={{ textAlign: "center" }}>We&apos;ll double-check this one, as you got here very fast.</Txt> : null}
-            </Animated.View>
-
-            {lvl ? (
-              <Animated.View entering={rise(after)} style={{ width: "100%" }}>
-                <Panel glow style={{ alignItems: "center", gap: 4 }}>
-                  <Kicker>Level up</Kicker>
-                  <Txt v="display">Level {lvl.level}</Txt>
-                  {lvl.coins ? <Txt v="small" style={{ color: colors.white }}>+{lvl.coins} coins to spend</Txt> : null}
-                </Panel>
-              </Animated.View>
-            ) : null}
-
-            {nList ? (
-              <View style={{ width: "100%", gap: 8 }}>
-                <Animated.View entering={fade(questsAt)}>
-                  <Kicker>{hero ? (nList === 1 ? "Also done" : `${nList} more done`) : nList === 1 ? "Quest done" : `${nList} quests done`}</Kicker>
-                </Animated.View>
-                {msg.steps?.map((q, i) => (
-                  <Beat key={`s${i}`} at={questsAt + i * beat}>
-                  <Panel style={s.qrow}>
-                    <QuestCoin slug={q.slug ?? ""} size={44} label="✓" view={{ title: q.title, status: `${q.tier} reached` }} />
-                    <View style={{ flex: 1 }}>
-                      <Txt v="h2" style={{ fontSize: 16 }}>{q.title}</Txt>
-                      <Txt v="small" style={{ color: tierColor(q.tier) }}>{q.tier.toUpperCase()} reached</Txt>
-                    </View>
-                  </Panel>
-                  </Beat>
-                ))}
-                {others?.map((q, i) => (
-                  <Beat key={`c${i}`} at={questsAt + ((msg.steps?.length ?? 0) + i) * beat}>
-                  <Panel glow style={s.qrow}>
-                    <QuestCoin slug={q.slug ?? ""} size={44} label="✓" view={{ title: q.title, sub: q.badge ? `Badge: ${q.badge}` : null, status: "Quest done" }} />
-                    <View style={{ flex: 1 }}>
-                      <Txt v="h2" style={{ fontSize: 16 }}>{q.title}</Txt>
-                      <Txt v="small">{[q.badge ? `Badge: ${q.badge}` : null, q.reward].filter(Boolean).join(" · ") || "Complete"}</Txt>
-                    </View>
-                  </Panel>
-                  </Beat>
-                ))}
-              </View>
-            ) : null}
-
-            {reveal ? <Crown slug={reveal.slug} delay={tail + 100} /> : null}
-            <NextUp delay={tail + 250} />
-
-            {msg.perk ? (
-              <Animated.View entering={rise(tail + 400)} style={{ width: "100%" }}>
-                <PerkPass title={msg.perk.title} details={msg.perk.details} club={r.club} />
-              </Animated.View>
-            ) : null}
-          </>
+      <View style={s.top}>
+        <Txt v="small">{`${at + 1} of ${beats.length - 1}`}</Txt>
+        {!last ? (
+          <Pressable onPress={() => setAt(beats.length - 1)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip to the summary">
+            <Txt v="small" style={{ color: colors.white }}>Skip</Txt>
+          </Pressable>
         ) : null}
-      </ScrollView>
+      </View>
+
+      <View style={s.stage}>
+        {beat.kind === "club" ? (
+          <View style={{ alignItems: "center", gap: 18 }}>
+            <View style={{ width: 240, height: 240, alignItems: "center", justifyContent: "center" }}>
+              <Animated.View style={[{ position: "absolute" }, blurStyle]}>
+                <MetalCoin size={200} tier="bronze" initials={initialsOf(r.club)} blur={14} />
+              </Animated.View>
+              <Animated.View style={[{ alignItems: "center", justifyContent: "center" }, coinStyle]}>
+                {landed ? <PulseRing size={200} /> : null}
+                <MetalCoin size={200} tier="bronze" initials={initialsOf(r.club)} />
+                {landed ? <Sheen size={200} delay={100} duration={1100} /> : null}
+              </Animated.View>
+              {landed ? <Stamp label={first ? "BAGGED" : "VISIT LOGGED"} /> : null}
+            </View>
+            {landed ? (
+              <Animated.View entering={rise(50)} style={{ alignItems: "center", gap: 6 }}>
+                <Kicker>{first ? `Club ${r.collection_count}` : "Welcome back"}</Kicker>
+                <Txt v="display" style={{ textAlign: "center" }}>{r.club}</Txt>
+                {r.flagged ? <Txt v="small" style={{ textAlign: "center" }}>We&apos;ll double-check this one, as you got here very fast.</Txt> : null}
+              </Animated.View>
+            ) : null}
+          </View>
+        ) : (
+          <Animated.View key={at} entering={rise(0, 600)} style={{ alignItems: "center", gap: 18, width: "100%" }}>
+            <BeatBody beat={beat} />
+          </Animated.View>
+        )}
+      </View>
 
       {landed ? (
-        <Animated.View entering={fade(after)} style={[s.actions, { paddingBottom: insets.bottom + 16 }]}>
-          <Button
-            label={first ? "Share your bag" : "Share"}
-            onPress={() =>
-              Share.share({
-                message: first
-                  ? `Just bagged ${r.club} on PadelHunt. That's club ${r.collection_count}!`
-                  : `Back at ${r.club} on PadelHunt.`,
-              }).catch(() => {})
-            }
-          />
-          <Button kind="ghost" label="Back to the hunt" onPress={done} />
+        <Animated.View entering={fade(400)} style={{ alignItems: "center", paddingBottom: 24 }}>
+          <Txt v="small">Tap to continue</Txt>
+        </Animated.View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function Stamp({ label }: { label: string }) {
+  const v = useSharedValue(0);
+  useEffect(() => {
+    v.set(withTiming(1, { duration: 420, easing: EASE }));
+  }, [v]);
+  const st = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ scale: 0.96 + v.value * 0.04 }, { rotate: "-6deg" }] }));
+  return (
+    <Animated.View style={[s.stamp, st]}>
+      <Txt style={{ fontFamily: fonts.display, fontSize: 18, color: colors.black }}>{label}</Txt>
+    </Animated.View>
+  );
+}
+
+function BeatBody({ beat }: { beat: Exclude<RevealBeat, { kind: "club" | "summary" }> }) {
+  switch (beat.kind) {
+    case "quest": {
+      const q = beat.quest;
+      return (
+        <>
+          <View style={{ width: 240, height: 240, alignItems: "center", justifyContent: "center" }}>
+            <QuestCoin slug={q.slug ?? ""} size={220} label="✓" view={{ title: q.title, sub: q.badge ? `Badge: ${q.badge}` : null, status: "Quest done" }} />
+            <Sheen size={220} delay={200} duration={1100} />
+            <Stamp label="QUEST DONE" />
+          </View>
+          <View style={{ alignItems: "center", gap: 6 }}>
+            <Kicker>{q.badge_tier ? `${q.badge_tier} quest` : "Quest done"}</Kicker>
+            <Txt v="display" style={{ textAlign: "center" }}>{q.title}</Txt>
+            {q.badge ? <Txt style={{ textAlign: "center", color: colors.white }}>Badge: {q.badge}</Txt> : null}
+          </View>
+        </>
+      );
+    }
+    case "step": {
+      const q = beat.step;
+      return (
+        <>
+          <View style={{ width: 240, height: 240, alignItems: "center", justifyContent: "center" }}>
+            <QuestCoin slug={q.slug ?? ""} size={200} label="✓" view={{ title: q.title, status: `${q.tier} reached` }} />
+            <Stamp label={`${q.tier.toUpperCase()} REACHED`} />
+          </View>
+          <View style={{ alignItems: "center", gap: 6 }}>
+            <Kicker style={{ color: tierColor(q.tier) }}>Next step reached</Kicker>
+            <Txt v="display" style={{ textAlign: "center" }}>{q.title}</Txt>
+          </View>
+        </>
+      );
+    }
+    case "xp":
+      return <XpBeat xp={beat.xp} level={beat.level} />;
+    case "coins":
+      return (
+        <>
+          <GlassCoin size={150} label="¢" />
+          <View style={{ alignItems: "center", gap: 6 }}>
+            <Kicker>Coins earned</Kicker>
+            <Txt v="display" style={{ color: colors.orange }}>+{beat.coins}</Txt>
+            <Txt style={{ textAlign: "center", color: colors.white }}>Spend them on gear for your character.</Txt>
+          </View>
+        </>
+      );
+    case "prize":
+      return <PrizeBeat prize={beat.prize} />;
+  }
+}
+
+function XpBeat({ xp, level }: { xp: number; level: number | null }) {
+  const n = useCount(xp, true);
+  return (
+    <View style={{ alignItems: "center", gap: 14, width: "100%" }}>
+      <Kicker>Experience</Kicker>
+      <Txt style={{ fontFamily: fonts.display, fontSize: 64, lineHeight: 72, color: colors.orange }} accessibilityLabel={`Plus ${xp} XP`}>
+        +{n}&nbsp;XP
+      </Txt>
+      {level ? (
+        <Animated.View entering={rise(700)} style={{ width: "100%" }}>
+          <Panel glow style={{ alignItems: "center", gap: 4 }}>
+            <Kicker>Level up</Kicker>
+            <Txt v="display">Level {level}</Txt>
+          </Panel>
         </Animated.View>
       ) : null}
     </View>
+  );
+}
+
+function PrizeBeat({ prize }: { prize: ScanPrize }) {
+  const from = prize.retailer ? `from ${prize.retailer}` : null;
+  if (prize.state === "code") {
+    return (
+      <View style={{ alignItems: "center", gap: 14, width: "100%" }}>
+        <Kicker>Prize unlocked</Kicker>
+        <Txt v="display" style={{ textAlign: "center" }}>{prize.title}</Txt>
+        {from ? <Txt style={{ color: colors.white }}>{from}</Txt> : null}
+        <View style={s.code}>
+          <Kicker style={{ color: colors.black }}>Your code</Kicker>
+          <Txt selectable style={{ fontFamily: fonts.display, fontSize: 32, letterSpacing: 4, color: colors.black }}>{prize.code}</Txt>
+        </View>
+        <Txt v="small" style={{ textAlign: "center" }}>Saved in Rewards, so you can use it later.</Txt>
+      </View>
+    );
+  }
+  return (
+    <View style={{ alignItems: "center", gap: 14, width: "100%" }}>
+      <GlassCoin size={120} locked label="★" />
+      <Kicker>Hunter Pro prize</Kicker>
+      <Txt v="display" style={{ textAlign: "center" }}>{prize.title}</Txt>
+      {from ? <Txt style={{ color: colors.white }}>{from}</Txt> : null}
+      <Txt style={{ textAlign: "center", color: colors.grey }}>
+        {`We'll hold it for you for ${prize.hold_until ? timeLeft(prize.hold_until) : "30 days"}. Go Pro to claim it.`}
+      </Txt>
+      <Button label="Claim with Hunter Pro" onPress={() => router.push("/pro")} style={{ alignSelf: "stretch" }} />
+    </View>
+  );
+}
+
+/** Everything this scan earned on one page: every coin (tap to see it big), XP, prizes, then what's next. */
+function Summary({ r, msg, slug }: { r: Win; msg: ScanMessage; slug: string | null }) {
+  const insets = useSafeAreaInsets();
+  const hero = pickHero(msg.completed);
+  const coins = [...(msg.completed ?? []).map((q) => ({ slug: q.slug ?? "", title: q.title, status: "Quest done" })),
+    ...(msg.steps ?? []).map((q) => ({ slug: q.slug ?? "", title: q.title, status: `${q.tier} reached` }))];
+  return (
+    <ScrollView contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 160, paddingHorizontal: 20, alignItems: "center", gap: 16 }}>
+      <Animated.View entering={rise()} style={{ alignItems: "center", gap: 10 }}>
+        {hero ? (
+          <QuestCoin slug={hero.slug!} size={140} view={{ title: hero.title, sub: hero.badge ? `Badge: ${hero.badge}` : null, status: "Quest done" }} />
+        ) : (
+          <MetalCoin size={120} tier="bronze" initials={initialsOf(r.club)} />
+        )}
+        <Kicker>{r.result === "collected" ? `Club ${r.collection_count} bagged` : "Visit logged"}</Kicker>
+        <Txt v="title" style={{ textAlign: "center" }}>{r.club}</Txt>
+        <Txt style={{ fontFamily: fonts.display, fontSize: 24, color: colors.orange }}>
+          {[msg.xp ? `+${msg.xp} XP` : null, msg.levelUp ? `Level ${msg.levelUp.level}` : null, msg.levelUp?.coins ? `+${msg.levelUp.coins} coins` : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </Txt>
+      </Animated.View>
+
+      {coins.length ? (
+        <Animated.View entering={rise(80)} style={{ width: "100%" }}>
+          <Panel style={{ gap: 10 }}>
+            <Kicker>{coins.length === 1 ? "Coin earned" : `${coins.length} coins earned`}</Kicker>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+              {coins.map((c, i) => (
+                <QuestCoin key={i} slug={c.slug} size={56} label="✓" view={{ title: c.title, status: c.status }} />
+              ))}
+            </View>
+          </Panel>
+        </Animated.View>
+      ) : null}
+
+      {msg.prizes?.map((p, i) => (
+        <Animated.View key={i} entering={rise(cascade(i, 120))} style={{ width: "100%" }}>
+          <Pressable onPress={() => router.push(p.state === "code" ? "/rewards" : "/pro")} accessibilityRole="button">
+            <Panel glow={p.state === "code"} style={{ gap: 4 }}>
+              <Kicker>{p.state === "code" ? "Prize in Rewards" : "Held for Hunter Pro"}</Kicker>
+              <Txt v="h2">{p.title}</Txt>
+              <Txt v="small">
+                {p.state === "code" ? `Code ${p.code}` : `Goes in ${p.hold_until ? timeLeft(p.hold_until) : "30 days"}. Tap to claim with Pro.`}
+              </Txt>
+            </Panel>
+          </Pressable>
+        </Animated.View>
+      ))}
+
+      {slug ? <Crown slug={slug} delay={200} /> : null}
+      <NextUp delay={300} />
+      {msg.perk ? (
+        <Animated.View entering={rise(400)} style={{ width: "100%" }}>
+          <PerkPass title={msg.perk.title} details={msg.perk.details} club={r.club} />
+        </Animated.View>
+      ) : null}
+    </ScrollView>
   );
 }
 
@@ -300,20 +447,13 @@ export function pickHero(done: CompletedQuest[] | undefined): CompletedQuest | n
   return withArt.reduce((best, q) => (rank(q) > rank(best) ? q : best));
 }
 
-/** Shows its child at a set moment, with a tap of haptics, so rewards land one at a time. */
-function Beat({ at, children }: { at: number; children: ReactNode }) {
-  useEffect(() => {
-    const t = setTimeout(() => tap("medium"), at);
-    return () => clearTimeout(t);
-  }, [at]);
-  return <Animated.View entering={rise(at)}>{children}</Animated.View>;
-}
-
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.black },
   center: { alignItems: "center", justifyContent: "center" },
   stamp: { position: "absolute", bottom: 14, backgroundColor: colors.orange, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8, borderWidth: 2, borderColor: colors.sand },
   deskCode: { backgroundColor: colors.orange, borderRadius: radius.lg, paddingHorizontal: 28, paddingVertical: 16, alignItems: "center", marginTop: 8 },
-  qrow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  top: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 12 },
+  stage: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  code: { backgroundColor: colors.orange, borderRadius: radius.lg, paddingHorizontal: 24, paddingVertical: 14, alignItems: "center", alignSelf: "stretch" },
   actions: { position: "absolute", left: 20, right: 20, bottom: 0, gap: 4, backgroundColor: "rgba(0,0,0,0.85)", paddingTop: 12 },
 });

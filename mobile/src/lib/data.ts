@@ -220,11 +220,17 @@ export async function setClubWant(slug: string, wanted: boolean): Promise<ClubWa
 
 export type PlayerNote = {
   id: number;
-  kind: "club_joined";
+  kind: "club_joined" | "prize_held" | "prize_expiring" | "prize_released";
   created_at: string;
   club_slug: string | null;
   club_name: string | null;
   club_town: string | null;
+  /** Prize notes: which reminder (a week, a day, 2 hours before it goes). */
+  stage: "7d" | "1d" | "2h" | null;
+  hold_until: string | null;
+  level: number | null;
+  reward_title: string | null;
+  retailer: string | null;
 };
 
 export async function getNotifications(): Promise<PlayerNote[]> {
@@ -315,9 +321,210 @@ export async function getRewards() {
   return must(
     await supabase
       .from("my_rewards")
-      .select("title, details, retailer, code, terms, website_url, expires_at, assigned_at")
+      .select("id, title, details, retailer, code, terms, website_url, expires_at, assigned_at, used_at, state, code_expires_at, value_pence")
       .order("assigned_at", { ascending: false }),
   );
+}
+
+export type Reward = NonNullable<Awaited<ReturnType<typeof getRewards>>>[number];
+
+/** The player marks a code used (or not used after all). */
+export async function markRewardUsed(id: number, used: boolean) {
+  const { error } = await supabase.rpc("mark_reward_used", { code_id: id, used });
+  if (error) throw new Error("Couldn't save that. Check your signal and try again.");
+}
+
+/* ---------- Hunter Pro ---------- */
+
+export type ProState = {
+  pro: boolean;
+  status: "trial" | "active" | "grace" | "cancelled" | "expired" | null;
+  period: "month" | "year" | null;
+  source: string | null;
+  expires_at: string | null;
+  will_renew: boolean | null;
+  multiplier: number;
+  monthly_label: string | null;
+  annual_label: string | null;
+  held: number;
+  saved_pence: number;
+};
+
+export async function getPro(): Promise<ProState | null> {
+  const { data, error } = await supabase.rpc("my_pro");
+  if (error) throw new Error(error.message);
+  return (data as unknown as ProState | null) ?? null;
+}
+
+export type HeldPrize = {
+  id: number;
+  source: "level" | "quest";
+  level: number | null;
+  holdUntil: string;
+  title: string;
+  details: string | null;
+  retailer: string;
+  quest: string | null;
+};
+
+export async function getHeldPrizes(): Promise<HeldPrize[]> {
+  const rows = must(
+    await supabase
+      .from("my_held_rewards")
+      .select("id, source, level, hold_until, title, details, retailer, quest_title")
+      .order("hold_until"),
+  );
+  return (rows ?? []).map((r) => ({
+    id: r.id!,
+    source: r.source as HeldPrize["source"],
+    level: r.level,
+    holdUntil: r.hold_until!,
+    title: r.title!,
+    details: r.details,
+    retailer: r.retailer!,
+    quest: r.quest_title,
+  }));
+}
+
+/** After going Pro: hands out every held prize. Returns how many. */
+export async function claimHeldPrizes(): Promise<number> {
+  const { data, error } = await supabase.rpc("claim_held_rewards");
+  if (error) throw new Error("Couldn't fetch your prizes. Try again in a moment.");
+  return data ?? 0;
+}
+
+export type RoadStep = {
+  level: number;
+  xp_required: number;
+  coins: number;
+  title: string | null;
+  reached: boolean;
+  prize: {
+    title: string;
+    retailer: string;
+    details: string | null;
+    value_pence: number | null;
+    state: "claimed" | "held" | "missed" | "locked";
+    hold_until: string | null;
+  } | null;
+};
+
+export async function getLevelRoad(): Promise<RoadStep[]> {
+  const { data, error } = await supabase.rpc("level_road", { max_level: 30 });
+  if (error) throw new Error(error.message);
+  return (data as unknown as RoadStep[] | null) ?? [];
+}
+
+/** "3 days" / "20 hours" / "45 minutes" left until a time. */
+export function timeLeft(until: string, now = Date.now()): string {
+  const ms = new Date(until).getTime() - now;
+  if (ms <= 0) return "no time";
+  const h = ms / 3_600_000;
+  if (h >= 48) return `${Math.floor(h / 24)} days`;
+  if (h >= 2) return `${Math.floor(h)} hours`;
+  const m = Math.max(1, Math.floor(ms / 60_000));
+  return m >= 60 ? "1 hour" : `${m} minutes`;
+}
+
+/* ---------- Double XP weeks ---------- */
+
+export type Boost = { clubId: number; slug: string; multiplier: number; startsAt: string; endsAt: string };
+
+export async function getBoosts(): Promise<Boost[]> {
+  const rows = must(await supabase.rpc("live_boosts")) ?? [];
+  return rows.map((b) => ({ clubId: b.club_id, slug: b.slug, multiplier: b.multiplier, startsAt: b.starts_at, endsAt: b.ends_at }));
+}
+
+/** The boost running at a club right now, if any. */
+export const boostNow = (boosts: Boost[] | null | undefined, slug: string, now = Date.now()) =>
+  (boosts ?? []).find((b) => b.slug === slug && new Date(b.startsAt).getTime() <= now && new Date(b.endsAt).getTime() > now) ?? null;
+
+/* ---------- reviews (Gold clubs) ---------- */
+
+export type ClubReview = {
+  id: number;
+  overall: number;
+  body: string | null;
+  author: string | null;
+  playedMonth: string | null;
+  createdAt: string;
+  reply: string | null;
+};
+
+export async function getClubReviews(clubId: number): Promise<ClubReview[]> {
+  const rows = must(
+    await supabase
+      .from("club_reviews")
+      .select("id, overall, body, author_name, played_month, created_at, reply_body")
+      .eq("club_id", clubId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  );
+  return (rows ?? []).map((r) => ({
+    id: r.id!,
+    overall: r.overall!,
+    body: r.body,
+    author: r.author_name,
+    playedMonth: r.played_month,
+    createdAt: r.created_at!,
+    reply: r.reply_body,
+  }));
+}
+
+export async function getMyReview(clubId: number, userId: string) {
+  const { data } = await supabase
+    .from("reviews")
+    .select("overall, courts, facilities, atmosphere, value, body, status")
+    .eq("club_id", clubId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  return data;
+}
+
+export type ReviewInput = {
+  overall: number;
+  courts: number | null;
+  facilities: number | null;
+  atmosphere: number | null;
+  value: number | null;
+  body: string;
+};
+
+export async function submitReview(slug: string, r: ReviewInput): Promise<{ status: string; holdReason: string | null }> {
+  const { data, error } = await supabase.rpc("submit_review", {
+    club_slug: slug,
+    overall: r.overall,
+    courts: r.courts ?? undefined,
+    facilities: r.facilities ?? undefined,
+    atmosphere: r.atmosphere ?? undefined,
+    value_score: r.value ?? undefined,
+    body: r.body.trim() || undefined,
+  });
+  if (error) throw new Error(error.code === "P0001" || error.code === "P0002" ? error.message : "Couldn't post that. Try again.");
+  const d = data as unknown as { status: string; hold_reason: string | null };
+  return { status: d.status, holdReason: d.hold_reason };
+}
+
+/* ---------- Badge Showcase ---------- */
+
+export type EarnedBadge = { id: number; slug: string; name: string; tier: "bronze" | "silver" | "gold" | null };
+
+export async function getEarnedBadges(): Promise<EarnedBadge[]> {
+  const rows = must(
+    await supabase
+      .from("user_badges")
+      .select("badge_id, tier, earned_at, badges ( id, slug, name, tier )")
+      .order("earned_at", { ascending: false }),
+  );
+  return (rows ?? []).map((r) => {
+    const b = (r as unknown as { badges: { id: number; slug: string; name: string; tier: EarnedBadge["tier"] } }).badges;
+    return { id: b.id, slug: b.slug, name: b.name, tier: r.tier ?? b.tier };
+  });
+}
+
+export async function saveShowcase(ids: number[]): Promise<void> {
+  const { error } = await supabase.rpc("set_showcase", { badge_ids: ids });
+  if (error) throw new Error("Couldn't save your showcase. Try again.");
 }
 
 export async function searchAreas(q: string) {
@@ -352,6 +559,8 @@ export type Quest = {
   reward: string | null;
   xp: number | null;
   coins: number | null;
+  /** A Hunter Pro quest: free players see it locked. */
+  proOnly: boolean;
 };
 
 export async function getQuests(): Promise<Quest[]> {
@@ -361,7 +570,6 @@ export async function getQuests(): Promise<Quest[]> {
       .select(
         "id, slug, title, description, category, cadence, target, goal, progress, completed_at, ends_at, starts_at, badge_name, badge_tier, tier, tier_targets, reward_title, xp, coins, sort_order, pro_only",
       )
-      .eq("pro_only", false)
       .order("sort_order")
       .order("title"),
   );
@@ -388,6 +596,7 @@ export async function getQuests(): Promise<Quest[]> {
       reward: q.reward_title,
       xp: q.xp,
       coins: q.coins,
+      proOnly: Boolean(q.pro_only),
     }));
 }
 
