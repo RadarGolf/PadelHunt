@@ -1,11 +1,12 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Linking, Platform, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { getProfile, useLoad } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
+import { disablePush, enablePush, pushStatus } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
 import { BackHeader } from "@/ui/Header";
 import { Button, Kicker, Panel, Txt } from "@/ui/kit";
@@ -34,7 +35,22 @@ export default function Settings() {
     profile.reload();
   };
 
+  // Push notifications: only shown where the phone can get them.
+  const [push, setPush] = useState<"granted" | "denied" | "undetermined" | "unavailable">("unavailable");
+  useEffect(() => {
+    pushStatus().then(setPush).catch(() => {});
+  }, []);
+  const togglePush = async (on: boolean) => {
+    if (!on) {
+      await disablePush(true).catch(() => {});
+      return setPush("undetermined");
+    }
+    if (push === "denied") return Linking.openSettings().catch(() => {});
+    setPush((await enablePush(true)) ? "granted" : await pushStatus());
+  };
+
   const signOut = async () => {
+    await disablePush().catch(() => {});
     await supabase.auth.signOut();
     router.replace("/map");
   };
@@ -80,6 +96,22 @@ export default function Settings() {
                 accessibilityLabel="Public profile"
               />
             </View>
+            {push !== "unavailable" ? (
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <Txt>Notifications</Txt>
+                  <Txt v="small">
+                    {push === "denied" ? "Turned off in your phone's settings. Tap to open them." : "Clubs you want joining, and prizes held for you."}
+                  </Txt>
+                </View>
+                <Switch
+                  value={push === "granted"}
+                  onValueChange={togglePush}
+                  trackColor={{ true: colors.orange, false: colors.greyDark }}
+                  accessibilityLabel="Notifications"
+                />
+              </View>
+            ) : null}
           </Panel>
         ) : (
           <Panel style={{ gap: 10 }}>

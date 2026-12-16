@@ -13,6 +13,18 @@ export type CompletedQuest = {
 /** A tiered quest step (Bronze or Silver) reached by this scan. */
 export type QuestStep = { slug?: string; title: string; badge: string | null; tier: "bronze" | "silver" | "gold" };
 
+/** A prize this scan won: a code for Hunter Pro players, held (locked) for free players. */
+export type ScanPrize = {
+  state: "code" | "held";
+  title: string;
+  retailer: string | null;
+  code?: string | null;
+  expires_at?: string | null;
+  hold_until?: string | null;
+  level?: number | null;
+  value_pence?: number | null;
+};
+
 export type ScanResult =
   | {
       result: "collected" | "visited";
@@ -26,6 +38,8 @@ export type ScanResult =
       level?: number | null;
       level_up?: number | null;
       coins?: number;
+      pro?: boolean;
+      prizes?: ScanPrize[];
     }
   | { result: "already_today"; club: string }
   | {
@@ -49,10 +63,12 @@ export type ScanMessage = {
   steps?: QuestStep[];
   xp?: number;
   levelUp?: { level: number; coins: number };
+  prizes?: ScanPrize[];
 };
 
-function progressBits(r: { xp?: number; level_up?: number | null; coins?: number; steps?: QuestStep[] }) {
+function progressBits(r: { xp?: number; level_up?: number | null; coins?: number; steps?: QuestStep[]; prizes?: ScanPrize[] }) {
   return {
+    prizes: r.prizes?.length ? r.prizes : undefined,
     steps: r.steps?.length ? r.steps : undefined,
     xp: r.xp && r.xp > 0 ? r.xp : undefined,
     levelUp: r.level_up ? { level: r.level_up, coins: r.coins ?? 0 } : undefined,
@@ -122,4 +138,34 @@ export function describeScan(r: ScanResult): ScanMessage {
     default:
       return { tone: "error", title: "Something went wrong", body: r.message };
   }
+}
+
+const TIER_RANK = { gold: 3, silver: 2, bronze: 1 } as const;
+
+/** One tap-to-continue moment of the scan reveal. */
+export type RevealBeat =
+  | { kind: "club" }
+  | { kind: "quest"; quest: CompletedQuest }
+  | { kind: "step"; step: QuestStep }
+  | { kind: "xp"; xp: number; level: number | null }
+  | { kind: "coins"; coins: number }
+  | { kind: "prize"; prize: ScanPrize }
+  | { kind: "summary" };
+
+/**
+ * The reveal's beats, in order, only the ones this scan earned:
+ * the club coin, one beat per finished quest (best badge first) and quest step,
+ * XP with any level up, coins, each prize, then the summary.
+ */
+export function revealBeats(msg: ScanMessage): RevealBeat[] {
+  const rank = (q: CompletedQuest) => (q.badge_tier ? TIER_RANK[q.badge_tier] : 0);
+  const quests = [...(msg.completed ?? [])].sort((a, b) => rank(b) - rank(a));
+  const beats: RevealBeat[] = [{ kind: "club" }];
+  for (const q of quests) beats.push({ kind: "quest", quest: q });
+  for (const st of msg.steps ?? []) beats.push({ kind: "step", step: st });
+  if (msg.xp || msg.levelUp) beats.push({ kind: "xp", xp: msg.xp ?? 0, level: msg.levelUp?.level ?? null });
+  if (msg.levelUp?.coins) beats.push({ kind: "coins", coins: msg.levelUp.coins });
+  for (const p of msg.prizes ?? []) beats.push({ kind: "prize", prize: p });
+  beats.push({ kind: "summary" });
+  return beats;
 }

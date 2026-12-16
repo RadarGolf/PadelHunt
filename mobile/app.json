@@ -18,7 +18,8 @@
       ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "uk.co.padelhunt.app",
@@ -80,6 +81,13 @@
           "backgroundColor": "#000000",
           "image": "./assets/splash-icon.png",
           "imageWidth": 160
+        }
+      ],
+      "expo-apple-authentication",
+      [
+        "expo-notifications",
+        {
+          "color": "#E85002"
         }
       ]
     ],

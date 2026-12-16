@@ -2,9 +2,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
 
 /** Small on-device flags: first open seen, tour finished, sound on. */
-export type Prefs = { introDone: boolean; tourDone: boolean; sound: boolean; guest: boolean };
+export type Prefs = { introDone: boolean; tourDone: boolean; sound: boolean; guest: boolean; pushOff: boolean };
 const KEY = "ph.prefs.v1";
-const defaults: Prefs = { introDone: false, tourDone: false, sound: true, guest: false };
+const defaults: Prefs = { introDone: false, tourDone: false, sound: true, guest: false, pushOff: false };
 
 let cache: Prefs | null = null;
 const listeners = new Set<(p: Prefs) => void>();

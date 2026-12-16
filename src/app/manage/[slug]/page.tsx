@@ -15,8 +15,10 @@ import {
   decideDeskRequest,
   openBilling,
   replyToReview,
+  cancelDoubleXp,
   rotateCode,
   saveDetails,
+  startDoubleXp,
   saveFacilities,
   saveHours,
   savePerk,
@@ -26,6 +28,17 @@ import {
 export const metadata = { title: "Manage your club", robots: { index: false } };
 
 const input = "club-field";
+
+type BoostStatus = {
+  tier: string;
+  tokens: number;
+  used: number;
+  left: number;
+  days: number;
+  boosts: { id: number; starts_at: string; ends_at: string; multiplier: number; source: string }[];
+};
+const ukDay = (v: string) =>
+  new Date(v).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
 const card = "club-panel flex flex-col gap-4 p-5 sm:p-6";
 const GROUPS: Record<string, string> = {
   courts: "Courts",
@@ -81,7 +94,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     .select("tier, billing, founding, status, stripe_customer_id, current_period_end")
     .eq("club_id", club.id)
     .maybeSingle();
-  const [{ data: media }, { data: mediaSettings }, { data: tier }] = await Promise.all([
+  const [{ data: media }, { data: mediaSettings }, { data: tier }, { data: boostRaw }] = await Promise.all([
     supabase
       .from("club_media")
       .select("id, kind, path, width, height")
@@ -90,7 +103,9 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
       .order("id"),
     supabase.from("settings").select("key, value").like("key", "media.%"),
     supabase.rpc("club_tier", { target_club: club.id }),
+    supabase.rpc("club_boost_status", { club_slug: club.slug }),
   ]);
+  const boost = boostRaw as BoostStatus | null;
   const mediaLimits = limitsFrom(mediaSettings ?? [], tier ?? "inactive");
   const wanted = (wantsRaw as { count?: number } | null)?.count ?? 0;
   const chosen = new Set((mine.data ?? []).map((r) => r.facility_id));
@@ -516,6 +531,51 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           </label>
         </ActionForm>
       </section>
+
+      {tier === "gold" && boost && (
+        <section className={card} aria-labelledby="double-xp">
+          <h2 id="double-xp" className="text-xl font-bold">
+            Double XP weeks
+          </h2>
+          <p className="text-sm text-mist">
+            Players earn double XP for scans at your club for {boost.days} days. Use one for a quiet week, an event or a
+            grand opening. You have <strong className="text-paper">{boost.left}</strong> of {boost.tokens} left this year.
+          </p>
+          {boost.boosts.length > 0 && (
+            <ul className="flex flex-col gap-2 text-sm">
+              {boost.boosts.map((b) => {
+                const started = new Date(b.starts_at) <= new Date();
+                const over = new Date(b.ends_at) <= new Date();
+                return (
+                  <li key={b.id} className="flex flex-wrap items-center gap-3">
+                    <span>
+                      {ukDay(b.starts_at)} to {ukDay(b.ends_at)}
+                      {over ? " · finished" : started ? " · running now" : " · booked"}
+                      {b.source === "staff" ? " · from PadelHunt" : ""}
+                    </span>
+                    {!started && (
+                      <form action={cancelDoubleXp}>
+                        <input type="hidden" name="slug" value={club.slug} />
+                        <input type="hidden" name="id" value={b.id} />
+                        <button className="btn-quiet px-3 py-1 text-xs">Cancel</button>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {boost.left > 0 && (
+            <ActionForm action={startDoubleXp} submit="Book a Double XP week" pendingLabel="Booking…">
+              <input type="hidden" name="slug" value={club.slug} />
+              <label className="flex flex-col gap-1 text-sm">
+                Starts
+                <input name="start_day" type="date" className={input} defaultValue={new Date().toISOString().slice(0, 10)} />
+              </label>
+            </ActionForm>
+          )}
+        </section>
+      )}
 
       <section className={card} aria-labelledby="reviews">
         <h2 id="reviews" className="text-xl font-bold">

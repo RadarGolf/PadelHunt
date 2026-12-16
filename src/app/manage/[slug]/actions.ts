@@ -230,3 +230,28 @@ export async function moveMedia(slug: string, id: number, step: -1 | 1): Promise
   refreshPage();
   return { ok: true };
 }
+
+/** Spends one of a Gold club's Double XP tokens on a week starting on the chosen day. */
+export async function startDoubleXp(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, club } = await requireClubAccess(slugOf(form));
+  const day = String(form.get("start_day") ?? "").trim();
+  const { error } = await supabase.rpc("start_double_xp", {
+    club_slug: club.slug,
+    start_day: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined,
+  });
+  if (error) return { error: friendlyError(error, "Couldn't book the week. Try again.") };
+  refresh(club.slug);
+  refreshPage();
+  return { ok: true, message: "Booked. Players see 2x XP on your club while it runs." };
+}
+
+/** Cancels a Double XP week that hasn't started, giving the token back. */
+export async function cancelDoubleXp(form: FormData) {
+  const { supabase, club } = await requireClubAccess(slugOf(form));
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id)) return;
+  const { error } = await supabase.rpc("cancel_double_xp", { boost: id });
+  if (error) throw new Error(error.message);
+  refresh(club.slug);
+  refreshPage();
+}
