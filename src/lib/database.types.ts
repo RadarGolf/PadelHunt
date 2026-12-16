@@ -127,6 +127,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_areas_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_boosts": {
@@ -153,6 +159,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_boosts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_claims": {
@@ -179,6 +191,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_claims_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_contacts": {
@@ -205,6 +223,12 @@ isOneToOne: true
 isOneToOne: true
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_contacts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_facilities": {
@@ -231,6 +255,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_facilities_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     },{
       foreignKeyName: "club_facilities_facility_id_fkey"
       columns: ["facility_id"]
@@ -263,6 +293,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_hours_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_invites": {
@@ -289,6 +325,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_invites_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_media": {
@@ -315,6 +357,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_media_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_members": {
@@ -341,6 +389,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_members_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_perks": {
@@ -367,6 +421,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_perks_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_review_stats": {
@@ -393,6 +453,12 @@ isOneToOne: true
 isOneToOne: true
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_review_stats_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_scan_codes": {
@@ -419,6 +485,12 @@ isOneToOne: true
 isOneToOne: true
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_scan_codes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_subscriptions": {
@@ -445,6 +517,12 @@ isOneToOne: true
 isOneToOne: true
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_subscriptions_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"club_wants": {
@@ -471,6 +549,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_wants_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"clubs": {
@@ -497,6 +581,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "clubs_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"coin_events": {
@@ -641,6 +731,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"launch_waitlist": {
+                  Row: {
+                    "club_ids": (number)[],"consent_at": string,"created_at": string,"email": string,"home_area_id": number | null,"id": number,"joined_at": string | null,"source": string | null,"updated_at": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_ids"?: (number)[],"consent_at": string,"created_at"?: string,"email": string,"home_area_id"?: number | null,"id"?: never,"joined_at"?: string | null,"source"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "club_ids"?: (number)[],"consent_at"?: string,"created_at"?: string,"email"?: string,"home_area_id"?: number | null,"id"?: never,"joined_at"?: string | null,"source"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "launch_waitlist_home_area_id_fkey"
+      columns: ["home_area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"level_rewards": {
                   Row: {
                     "active": boolean,"created_at": string,"level": number,"reward_id": number
@@ -737,6 +847,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_notifications_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     },{
       foreignKeyName: "player_notifications_held_reward_id_fkey"
       columns: ["held_reward_id"]
@@ -857,6 +973,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profiles_home_club_id_fkey"
+      columns: ["home_club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"push_tokens": {
@@ -897,6 +1019,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quest_clubs_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     },{
       foreignKeyName: "quest_clubs_quest_id_fkey"
       columns: ["quest_id"]
@@ -1040,6 +1168,12 @@ isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "review_replies_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    },{
       foreignKeyName: "review_replies_review_id_fkey"
       columns: ["review_id"]
 isOneToOne: true
@@ -1077,6 +1211,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"reward_codes": {
@@ -1187,6 +1327,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scan_requests_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"scans": {
@@ -1213,6 +1359,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"settings": {
@@ -1336,6 +1488,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"my_collection": {
@@ -1356,6 +1514,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
     }
                   ]
                 },"my_held_rewards": {
@@ -1439,6 +1603,14 @@ isOneToOne: false
                 },"reward_stock": {
                   Row: {
                     "given": number | null,"remaining": number | null,"reward_id": number,"title": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"waitlist_report": {
+                  Row: {
+                    "club_id": number,"name": string,"picks": number | null,"slug": string,"town": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1630,6 +1802,9 @@ isOneToOne: false
                            },
 "is_pro":
 { Args: { "player": string }; Returns: boolean
+                           },
+"join_waitlist":
+{ Args: { "clubs"?: (number)[],"consent"?: boolean,"email": string,"home_area"?: number,"via"?: string }; Returns: Json
                            },
 "leaderboard":
 { Args: { "area"?: number,"max_rows"?: number,"metric"?: string,"period"?: string,"scope"?: string }; Returns: Json

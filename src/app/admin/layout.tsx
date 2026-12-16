@@ -15,6 +15,7 @@ const nav: { href: string; label: string; soon?: string }[] = [
   { href: "/admin/levels", label: "Levels & XP" },
   { href: "/admin/reviews", label: "Reviews & reports" },
   { href: "/admin/players", label: "Players" },
+  { href: "/admin/waitlist", label: "Waitlist" },
   { href: "/admin/settings", label: "Settings" },
 ];
 
