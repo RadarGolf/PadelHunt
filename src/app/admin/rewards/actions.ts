@@ -39,6 +39,8 @@ export async function addReward(_: FormState, form: FormData): Promise<FormState
     pro_only: form.get("pro_only") === "on",
     kind: form.get("physical") === "on" ? "physical" : "code",
     coin_price: form.get("physical") === "on" ? null : coinPrice,
+    value_pence: pounds(text(form, "value")),
+    code_days: wholeDays(text(form, "code_days")),
     // End of the chosen day, UK time.
     expires_at: expires ? new Date(`${expires}T23:59:59Z`).toISOString() : null,
   });
@@ -128,4 +130,61 @@ export async function markShipment(form: FormData) {
   const { error } = await supabase.rpc("mark_shipment", { shipment: id, new_status: status });
   if (error) throw new Error(error.message);
   refresh();
+}
+
+/** "6" or "6.50" pounds to pence; empty or bad gives null. */
+function pounds(v: string): number | null {
+  const n = Number(v.replace(/^£/, ""));
+  return v && Number.isFinite(n) && n >= 0 && n <= 10_000 ? Math.round(n * 100) : null;
+}
+
+function wholeDays(v: string): number | null {
+  const n = Number(v);
+  return v && Number.isInteger(n) && n >= 1 && n <= 730 ? n : null;
+}
+
+/** Puts a prize on a level of the level road (replacing any prize already there). */
+export async function setLevelPrize(_: FormState, form: FormData): Promise<FormState> {
+  await requireStaff(["editor"]);
+  const level = Number(form.get("level"));
+  const rewardId = Number(form.get("reward_id"));
+  if (!Number.isInteger(level) || level < 2) return { error: "Pick a level from 2 up." };
+  if (!Number.isInteger(rewardId) || rewardId <= 0) return { error: "Pick a reward." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("level_rewards")
+    .upsert({ level, reward_id: rewardId, active: true }, { onConflict: "level" });
+  if (error) return { error: friendlyError(error, "Couldn't save the level prize.") };
+  refresh();
+  return { ok: true, message: `Level ${level} prize saved. Players who reach it from now on get it.` };
+}
+
+export async function removeLevelPrize(form: FormData) {
+  await requireStaff(["editor"]);
+  const level = Number(form.get("level"));
+  if (!Number.isInteger(level)) return;
+  const supabase = await createClient();
+  const { error } = await supabase.from("level_rewards").delete().eq("level", level);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
+/** Marks codes used from a retailer's order report (one code per line). */
+export async function markCodesUsed(_: FormState, form: FormData): Promise<FormState> {
+  await requireStaff(["editor"]);
+  const rewardId = Number(form.get("reward_id"));
+  if (!Number.isInteger(rewardId) || rewardId <= 0) return { error: "Pick a reward." };
+  const file = form.get("file");
+  let body = text(form, "codes");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 2_000_000) return { error: "That file is over 2 MB." };
+    body += "\n" + (await file.text());
+  }
+  const { codes } = parseCodes(body);
+  if (!codes.length) return { error: "No codes found. Paste one per line or upload the retailer's .csv." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("staff_mark_codes_used", { target_reward: rewardId, codes });
+  if (error) return { error: friendlyError(error, "Couldn't mark the codes.") };
+  refresh();
+  return { ok: true, message: `${data ?? 0} of ${codes.length} codes matched and marked used.` };
 }

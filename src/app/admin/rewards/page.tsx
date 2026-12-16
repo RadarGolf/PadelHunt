@@ -2,7 +2,17 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { addRetailer, addReward, markShipment, toggleReward, uploadCodes, setCoinPrice } from "./actions";
+import {
+  addRetailer,
+  addReward,
+  markCodesUsed,
+  markShipment,
+  removeLevelPrize,
+  setCoinPrice,
+  setLevelPrize,
+  toggleReward,
+  uploadCodes,
+} from "./actions";
 
 const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2 text-sm";
 const card = "flex flex-col gap-3 rounded-lg border border-cream/10 p-4";
@@ -10,7 +20,8 @@ const card = "flex flex-col gap-3 rounded-lg border border-cream/10 p-4";
 async function Rewards() {
   await requireStaff(["editor"]);
   const supabase = await createClient();
-  const [{ data: retailers }, { data: rewards }, { data: stock }, { data: shipments }] = await Promise.all([
+  const [{ data: retailers }, { data: rewards }, { data: stock }, { data: shipments }, { data: levelPrizes }, { data: usage }] =
+    await Promise.all([
     supabase.from("retailers").select("id, name, website_url, active").order("name"),
     supabase
       .from("rewards")
@@ -25,15 +36,19 @@ async function Rewards() {
       .in("status", ["needs_address", "address_given", "shipped"])
       .order("created_at", { ascending: true })
       .limit(200),
+    supabase.from("level_rewards").select("level, reward_id, active, rewards ( title, retailers ( name ) )").order("level"),
+    supabase.from("reward_code_report").select("reward_id, used_at"),
   ]);
+  const usedBy = new Map<number, number>();
+  for (const u of usage ?? []) if (u.used_at && u.reward_id != null) usedBy.set(u.reward_id, (usedBy.get(u.reward_id) ?? 0) + 1);
   const stockBy = new Map((stock ?? []).map((s) => [s.reward_id, s]));
 
   return (
     <>
       <p className="text-sm text-cream/60">
-        Players earn these by finishing sponsored quests, or unlock them with coins from levelling up. Each
-        player gets one single-use code per reward, and needs a verified phone number first so nobody can farm
-        codes with extra accounts.
+        Players earn these on the level road and by finishing sponsored quests. Discount codes are a Hunter Pro
+        prize: a free player&apos;s code is held for 30 days in case they go Pro. Each player gets one single-use
+        code per reward.
       </p>
 
       <div className="overflow-x-auto">
@@ -44,6 +59,7 @@ async function Rewards() {
               <th className="py-2 pr-4 font-medium">Retailer</th>
               <th className="py-2 pr-4 font-medium">Codes left</th>
               <th className="py-2 pr-4 font-medium">Given</th>
+              <th className="py-2 pr-4 font-medium">Used</th>
               <th className="py-2 pr-4 font-medium">Coin price</th>
               <th className="py-2 pr-4 font-medium">Live</th>
             </tr>
@@ -70,6 +86,7 @@ async function Rewards() {
                     {r.kind === "physical" ? "Posted" : (s?.remaining ?? 0)}
                   </td>
                   <td className="py-2 pr-4">{s?.given ?? 0}</td>
+                  <td className="py-2 pr-4">{usedBy.get(r.id) ?? 0}</td>
                   <td className="py-2 pr-4">
                     <form action={setCoinPrice} className="flex gap-1">
                       <input type="hidden" name="id" value={r.id} />
@@ -102,7 +119,7 @@ async function Rewards() {
             })}
             {!rewards?.length && (
               <tr>
-                <td colSpan={6} className="py-3 text-cream/50">
+                <td colSpan={7} className="py-3 text-cream/50">
                   No rewards yet. Add a retailer, then a reward, then upload its codes.
                 </td>
               </tr>
@@ -110,6 +127,87 @@ async function Rewards() {
           </tbody>
         </table>
       </div>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">Level road prizes</h2>
+        <p className="text-sm text-cream/60">
+          The prize a player gets for reaching a level (the plan: level 2, then every 5 levels). Only players who reach
+          the level after it&apos;s set get it.
+        </p>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <table className="w-full text-left text-sm">
+            <thead className="text-cream/50">
+              <tr>
+                <th className="py-2 pr-4 font-medium">Level</th>
+                <th className="py-2 pr-4 font-medium">Prize</th>
+                <th className="py-2 pr-4 font-medium" />
+              </tr>
+            </thead>
+            <tbody>
+              {(levelPrizes ?? []).map((lp) => (
+                <tr key={lp.level} className="border-t border-cream/5">
+                  <td className="py-2 pr-4">{lp.level}</td>
+                  <td className="py-2 pr-4">
+                    {lp.rewards?.retailers?.name}: {lp.rewards?.title}
+                  </td>
+                  <td className="py-2 pr-4">
+                    <form action={removeLevelPrize}>
+                      <input type="hidden" name="level" value={lp.level} />
+                      <button className="rounded-md border border-cream/20 px-2 text-xs">Remove</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+              {!levelPrizes?.length && (
+                <tr>
+                  <td colSpan={3} className="py-3 text-cream/50">
+                    No level prizes yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          <div className={card}>
+            <h3 className="font-semibold">Set a level prize</h3>
+            <ActionForm action={setLevelPrize} submit="Save prize">
+              <input name="level" type="number" min={2} max={200} required placeholder="Level" aria-label="Level" className={input} />
+              <select name="reward_id" required aria-label="Reward" className={`${input} bg-ink-900`}>
+                <option value="">Pick a reward</option>
+                {(rewards ?? []).map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.retailers?.name}: {r.title}
+                  </option>
+                ))}
+              </select>
+            </ActionForm>
+          </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">Codes used</h2>
+        <p className="text-sm text-cream/60">
+          Paste the codes from the retailer&apos;s monthly order report to mark them used. That moves them to Used in
+          players&apos; wallets and gives you the numbers for the commission check.{" "}
+          <a href="/admin/rewards/report" className="underline">
+            Download every code given (CSV)
+          </a>
+        </p>
+        <div className={card}>
+          <ActionForm action={markCodesUsed} submit="Mark used" pendingLabel="Checking…">
+            <select name="reward_id" required aria-label="Reward" className={`${input} bg-ink-900`}>
+              <option value="">Pick a reward</option>
+              {(rewards ?? []).map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.retailers?.name}: {r.title}
+                </option>
+              ))}
+            </select>
+            <textarea name="codes" rows={3} placeholder="One code per line" aria-label="Used codes" className={`${input} font-mono`} />
+            <input name="file" type="file" accept=".csv,.txt,text/csv,text/plain" aria-label="Retailer report file" className="text-sm" />
+          </ActionForm>
+        </div>
+      </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">Posted rewards to send</h2>
@@ -239,6 +337,14 @@ async function Rewards() {
             <label className="flex flex-col gap-1 text-sm">
               Coin price (optional: players can unlock it with coins)
               <input name="coin_price" type="number" min={1} placeholder="Not for sale" className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Roughly worth, in £ (for &quot;Pro has saved you £X&quot;)
+              <input name="value" inputMode="decimal" placeholder="6.00" className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Each code lasts (days, optional)
+              <input name="code_days" type="number" min={1} max={730} placeholder="90" className={input} />
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="pro_only" /> Hunter Pro only
