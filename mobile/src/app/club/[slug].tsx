@@ -20,9 +20,6 @@ import { colors, fonts, tierColor } from "@/theme";
 /** The club Gold plan colour (not the gold a player bags). */
 const GOLD = "#F2C14E";
 
-/** The club Gold plan colour (not the gold a player bags). */
-const GOLD = "#F2C14E";
-
 export default function ClubScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
