@@ -20,6 +20,9 @@ import { colors, fonts, tierColor } from "@/theme";
 /** The club Gold plan colour (not the gold a player bags). */
 const GOLD = "#F2C14E";
 
+/** The club Gold plan colour (not the gold a player bags). */
+const GOLD = "#F2C14E";
+
 export default function ClubScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
@@ -110,6 +113,7 @@ export default function ClubScreen() {
 
           {c.videoUri ? <ClubVideo uri={c.videoUri} name={c.name} /> : null}
 
+<<<<<<< HEAD
           {boost ? (
             <Panel glow style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Txt style={{ fontFamily: fonts.display, fontSize: 28, color: colors.orange }}>{boost.multiplier}x</Txt>
@@ -123,6 +127,8 @@ export default function ClubScreen() {
             </Panel>
           ) : null}
 
+=======
+>>>>>>> origin/main
           {c.description ? <Txt style={{ color: colors.white }}>{c.description}</Txt> : null}
 
           <View style={{ flexDirection: "row", gap: 10 }}>
