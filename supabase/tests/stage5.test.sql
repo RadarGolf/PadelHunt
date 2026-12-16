@@ -1,6 +1,11 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(64);
+-- The old phone-check rules (before Hunter Pro); Pro rules are tested in hunter_pro.test.sql.
+update public.settings set value = 'true' where key = 'rewards.require_phone';
+update public.settings set value = 'false' where key = 'rewards.codes_pro_only';
+-- These tests cover every club; Gold-only gating is tested in gold_extras.test.sql.
+update public.settings set value = 'false' where key in ('crowns.gold_only', 'reviews.gold_only');
 
 -- c1 player (old account), c2 rival, c3 club owner of club A, c4 moderator, c5 brand-new account
 insert into auth.users (id, email) values

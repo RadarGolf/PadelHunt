@@ -1,6 +1,9 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(30);
+-- The old phone-check rules (before Hunter Pro); Pro rules are tested in hunter_pro.test.sql.
+update public.settings set value = 'true' where key = 'rewards.require_phone';
+update public.settings set value = 'false' where key = 'rewards.codes_pro_only';
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'editor@test.local'),

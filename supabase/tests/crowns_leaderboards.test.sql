@@ -1,6 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(30);
+-- These tests cover every club; Gold-only gating is tested in gold_extras.test.sql.
+update public.settings set value = 'false' where key in ('crowns.gold_only', 'reviews.gold_only');
 
 -- Three players: d1 and d2 are public, d3 is private. d1 and d2 are friends and share a home town.
 insert into auth.users (id, email) values

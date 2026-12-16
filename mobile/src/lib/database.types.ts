@@ -129,6 +129,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"club_boosts": {
+                  Row: {
+                    "club_id": number,"created_at": string,"created_by": string | null,"ends_at": string,"id": number,"multiplier": number,"source": string,"starts_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": number,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: never,"multiplier"?: number,"source"?: string,"starts_at": string
+                  }
+                  Update: {
+                    "club_id"?: number,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: never,"multiplier"?: number,"source"?: string,"starts_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_boosts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_boosts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"club_claims": {
                   Row: {
                     "club_id": number,"contact_name": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"domain_match": boolean,"id": number,"message": string | null,"phone": string | null,"role_at_club": string,"status": Database["public"]['Enums']["claim_status"],"user_id": string,"work_email": string
@@ -501,6 +527,12 @@ isOneToOne: false
       foreignKeyName: "coin_events_reward_id_fkey"
       columns: ["reward_id"]
 isOneToOne: false
+      referencedRelation: "reward_code_report"
+      referencedColumns: ["reward_id"]
+    },{
+      foreignKeyName: "coin_events_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
       referencedRelation: "reward_stock"
       referencedColumns: ["reward_id"]
     },{
@@ -539,6 +571,50 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"held_rewards": {
+                  Row: {
+                    "expired_at": string | null,"held_at": string,"hold_until": string,"id": number,"level": number | null,"quest_id": number | null,"released_at": string | null,"reward_id": number,"source": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expired_at"?: string | null,"held_at"?: string,"hold_until": string,"id"?: never,"level"?: number | null,"quest_id"?: number | null,"released_at"?: string | null,"reward_id": number,"source": string,"user_id": string
+                  }
+                  Update: {
+                    "expired_at"?: string | null,"held_at"?: string,"hold_until"?: string,"id"?: never,"level"?: number | null,"quest_id"?: number | null,"released_at"?: string | null,"reward_id"?: number,"source"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "held_rewards_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "my_quests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "held_rewards_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "quests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "held_rewards_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "reward_code_report"
+      referencedColumns: ["reward_id"]
+    },{
+      foreignKeyName: "held_rewards_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "reward_stock"
+      referencedColumns: ["reward_id"]
+    },{
+      foreignKeyName: "held_rewards_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "rewards"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"invite_codes": {
                   Row: {
                     "code": string,"created_at": string,"user_id": string
@@ -562,6 +638,50 @@ isOneToOne: true
       columns: ["user_id"]
 isOneToOne: true
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"level_rewards": {
+                  Row: {
+                    "active": boolean,"created_at": string,"level": number,"reward_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"level": number,"reward_id": number
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"level"?: number,"reward_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "level_rewards_level_fkey"
+      columns: ["level"]
+isOneToOne: true
+      referencedRelation: "levels"
+      referencedColumns: ["level"]
+    },{
+      foreignKeyName: "level_rewards_level_fkey"
+      columns: ["level"]
+isOneToOne: true
+      referencedRelation: "my_progress"
+      referencedColumns: ["next_level"]
+    },{
+      foreignKeyName: "level_rewards_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "reward_code_report"
+      referencedColumns: ["reward_id"]
+    },{
+      foreignKeyName: "level_rewards_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "reward_stock"
+      referencedColumns: ["reward_id"]
+    },{
+      foreignKeyName: "level_rewards_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "rewards"
       referencedColumns: ["id"]
     }
                   ]
@@ -595,14 +715,14 @@ isOneToOne: true
                   ]
                 },"player_notifications": {
                   Row: {
-                    "club_id": number | null,"created_at": string,"id": number,"kind": string,"pushed_at": string | null,"read_at": string | null,"user_id": string
+                    "club_id": number | null,"created_at": string,"held_reward_id": number | null,"id": number,"kind": string,"pushed_at": string | null,"read_at": string | null,"stage": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "club_id"?: number | null,"created_at"?: string,"id"?: never,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"user_id": string
+                    "club_id"?: number | null,"created_at"?: string,"held_reward_id"?: number | null,"id"?: never,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"stage"?: string | null,"user_id": string
                   }
                   Update: {
-                    "club_id"?: number | null,"created_at"?: string,"id"?: never,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"user_id"?: string
+                    "club_id"?: number | null,"created_at"?: string,"held_reward_id"?: number | null,"id"?: never,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"stage"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -616,6 +736,18 @@ isOneToOne: false
       columns: ["club_id"]
 isOneToOne: false
       referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_notifications_held_reward_id_fkey"
+      columns: ["held_reward_id"]
+isOneToOne: false
+      referencedRelation: "held_rewards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_notifications_held_reward_id_fkey"
+      columns: ["held_reward_id"]
+isOneToOne: false
+      referencedRelation: "my_held_rewards"
       referencedColumns: ["id"]
     }
                   ]
@@ -643,6 +775,34 @@ isOneToOne: false
                   }
                   Update: {
                     "coins"?: number,"level"?: number,"updated_at"?: string,"user_id"?: string,"xp"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"pro_events": {
+                  Row: {
+                    "created_at": string,"event_id": string,"id": number,"kind": string,"payload": NonNullable<Json>,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"id"?: never,"kind": string,"payload": NonNullable<Json>,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"id"?: never,"kind"?: string,"payload"?: NonNullable<Json>,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"pro_memberships": {
+                  Row: {
+                    "expires_at": string | null,"last_event_id": string | null,"paid_since": string | null,"period": string | null,"product_id": string | null,"referral_code": string | null,"source": string,"started_at": string,"status": string,"updated_at": string,"user_id": string,"will_renew": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expires_at"?: string | null,"last_event_id"?: string | null,"paid_since"?: string | null,"period"?: string | null,"product_id"?: string | null,"referral_code"?: string | null,"source": string,"started_at"?: string,"status": string,"updated_at"?: string,"user_id": string,"will_renew"?: boolean
+                  }
+                  Update: {
+                    "expires_at"?: string | null,"last_event_id"?: string | null,"paid_since"?: string | null,"period"?: string | null,"product_id"?: string | null,"referral_code"?: string | null,"source"?: string,"started_at"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string,"will_renew"?: boolean
                   }
                   Relationships: [
                     
@@ -785,6 +945,12 @@ isOneToOne: false
       foreignKeyName: "quests_reward_id_fkey"
       columns: ["reward_id"]
 isOneToOne: false
+      referencedRelation: "reward_code_report"
+      referencedColumns: ["reward_id"]
+    },{
+      foreignKeyName: "quests_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
       referencedRelation: "reward_stock"
       referencedColumns: ["reward_id"]
     },{
@@ -901,17 +1067,23 @@ isOneToOne: false
                   ]
                 },"reward_codes": {
                   Row: {
-                    "assigned_at": string | null,"assigned_to": string | null,"code": string,"id": number,"reward_id": number,"source": string
+                    "assigned_at": string | null,"assigned_to": string | null,"code": string,"expires_at": string | null,"id": number,"reward_id": number,"source": string,"used_at": string | null,"used_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_at"?: string | null,"assigned_to"?: string | null,"code": string,"id"?: never,"reward_id": number,"source"?: string
+                    "assigned_at"?: string | null,"assigned_to"?: string | null,"code": string,"expires_at"?: string | null,"id"?: never,"reward_id": number,"source"?: string,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Update: {
-                    "assigned_at"?: string | null,"assigned_to"?: string | null,"code"?: string,"id"?: never,"reward_id"?: number,"source"?: string
+                    "assigned_at"?: string | null,"assigned_to"?: string | null,"code"?: string,"expires_at"?: string | null,"id"?: never,"reward_id"?: number,"source"?: string,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "reward_codes_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "reward_code_report"
+      referencedColumns: ["reward_id"]
+    },{
       foreignKeyName: "reward_codes_reward_id_fkey"
       columns: ["reward_id"]
 isOneToOne: false
@@ -941,6 +1113,12 @@ isOneToOne: false
       foreignKeyName: "reward_shipments_reward_id_fkey"
       columns: ["reward_id"]
 isOneToOne: false
+      referencedRelation: "reward_code_report"
+      referencedColumns: ["reward_id"]
+    },{
+      foreignKeyName: "reward_shipments_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
       referencedRelation: "reward_stock"
       referencedColumns: ["reward_id"]
     },{
@@ -953,14 +1131,14 @@ isOneToOne: false
                   ]
                 },"rewards": {
                   Row: {
-                    "active": boolean,"coin_price": number | null,"created_at": string,"details": string | null,"expires_at": string | null,"id": number,"kind": string,"pro_only": boolean,"retailer_id": number,"terms": string | null,"title": string
+                    "active": boolean,"code_days": number | null,"coin_price": number | null,"created_at": string,"details": string | null,"expires_at": string | null,"id": number,"kind": string,"pro_only": boolean,"retailer_id": number,"terms": string | null,"title": string,"value_pence": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"coin_price"?: number | null,"created_at"?: string,"details"?: string | null,"expires_at"?: string | null,"id"?: never,"kind"?: string,"pro_only"?: boolean,"retailer_id": number,"terms"?: string | null,"title": string
+                    "active"?: boolean,"code_days"?: number | null,"coin_price"?: number | null,"created_at"?: string,"details"?: string | null,"expires_at"?: string | null,"id"?: never,"kind"?: string,"pro_only"?: boolean,"retailer_id": number,"terms"?: string | null,"title": string,"value_pence"?: number | null
                   }
                   Update: {
-                    "active"?: boolean,"coin_price"?: number | null,"created_at"?: string,"details"?: string | null,"expires_at"?: string | null,"id"?: never,"kind"?: string,"pro_only"?: boolean,"retailer_id"?: number,"terms"?: string | null,"title"?: string
+                    "active"?: boolean,"code_days"?: number | null,"coin_price"?: number | null,"created_at"?: string,"details"?: string | null,"expires_at"?: string | null,"id"?: never,"kind"?: string,"pro_only"?: boolean,"retailer_id"?: number,"terms"?: string | null,"title"?: string,"value_pence"?: number | null
                   }
                   Relationships: [
                     {
@@ -1085,14 +1263,14 @@ isOneToOne: false
                   ]
                 },"xp_events": {
                   Row: {
-                    "amount": number,"created_at": string,"id": number,"multiplier": number,"quest_id": number | null,"quest_step": number,"reason": string,"scan_id": number | null,"user_id": string
+                    "amount": number,"created_at": string,"id": number,"multiplier": number,"pro": boolean,"quest_id": number | null,"quest_step": number,"reason": string,"scan_id": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"id"?: never,"multiplier"?: number,"quest_id"?: number | null,"quest_step"?: number,"reason": string,"scan_id"?: number | null,"user_id": string
+                    "amount": number,"created_at"?: string,"id"?: never,"multiplier"?: number,"pro"?: boolean,"quest_id"?: number | null,"quest_step"?: number,"reason": string,"scan_id"?: number | null,"user_id": string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"id"?: never,"multiplier"?: number,"quest_id"?: number | null,"quest_step"?: number,"reason"?: string,"scan_id"?: number | null,"user_id"?: string
+                    "amount"?: number,"created_at"?: string,"id"?: never,"multiplier"?: number,"pro"?: boolean,"quest_id"?: number | null,"quest_step"?: number,"reason"?: string,"scan_id"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1166,6 +1344,14 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"my_held_rewards": {
+                  Row: {
+                    "details": string | null,"held_at": string,"hold_until": string,"id": number,"level": number | null,"quest_title": string | null,"retailer": string,"retailer_logo": string | null,"source": string,"title": string,"value_pence": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"my_progress": {
                   Row: {
                     "coins": number,"level": number,"level_title": string | null,"level_xp": number | null,"next_level": number | null,"next_level_coins": number | null,"next_level_xp": number | null,"xp": number
@@ -1184,7 +1370,7 @@ isOneToOne: false
                   ]
                 },"my_rewards": {
                   Row: {
-                    "assigned_at": string | null,"code": string,"details": string | null,"expires_at": string | null,"retailer": string,"terms": string | null,"title": string,"website_url": string | null
+                    "assigned_at": string | null,"code": string,"code_expires_at": string | null,"details": string | null,"expires_at": string | null,"id": number,"retailer": string,"retailer_logo": string | null,"state": string | null,"terms": string | null,"title": string,"used_at": string | null,"value_pence": number | null,"website_url": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1193,6 +1379,14 @@ isOneToOne: false
                 },"my_shipments": {
                   Row: {
                     "address_line1": string | null,"address_line2": string | null,"created_at": string,"details": string | null,"full_name": string | null,"id": number,"postcode": string | null,"shipped_at": string | null,"status": string,"title": string,"town": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"pro_report": {
+                  Row: {
+                    "expires_at": string | null,"handle": string | null,"paid_since": string | null,"period": string | null,"referral_code": string | null,"source": string,"started_at": string,"status": string,"user_id": string,"will_renew": boolean
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1210,6 +1404,14 @@ isOneToOne: false
                            "display_name"?: string | null,"handle"?: never,"held_at"?: string | null,"held_reason"?: string | null,"id"?: string | null,"invited_by"?: string | null,"phone_verified_at"?: string | null
                          }
                         Relationships: [
+                    
+                  ]
+                },"reward_code_report": {
+                  Row: {
+                    "assigned_at": string | null,"code": string,"expires_at": string | null,"retailer": string,"reward": string,"reward_id": number,"used_at": string | null,"used_by": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
                     
                   ]
                 },"reward_stock": {
@@ -1235,6 +1437,9 @@ isOneToOne: false
 "add_club_media":
 { Args: { "media_height"?: number,"media_seconds"?: number,"media_width"?: number,"object_path": string,"target_club": number }; Returns: Json
                            },
+"apply_pro_event":
+{ Args: { "event": Json }; Returns: Json
+                           },
 "apply_quest_coin_names":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1250,14 +1455,26 @@ isOneToOne: false
 "can_edit_club_media":
 { Args: { "target_club": number }; Returns: boolean
                            },
+"cancel_double_xp":
+{ Args: { "boost": number }; Returns: undefined
+                           },
 "choose_club_plan":
 { Args: { "plan_billing": string,"plan_tier": string,"target_club": number }; Returns: Json
+                           },
+"claim_held_rewards":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "claim_pending_rewards":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "club_badge_visits":
 { Args: { "tier": string }; Returns: number
+                           },
+"club_boost_at":
+{ Args: { "at": string,"target_club": number }; Returns: number
+                           },
+"club_boost_status":
+{ Args: { "club_slug": string }; Returns: Json
                            },
 "club_cards":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1266,6 +1483,12 @@ isOneToOne: false
                            },
 "club_crown_board":
 { Args: { "club_slug": string,"max_rows"?: number }; Returns: Json
+                           },
+"club_crown_board_core":
+{ Args: { "club_slug": string,"max_rows"?: number }; Returns: Json
+                           },
+"club_has_crown":
+{ Args: { "target_club": number }; Returns: boolean
                            },
 "club_invite_report":
 { Args: { "max_rows"?: number }; Returns: {
@@ -1293,6 +1516,9 @@ isOneToOne: false
                            },
 "club_tags":
 { Args: { "c": Omit<Database["public"]['Tables']["clubs"]['Row'], Database["public"]['Tables']["clubs"]['ComputedFields']> }; Returns: (string)[]
+                           },
+"club_takes_reviews":
+{ Args: { "target_club": number }; Returns: boolean
                            },
 "club_tier":
 { Args: { "target_club": number }; Returns: string
@@ -1350,6 +1576,9 @@ isOneToOne: false
 "friend_ids":
 { Args: { "target_user": string }; Returns: (string)[]
                            },
+"give_level_reward":
+{ Args: { "reached": number,"target_user": string }; Returns: string
+                           },
 "give_quest_reward":
 { Args: { "q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: string
                            },
@@ -1377,14 +1606,28 @@ isOneToOne: false
 "is_club_member":
 { Args: { "target_club": number }; Returns: boolean
                            },
+"is_pro":
+{ Args: { "player": string }; Returns: boolean
+                           },
 "leaderboard":
 { Args: { "area"?: number,"max_rows"?: number,"metric"?: string,"period"?: string,"scope"?: string }; Returns: Json
+                           },
+"level_road":
+{ Args: { "max_level"?: number }; Returns: Json
                            },
 "link_club_areas_by_boundary":
 { Args: { "target_club": number }; Returns: undefined
                            },
+"live_boosts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "club_id": number,"ends_at": string,"multiplier": number,"slug": string,"starts_at": string
+            }[]
+                           },
 "mark_notifications_read":
 { Args: { "ids"?: (number)[] }; Returns: undefined
+                           },
+"mark_reward_used":
+{ Args: { "code_id": number,"used"?: boolean }; Returns: undefined
                            },
 "mark_shipment":
 { Args: { "new_status": string,"shipment": number }; Returns: undefined
@@ -1419,6 +1662,9 @@ isOneToOne: false
 "my_notifications":
 { Args: { "max_rows"?: number }; Returns: Json
                            },
+"my_pro":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_showcase":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1429,6 +1675,12 @@ isOneToOne: false
 { Args: { "pc": string }; Returns: string
                            },
 "player_insights":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"pro_xp":
+{ Args: { "base": number,"player": string }; Returns: number
+                           },
+"process_held_rewards":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "public_profile":
@@ -1497,6 +1749,9 @@ isOneToOne: false
 "refresh_review_stats":
 { Args: { "target_club": number }; Returns: undefined
                            },
+"release_held_rewards":
+{ Args: { "target_user": string }; Returns: number
+                           },
 "remove_club_media":
 { Args: { "media_id": number }; Returns: string
                            },
@@ -1561,16 +1816,28 @@ isOneToOne: false
 "slugify":
 { Args: { "input": string }; Returns: string
                            },
+"staff_mark_codes_used":
+{ Args: { "codes": (string)[],"target_reward": number }; Returns: number
+                           },
 "staff_session_ok":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "staff_set_club_plan":
 { Args: { "make_active": boolean,"plan_billing": string,"plan_tier": string,"target_club": number }; Returns: undefined
                            },
+"staff_set_pro":
+{ Args: { "target_user": string,"until": string }; Returns: Json
+                           },
+"start_double_xp":
+{ Args: { "as_staff_gift"?: boolean,"club_slug": string,"start_day"?: string }; Returns: Json
+                           },
 "submit_claim":
 { Args: { "contact_name": string,"message"?: string,"phone"?: string,"role_at_club": string,"target_club": number,"work_email": string }; Returns: number
                            },
 "submit_review":
+{ Args: { "atmosphere"?: number,"body"?: string,"club_slug": string,"courts"?: number,"facilities"?: number,"overall": number,"played_month"?: string,"value_score"?: number }; Returns: Json
+                           },
+"submit_review_core":
 { Args: { "atmosphere"?: number,"body"?: string,"club_slug": string,"courts"?: number,"facilities"?: number,"overall": number,"played_month"?: string,"value_score"?: number }; Returns: Json
                            },
 "suggest_county_neighbours":

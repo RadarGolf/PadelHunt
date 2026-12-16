@@ -27,7 +27,7 @@ on conflict (slug) do nothing;
 
 insert into public.settings (key, value, description, is_public) values
   ('site.launch_mode', '"private_beta"', 'private_beta or public', true),
-  ('scan.max_distance_m', '300', 'Maximum distance from the club for a scan to count', false),
+  ('scan.max_distance_m', '100', 'Maximum distance from the club for a scan to count', false),
   ('scan.max_accuracy_m', '150', 'Worst acceptable GPS accuracy for a scan', false),
   ('scan.daily_limit', '30', 'Maximum scans per player per day', false),
   ('reviews.require_scan', 'true', 'Only players who scanned a club can review it', true),
