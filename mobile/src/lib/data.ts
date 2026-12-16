@@ -61,20 +61,49 @@ export type Pin = {
   hasPerk: boolean;
   chappers: boolean;
   facilities: string[];
+  /** The club's plan: Basic or Gold (null = free, not live). Gold is featured and can be rated. */
+  plan: Plan | null;
+  /** Club photos for its card, cover first (only clubs on a plan have any). */
+  photos: Photo[];
+  logo: string | null;
+  /** Booking page, for clubs whose plan includes Book here. */
+  bookingUrl: string | null;
 };
 
+export type Plan = "basic" | "gold";
+export type Photo = { uri: string; width: number | null; height: number | null };
+
+/** Public URL of a file in the club-media storage bucket. */
+export function mediaUri(path: string) {
+  return `${env.supabaseUrl}/storage/v1/object/public/club-media/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+const asPlan = (t: string | null | undefined): Plan | null => (t === "basic" || t === "gold" ? t : null);
+
 export async function getPins(): Promise<Pin[]> {
-  const rows = must(
-    await supabase
+  const [pinRes, cardRes] = await Promise.all([
+    supabase
       .from("club_map_pins")
       .select(
         "id, slug, name, town, lat, lng, partner_status, total_courts, indoor_courts, player_score, review_count, in_quest, has_perk, on_chappers_tour, facilities",
       )
       .order("name"),
-  );
+    supabase.rpc("club_cards"),
+  ]);
+  const rows = must(pinRes);
+  // Plans and photos are extras: if they fail to load, the map still works without them.
+  const cards = new Map((cardRes.data ?? []).map((c) => [c.club_id, c]));
   return (rows ?? [])
     .filter((r) => r.lat != null && r.lng != null)
-    .map((r) => ({
+    .map((r) => {
+      const card = r.id != null ? cards.get(r.id) : undefined;
+      const plan = asPlan(card?.tier);
+      const photos = ((card?.photos as { path: string; width: number | null; height: number | null }[] | null) ?? []).map((p) => ({
+        uri: mediaUri(p.path),
+        width: p.width,
+        height: p.height,
+      }));
+      return {
       id: r.id,
       slug: r.slug,
       name: r.name,
@@ -84,13 +113,19 @@ export async function getPins(): Promise<Pin[]> {
       partner: r.partner_status === "active",
       courts: r.total_courts,
       indoor: r.indoor_courts,
-      score: r.player_score == null ? null : Number(r.player_score),
-      reviews: r.review_count ?? 0,
+      // Ratings are a Gold feature: other clubs show none.
+      score: plan === "gold" && r.player_score != null ? Number(r.player_score) : null,
+      reviews: plan === "gold" ? (r.review_count ?? 0) : 0,
       inQuest: Boolean(r.in_quest),
       hasPerk: Boolean(r.has_perk),
       chappers: r.on_chappers_tour,
       facilities: r.facilities ?? [],
-    }));
+      plan,
+      photos,
+      logo: card?.logo_path ? mediaUri(card.logo_path) : null,
+      bookingUrl: card?.booking_url ?? null,
+    };
+    });
 }
 
 /** QR scans per partner club in the last 90 days (totals only), for ranking town and city search. */
@@ -140,18 +175,29 @@ export async function getClub(slug: string) {
       .maybeSingle();
   if (error) throw new Error(error.message);
   if (!club) return null;
-  const [{ data: pin }, { data: perk }, { data: media }] = await Promise.all([
+  const [{ data: pin }, { data: perk }, { data: media }, { data: tier }] = await Promise.all([
     supabase.from("club_map_pins").select("lat, lng, player_score, review_count").eq("slug", slug).maybeSingle(),
     supabase.from("club_perks").select("title, details").eq("club_id", club.id).eq("active", true).limit(1).maybeSingle(),
     supabase.rpc("club_media_public", { club_slug: slug }),
+    supabase.rpc("club_tier", { target_club: club.id }),
   ]);
-  const url = (path: string) =>
-    `${env.supabaseUrl}/storage/v1/object/public/club-media/${path.split("/").map(encodeURIComponent).join("/")}`;
-  const photos = (media ?? [])
+  const plan = asPlan(tier);
+  const photos: Photo[] = (media ?? [])
     .filter((m) => m.kind === "photo")
-    .map((m) => ({ uri: url(m.path), width: m.width, height: m.height }));
+    .map((m) => ({ uri: mediaUri(m.path), width: m.width, height: m.height }));
   const logo = (media ?? []).find((m) => m.kind === "logo");
-  return { ...club, pin, perk, photos, logoUri: logo ? url(logo.path) : null };
+  const video = (media ?? []).find((m) => m.kind === "video");
+  return {
+    ...club,
+    // Book here comes with Basic and Gold; free clubs keep their link saved but hidden.
+    booking_url: plan ? club.booking_url : null,
+    pin: pin && plan !== "gold" ? { ...pin, player_score: null, review_count: 0 } : pin,
+    perk,
+    plan,
+    photos,
+    logoUri: logo ? mediaUri(logo.path) : null,
+    videoUri: video ? mediaUri(video.path) : null,
+  };
 }
 
 /* ---------- "I want to collect this club" ---------- */
