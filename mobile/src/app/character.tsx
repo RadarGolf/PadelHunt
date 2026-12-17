@@ -13,6 +13,7 @@ import {
   defaultLook,
   fits,
   startersFor,
+  switchBody,
   getWardrobe,
   saveLook,
   saveLookPictures,
@@ -178,11 +179,14 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
         {tab === "face" ? <Swatches label="Eye colour" list={colours("eye")} value={look.eye_colour} onPick={(c) => setLook({ ...look, eye_colour: c })} /> : null}
         {tab === "hair" ? <Swatches label="Hair colour" list={colours("hair")} value={look.hair_colour} onPick={(c) => setLook({ ...look, hair_colour: c })} /> : null}
 
+        {tab === "body" ? <BodyPicker w={w} look={look} onPick={(b) => setLook(switchBody(w, look, b))} /> : null}
+
         {current.slots.map((slot) => {
+          if (slot === "body") return null;
           // Only items that fit this body's gender are offered; the rest come back on a switch.
-          const items = w.items.filter((i) => i.slot === slot && (slot === "body" || fits(w, i, look.body)));
+          const items = w.items.filter((i) => i.slot === slot && fits(w, i, look.body));
           if (!items.length) return null;
-          const worn = slot === "body" ? look.body : look.worn[slot];
+          const worn = look.worn[slot];
           return (
             <View key={slot} style={{ gap: 8 }}>
               <Kicker style={{ paddingHorizontal: 16 }}>{SLOT_LABEL[slot]}</Kicker>
@@ -220,6 +224,62 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
         <Button label={first ? "This is me" : "Save look"} busy={busy} disabled={!dirty} onPress={save} />
       </View>
     </>
+  );
+}
+
+const BUILDS = [
+  { key: "athletic", label: "Athletic" },
+  { key: "broad", label: "Broad" },
+];
+
+/** Female / Male switch over one tile per build (Sam, 17 Dec). A build not drawn yet for that gender shows as coming soon. */
+function BodyPicker({ w, look, onPick }: { w: Wardrobe; look: Look; onPick: (body: Item) => void }) {
+  const current = w.byId.get(look.body);
+  const bodies = w.items.filter((i) => i.slot === "body");
+  const gender = current?.gender ?? "female";
+  const pickGender = (g: "female" | "male") => {
+    if (g === gender) return;
+    const next = bodies.find((b) => b.gender === g && b.build === current?.build) ?? bodies.find((b) => b.gender === g);
+    if (next) {
+      tap();
+      onPick(next);
+    }
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <Kicker style={{ paddingHorizontal: 16 }}>Body</Kicker>
+      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16 }}>
+        <Chip label="Female" active={gender === "female"} onPress={() => pickGender("female")} />
+        <Chip label="Male" active={gender === "male"} onPress={() => pickGender("male")} />
+      </View>
+      <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 16 }}>
+        {BUILDS.map((b) => {
+          const body = bodies.find((i) => i.gender === gender && i.build === b.key);
+          const on = body?.id === look.body;
+          return (
+            <Pressable
+              key={b.key}
+              accessibilityRole="button"
+              accessibilityLabel={body ? `${b.label} build` : `${b.label} build, coming soon`}
+              accessibilityState={{ selected: on, disabled: !body }}
+              disabled={!body}
+              onPress={() => {
+                if (!body) return;
+                tap();
+                onPick(body);
+              }}
+              style={[s.tile, on && s.tileOn, !body && { opacity: 0.4 }]}
+            >
+              {body ? <Character wardrobe={w} look={switchBody(w, look, body)} width={40} /> : null}
+              <Txt v="small" style={{ color: colors.white, fontSize: 12 }}>
+                {b.label}
+              </Txt>
+              {!body ? <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 9, color: colors.grey }}>COMING SOON</Txt> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
