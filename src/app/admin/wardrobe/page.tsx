@@ -17,7 +17,7 @@ async function Wardrobe() {
   const [{ data: items }, { data: featured }, { data: quests }, { data: levelItems }, { data: art }] = await Promise.all([
     supabase
       .from("items")
-      .select("id, name, slot, build, source, rarity, price_coins, brand, limited, stock, active, available_until")
+      .select("id, name, slot, build, gender, source, rarity, price_coins, brand, limited, stock, active, available_until")
       .order("source")
       .order("slot")
       .order("sort")
@@ -77,6 +77,7 @@ async function Wardrobe() {
                     <td className="py-2 pr-4 text-cream/70">
                       {SLOT_LABEL[i.slot as Slot] ?? i.slot}
                       {i.build ? ` · ${i.build}` : ""}
+                      {i.gender ? ` · ${i.gender} only` : ""}
                     </td>
                     <td className="py-2 pr-4 text-cream/70">
                       {SOURCE_LABEL[i.source]} · {i.rarity}

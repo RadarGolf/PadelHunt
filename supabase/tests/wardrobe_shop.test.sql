@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(34);
 
 -- e1 = free player, e2 = Pro player, e3 = a stranger.
 insert into auth.users (id, email) values
@@ -64,6 +64,11 @@ select throws_ok($$ select public.save_look(jsonb_build_object(
   'body', pg_temp.item('body-athletic-male'), 'skin', 'caramel', 'hair_colour', 'jet-black', 'eye_colour', 'blue',
   'worn', jsonb_build_object('top', pg_temp.item('top-classic-tee')))) $$, '22023', 'Pick a top and bottoms',
   'a look always has a top and bottoms on');
+select throws_ok($$ select public.save_look(jsonb_build_object(
+  'body', pg_temp.item('body-athletic-female'), 'skin', 'caramel', 'hair_colour', 'jet-black', 'eye_colour', 'blue',
+  'worn', jsonb_build_object('top', pg_temp.item('top-classic-tee'), 'bottoms', pg_temp.item('bottoms-court-shorts'),
+  'beard', pg_temp.item('beard-stubble')))) $$, '22023', 'That item doesn''t fit this body',
+  'male-only items come off a female body');
 select throws_ok($$ select public.save_look(jsonb_build_object(
   'body', pg_temp.item('body-athletic-male'), 'skin', 'caramel', 'hair_colour', 'jet-black', 'eye_colour', 'blue',
   'worn', jsonb_build_object('top', pg_temp.item('top-night-jersey')))) $$, '42501', null, 'items you don''t own are refused');

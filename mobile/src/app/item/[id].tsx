@@ -13,7 +13,9 @@ import {
   getCoins,
   getPrizeSources,
   getShop,
+  fits,
   getWardrobe,
+  lookFor,
   saveLook,
   setWish,
   waitForCoins,
@@ -130,9 +132,11 @@ export default function ItemScreen() {
   }
 
   async function wearNow() {
+    // An item made for the other gender can't go on this body; the studio lets them switch.
+    if (item!.slot !== "body" && !fits(d!.w, item!, look!.body)) return router.push("/character");
     setBusy(true);
     try {
-      await saveLook(wearing(look!, item!));
+      await saveLook(wearing(look!, item!, d!.w));
       router.replace("/character");
     } catch {
       router.push("/character");
@@ -150,7 +154,7 @@ export default function ItemScreen() {
           {isPrize ? (
             <ItemArt wardrobe={d.w} look={look} item={item} size={240} style={{ opacity: owned ? 1 : 0.5 }} />
           ) : (
-            <Character wardrobe={d.w} look={tryOn ? wearing(look, item) : look} width={170} />
+            <Character wardrobe={d.w} look={tryOn ? wearing(lookFor(d.w, look, item), item, d.w) : look} width={170} />
           )}
           {!isPrize ? (
             <Pressable accessibilityRole="button" accessibilityLabel={wished ? "Remove from wishlist" : "Add to wishlist"} onPress={toggleWish} style={s.heart} hitSlop={10}>
@@ -175,6 +179,7 @@ export default function ItemScreen() {
           </View>
           <Txt v="title">{item.name}</Txt>
           {item.description ? <Txt style={{ color: colors.grey }}>{item.description}</Txt> : null}
+          {item.gender && item.slot !== "body" ? <Txt v="small">Made for {item.gender} bodies.</Txt> : null}
           {onSale?.limited && onSale.stock_left != null && !soldOut ? <Txt v="small">{onSale.stock_left} left</Txt> : null}
         </Animated.View>
 

@@ -787,14 +787,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "active": boolean,"available_from": string | null,"available_until": string | null,"brand": string | null,"build": string | null,"created_at": string,"description": string | null,"id": number,"limited": boolean,"name": string,"price_coins": number | null,"rarity": string,"slot": string,"slug": string,"sort": number,"source": string,"stock": number | null,"updated_at": string,"item_on_sale": boolean | null
+                    "active": boolean,"available_from": string | null,"available_until": string | null,"brand": string | null,"build": string | null,"created_at": string,"description": string | null,"gender": string | null,"id": number,"limited": boolean,"name": string,"price_coins": number | null,"rarity": string,"slot": string,"slug": string,"sort": number,"source": string,"stock": number | null,"updated_at": string,"item_on_sale": boolean | null
                   }
                   ComputedFields: "item_on_sale"
                   Insert: {
-                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: never,"limited"?: boolean,"name": string,"price_coins"?: number | null,"rarity"?: string,"slot": string,"slug": string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
+                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"id"?: never,"limited"?: boolean,"name": string,"price_coins"?: number | null,"rarity"?: string,"slot": string,"slug": string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: never,"limited"?: boolean,"name"?: string,"price_coins"?: number | null,"rarity"?: string,"slot"?: string,"slug"?: string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
+                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"id"?: never,"limited"?: boolean,"name"?: string,"price_coins"?: number | null,"rarity"?: string,"slot"?: string,"slug"?: string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     

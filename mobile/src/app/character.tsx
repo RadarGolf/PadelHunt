@@ -11,6 +11,7 @@ import {
   SLOT_LABEL,
   TABS,
   defaultLook,
+  fits,
   getWardrobe,
   saveLook,
   saveLookPictures,
@@ -114,7 +115,7 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
       return;
     }
     tap();
-    setLook(wearing(look, item));
+    setLook(wearing(look, item, w));
   }
 
   return (
@@ -177,7 +178,8 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
         {tab === "hair" ? <Swatches label="Hair colour" list={colours("hair")} value={look.hair_colour} onPick={(c) => setLook({ ...look, hair_colour: c })} /> : null}
 
         {current.slots.map((slot) => {
-          const items = w.items.filter((i) => i.slot === slot);
+          // Only items that fit this body's gender are offered; the rest come back on a switch.
+          const items = w.items.filter((i) => i.slot === slot && (slot === "body" || fits(w, i, look.body)));
           if (!items.length) return null;
           const worn = slot === "body" ? look.body : look.worn[slot];
           return (
@@ -221,7 +223,7 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
 }
 
 function ItemTile({ w, look, item, on, owned, head, onPress }: { w: Wardrobe; look: Look; item: Item; on: boolean; owned: boolean; head: boolean; onPress: () => void }) {
-  const tried = wearing(look, item);
+  const tried = wearing(look, item, w);
   return (
     <Pressable
       accessibilityRole="button"

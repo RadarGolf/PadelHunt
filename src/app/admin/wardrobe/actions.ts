@@ -28,6 +28,9 @@ function readItem(form: FormData): { error: string } | { fields: ItemFields } {
   if (source === "shop" && price === null) return { error: "Shop items need a price in coins." };
   if (Number.isNaN(stock) || (stock !== null && stock < 1)) return { error: "Stock should be a whole number, or empty." };
   const build = slot === "body" ? text(form, "build") || "athletic" : null;
+  const gender = text(form, "gender") || null;
+  if (gender && !["female", "male"].includes(gender)) return { error: "Pick a gender, or Fits everyone." };
+  if (slot === "body" && !gender) return { error: "A body needs a gender, so outfits switch with it." };
   const from = day(text(form, "available_from"));
   const until = day(text(form, "available_until"), true);
   if (from && until && until <= from) return { error: "The end date should be after the start date." };
@@ -36,6 +39,7 @@ function readItem(form: FormData): { error: string } | { fields: ItemFields } {
       name,
       slot,
       build,
+      gender,
       source,
       rarity,
       price_coins: source === "shop" ? price : null,

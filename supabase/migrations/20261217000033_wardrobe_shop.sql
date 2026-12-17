@@ -73,6 +73,9 @@ create table public.items (
   price_coins integer check (price_coins is null or price_coins between 1 and 1000000),
   brand text check (brand is null or char_length(brand) between 2 and 60),
   limited boolean not null default false,
+  -- Only for items made for one gender: switching a hunter to the other gender takes these off (Sam, 17 Dec).
+  -- Bodies always have one. Empty = fits everyone.
+  gender text check (gender is null or gender in ('female', 'male')),
   stock integer check (stock is null or stock between 1 and 1000000),   -- limited: how many can be sold
   available_from timestamptz,
   available_until timestamptz,
@@ -81,6 +84,7 @@ create table public.items (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check ((slot = 'body') = (build is not null)),
+  check (slot <> 'body' or gender is not null),
   check (source <> 'shop' or price_coins is not null),
   check (available_until is null or available_from is null or available_until > available_from)
 );
@@ -397,6 +401,10 @@ begin
     clean := clean || jsonb_build_object(k, v);
   end loop;
   -- A hunter is never left in underwear: a top (a sports bra counts) and bottoms are always on.
+  if exists (select 1 from jsonb_each_text(clean) w join public.items i on i.id = w.value::bigint
+             where i.gender is not null and i.gender <> (select b.gender from public.items b where b.id = body_id)) then
+    raise exception 'That item doesn''t fit this body' using errcode = '22023';
+  end if;
   if not (clean ? 'top' and clean ? 'bottoms') then
     raise exception 'Pick a top and bottoms' using errcode = '22023';
   end if;
@@ -566,10 +574,12 @@ declare
   t text;
   r record;
 begin
+  insert into public.items (slug, name, slot, build, gender, source, rarity, price_coins, description, active, sort) values
+    ('body-athletic-female', 'Athletic Female', 'body', 'athletic', 'female', 'starter', 'common', null, null, true, 1),
+    ('body-athletic-male', 'Athletic Male', 'body', 'athletic', 'male', 'starter', 'common', null, null, true, 2),
+    ('body-broad-male', 'Broad Male', 'body', 'broad', 'male', 'starter', 'common', null, null, true, 3)
+  on conflict (slug) do nothing;
   insert into public.items (slug, name, slot, build, source, rarity, price_coins, description, active, sort) values
-    ('body-athletic-female', 'Athletic', 'body', 'athletic', 'starter', 'common', null, null, true, 1),
-    ('body-athletic-male', 'Athletic', 'body', 'athletic', 'starter', 'common', null, null, true, 2),
-    ('body-broad-male', 'Broad', 'body', 'broad', 'starter', 'common', null, null, true, 3),
     ('eyes-round', 'Round', 'eyes', null, 'starter', 'common', null, null, true, 1),
     ('eyes-almond', 'Almond', 'eyes', null, 'starter', 'common', null, null, true, 2),
     ('brows-soft', 'Soft', 'brows', null, 'starter', 'common', null, null, true, 1),
@@ -593,6 +603,9 @@ begin
     ('headwear-black-cap', 'Black Cap', 'headwear', null, 'shop', 'common', 150, 'Six-panel cap with the PadelHunt icon.', true, 12),
     ('wrist-sweatband', 'Sweatband', 'wrist', null, 'shop', 'common', 150, 'Black towelling band with the PadelHunt icon.', true, 13)
   on conflict (slug) do nothing;
+  -- Gender-only stand-ins; everything else fits every body.
+  update public.items set gender = 'male' where slug in ('beard-stubble', 'beard-short') and gender is null;
+  update public.items set gender = 'female' where slug = 'hair-box-braids' and gender is null;
 
   -- Bodies and hands: coloured ahead for each skin tone (no white fill layer yet).
   foreach t in array tones loop

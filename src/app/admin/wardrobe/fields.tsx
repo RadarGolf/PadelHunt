@@ -11,6 +11,7 @@ export type ItemValues = {
   description?: string | null;
   slot?: string;
   build?: string | null;
+  gender?: string | null;
   source?: string;
   rarity?: string;
   price_coins?: number | null;
@@ -72,6 +73,14 @@ export function ItemFields({ item = {} }: { item?: ItemValues }) {
         <select name="build" defaultValue={item.build ?? "athletic"} className={select}>
           <option value="athletic">Athletic</option>
           <option value="broad">Broad</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Gender (only if it&apos;s made for one; bodies must pick)
+        <select name="gender" defaultValue={item.gender ?? ""} className={select}>
+          <option value="">Fits everyone</option>
+          <option value="female">Female only</option>
+          <option value="male">Male only</option>
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">

@@ -43,6 +43,8 @@ export type Item = {
   description: string | null;
   slot: Slot;
   build: string | null;
+  /** Set only on items made for one gender (and on bodies). */
+  gender: "female" | "male" | null;
   source: "starter" | "shop" | "prize";
   rarity: Rarity;
   price: number | null;
@@ -85,6 +87,7 @@ const toItem = (r: Record<string, unknown>): Item => ({
   description: (r.description as string | null) ?? null,
   slot: r.slot as Slot,
   build: (r.build as string | null) ?? null,
+  gender: (r.gender as Item["gender"]) ?? null,
   source: r.source as Item["source"],
   rarity: r.rarity as Rarity,
   price: (r.price_coins as number | null) ?? null,
@@ -104,7 +107,7 @@ const toLook = (j: Record<string, unknown>): Look => ({
 /** Everything the studio needs in one go. A signed-out visitor gets the free kit and no look. */
 export async function getWardrobe(userId: string | null): Promise<Wardrobe> {
   const [items, art, colours, starters, mine, look, wish] = await Promise.all([
-    supabase.from("items").select("id, slug, name, description, slot, build, source, rarity, price_coins, brand, limited").eq("active", true).order("sort"),
+    supabase.from("items").select("id, slug, name, description, slot, build, gender, source, rarity, price_coins, brand, limited").eq("active", true).order("sort"),
     supabase.from("item_art").select("item_id, build, layer, variant, part, tone, path"),
     supabase.from("character_colours").select("kind, code, name, hex").eq("active", true).order("sort"),
     supabase.from("starter_looks").select("name, look").eq("active", true).order("sort"),
@@ -222,10 +225,39 @@ export const SLOT_BOX: Record<Slot, { cx: number; cy: number; size: number }> = 
   racket: { cx: 0.17, cy: 0.88, size: 0.7 },
 };
 
+/** Whether an item can go on a body: items made for one gender only go on that gender's bodies. */
+export const fits = (w: Pick<Wardrobe, "byId">, item: Item, bodyId: number) =>
+  !item.gender || item.gender === w.byId.get(bodyId)?.gender;
+
+/**
+ * Changes the body. Switching gender takes off anything made only for the other gender and puts that
+ * slot back to the new gender's base look (the first starter look on such a body); colours stay.
+ */
+export function switchBody(w: Pick<Wardrobe, "byId" | "starters">, look: Look, body: Item): Look {
+  const to = body.gender;
+  if (!to || w.byId.get(look.body)?.gender === to) return { ...look, body: body.id };
+  const base = w.starters.find((st) => w.byId.get(st.look.body)?.gender === to)?.look;
+  const worn: Look["worn"] = {};
+  for (const [slot, id] of Object.entries(look.worn) as [Slot, number][]) {
+    const it = w.byId.get(id);
+    if (it && (!it.gender || it.gender === to)) worn[slot] = id;
+    else if (base?.worn[slot] != null) worn[slot] = base.worn[slot];
+  }
+  return { ...look, body: body.id, worn };
+}
+
 /** Puts an item on a look (try-on), keeping everything else. */
-export function wearing(look: Look, item: Item): Look {
-  if (item.slot === "body") return { ...look, body: item.id };
+export function wearing(look: Look, item: Item, w?: Pick<Wardrobe, "byId" | "starters">): Look {
+  if (item.slot === "body") return w ? switchBody(w, look, item) : { ...look, body: item.id };
   return { ...look, worn: { ...look.worn, [item.slot]: item.id } };
+}
+
+/** For trying on an item made for the other gender: the look on a body that fits it. */
+export function lookFor(w: Pick<Wardrobe, "byId" | "starters" | "items">, look: Look, item: Item): Look {
+  if (item.slot === "body" || !item.gender || fits(w, item, look.body)) return look;
+  const body = w.items.find((i) => i.slot === "body" && i.gender === item.gender && i.build === w.byId.get(look.body)?.build)
+    ?? w.items.find((i) => i.slot === "body" && i.gender === item.gender);
+  return body ? switchBody(w, look, body) : look;
 }
 
 /* ---------- the Shop ---------- */
