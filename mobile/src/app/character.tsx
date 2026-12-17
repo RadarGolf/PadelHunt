@@ -130,7 +130,7 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
               <Character wardrobe={w} look={look} width={56} crop="head" />
             </View>
             <Txt v="small" style={{ fontSize: 11 }}>
-              In lists
+              Your icon
             </Txt>
           </View>
           <Pressable accessibilityRole="button" onPress={() => router.push("/shop")} style={s.shopLink} hitSlop={8}>

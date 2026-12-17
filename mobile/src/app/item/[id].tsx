@@ -7,6 +7,8 @@ import { useAuth } from "@/lib/auth";
 import {
   RARITY_COLOUR,
   buyItem,
+  coinsToPence,
+  pounds,
   defaultLook,
   getCoins,
   getPrizeSources,
@@ -214,7 +216,7 @@ export default function ItemScreen() {
                 {short} coins short. Top up in the Shop or keep hunting.
               </Txt>
             ) : null}
-            {moneyProduct ? <Button kind="secondary" label="Or Buy It With Money" disabled={busy} onPress={buyWithMoney} /> : null}
+            {moneyProduct ? <Button kind="secondary" label={`Buy For ${pounds(coinsToPence(onSale.price, d.shop.pence_per_100))}`} disabled={busy} onPress={buyWithMoney} /> : null}
           </View>
         )}
         {!owned && onSale && canShop ? (

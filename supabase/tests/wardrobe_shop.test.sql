@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(33);
 
 -- e1 = free player, e2 = Pro player, e3 = a stranger.
 insert into auth.users (id, email) values
@@ -57,8 +57,13 @@ select is((select count(*)::int from public.coin_events where reason = 'spend'),
 -- Looks
 select lives_ok($$ select public.save_look(jsonb_build_object(
   'body', pg_temp.item('body-athletic-male'), 'skin', 'caramel', 'hair_colour', 'jet-black', 'eye_colour', 'blue',
-  'worn', jsonb_build_object('glasses', pg_temp.item('glasses-sport-shades'), 'top', pg_temp.item('top-classic-tee')))) $$,
+  'worn', jsonb_build_object('glasses', pg_temp.item('glasses-sport-shades'), 'top', pg_temp.item('top-classic-tee'),
+  'bottoms', pg_temp.item('bottoms-court-shorts')))) $$,
   'a look with owned items saves');
+select throws_ok($$ select public.save_look(jsonb_build_object(
+  'body', pg_temp.item('body-athletic-male'), 'skin', 'caramel', 'hair_colour', 'jet-black', 'eye_colour', 'blue',
+  'worn', jsonb_build_object('top', pg_temp.item('top-classic-tee')))) $$, '22023', 'Pick a top and bottoms',
+  'a look always has a top and bottoms on');
 select throws_ok($$ select public.save_look(jsonb_build_object(
   'body', pg_temp.item('body-athletic-male'), 'skin', 'caramel', 'hair_colour', 'jet-black', 'eye_colour', 'blue',
   'worn', jsonb_build_object('top', pg_temp.item('top-night-jersey')))) $$, '42501', null, 'items you don''t own are refused');

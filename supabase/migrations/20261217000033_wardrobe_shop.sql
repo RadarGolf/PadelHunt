@@ -396,6 +396,10 @@ begin
     end if;
     clean := clean || jsonb_build_object(k, v);
   end loop;
+  -- A hunter is never left in underwear: a top (a sports bra counts) and bottoms are always on.
+  if not (clean ? 'top' and clean ? 'bottoms') then
+    raise exception 'Pick a top and bottoms' using errcode = '22023';
+  end if;
   insert into public.player_looks as pl (user_id, body_item_id, skin, hair_colour, eye_colour, worn, expression, updated_at)
   values (uid, body_id, look ->> 'skin', look ->> 'hair_colour', look ->> 'eye_colour', clean,
           coalesce(nullif(look ->> 'expression', ''), 'neutral'), now())
