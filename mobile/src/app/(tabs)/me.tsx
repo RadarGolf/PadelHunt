@@ -4,6 +4,8 @@ import Animated from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
+import { defaultLook, getWardrobe } from "@/lib/character";
+import { Character } from "@/ui/Character";
 import { getCollection, getMyCrowns, getPlayer, getPro, getProfile, getRewards, getShipments, getShowcase, useLoad } from "@/lib/data";
 import { CrownIcon } from "@/ui/icons";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
@@ -17,7 +19,7 @@ export default function MeScreen() {
   const uid = session?.user.id;
   const data = useLoad(async () => {
     if (!uid) return null;
-    const [player, profile, collection, showcase, codes, posted, crowns, pro] = await Promise.all([
+    const [player, profile, collection, showcase, codes, posted, crowns, pro, wardrobe] = await Promise.all([
       getPlayer(uid),
       getProfile(uid),
       getCollection(),
@@ -26,10 +28,11 @@ export default function MeScreen() {
       getShipments().catch(() => []),
       getMyCrowns().catch(() => []),
       getPro().catch(() => null),
+      getWardrobe(uid).catch(() => null),
     ]);
     const rewards = { length: codes.length + posted.filter((x) => x.status !== "cancelled").length };
     const needsAddress = posted.some((x) => x.status === "needs_address");
-    return { player, profile, collection, showcase, rewards, needsAddress, crowns, pro };
+    return { player, profile, collection, showcase, rewards, needsAddress, crowns, pro, wardrobe };
   }, [uid]);
 
   if (!session) {
@@ -62,12 +65,18 @@ export default function MeScreen() {
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_SPACE + insets.bottom + 24, paddingHorizontal: 16, gap: 14 }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <View style={s.avatar}>
-          <Glow size={120} opacity={0.35} style={{ left: -24, top: -24 }} />
-          <Txt v="title" style={{ color: colors.black }}>
-            {name.replace("@", "").slice(0, 1).toUpperCase()}
-          </Txt>
-        </View>
+        {d?.wardrobe?.look ? (
+          <View style={s.head}>
+            <Character wardrobe={d.wardrobe} look={d.wardrobe.look} width={68} crop="head" />
+          </View>
+        ) : (
+          <View style={s.avatar}>
+            <Glow size={120} opacity={0.35} style={{ left: -24, top: -24 }} />
+            <Txt v="title" style={{ color: colors.black }}>
+              {name.replace("@", "").slice(0, 1).toUpperCase()}
+            </Txt>
+          </View>
+        )}
         <View style={{ flex: 1, gap: 2 }}>
           <Txt v="title" numberOfLines={1}>
             {name}
@@ -108,6 +117,25 @@ export default function MeScreen() {
               </Panel>
             </Pressable>
           </Animated.View>
+
+          {d.wardrobe && defaultLook(d.wardrobe) ? (
+            <Animated.View entering={rise(60)}>
+              <Panel style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                <Character wardrobe={d.wardrobe} look={defaultLook(d.wardrobe)!} width={78} style={{ opacity: d.wardrobe.look ? 1 : 0.5 }} />
+                <View style={{ flex: 1, gap: 8 }}>
+                  <Kicker>Your hunter</Kicker>
+                  <Txt v="small">
+                    {d.wardrobe.look ? "Change your look any time. New gear drops in the Shop every week." : "Pick a body, face, hair and kit. Friends see your hunter on the leaderboards."}
+                  </Txt>
+                  <Button
+                    label={d.wardrobe.look ? "Customise" : "Make your hunter"}
+                    onPress={() => router.push(d.wardrobe!.look ? "/character" : { pathname: "/character", params: { first: "1" } })}
+                  />
+                  <Button kind="secondary" label="Shop" onPress={() => router.push("/shop")} />
+                </View>
+              </Panel>
+            </Animated.View>
+          ) : null}
 
           <Animated.View entering={rise(80)}>
             <Pressable accessibilityRole="button" accessibilityHint="Opens the level road" onPress={() => router.push("/level-road")}>
@@ -257,6 +285,7 @@ function Stat({ label, value, onPress }: { label: string; value: string; onPress
 
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.black },
+  head: { width: 72, height: 72, borderRadius: 36, overflow: "hidden", backgroundColor: colors.panel2, borderWidth: 2, borderColor: colors.orange, alignItems: "center", justifyContent: "center" },
   avatar: {
     width: 72,
     height: 72,

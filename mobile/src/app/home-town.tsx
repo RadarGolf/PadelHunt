@@ -5,11 +5,12 @@ import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
+import { saveGender } from "@/lib/character";
 import { getProfile, searchAreas } from "@/lib/data";
 import { clearPendingScan, collect, pendingScan } from "@/lib/scanflow";
 import { supabase } from "@/lib/supabase";
 import { Field } from "@/ui/Field";
-import { Button, Kicker, Panel, Txt, tap } from "@/ui/kit";
+import { Button, Chip, Kicker, Panel, Txt, tap } from "@/ui/kit";
 import { colors } from "@/theme";
 
 type Area = { id: number; name: string; parent: string; kind: string };
@@ -23,11 +24,18 @@ export default function HomeTown() {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Area[]>([]);
   const [area, setArea] = useState<Area | null>(null);
+  const [gender, setGender] = useState<"female" | "male" | "unsaid" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!uid) return;
+    supabase
+      .from("player_details")
+      .select("gender")
+      .eq("user_id", uid)
+      .maybeSingle()
+      .then(({ data }) => data?.gender && setGender(data.gender as "female" | "male" | "unsaid"));
     getProfile(uid).then((p) => {
       if (p?.handle) {
         setHandle(p.handle);
@@ -49,7 +57,14 @@ export default function HomeTown() {
     setError(null);
     const h = handle.trim().replace(/^@/, "");
     if (!/^[A-Za-z0-9_]{3,24}$/.test(h)) return setError("Usernames are 3 to 24 letters, numbers or underscores.");
+    if (!gender) return setError("Pick one for your hunter, or Prefer not to say.");
     setBusy(true);
+    try {
+      await saveGender(uid, gender);
+    } catch {
+      setBusy(false);
+      return setError("Couldn't save. Try again.");
+    }
     const update: { handle?: string; home_area_id?: number } = {};
     if (h !== orig) update.handle = h;
     if (area) update.home_area_id = area.id;
@@ -74,6 +89,16 @@ export default function HomeTown() {
         <Txt v="small">Your home town sets your local quests and leaderboards. You can change it later in Settings.</Txt>
 
         <Field label="Username" value={handle} onChangeText={setHandle} autoCapitalize="none" autoCorrect={false} placeholder="e.g. samhunts" />
+        <View style={{ gap: 8 }}>
+          <Txt v="small" style={{ color: colors.white }}>
+            Gender. Your hunter starts on this body.
+          </Txt>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Chip label="Female" active={gender === "female"} onPress={() => setGender("female")} />
+            <Chip label="Male" active={gender === "male"} onPress={() => setGender("male")} />
+            <Chip label="Prefer not to say" active={gender === "unsaid"} onPress={() => setGender("unsaid")} />
+          </View>
+        </View>
         <Field label="Home town" value={q} onChangeText={setQ} placeholder="Start typing a town or city" autoCorrect={false} />
 
         {area ? (
