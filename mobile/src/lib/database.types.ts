@@ -911,6 +911,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"player_details": {
+                  Row: {
+                    "gender": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "gender"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "gender"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"player_items": {
                   Row: {
                     "acquired_at": string,"how": string,"item_id": number,"user_id": string

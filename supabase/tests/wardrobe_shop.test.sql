@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(36);
 
 -- e1 = free player, e2 = Pro player, e3 = a stranger.
 insert into auth.users (id, email) values
@@ -119,6 +119,16 @@ select ok(not exists (select 1 from public.player_items where user_id = '0000000
   'a free player does not get the quest''s item prize');
 select ok(exists (select 1 from public.player_items where user_id = '00000000-0000-0000-0000-0000000000e2'
   and item_id = pg_temp.item('top-night-jersey') and how = 'prize'), 'a Pro player does');
+
+-- Gender from account set-up is private
+select pg_temp.as_user('e1');
+insert into public.player_details (user_id, gender) values ('00000000-0000-0000-0000-0000000000e1', 'female');
+select pg_temp.as_user('e2');
+select is((select count(*)::int from public.player_details), 0, 'other players can''t see your gender');
+reset role;
+set local role anon;
+select throws_ok($$ select * from public.player_details $$, '42501', null, 'anon can''t read gender');
+reset role;
 
 select * from finish();
 rollback;

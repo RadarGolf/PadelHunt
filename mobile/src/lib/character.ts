@@ -73,6 +73,8 @@ export type Wardrobe = {
   look: Look | null;
   headPath: string | null;
   starters: { name: string; look: Look }[];
+  /** From account set-up: a new hunter starts on this gender's body. */
+  gender: "female" | "male" | "unsaid" | null;
 };
 
 function must<T>(r: { data: T | null; error: { message: string } | null }): T {
@@ -106,7 +108,7 @@ const toLook = (j: Record<string, unknown>): Look => ({
 
 /** Everything the studio needs in one go. A signed-out visitor gets the free kit and no look. */
 export async function getWardrobe(userId: string | null): Promise<Wardrobe> {
-  const [items, art, colours, starters, mine, look, wish] = await Promise.all([
+  const [items, art, colours, starters, mine, look, wish, details] = await Promise.all([
     supabase.from("items").select("id, slug, name, description, slot, build, gender, source, rarity, price_coins, brand, limited").eq("active", true).order("sort"),
     supabase.from("item_art").select("item_id, build, layer, variant, part, tone, path"),
     supabase.from("character_colours").select("kind, code, name, hex").eq("active", true).order("sort"),
@@ -116,6 +118,7 @@ export async function getWardrobe(userId: string | null): Promise<Wardrobe> {
       ? supabase.from("player_looks").select("body_item_id, skin, hair_colour, eye_colour, worn, expression, head_path").eq("user_id", userId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     userId ? supabase.from("wishlist").select("item_id").eq("user_id", userId) : Promise.resolve({ data: [], error: null }),
+    userId ? supabase.from("player_details").select("gender").eq("user_id", userId).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
   const list = (must(items) ?? []).map((r) => toItem(r as Record<string, unknown>));
   const owned = new Set<number>([
@@ -132,12 +135,28 @@ export async function getWardrobe(userId: string | null): Promise<Wardrobe> {
     wishlist: new Set(((must(wish) ?? []) as { item_id: number }[]).map((r) => r.item_id)),
     look: l ? toLook({ ...l, body: l.body_item_id }) : null,
     headPath: l?.head_path ?? null,
+    gender: ((details.data as { gender: string | null } | null)?.gender ?? null) as Wardrobe["gender"],
     starters: ((must(starters) ?? []) as { name: string; look: Record<string, unknown> }[]).map((s) => ({ name: s.name, look: toLook(s.look) })),
   };
 }
 
 /** The look a player starts from before saving one: the first starter look. */
-export const defaultLook = (w: Wardrobe): Look | null => w.look ?? w.starters[0]?.look ?? null;
+export const defaultLook = (w: Wardrobe): Look | null =>
+  w.look ??
+  w.starters.find((st) => w.byId.get(st.look.body)?.gender === w.gender)?.look ??
+  w.starters[0]?.look ??
+  null;
+
+/** Starter looks for the player's gender first (first-run picker). */
+export const startersFor = (w: Wardrobe) =>
+  [...w.starters].sort(
+    (a, b) => Number(w.byId.get(b.look.body)?.gender === w.gender) - Number(w.byId.get(a.look.body)?.gender === w.gender),
+  );
+
+export async function saveGender(userId: string, gender: "female" | "male" | "unsaid"): Promise<void> {
+  const { error } = await supabase.from("player_details").upsert({ user_id: userId, gender, updated_at: new Date().toISOString() });
+  if (error) throw new Error("Couldn't save. Try again.");
+}
 
 export async function saveLook(look: Look): Promise<void> {
   const { error } = await supabase.rpc("save_look", { look: look as never });

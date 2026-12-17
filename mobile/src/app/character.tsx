@@ -12,6 +12,7 @@ import {
   TABS,
   defaultLook,
   fits,
+  startersFor,
   getWardrobe,
   saveLook,
   saveLookPictures,
@@ -146,7 +147,7 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
           <Animated.View entering={rise(40)} style={{ gap: 8 }}>
             <Kicker style={{ paddingHorizontal: 16 }}>Start from a look</Kicker>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
-              {w.starters.map((st) => (
+              {startersFor(w).map((st) => (
                 <Pressable
                   key={st.name}
                   accessibilityRole="button"

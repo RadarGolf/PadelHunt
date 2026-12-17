@@ -196,6 +196,21 @@ create policy player_looks_read on public.player_looks for select
 revoke all on public.player_looks from anon;
 revoke insert, update, delete on public.player_looks from authenticated;
 
+-- Asked at account set-up (Sam, 17 Dec) so a new hunter starts on that gender's body. Private: owner and staff only.
+create table public.player_details (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  gender text check (gender is null or gender in ('female', 'male', 'unsaid')),
+  updated_at timestamptz not null default now()
+);
+alter table public.player_details enable row level security;
+create policy player_details_read on public.player_details for select
+  using (user_id = (select auth.uid()) or public.has_staff_role());
+create policy player_details_insert on public.player_details for insert
+  with check (user_id = (select auth.uid()));
+create policy player_details_update on public.player_details for update
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.player_details from anon;
+
 create table public.wishlist (
   user_id uuid not null references auth.users (id) on delete cascade,
   item_id bigint not null references public.items (id) on delete cascade,
