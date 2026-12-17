@@ -1,8 +1,10 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
 import { dayLabel, type Board, type BoardMetric, type CrownBoard, type FeedItem } from "@/lib/data";
+import { getHeads } from "@/lib/character";
 import { CrownIcon } from "@/ui/icons";
 import { Kicker, Panel, Txt } from "@/ui/kit";
 import { colors, fonts, radius } from "@/theme";
@@ -23,9 +25,12 @@ export function RankRow({
   me,
   crown,
   suffix,
+  head,
 }: {
   rank: number;
   handle: string;
+  /** The player's saved hunter head, when they've made one. */
+  head?: string;
   name: string | null;
   score: number;
   me: boolean;
@@ -40,9 +45,13 @@ export function RankRow({
     >
       <Txt style={[s.rank, rank <= 3 && { color: colors.orange }]}>{rank}</Txt>
       <View style={[s.avatar, me && { backgroundColor: colors.orange }]}>
-        <Txt style={{ fontFamily: fonts.display, fontSize: 14, color: me ? colors.black : colors.white }}>
-          {handle.slice(0, 1).toUpperCase()}
-        </Txt>
+        {head ? (
+          <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+        ) : (
+          <Txt style={{ fontFamily: fonts.display, fontSize: 14, color: me ? colors.black : colors.white }}>
+            {handle.slice(0, 1).toUpperCase()}
+          </Txt>
+        )}
       </View>
       <View style={{ flex: 1 }}>
         <Txt v="h2" style={{ fontSize: 15 }} numberOfLines={1}>
@@ -61,8 +70,25 @@ export function RankRow({
 }
 
 /** A full leaderboard with the "how far to the next place" line on top. */
+/** Hunter heads for a list of handles (friends and public players), loaded after the list shows. */
+export function useHeads(handles: string[]) {
+  const [heads, setHeads] = useState<Map<string, string>>(new Map());
+  const key = handles.join(",");
+  useEffect(() => {
+    let live = true;
+    getHeads(key ? key.split(",") : [])
+      .then((m) => live && setHeads(m))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return heads;
+}
+
 export function BoardList({ board }: { board: Board }) {
   const me = board.me;
+  const heads = useHeads(board.rows.map((r) => r.handle));
   const meShown = board.rows.some((r) => r.me);
   return (
     <View style={{ gap: 8 }}>
@@ -89,7 +115,7 @@ export function BoardList({ board }: { board: Board }) {
       ) : null}
       {board.rows.map((r, i) => (
         <Animated.View key={`${r.handle}-${r.rank}`} entering={rise(cascade(i, 0, 10))}>
-          <RankRow {...r} suffix={unit(board.metric, r.score)} />
+          <RankRow {...r} head={heads.get(r.handle)} suffix={unit(board.metric, r.score)} />
         </Animated.View>
       ))}
       {me && !meShown ? (
@@ -149,6 +175,7 @@ export function CrownCard({ board, compact }: { board: CrownBoard; compact?: boo
 
 /** Friend or home-town activity. Days only, never times. */
 export function FeedList({ items }: { items: FeedItem[] }) {
+  const heads = useHeads(items.map((it) => it.handle));
   return (
     <View style={{ gap: 8 }}>
       {items.map((it, i) => (
@@ -163,9 +190,13 @@ export function FeedList({ items }: { items: FeedItem[] }) {
           >
             <Panel style={s.feedRow}>
               <View style={s.avatar}>
-                <Txt style={{ fontFamily: fonts.display, fontSize: 14, color: colors.white }}>
-                  {it.handle.slice(0, 1).toUpperCase()}
-                </Txt>
+                {heads.get(it.handle) ? (
+                  <Image source={{ uri: heads.get(it.handle) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+                ) : (
+                  <Txt style={{ fontFamily: fonts.display, fontSize: 14, color: colors.white }}>
+                    {it.handle.slice(0, 1).toUpperCase()}
+                  </Txt>
+                )}
               </View>
               <View style={{ flex: 1 }}>
                 <Txt style={{ fontSize: 15 }}>
@@ -206,6 +237,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.greyDark,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
   crownBadge: {
     width: 44,

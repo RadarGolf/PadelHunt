@@ -74,6 +74,9 @@ export default function RootLayout() {
               <Stack.Screen name="pro" options={{ animation: "slide_from_bottom" }} />
               <Stack.Screen name="level-road" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="showcase" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="character" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="shop" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="item/[id]" options={{ animation: "slide_from_bottom" }} />
               <Stack.Screen name="review/[slug]" options={{ animation: "slide_from_bottom" }} />
             </Stack>
           </AuthProvider>

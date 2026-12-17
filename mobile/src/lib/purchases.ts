@@ -1,5 +1,5 @@
 import { Linking, Platform } from "react-native";
-import Purchases, { PACKAGE_TYPE, type PurchasesPackage } from "react-native-purchases";
+import Purchases, { PACKAGE_TYPE, PRODUCT_CATEGORY, type PurchasesPackage, type PurchasesStoreProduct } from "react-native-purchases";
 import { env } from "./env";
 
 /**
@@ -43,6 +43,31 @@ export async function buyPlan(userId: string, pkg: PurchasesPackage, referral?: 
   if (code) await Purchases.setAttributes({ referral_code: code });
   try {
     await Purchases.purchasePackage(pkg);
+    return "bought";
+  } catch (e) {
+    if ((e as { userCancelled?: boolean | null }).userCancelled) return "cancelled";
+    throw new Error("The purchase didn't go through. You haven't been charged.");
+  }
+}
+
+/* ---------- coins (consumables): packs, and single items bought for money ---------- */
+
+/** The store's own products and prices for our coin product ids. Empty until RevenueCat is connected. */
+export async function getCoinProducts(userId: string, ids: string[]): Promise<Map<string, PurchasesStoreProduct>> {
+  if (!purchasesReady() || !ids.length) return new Map();
+  await startPurchases(userId);
+  const list = await Purchases.getProducts(ids, PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+  return new Map(list.map((p) => [p.identifier, p]));
+}
+
+/**
+ * Buys coins. The store tells our server through the RevenueCat webhook, which credits the coins once
+ * (never twice for the same store event); the app then waits for the new balance.
+ */
+export async function buyCoins(userId: string, product: PurchasesStoreProduct): Promise<BuyResult> {
+  await startPurchases(userId);
+  try {
+    await Purchases.purchaseStoreProduct(product);
     return "bought";
   } catch (e) {
     if ((e as { userCancelled?: boolean | null }).userCancelled) return "cancelled";

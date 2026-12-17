@@ -5,6 +5,8 @@ import Animated, { LinearTransition } from "react-native-reanimated";
 import { cascade, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
+import { getQuestPrizeItems } from "@/lib/character";
+import { LockIcon } from "@/ui/icons";
 import { getPlayer, getPro, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
 import { QuestCoin } from "@/ui/coin";
 import { Rays } from "@/ui/fx";
@@ -39,6 +41,7 @@ export default function QuestsScreen() {
   const player = useLoad(() => (session ? getPlayer(session.user.id) : Promise.resolve(null)), [session?.user.id]);
   const pro = useLoad(() => (session ? getPro() : Promise.resolve(null)), [session?.user.id]);
   const isPro = !!pro.data?.pro;
+  const prizes = useLoad(() => getQuestPrizeItems().catch(() => new Map<number, { id: number; name: string }>()), []);
   const [tab, setTab] = useState<Tab>("you");
   const [open, setOpen] = useState<number | null>(null);
   const [openBook, setOpenBook] = useState<string | null>(null);
@@ -273,6 +276,18 @@ export default function QuestsScreen() {
                           .filter(Boolean)
                           .join(" · ")}
                       </Txt>
+                      {prizes.data?.get(q.id) ? (
+                        <Pressable
+                          accessibilityRole="link"
+                          onPress={() => router.push({ pathname: "/item/[id]", params: { id: String(prizes.data!.get(q.id)!.id) } })}
+                          style={{ flexDirection: "row", alignItems: "center", gap: 6, opacity: isPro ? 1 : 0.55 }}
+                        >
+                          {!isPro ? <LockIcon size={14} color={colors.orange} /> : null}
+                          <Txt v="small" style={{ color: colors.orange }}>
+                            {isPro ? "Gear prize" : "Hunter Pro gear prize"}: {prizes.data.get(q.id)!.name} ›
+                          </Txt>
+                        </Pressable>
+                      ) : null}
                     </Animated.View>
                   ) : null}
                 </Panel>

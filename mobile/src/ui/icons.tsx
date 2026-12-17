@@ -87,3 +87,14 @@ export const PlaceIcon = ({ size = 20, color }: P) => (
     <Circle cx="12" cy="9.5" r="2.5" />
   </Svg>
 );
+export const LockIcon = ({ size = 18, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Rect x="5" y="11" width="14" height="10" rx="2" />
+    <Path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </Svg>
+);
+export const HeartIcon = ({ size = 22, color, filled }: P & { filled?: boolean }) => (
+  <Svg {...base(size, color)} fill={filled ? color : "none"}>
+    <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
+  </Svg>
+);

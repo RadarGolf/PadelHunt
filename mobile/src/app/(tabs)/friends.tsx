@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Share, StyleSheet, TextInput, View } from "react-native";
+import { Image, ScrollView, Share, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,7 +18,7 @@ import {
   type BoardPeriod,
   type BoardScope,
 } from "@/lib/data";
-import { BoardList, FeedList } from "@/ui/boards";
+import { BoardList, FeedList, useHeads } from "@/ui/boards";
 import { QuestCoin } from "@/ui/coin";
 import { Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Txt } from "@/ui/kit";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
@@ -31,6 +31,7 @@ export default function FriendsScreen() {
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<"feed" | "boards" | "crew">("feed");
+  const heads = useHeads((friends.data ?? []).map((f) => f.handle));
 
   if (!session) {
     return (
@@ -143,7 +144,7 @@ export default function FriendsScreen() {
               </Kicker>
               {incoming.map((f) => (
                 <Panel key={f.userId} style={s.row}>
-                  <Avatar name={f.handle} />
+                  <Avatar name={f.handle} head={heads.get(f.handle)} />
                   <View style={{ flex: 1 }}>
                     <Txt v="h2" style={{ fontSize: 16 }}>
                       @{f.handle}
@@ -171,7 +172,7 @@ export default function FriendsScreen() {
             {mates.map((f, i) => (
               <Animated.View key={f.userId} entering={rise(cascade(i, 0, 8))}>
                 <Panel style={s.row}>
-                  <Avatar name={f.handle} />
+                  <Avatar name={f.handle} head={heads.get(f.handle)} />
                   <View style={{ flex: 1 }}>
                     <Txt v="h2" style={{ fontSize: 16 }}>
                       {f.displayName || `@${f.handle}`}
@@ -317,12 +318,16 @@ function BoardsTab() {
   );
 }
 
-function Avatar({ name }: { name: string }) {
+function Avatar({ name, head }: { name: string; head?: string }) {
   return (
-    <View style={s.avatar}>
-      <Txt style={{ fontFamily: fonts.display, fontSize: 16, color: colors.black }}>
-        {name.slice(0, 1).toUpperCase()}
-      </Txt>
+    <View style={[s.avatar, { overflow: "hidden" }]}>
+      {head ? (
+        <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+      ) : (
+        <Txt style={{ fontFamily: fonts.display, fontSize: 16, color: colors.black }}>
+          {name.slice(0, 1).toUpperCase()}
+        </Txt>
+      )}
     </View>
   );
 }
