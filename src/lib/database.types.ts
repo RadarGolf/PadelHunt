@@ -2226,6 +2226,9 @@ isOneToOne: false
               "id": number,"kind": Database["public"]['Enums']["area_kind"],"name": string,"parent": string
             }[]
                            },
+"seed_flora_wardrobe":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "seed_standin_wardrobe":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
