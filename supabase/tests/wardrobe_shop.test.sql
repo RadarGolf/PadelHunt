@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(42);
 
 -- e1 = free player, e2 = Pro player, e3 = a stranger.
 insert into auth.users (id, email) values
@@ -143,6 +143,8 @@ select is((select count(*)::int from public.item_art where item_id = pg_temp.ite
   'a unisex top has a file for each of the four bodies');
 select is((select count(*)::int from public.level_items where level = 9), 2, 'level 9 gives the whole shell suit');
 select is((select count(*)::int from public.level_items where level = 11), 0, 'level 11 is left empty for now');
+select is((select count(*)::int from public.item_art where layer = 'nose' and part in ('fill', 'flat')), 0,
+  'noses carry no skin of their own, so no edge shows on the face');
 
 select * from finish();
 rollback;
