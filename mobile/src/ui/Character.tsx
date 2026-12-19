@@ -20,8 +20,8 @@ type Props = {
 /** Explicit size for each layer: on the web an image otherwise takes its file's own pixel size. */
 const fit = (width: number, height: number) => ({ position: "absolute" as const, left: 0, top: 0, width, height });
 
-/** Head box on the shared canvas (fractions of width/height), from the stand-in layers. */
-const HEAD = { cx: 0.53, top: 0.004, size: 0.48 };
+/** Head box on the shared canvas (fractions of width/height), centred on the face of the Flora kit (Sam, 19 Dec). */
+const HEAD = { cx: 0.52, top: 0.045, size: 0.48 };
 
 /**
  * Draws a hunter from stacked transparent layers, back to front. White "fill" parts take the player's
