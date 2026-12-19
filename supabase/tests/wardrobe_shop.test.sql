@@ -137,7 +137,7 @@ select is((select count(*)::int from public.items i
              and not exists (select 1 from public.item_art a where a.item_id = i.id
                               and a.build in ('any', b.build) and a.gender in ('any', b.gender))), 0,
   'every live item has art for each body it fits');
-select ok((select bool_and(opacity = 0.4) from public.item_art where item_id = pg_temp.item('beard-5-oclock')),
+select ok((select bool_and(abs(opacity - 0.4) < 0.001) from public.item_art where item_id = pg_temp.item('beard-5-oclock')),
   'the 5 o''clock shadow is drawn at 40%');
 select is((select count(*)::int from public.item_art where item_id = pg_temp.item('top-classic-tee') and layer = 'top'), 4,
   'a unisex top has a file for each of the four bodies');
