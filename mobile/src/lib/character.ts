@@ -5,10 +5,20 @@ import { pickLayers, type Art } from "./layers";
 
 export { LAYERS, type Art } from "./layers";
 
+/** Expressions every face part and beard is drawn in (the mouth follows the expression). */
+export const EXPRESSIONS = [
+  { key: "neutral", label: "Neutral" },
+  { key: "happy", label: "Happy" },
+  { key: "cheeky", label: "Cheeky" },
+  { key: "focused", label: "Focused" },
+  { key: "celebrating", label: "Celebrating" },
+  { key: "shocked", label: "Shocked" },
+] as const;
+
 /**
  * The hunter's character: items, art layers, looks and the coin Shop.
  * The drawing rules match src/lib/wardrobe.ts on the web (Admin previews); keep the two in step.
- * Today's art is the Flora stand-in kit bundled in the app ("app:" paths). Finished art is uploaded in
+ * Today's art is the approved Flora kit bundled in the app ("app:" paths). Finished art is uploaded in
  * Admin > Wardrobe and loads from the wardrobe bucket with no app update.
  */
 
@@ -110,7 +120,7 @@ const toLook = (j: Record<string, unknown>): Look => ({
 export async function getWardrobe(userId: string | null): Promise<Wardrobe> {
   const [items, art, colours, starters, mine, look, wish, details] = await Promise.all([
     supabase.from("items").select("id, slug, name, description, slot, build, gender, source, rarity, price_coins, brand, limited").eq("active", true).order("sort"),
-    supabase.from("item_art").select("item_id, build, layer, variant, part, tone, path"),
+    supabase.from("item_art").select("item_id, build, gender, layer, variant, part, tone, path, opacity"),
     supabase.from("character_colours").select("kind, code, name, hex").eq("active", true).order("sort"),
     supabase.from("starter_looks").select("name, look").eq("active", true).order("sort"),
     userId ? supabase.from("player_items").select("item_id").eq("user_id", userId) : Promise.resolve({ data: [], error: null }),
@@ -205,7 +215,7 @@ export function layersFor(w: Pick<Wardrobe, "art" | "byId" | "colours">, look: L
   const skin = colour("skin", look.skin);
   const hair = colour("hair", look.hair_colour);
   const eye = colour("eye", look.eye_colour);
-  return pickLayers(w.art, ids, { build: body?.build ?? "athletic", tone: look.skin, expression: look.expression, hat: Boolean(look.worn.headwear) })
+  return pickLayers(w.art, ids, { build: body?.build ?? "athletic", gender: body?.gender ?? "any", tone: look.skin, expression: look.expression, hat: Boolean(look.worn.headwear) })
     .map((a) => {
       const source = a.path.startsWith("app:")
         ? STAND_IN_ART[a.path.slice(4)]
@@ -216,7 +226,7 @@ export function layersFor(w: Pick<Wardrobe, "art" | "byId" | "colours">, look: L
         else if (["hairf", "hairb", "beard", "brow"].includes(a.layer)) tint = hair;
         else if (a.layer === "eye") tint = eye;
       }
-      return { key: `${a.item_id}-${a.layer}-${a.part}`, source, tint };
+      return { key: `${a.item_id}-${a.layer}-${a.part}`, source, tint, opacity: a.opacity ?? 1 };
     })
     .filter((l) => l.source != null);
 }

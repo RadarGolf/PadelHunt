@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 import { useAuth } from "@/lib/auth";
 import {
+  EXPRESSIONS,
   OPTIONAL,
   SLOT_LABEL,
   TABS,
@@ -141,7 +142,7 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
           </Pressable>
         </View>
         <Txt v="small" style={{ textAlign: "center", paddingHorizontal: 32 }}>
-          Stand-in drawings while the finished art is made.
+          Draft drawings for now. The finished artwork will replace them.
         </Txt>
 
         {first && w.starters.length ? (
@@ -176,6 +177,16 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
         </ScrollView>
 
         {tab === "body" ? <Swatches label="Skin" list={colours("skin")} value={look.skin} onPick={(c) => setLook({ ...look, skin: c })} /> : null}
+        {tab === "face" ? (
+          <View style={{ gap: 8 }}>
+            <Kicker style={{ paddingHorizontal: 16 }}>Expression</Kicker>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+              {EXPRESSIONS.map((e) => (
+                <Chip key={e.key} label={e.label} active={look.expression === e.key} onPress={() => { tap(); setLook({ ...look, expression: e.key }); }} />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
         {tab === "face" ? <Swatches label="Eye colour" list={colours("eye")} value={look.eye_colour} onPick={(c) => setLook({ ...look, eye_colour: c })} /> : null}
         {tab === "hair" ? <Swatches label="Hair colour" list={colours("hair")} value={look.hair_colour} onPick={(c) => setLook({ ...look, hair_colour: c })} /> : null}
 
@@ -185,7 +196,8 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
           if (slot === "body") return null;
           // Only items that fit this body's gender are offered; the rest come back on a switch.
           const items = w.items.filter((i) => i.slot === slot && fits(w, i, look.body));
-          if (!items.length) return null;
+          // A slot with one fixed choice (the mouth follows the expression) needs no row.
+          if (!items.length || (items.length === 1 && !OPTIONAL.includes(slot) && look.worn[slot] === items[0].id)) return null;
           const worn = look.worn[slot];
           return (
             <View key={slot} style={{ gap: 8 }}>

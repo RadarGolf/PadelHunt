@@ -4,8 +4,8 @@ import { colors, fonts } from "@/theme";
 import { MetalCoin } from "./coin";
 import { SLOT_BOX, layersFor, type Look, type Slot, type Wardrobe } from "@/lib/character";
 
-/** Art canvas is 9:16 today (Flora stand-ins); the finished kit is padded to the same shape. */
-export const CHAR_RATIO = 851 / 480;
+/** Art canvas is 9:16 (576 x 1024 Flora kit); the finished kit is padded to the same shape. */
+export const CHAR_RATIO = 1024 / 576;
 
 type Props = {
   wardrobe: Pick<Wardrobe, "art" | "byId" | "colours">;
@@ -37,7 +37,7 @@ export const Character = memo(function Character({ wardrobe, look, width, crop =
       <View style={[{ width, height: width, overflow: "hidden" }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={{ position: "absolute", width: full, height: h, left: -(HEAD.cx * full - width / 2), top: -HEAD.top * h }}>
           {layers.map((l) => (
-            <Image key={l.key} source={l.source} style={[fit(W, W * CHAR_RATIO), l.tint ? { tintColor: l.tint } : null]} resizeMode="contain" />
+            <Image key={l.key} source={l.source} style={[fit(W, W * CHAR_RATIO), l.tint ? { tintColor: l.tint } : null, l.opacity < 1 ? { opacity: l.opacity } : null]} resizeMode="contain" />
           ))}
         </View>
       </View>
@@ -47,7 +47,7 @@ export const Character = memo(function Character({ wardrobe, look, width, crop =
   return (
     <View style={[{ width, height: width * CHAR_RATIO }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {layers.map((l) => (
-        <Image key={l.key} source={l.source} style={[fit(W, W * CHAR_RATIO), l.tint ? { tintColor: l.tint } : null]} resizeMode="contain" />
+        <Image key={l.key} source={l.source} style={[fit(W, W * CHAR_RATIO), l.tint ? { tintColor: l.tint } : null, l.opacity < 1 ? { opacity: l.opacity } : null]} resizeMode="contain" />
       ))}
     </View>
   );
@@ -75,7 +75,7 @@ export const ItemArt = memo(function ItemArt({
     <View style={[{ width: size, height: size, overflow: "hidden" }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={{ position: "absolute", width: full, height: full * CHAR_RATIO, left: -(box.cx * full - size / 2), top: -(box.cy * full - size / 2) }}>
         {layers.map((l) => (
-          <Image key={l.key} source={l.source} style={[fit(W, W * CHAR_RATIO), l.tint ? { tintColor: l.tint } : null]} resizeMode="contain" />
+          <Image key={l.key} source={l.source} style={[fit(W, W * CHAR_RATIO), l.tint ? { tintColor: l.tint } : null, l.opacity < 1 ? { opacity: l.opacity } : null]} resizeMode="contain" />
         ))}
       </View>
     </View>

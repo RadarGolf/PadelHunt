@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(41);
 
 -- e1 = free player, e2 = Pro player, e3 = a stranger.
 insert into auth.users (id, email) values
@@ -129,6 +129,20 @@ reset role;
 set local role anon;
 select throws_ok($$ select * from public.player_details $$, '42501', null, 'anon can''t read gender');
 reset role;
+
+-- The Flora kit (19 Dec): art for every body an item fits, 5 o'clock = stubble at 40%, levels can give several items
+select is((select count(*)::int from public.items i
+           cross join (values ('athletic', 'female'), ('broad', 'female'), ('athletic', 'male'), ('broad', 'male')) as b (build, gender)
+           where i.active and i.slot <> 'body' and (i.gender is null or i.gender = b.gender)
+             and not exists (select 1 from public.item_art a where a.item_id = i.id
+                              and a.build in ('any', b.build) and a.gender in ('any', b.gender))), 0,
+  'every live item has art for each body it fits');
+select ok((select bool_and(opacity = 0.4) from public.item_art where item_id = pg_temp.item('beard-5-oclock')),
+  'the 5 o''clock shadow is drawn at 40%');
+select is((select count(*)::int from public.item_art where item_id = pg_temp.item('top-classic-tee') and layer = 'top'), 4,
+  'a unisex top has a file for each of the four bodies');
+select is((select count(*)::int from public.level_items where level = 9), 2, 'level 9 gives the whole shell suit');
+select is((select count(*)::int from public.level_items where level = 11), 0, 'level 11 is left empty for now');
 
 select * from finish();
 rollback;

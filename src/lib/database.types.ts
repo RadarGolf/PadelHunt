@@ -767,14 +767,14 @@ isOneToOne: true
                   ]
                 },"item_art": {
                   Row: {
-                    "build": string,"created_at": string,"id": number,"item_id": number,"layer": string,"part": string,"path": string,"tone": string,"variant": string
+                    "build": string,"created_at": string,"gender": string,"id": number,"item_id": number,"layer": string,"opacity": number,"part": string,"path": string,"tone": string,"variant": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "build"?: string,"created_at"?: string,"id"?: never,"item_id": number,"layer": string,"part"?: string,"path": string,"tone"?: string,"variant"?: string
+                    "build"?: string,"created_at"?: string,"gender"?: string,"id"?: never,"item_id": number,"layer": string,"opacity"?: number,"part"?: string,"path": string,"tone"?: string,"variant"?: string
                   }
                   Update: {
-                    "build"?: string,"created_at"?: string,"id"?: never,"item_id"?: number,"layer"?: string,"part"?: string,"path"?: string,"tone"?: string,"variant"?: string
+                    "build"?: string,"created_at"?: string,"gender"?: string,"id"?: never,"item_id"?: number,"layer"?: string,"opacity"?: number,"part"?: string,"path"?: string,"tone"?: string,"variant"?: string
                   }
                   Relationships: [
                     {
