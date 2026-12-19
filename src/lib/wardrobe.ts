@@ -42,26 +42,26 @@ export const SLOT_LABEL: Record<Slot, string> = {
   racket: "Racket",
 };
 
-/** The 18 drawing layers, back to front (designer brief, 16 Dec: glasses sit under hats). */
+/** The 18 drawing layers, back to front (Sam, 18 Dec): the top sits over the racket hand and wristband, the nose is the top face layer, glasses sit under hats. */
 export const LAYERS = [
   "hairb",
   "body",
   "sock",
   "shoe",
   "btm",
+  "rack",
+  "hand",
+  "wrist",
   "top",
-  "nose",
   "mark",
   "mouth",
   "eye",
   "brow",
   "beard",
+  "nose",
   "hairf",
   "glas",
   "head",
-  "wrist",
-  "rack",
-  "hand",
 ] as const;
 export type Layer = (typeof LAYERS)[number];
 
@@ -104,7 +104,11 @@ export function coinsToPence(coins: number, pencePer100: number): number {
 }
 
 /** A pack's price after its discount, in pence. */
-export function packPence(coins: number, pencePer100: number, discountPct: number | null | undefined): number {
+export function packPence(
+  coins: number,
+  pencePer100: number,
+  discountPct: number | null | undefined,
+): number {
   const full = coinsToPence(coins, pencePer100);
   return Math.round(full * (1 - Math.min(Math.max(discountPct ?? 0, 0), 90) / 100));
 }
@@ -123,25 +127,31 @@ export function artUrl(path: string, supabaseUrl: string): string {
 export type ArtRow = {
   item_id: number;
   build: string;
+  gender: string;
   layer: string;
   variant: string;
   part: string;
   tone: string;
   path: string;
+  opacity: number;
 };
 
 /**
- * Picks the art to draw for a set of items, back to front: the item's build (or "any"), the skin tone's
- * coloured stand-in when one exists, the expression's variant when there is one, tucked hair under a hat.
+ * Picks the art to draw for a set of items, back to front: the file made for the body's build and gender when
+ * there is one (then build only, then gender only, then one-size), the skin tone's coloured version when one
+ * exists, the expression's variant when there is one, tucked hair under a hat.
  */
 export function pickLayers(
   art: ArtRow[],
-  opts: { build: string; tone: string; expression?: string; hat?: boolean },
+  opts: { build: string; gender?: string; tone: string; expression?: string; hat?: boolean },
 ): ArtRow[] {
   const expression = opts.expression ?? "neutral";
+  const gender = opts.gender ?? "any";
   const byKey = new Map<string, ArtRow[]>();
   for (const a of art) {
     if (a.build !== "any" && a.build !== opts.build) continue;
+    const g = a.gender ?? "any";
+    if (g !== "any" && g !== gender) continue;
     const k = `${a.item_id}:${a.layer}`;
     byKey.set(k, [...(byKey.get(k) ?? []), a]);
   }
@@ -158,10 +168,13 @@ export function pickLayers(
             ? "neutral"
             : "";
     const v = rows.filter((r) => r.variant === wantVariant);
-    const build = v.some((r) => r.build === opts.build) ? v.filter((r) => r.build === opts.build) : v;
-    const toned = build.filter((r) => r.tone === opts.tone);
-    const pick = toned.length ? toned : build.filter((r) => r.tone === "");
-    out.push(...(pick.length ? pick : build.slice(0, 1)));
+    if (!v.length) continue;
+    const score = (r: ArtRow) => (r.build === opts.build ? 2 : 0) + ((r.gender ?? "any") === gender ? 1 : 0);
+    const best = Math.max(...v.map(score));
+    const fit = v.filter((r) => score(r) === best);
+    const toned = fit.filter((r) => r.tone === opts.tone);
+    const pick = toned.length ? toned : fit.filter((r) => r.tone === "");
+    out.push(...(pick.length ? pick : fit.slice(0, 1)));
   }
   const partOrder = ["fill", "flat", "shade", "line"];
   return out.sort(
@@ -169,4 +182,38 @@ export function pickLayers(
       LAYERS.indexOf(a.layer as Layer) - LAYERS.indexOf(b.layer as Layer) ||
       partOrder.indexOf(a.part) - partOrder.indexOf(b.part),
   );
+}
+
+/** The four bodies (Sam, 18 Dec): every item needs art for each body its gender fits (unisex = all four). */
+export const BODIES = [
+  { build: "athletic", gender: "female" },
+  { build: "broad", gender: "female" },
+  { build: "athletic", gender: "male" },
+  { build: "broad", gender: "male" },
+] as const;
+
+/** Bodies an item fits that have no art for it yet, e.g. ["broad male"]. Empty = ready to go live. */
+export function missingBodies(
+  item: { slot: string; gender: string | null },
+  art: Pick<ArtRow, "build" | "gender">[],
+): string[] {
+  if (item.slot === "body") return art.length ? [] : ["its body"];
+  return BODIES.filter((b) => !item.gender || item.gender === b.gender)
+    .filter(
+      (b) =>
+        !art.some(
+          (a) =>
+            (a.build === "any" || a.build === b.build) &&
+            ((a.gender ?? "any") === "any" || a.gender === b.gender),
+        ),
+    )
+    .map((b) => `${b.build} ${b.gender}`);
+}
+
+/** Which colour tints a white "fill" file on this layer. */
+export function tintFor(layer: string): "skin" | "hair" | "eye" | null {
+  if (["body", "hand", "nose"].includes(layer)) return "skin";
+  if (["hairf", "hairb", "beard", "brow"].includes(layer)) return "hair";
+  if (layer === "eye") return "eye";
+  return null;
 }

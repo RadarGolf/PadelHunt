@@ -4,12 +4,13 @@ import { refresh } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { friendlyError, type FormState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
-import { LAYERS, RARITIES, SLOTS, SOURCES, itemSlug, titleCase } from "@/lib/wardrobe";
+import { LAYERS, RARITIES, SLOTS, SOURCES, itemSlug, missingBodies, titleCase } from "@/lib/wardrobe";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const whole = (v: string) => (v === "" ? null : Number.isInteger(Number(v)) ? Number(v) : NaN);
 // A date picked in Admin starts at UK midnight (00:00Z in winter; good enough for a drop's day).
-const day = (v: string, end = false) => (v ? new Date(`${v}T${end ? "23:59:59" : "00:00:00"}Z`).toISOString() : null);
+const day = (v: string, end = false) =>
+  v ? new Date(`${v}T${end ? "23:59:59" : "00:00:00"}Z`).toISOString() : null;
 
 type ItemFields = Record<string, unknown>;
 
@@ -24,9 +25,11 @@ function readItem(form: FormData): { error: string } | { fields: ItemFields } {
   if (!(SLOTS as readonly string[]).includes(slot)) return { error: "Pick a slot." };
   if (!(SOURCES as readonly string[]).includes(source)) return { error: "Pick how players get it." };
   if (!(RARITIES as readonly string[]).includes(rarity)) return { error: "Pick a rarity." };
-  if (Number.isNaN(price) || (price !== null && (price < 1 || price > 1_000_000))) return { error: "Price should be whole coins." };
+  if (Number.isNaN(price) || (price !== null && (price < 1 || price > 1_000_000)))
+    return { error: "Price should be whole coins." };
   if (source === "shop" && price === null) return { error: "Shop items need a price in coins." };
-  if (Number.isNaN(stock) || (stock !== null && stock < 1)) return { error: "Stock should be a whole number, or empty." };
+  if (Number.isNaN(stock) || (stock !== null && stock < 1))
+    return { error: "Stock should be a whole number, or empty." };
   const build = slot === "body" ? text(form, "build") || "athletic" : null;
   const gender = text(form, "gender") || null;
   if (gender && !["female", "male"].includes(gender)) return { error: "Pick a gender, or Fits everyone." };
@@ -75,14 +78,19 @@ export async function saveItem(_: FormState, form: FormData): Promise<FormState>
   const supabase = await createClient();
   const active = form.get("active") === "on";
   if (active) {
-    const { data: art } = await supabase.from("item_art").select("build").eq("item_id", id);
-    const builds = new Set((art ?? []).map((a) => a.build));
-    if (!builds.size) return { error: "Upload its art before switching it on." };
-    if (read.fields.slot !== "body" && !builds.has("any") && !(builds.has("athletic") && builds.has("broad"))) {
-      return { error: "It needs art for both builds (Athletic and Broad), or one file for any body, before it goes live." };
-    }
+    const { data: art } = await supabase.from("item_art").select("build, gender").eq("item_id", id);
+    if (!art?.length) return { error: "Upload its art before switching it on." };
+    // Female items need both female bodies, male items both male bodies, unisex all four (Sam, 18 Dec).
+    const missing = missingBodies(
+      { slot: String(read.fields.slot), gender: (read.fields.gender as string | null) ?? null },
+      art,
+    );
+    if (missing.length) return { error: `It still needs art for ${missing.join(", ")} before it goes live.` };
   }
-  const { error } = await supabase.from("items").update({ ...read.fields, active } as never).eq("id", id);
+  const { error } = await supabase
+    .from("items")
+    .update({ ...read.fields, active } as never)
+    .eq("id", id);
   if (error) return { error: friendlyError(error, "Couldn't save the item.") };
   refresh();
   return { ok: true, message: "Saved." };
@@ -93,14 +101,19 @@ export async function uploadArt(_: FormState, form: FormData): Promise<FormState
   const itemId = Number(form.get("item_id"));
   const layer = text(form, "layer");
   const build = text(form, "build") || "any";
+  const gender = text(form, "gender") || "any";
+  const opacity = Number(text(form, "opacity") || "100") / 100;
   const part = text(form, "part") || "flat";
   const variant = text(form, "variant").toLowerCase();
   const tone = text(form, "tone").toLowerCase();
   const file = form.get("file");
   if (!(LAYERS as readonly string[]).includes(layer)) return { error: "Pick a layer." };
   if (!["any", "athletic", "broad"].includes(build)) return { error: "Pick a build." };
+  if (!["any", "female", "male"].includes(gender)) return { error: "Pick a body gender." };
+  if (!(opacity > 0 && opacity <= 1)) return { error: "Opacity is 1 to 100%." };
   if (!["flat", "fill", "shade", "line"].includes(part)) return { error: "Pick a part." };
-  if (!/^[a-z_-]{0,30}$/.test(variant) || !/^[a-z0-9-]{0,40}$/.test(tone)) return { error: "Variant and tone are short lower-case codes." };
+  if (!/^[a-z_-]{0,30}$/.test(variant) || !/^[a-z0-9-]{0,40}$/.test(tone))
+    return { error: "Variant and tone are short lower-case codes." };
   if (!(file instanceof File) || !file.size) return { error: "Pick a file." };
   if (file.size > 5_000_000) return { error: "Art files must be under 5 MB." };
   const ext = { "image/png": "png", "image/webp": "webp", "image/svg+xml": "svg" }[file.type];
@@ -108,15 +121,20 @@ export async function uploadArt(_: FormState, form: FormData): Promise<FormState
   const supabase = await createClient();
   const { data: item } = await supabase.from("items").select("slug").eq("id", itemId).maybeSingle();
   if (!item) return { error: "That item doesn't exist." };
-  const path = `${item.slug}/${[layer, build, variant || "base", part, tone || "all"].join("_")}_${Date.now()}.${ext}`;
-  const up = await supabase.storage.from("wardrobe").upload(path, file, { contentType: file.type, upsert: false });
+  const path = `${item.slug}/${[layer, build, gender, variant || "base", part, tone || "all"].join("_")}_${Date.now()}.${ext}`;
+  const up = await supabase.storage
+    .from("wardrobe")
+    .upload(path, file, { contentType: file.type, upsert: false });
   if (up.error) return { error: "Couldn't upload the file." };
   const { error } = await supabase
     .from("item_art")
-    .upsert({ item_id: itemId, layer, build, part, variant, tone, path }, { onConflict: "item_id,build,layer,variant,part,tone" });
+    .upsert(
+      { item_id: itemId, layer, build, gender, part, variant, tone, path, opacity },
+      { onConflict: "item_id,build,gender,layer,variant,part,tone" },
+    );
   if (error) return { error: friendlyError(error, "Couldn't save the art.") };
   refresh();
-  return { ok: true, message: "Art uploaded. It replaces any stand-in for the same layer, build and part." };
+  return { ok: true, message: "Art uploaded. It replaces any stand-in for the same layer, body and part." };
 }
 
 export async function removeArt(_: FormState, form: FormData): Promise<FormState> {
@@ -154,7 +172,10 @@ export async function addFeatured(_: FormState, form: FormData): Promise<FormSta
 export async function removeFeatured(_: FormState, form: FormData): Promise<FormState> {
   await requireStaff(["editor"]);
   const supabase = await createClient();
-  const { error } = await supabase.from("shop_featured").delete().eq("id", Number(form.get("id")));
+  const { error } = await supabase
+    .from("shop_featured")
+    .delete()
+    .eq("id", Number(form.get("id")));
   if (error) return { error: friendlyError(error, "Couldn't remove it.") };
   refresh();
   return { ok: true, message: "Removed from the carousel." };
@@ -166,12 +187,15 @@ export async function setPrize(_: FormState, form: FormData): Promise<FormState>
   const kind = text(form, "kind");
   const target = Number(form.get("target"));
   const itemId = text(form, "item_id") ? Number(form.get("item_id")) : null;
-  if (!Number.isInteger(target) || target <= 0) return { error: kind === "level" ? "Pick a level." : "Pick a quest." };
+  if (!Number.isInteger(target) || target <= 0)
+    return { error: kind === "level" ? "Pick a level." : "Pick a quest." };
   const supabase = await createClient();
   if (kind === "level") {
     if (target < 2) return { error: "Level prizes start at level 2." };
     const { error } = itemId
-      ? await supabase.from("level_items").upsert({ level: target, item_id: itemId })
+      ? await supabase
+          .from("level_items")
+          .upsert({ level: target, item_id: itemId }, { onConflict: "level,item_id" })
       : await supabase.from("level_items").delete().eq("level", target);
     if (error) return { error: friendlyError(error, "Couldn't save the level prize.") };
   } else {
@@ -179,5 +203,10 @@ export async function setPrize(_: FormState, form: FormData): Promise<FormState>
     if (error) return { error: friendlyError(error, "Couldn't save the quest prize.") };
   }
   refresh();
-  return { ok: true, message: itemId ? "Prize set. Hunter Pro players who already qualify get it on their next scan." : "Prize removed." };
+  return {
+    ok: true,
+    message: itemId
+      ? "Prize set. Hunter Pro players who already qualify get it on their next scan."
+      : "Prize removed.",
+  };
 }

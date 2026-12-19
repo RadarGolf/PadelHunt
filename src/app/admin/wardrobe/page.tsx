@@ -148,7 +148,7 @@ async function Wardrobe() {
         </p>
         <ul className="flex flex-col gap-1 text-sm">
           {(levelItems ?? []).map((l) => (
-            <li key={`l${l.level}`}>
+            <li key={`l${l.level}-${l.item_id}`}>
               Level {l.level}: <span className="font-medium">{name.get(l.item_id)}</span>
             </li>
           ))}

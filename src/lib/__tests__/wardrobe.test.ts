@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coinsToPence, itemSlug, packPence, pickLayers, pounds, titleCase, type ArtRow } from "../wardrobe";
+import { coinsToPence, itemSlug, missingBodies, packPence, pickLayers, pounds, titleCase, type ArtRow } from "../wardrobe";
 
 describe("titleCase", () => {
   it("capitalises every word", () => {
@@ -30,7 +30,7 @@ describe("coin prices", () => {
 });
 
 describe("pickLayers", () => {
-  const row = (r: Partial<ArtRow>): ArtRow => ({ item_id: 1, build: "any", layer: "top", variant: "", part: "flat", tone: "", path: "x", ...r });
+  const row = (r: Partial<ArtRow>): ArtRow => ({ item_id: 1, build: "any", gender: "any", layer: "top", variant: "", part: "flat", tone: "", path: "x", opacity: 1, ...r });
   it("orders back to front and picks the skin tone", () => {
     const art = [
       row({ item_id: 2, layer: "glas", path: "glas" }),
@@ -53,5 +53,23 @@ describe("pickLayers", () => {
     const art = [row({ layer: "mouth", variant: "neutral", path: "n" }), row({ layer: "mouth", variant: "happy", path: "h" })];
     expect(pickLayers(art, { build: "athletic", tone: "", expression: "happy" }).map((a) => a.path)).toEqual(["h"]);
     expect(pickLayers(art, { build: "athletic", tone: "", expression: "shocked" }).map((a) => a.path)).toEqual(["n"]);
+  });
+});
+
+describe("build and gender", () => {
+  const row = (r: Partial<ArtRow>): ArtRow => ({ item_id: 1, build: "any", gender: "any", layer: "top", variant: "", part: "flat", tone: "", path: "x", opacity: 1, ...r });
+  it("picks the file for the body's build and gender", () => {
+    const art = [row({ build: "broad", gender: "male", path: "bm" }), row({ build: "broad", gender: "female", path: "bf" }), row({ path: "one" })];
+    expect(pickLayers(art, { build: "broad", gender: "female", tone: "" }).map((a) => a.path)).toEqual(["bf"]);
+    expect(pickLayers(art, { build: "athletic", gender: "male", tone: "" }).map((a) => a.path)).toEqual(["one"]);
+  });
+  it("puts the top over the hand and the nose over the beard", () => {
+    const art = [row({ item_id: 1, layer: "top" }), row({ item_id: 2, layer: "hand" }), row({ item_id: 3, layer: "nose" }), row({ item_id: 4, layer: "beard" })];
+    expect(pickLayers(art, { build: "athletic", tone: "" }).map((a) => a.layer)).toEqual(["hand", "top", "beard", "nose"]);
+  });
+  it("says which bodies still need art", () => {
+    expect(missingBodies({ slot: "top", gender: null }, [{ build: "athletic", gender: "any" }])).toEqual(["broad female", "broad male"]);
+    expect(missingBodies({ slot: "hair", gender: "male" }, [{ build: "any", gender: "male" }])).toEqual([]);
+    expect(missingBodies({ slot: "glasses", gender: null }, [{ build: "any", gender: "any" }])).toEqual([]);
   });
 });
