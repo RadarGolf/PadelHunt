@@ -146,7 +146,7 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
         </Txt>
 
         {first && w.starters.length ? (
-          <Animated.View entering={rise(40)} style={{ gap: 8 }}>
+          <Animated.View entering={Platform.OS === "web" ? undefined : rise(40)} style={{ gap: 8 }}>
             <Kicker style={{ paddingHorizontal: 16 }}>Start from a look</Kicker>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
               {startersFor(w).map((st) => (
