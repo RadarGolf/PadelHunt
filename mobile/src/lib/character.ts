@@ -233,7 +233,7 @@ export function layersFor(w: Pick<Wardrobe, "art" | "byId" | "colours">, look: L
 
 /**
  * Where each kind of item sits on the shared canvas, for showing an item on its own: centre and size as
- * fractions of the canvas width (measured from the stand-in kit; the finished kit keeps the same grid).
+ * fractions of the canvas width (measured from the Flora kit; the finished kit keeps the same grid).
  */
 export const SLOT_BOX: Record<Slot, { cx: number; cy: number; size: number }> = {
   body: { cx: 0.54, cy: 0.9, size: 1.75 },
@@ -251,7 +251,7 @@ export const SLOT_BOX: Record<Slot, { cx: number; cy: number; size: number }> = 
   headwear: { cx: 0.56, cy: 0.15, size: 0.46 },
   glasses: { cx: 0.52, cy: 0.26, size: 0.46 },
   wrist: { cx: 0.24, cy: 0.88, size: 0.22 },
-  racket: { cx: 0.17, cy: 0.88, size: 0.7 },
+  racket: { cx: 0.28, cy: 1.16, size: 0.62 },
 };
 
 /** Whether an item can go on a body: items made for one gender only go on that gender's bodies. */
