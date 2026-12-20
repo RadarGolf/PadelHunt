@@ -130,7 +130,7 @@ export function PlanPicker(props: { token: string; slug: string; prices: Prices;
       {billing === "year" && props.foundingOpen && (
         <p className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-hunt px-4.5 py-3.5 text-[15px]">
           <span className="rounded-full bg-hunt px-2.5 py-1 font-mono text-xs text-night">FOUNDING CLUB</span>
-          50% off your first year, then 25% off every year after, for as long as you stay.
+          30% off your first year, then full price. Join before launch to lock it in.
         </p>
       )}
       {state.error && !pending && <p role="alert" className="text-red-400">{state.error}</p>}

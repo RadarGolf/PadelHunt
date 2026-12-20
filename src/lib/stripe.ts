@@ -8,8 +8,8 @@ import { quote, type Billing, type PlanPrices, type PlanTier } from "@/lib/club-
  * plan page tells clubs we'll be in touch, and staff can set plans by hand in Admin > Club invites.
  *
  * Prices come from the admin settings, so no products or prices need setting up in Stripe.
- * The founding deal: the subscription price is the "after year one" price (25% off), and a
- * one-off coupon takes the first payment down to 50% off.
+ * The founding deal: the subscription is at full price, and a one-off coupon takes the first
+ * payment down to 30% off.
  */
 
 export function stripeConfigured(): boolean {
@@ -51,7 +51,7 @@ async function stripe<T>(method: "GET" | "POST", path: string, params: Params = 
 
 /** A one-off coupon for the first founding payment, made the first time it's needed. */
 async function foundingCoupon(amountOffPence: number): Promise<string> {
-  const id = `padelhunt-founding-y1-${amountOffPence}`;
+  const id = `padelhunt-founding-y1-30-${amountOffPence}`;
   try {
     await stripe("GET", `coupons/${id}`);
   } catch {
@@ -60,7 +60,7 @@ async function foundingCoupon(amountOffPence: number): Promise<string> {
       amount_off: amountOffPence,
       currency: "gbp",
       duration: "once",
-      name: "Founding club: 50% off your first year",
+      name: "Founding club: 30% off your first year",
     });
   }
   return id;

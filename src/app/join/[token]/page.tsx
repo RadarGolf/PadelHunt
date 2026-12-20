@@ -88,7 +88,7 @@ async function Landing({ params }: { params: PageProps<"/join/[token]">["params"
         <section className={`${card} flex flex-wrap items-center justify-between gap-6 border-hunt`}>
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1.5">
             <span className="font-mono text-xs text-hunt">FOUNDING CLUB OFFER</span>
-            <span className="text-[22px] font-bold">50% off your first year, then 25% off for as long as you stay.</span>
+            <span className="text-[22px] font-bold">30% off your first year when you pay yearly.</span>
             <span className="text-sm text-mist">
               On yearly billing. Basic {gbp(basic.today)} for year one, Gold {gbp(gold.today)}.
             </span>

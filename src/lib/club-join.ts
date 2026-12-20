@@ -8,11 +8,10 @@ export type Billing = "month" | "year";
 
 export type PlanPrices = { basicMonthPence: number; goldMonthPence: number };
 
-export const DEFAULT_PRICES: PlanPrices = { basicMonthPence: 4000, goldMonthPence: 8000 };
+export const DEFAULT_PRICES: PlanPrices = { basicMonthPence: 2500, goldMonthPence: 5000 };
 
-/** Founding club deal: 50% off year one, then 25% off for as long as the club stays. Yearly only. */
-export const FOUNDING_YEAR_ONE_OFF = 0.5;
-export const FOUNDING_LATER_OFF = 0.25;
+/** Founding club deal: 30% off year one, then full price. Yearly only. */
+export const FOUNDING_YEAR_ONE_OFF = 0.3;
 
 export function monthPence(tier: PlanTier, prices: PlanPrices): number {
   return tier === "gold" ? prices.goldMonthPence : prices.basicMonthPence;
@@ -20,18 +19,18 @@ export function monthPence(tier: PlanTier, prices: PlanPrices): number {
 
 /**
  * What a plan costs. `today` is the first payment, `renews` each later one. Yearly with the
- * founding deal open gets 50% off the first year and 25% off after that.
+ * founding deal open gets 30% off the first year, then renews at full price.
  */
 export function quote(tier: PlanTier, billing: Billing, prices: PlanPrices, foundingOpen: boolean) {
   const month = monthPence(tier, prices);
   const full = billing === "year" ? month * 12 : month;
   const founding = billing === "year" && foundingOpen;
   const today = founding ? Math.round(full * (1 - FOUNDING_YEAR_ONE_OFF)) : full;
-  const renews = founding ? Math.round(full * (1 - FOUNDING_LATER_OFF)) : full;
+  const renews = full;
   return { full, today, renews, founding, perMonthToday: billing === "year" ? Math.round(today / 12) : today };
 }
 
-/** "£40" or "£40.50". */
+/** "£25" or "£17.50". */
 export function gbp(pence: number): string {
   const pounds = pence / 100;
   return `£${Number.isInteger(pounds) ? pounds.toLocaleString("en-GB") : pounds.toFixed(2)}`;
@@ -70,7 +69,7 @@ export function inviteMessages(input: { clubName: string; contactName?: string |
     `This link is just for ${input.clubName}. It takes about five minutes to claim your page, pick a plan and go live:`,
     input.url,
     "",
-    "Founding clubs that join before launch get 50% off their first year. Not the right person? Just forward this to whoever runs the club.",
+    "Founding clubs that join before launch get 30% off their first year. Not the right person? Just forward this to whoever runs the club.",
     "",
     "Sam, PadelHunt",
   ].join("\n");

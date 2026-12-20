@@ -22,7 +22,7 @@ export async function getInvite(token: string): Promise<Invite | null> {
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 
-/** Plan prices from Admin > Settings (falls back to £40 / £80 a month). */
+/** Plan prices from Admin > Settings (falls back to £25 / £50 a month). */
 export async function getPlanPrices(supabase: Db): Promise<PlanPrices> {
   const { data } = await supabase
     .from("settings")

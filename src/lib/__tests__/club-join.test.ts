@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PRICES, gbp, inviteMessages, inviteUrl, isInviteToken, quote } from "@/lib/club-join";
 
 describe("quote", () => {
-  it("gives yearly founding clubs 50% off year one, then 25% off", () => {
-    expect(quote("basic", "year", DEFAULT_PRICES, true)).toMatchObject({ full: 48000, today: 24000, renews: 36000, founding: true, perMonthToday: 2000 });
-    expect(quote("gold", "year", DEFAULT_PRICES, true)).toMatchObject({ today: 48000, renews: 72000 });
+  it("gives yearly founding clubs 30% off year one, then full price", () => {
+    expect(quote("basic", "year", DEFAULT_PRICES, true)).toMatchObject({ full: 30000, today: 21000, renews: 30000, founding: true, perMonthToday: 1750 });
+    expect(quote("gold", "year", DEFAULT_PRICES, true)).toMatchObject({ today: 42000, renews: 60000 });
   });
   it("charges full price once the deal has closed", () => {
-    expect(quote("gold", "year", DEFAULT_PRICES, false)).toMatchObject({ today: 96000, renews: 96000, founding: false });
+    expect(quote("gold", "year", DEFAULT_PRICES, false)).toMatchObject({ today: 60000, renews: 60000, founding: false });
   });
   it("keeps monthly at full price", () => {
-    expect(quote("basic", "month", DEFAULT_PRICES, true)).toMatchObject({ today: 4000, renews: 4000, founding: false });
+    expect(quote("basic", "month", DEFAULT_PRICES, true)).toMatchObject({ today: 2500, renews: 2500, founding: false });
   });
 });
 
