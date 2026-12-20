@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { quote, type Billing, type PlanPrices, type PlanTier } from "@/lib/club-join";
+import { FLAGSHIP_FREE_DAYS, quote, type Billing, type PlanPrices, type PlanTier } from "@/lib/club-join";
 
 /**
  * Club payments through Stripe Checkout, without the Stripe SDK (a few form-encoded calls).
@@ -10,6 +10,8 @@ import { quote, type Billing, type PlanPrices, type PlanTier } from "@/lib/club-
  * Prices come from the admin settings, so no products or prices need setting up in Stripe.
  * The founding deal: the subscription is at full price, and a one-off coupon takes the first
  * payment down to 30% off.
+ * Founding Flagship: Gold yearly at full price with a free first year (a Stripe trial). The card is
+ * saved now and nothing is taken until the year is up.
  */
 
 export function stripeConfigured(): boolean {
@@ -73,13 +75,18 @@ export async function createCheckout(input: {
   billing: Billing;
   prices: PlanPrices;
   foundingOpen: boolean;
+  /** Founding Flagship: forces Gold yearly with a free first year. */
+  flagship?: boolean;
   email: string;
   customerId?: string | null;
   successUrl: string;
   cancelUrl: string;
 }): Promise<string> {
-  const q = quote(input.tier, input.billing, input.prices, input.foundingOpen);
-  const meta = { club_id: String(input.clubId), tier: input.tier, billing: input.billing, founding: String(q.founding) };
+  const flagship = Boolean(input.flagship);
+  const tier: PlanTier = flagship ? "gold" : input.tier;
+  const billing: Billing = flagship ? "year" : input.billing;
+  const q = quote(tier, billing, input.prices, flagship ? false : input.foundingOpen);
+  const meta = { club_id: String(input.clubId), tier, billing, founding: String(q.founding), flagship: String(flagship) };
   const params: Params = {
     mode: "subscription",
     success_url: input.successUrl,
@@ -88,11 +95,11 @@ export async function createCheckout(input: {
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": "gbp",
     "line_items[0][price_data][unit_amount]": q.renews,
-    "line_items[0][price_data][recurring][interval]": input.billing,
-    "line_items[0][price_data][product_data][name]": `PadelHunt ${input.tier === "gold" ? "Gold" : "Basic"} · ${input.clubName}`,
+    "line_items[0][price_data][recurring][interval]": billing,
+    "line_items[0][price_data][product_data][name]": `PadelHunt ${tier === "gold" ? "Gold" : "Basic"} · ${input.clubName}`,
     billing_address_collection: "auto",
     "tax_id_collection[enabled]": true,
-    allow_promotion_codes: q.founding ? undefined : true,
+    allow_promotion_codes: q.founding || flagship ? undefined : true,
   };
   for (const [k, v] of Object.entries(meta)) {
     params[`metadata[${k}]`] = v;
@@ -100,7 +107,10 @@ export async function createCheckout(input: {
   }
   if (input.customerId) params.customer = input.customerId;
   else params.customer_email = input.email;
-  if (q.founding && q.renews > q.today) params["discounts[0][coupon]"] = await foundingCoupon(q.renews - q.today);
+  if (flagship) {
+    params["subscription_data[trial_period_days]"] = FLAGSHIP_FREE_DAYS;
+    params.payment_method_collection = "always";
+  } else if (q.founding && q.renews > q.today) params["discounts[0][coupon]"] = await foundingCoupon(q.renews - q.today);
   const session = await stripe<{ url: string }>("POST", "checkout/sessions", params);
   return session.url;
 }

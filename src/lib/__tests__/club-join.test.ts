@@ -38,4 +38,14 @@ describe("invite links", () => {
     expect(m.whatsapp).toContain(url);
     expect(inviteMessages({ clubName: "X", wants: 1, url }).subject).toBe("1 player wants to collect X");
   });
+  it("only mentions the flagship offer on flagship links", () => {
+    const url = "https://padelhunt.co.uk/join/abc";
+    const flag = inviteMessages({ clubName: "Big Club", wants: 0, url, flagship: true });
+    expect(flag.email).toContain("Gold is free for your first year");
+    expect(flag.email).not.toContain("30% off");
+    expect(flag.whatsapp).toContain("Founding Flagship");
+    const plain = inviteMessages({ clubName: "Big Club", wants: 0, url });
+    expect(plain.email).not.toContain("Flagship");
+    expect(plain.whatsapp).not.toContain("Flagship");
+  });
 });

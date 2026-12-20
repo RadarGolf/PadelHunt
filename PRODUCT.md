@@ -36,7 +36,7 @@ The only UK padel app where visiting a club is a game: physical QR scans at the 
 - Google Places: only place_ids are stored; club facts come from clubs or their own websites.
 - Scan is the most important action: raised centre tab. Scans count within 100 m of the club, once a day per club.
 - Hunter Pro: £4 a month (first month free, card taken) or £45 a year, auto-renew on, bought in the app through Apple or Google. Pro gives 1.5x XP, Pro-only quests and the level prizes. Free players play the whole game; a prize they miss is held for 30 days, with reminders a week, a day and 2 hours before it goes.
-- Club plans: Basic £25/mo, Gold £50/mo. Founding clubs pay yearly with 30% off year 1, then full price. Clubs keep the price they joined at; rises apply to new clubs only. Sales commission is 10% of a club's first yearly payment. Gold adds more photos, video, featured placement, reviews, the Club Crown and Double XP weeks.
+- Club plans: Basic £25/mo, Gold £50/mo. Founding clubs pay yearly with 30% off year 1, then full price. Clubs keep the price they joined at; rises apply to new clubs only. Sales commission is 10% of a club's first yearly payment. Founding Flagship (invite-only, admins give it on a club's invite link): Gold free for year 1 with the card saved, then £600 a year; only that club and admins can see it. Gold adds more photos, video, featured placement, reviews, the Club Crown and Double XP weeks.
 - Owner company: PRJCT PDL (Sam's business). The brand players see is PadelHunt.
 - Motion is slick and calm: fades, small rises, no bounces or springs anywhere.
 - Terminology: "bag" a club, "hunt", "quest", "coin", "Hunter Pro", "Double XP".

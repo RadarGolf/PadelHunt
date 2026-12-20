@@ -61,8 +61,10 @@ async function Landing({ params }: { params: PageProps<"/join/[token]">["params"
               <dd className="font-mono text-[28px]">{wants}</dd>
             </div>
             <div className="flex flex-col-reverse gap-0.5">
-              <dt className="text-[13px] text-mist">a month for Basic{basic.founding ? ", founding deal" : ", billed yearly"}</dt>
-              <dd className="font-mono text-[28px]">{gbp(basic.perMonthToday)}</dd>
+              <dt className="text-[13px] text-mist">
+                {invite.flagship ? "for Gold in year one" : `a month for Basic${basic.founding ? ", founding deal" : ", billed yearly"}`}
+              </dt>
+              <dd className="font-mono text-[28px]">{invite.flagship ? "£0" : gbp(basic.perMonthToday)}</dd>
             </div>
           </dl>
         </div>
@@ -84,7 +86,18 @@ async function Landing({ params }: { params: PageProps<"/join/[token]">["params"
         </div>
       </section>
 
-      {invite.founding_open && (
+      {invite.flagship ? (
+        <section className={`${card} flex flex-wrap items-center justify-between gap-6 border-hunt`}>
+          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1.5">
+            <span className="font-mono text-xs text-hunt">FOUNDING FLAGSHIP CLUB</span>
+            <span className="text-[22px] font-bold">Gold is free for your first year.</span>
+            <span className="text-sm text-mist">
+              An invite-only offer for a handful of launch clubs. Then {gbp(gold.full)} a year, cancel any time.
+            </span>
+          </div>
+          <Link href={next} className={btn}>Claim my free year</Link>
+        </section>
+      ) : invite.founding_open && (
         <section className={`${card} flex flex-wrap items-center justify-between gap-6 border-hunt`}>
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1.5">
             <span className="font-mono text-xs text-hunt">FOUNDING CLUB OFFER</span>

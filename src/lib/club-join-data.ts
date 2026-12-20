@@ -10,6 +10,8 @@ export type Invite = {
   state: "open" | "claimed" | "expired" | "revoked";
   member: boolean;
   founding_open: boolean;
+  /** Only true on a Founding Flagship link (Gold free for year one). Only the link holder sees it. */
+  flagship: boolean;
 };
 
 /** The club and details behind an invite link, or null for a link we never made. */

@@ -21,6 +21,9 @@ export function monthPence(tier: PlanTier, prices: PlanPrices): number {
  * What a plan costs. `today` is the first payment, `renews` each later one. Yearly with the
  * founding deal open gets 30% off the first year, then renews at full price.
  */
+/** Founding Flagship: Gold free for this many days, then the normal yearly Gold price. */
+export const FLAGSHIP_FREE_DAYS = 365;
+
 export function quote(tier: PlanTier, billing: Billing, prices: PlanPrices, foundingOpen: boolean) {
   const month = monthPence(tier, prices);
   const full = billing === "year" ? month * 12 : month;
@@ -53,7 +56,7 @@ export function inviteUrl(siteUrl: string, token: string): string {
 }
 
 /** The email and WhatsApp/DM text staff send with a link. */
-export function inviteMessages(input: { clubName: string; contactName?: string | null; wants: number; url: string }) {
+export function inviteMessages(input: { clubName: string; contactName?: string | null; wants: number; url: string; flagship?: boolean }) {
   const hi = input.contactName ? `Hi ${input.contactName.split(" ")[0]},` : "Hi,";
   const wanted =
     input.wants > 0
@@ -69,10 +72,12 @@ export function inviteMessages(input: { clubName: string; contactName?: string |
     `This link is just for ${input.clubName}. It takes about five minutes to claim your page, pick a plan and go live:`,
     input.url,
     "",
-    "Founding clubs that join before launch get 30% off their first year. Not the right person? Just forward this to whoever runs the club.",
+    input.flagship
+      ? `We'd love ${input.clubName} to be one of a handful of Founding Flagship clubs, so Gold is free for your first year. This offer is just for you, so please keep it between us. Not the right person? Forward this to whoever runs the club.`
+      : "Founding clubs that join before launch get 30% off their first year. Not the right person? Just forward this to whoever runs the club.",
     "",
     "Sam, PadelHunt",
   ].join("\n");
-  const whatsapp = `${hi} Sam from PadelHunt here. ${input.wants > 0 ? `${wanted} on the app. ` : ""}Here's your club's own link to claim it and go live (takes 5 mins): ${input.url}`;
+  const whatsapp = `${hi} Sam from PadelHunt here. ${input.wants > 0 ? `${wanted} on the app. ` : ""}${input.flagship ? `We'd love you to be a Founding Flagship club, with Gold free for your first year. ` : ""}Here's your club's own link to claim it and go live (takes 5 mins): ${input.url}`;
   return { subject, email, whatsapp };
 }

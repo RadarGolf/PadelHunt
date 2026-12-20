@@ -91,23 +91,65 @@ function PlanCard({ tier, name, blurb, primary, token, billing, price: p, foundi
   );
 }
 
+function Waiting({ slug }: { slug: string }) {
+  return (
+    <div role="status" className={`${card} flex flex-col gap-3 border-hunt`}>
+      <h2 className="text-2xl">Plan saved. We&apos;ll be in touch to set it up.</h2>
+      <p className="text-mist">
+        Card details aren&apos;t switched on yet, so we&apos;ll contact you to set up your plan, then switch your
+        club on. In the meantime you can fill in your club page.
+      </p>
+      <Link href={`/manage/${slug}`} className={`${btn} self-start`}>Go to my club page</Link>
+    </div>
+  );
+}
+
+/** Only shown on a Founding Flagship link: Gold, free for the first year. */
+export function FlagshipPlan(props: { token: string; slug: string; renews: string; stripeOn: boolean }) {
+  const [state, run, pending] = useActionState<PlanState, FormData>(choosePlan, {});
+  if (state.waiting) return <Waiting slug={props.slug} />;
+  return (
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-col gap-2">
+        <span className="font-mono text-xs text-hunt">FOUNDING FLAGSHIP CLUB</span>
+        <h1 className="text-[38px]">Gold, free for your first year</h1>
+        <p className="text-[17px] text-mist">
+          You&apos;re one of a handful of clubs we&apos;ve invited to launch PadelHunt with us. This offer is only on
+          your link.
+        </p>
+      </div>
+      {state.error && !pending && <p role="alert" className="text-red-400">{state.error}</p>}
+      <form action={run} className={`${card} flex max-w-[560px] flex-col gap-5 border-2 border-hunt`}>
+        <input type="hidden" name="token" value={props.token} />
+        <input type="hidden" name="flagship" value="1" />
+        <div className="flex items-baseline gap-2">
+          <span className="font-mono text-[40px] leading-none">£0</span>
+          <span className="text-sm text-mist">for year one</span>
+        </div>
+        <span className="text-[13px] text-mist">
+          Then {props.renews} a year for Gold. {props.stripeOn ? "We save your card now and take nothing until the year is up. " : ""}
+          Cancel any time before then and you won&apos;t pay a penny.
+        </span>
+        <List items={FEATURES.gold} />
+        <button disabled={pending} className={`${btn} mt-auto`}>
+          {pending ? "Opening…" : "Start my free Gold year"}
+        </button>
+      </form>
+      <p className="text-sm text-mist">
+        {props.stripeOn ? "You'll add your card on Stripe's secure page, then come straight back to set up your page. " : ""}
+        Questions first? Email <a href="mailto:hello@padelhunt.co.uk" className="text-paper underline">hello@padelhunt.co.uk</a>.
+      </p>
+    </div>
+  );
+}
+
 export function PlanPicker(props: { token: string; slug: string; prices: Prices; foundingOpen: boolean; stripeOn: boolean }) {
   const [billing, setBilling] = useState<Billing>("year");
   const [state, run, pending] = useActionState<PlanState, FormData>(choosePlan, {});
   const tab = (on: boolean) =>
     `rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${on ? "bg-paper text-night" : "text-mist hover:text-paper"}`;
 
-  if (state.waiting)
-    return (
-      <div role="status" className={`${card} flex flex-col gap-3 border-hunt`}>
-        <h2 className="text-2xl">Plan saved. We&apos;ll be in touch to take payment.</h2>
-        <p className="text-mist">
-          Card payments aren&apos;t switched on yet, so we&apos;ll contact you to set up your plan, then switch your
-          club on. In the meantime you can fill in your club page.
-        </p>
-        <Link href={`/manage/${props.slug}`} className={`${btn} self-start`}>Go to my club page</Link>
-      </div>
-    );
+  if (state.waiting) return <Waiting slug={props.slug} />;
 
   return (
     <div className="flex flex-col gap-7">

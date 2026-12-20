@@ -5,7 +5,7 @@ import { getInvite, getPlanPrices } from "@/lib/club-join-data";
 import { stripeConfigured } from "@/lib/stripe";
 import { createClient } from "@/lib/supabase/server";
 import { DeadLink, JoinHeader } from "../../ui";
-import { PlanPicker, type Prices } from "./picker";
+import { FlagshipPlan, PlanPicker, type Prices } from "./picker";
 
 export const metadata = { title: "Pick a plan", robots: { index: false, follow: false } };
 
@@ -30,7 +30,11 @@ async function Plan({ params }: { params: PageProps<"/join/[token]/plan">["param
   };
   return (
     <main className="mx-auto w-full max-w-[1160px] px-6 pt-10 pb-14">
-      <PlanPicker token={token} slug={invite.club.slug} prices={prices} foundingOpen={invite.founding_open} stripeOn={stripeConfigured()} />
+      {invite.flagship ? (
+        <FlagshipPlan token={token} slug={invite.club.slug} renews={gbp(quote("gold", "year", raw, false).full)} stripeOn={stripeConfigured()} />
+      ) : (
+        <PlanPicker token={token} slug={invite.club.slug} prices={prices} foundingOpen={invite.founding_open} stripeOn={stripeConfigured()} />
+      )}
     </main>
   );
 }

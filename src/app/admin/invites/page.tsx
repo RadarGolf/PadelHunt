@@ -44,6 +44,9 @@ async function Report() {
               <tr key={r.id} className="border-t border-cream/10 align-top">
                 <td className="py-2 pr-4">
                   <Link href={`/clubs/${r.club_slug}`} className="hover:underline">{r.club_name}</Link>
+                  {(r.offer === "flagship" || r.flagship) && (
+                    <span className="ml-2 rounded-full bg-brand-400/15 px-2 py-0.5 text-xs text-brand-300">Flagship</span>
+                  )}
                 </td>
                 <td className="py-2 pr-4">
                   {r.contact_name && <span>{r.contact_name} · </span>}
@@ -72,9 +75,9 @@ async function Report() {
 }
 
 async function Form({ searchParams }: { searchParams: PageProps<"/admin/invites">["searchParams"] }) {
-  await requireStaff(["editor"]);
+  const { roles } = await requireStaff(["editor"]);
   const club = (await searchParams).club;
-  return <InviteForm club={typeof club === "string" ? club : undefined} />;
+  return <InviteForm club={typeof club === "string" ? club : undefined} isAdmin={roles.includes("admin")} />;
 }
 
 export default function InvitesPage(props: PageProps<"/admin/invites">) {

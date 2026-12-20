@@ -91,7 +91,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
   const { data: wantsRaw } = await supabase.rpc("club_wants_summary", { club_slug: club.slug });
   const { data: plan } = await supabase
     .from("club_subscriptions")
-    .select("tier, billing, founding, status, stripe_customer_id, current_period_end")
+    .select("tier, billing, founding, flagship, status, stripe_customer_id, current_period_end")
     .eq("club_id", club.id)
     .maybeSingle();
   const [{ data: media }, { data: mediaSettings }, { data: tier }, { data: boostRaw }] = await Promise.all([
@@ -144,7 +144,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           <>
             <p>
               <strong>{plan.tier === "gold" ? "Gold" : "Basic"}</strong>, {plan.billing === "year" ? "yearly" : "monthly"}
-              {plan.founding ? " · founding club" : ""}
+              {plan.flagship ? " · Founding Flagship" : plan.founding ? " · founding club" : ""}
               {plan.current_period_end &&
                 ` · renews ${new Date(plan.current_period_end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
             </p>

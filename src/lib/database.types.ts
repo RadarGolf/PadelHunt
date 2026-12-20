@@ -317,14 +317,14 @@ isOneToOne: false
                   ]
                 },"club_invites": {
                   Row: {
-                    "claimed_at": string | null,"claimed_by": string | null,"club_id": number,"contact_name": string | null,"created_at": string,"email": string,"expires_at": string,"id": number,"opened_at": string | null,"revoked_at": string | null,"sent_by": string | null,"token_hash": string
+                    "claimed_at": string | null,"claimed_by": string | null,"club_id": number,"contact_name": string | null,"created_at": string,"email": string,"expires_at": string,"id": number,"offer": string | null,"opened_at": string | null,"revoked_at": string | null,"sent_by": string | null,"token_hash": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "claimed_at"?: string | null,"claimed_by"?: string | null,"club_id": number,"contact_name"?: string | null,"created_at"?: string,"email": string,"expires_at": string,"id"?: never,"opened_at"?: string | null,"revoked_at"?: string | null,"sent_by"?: string | null,"token_hash": string
+                    "claimed_at"?: string | null,"claimed_by"?: string | null,"club_id": number,"contact_name"?: string | null,"created_at"?: string,"email": string,"expires_at": string,"id"?: never,"offer"?: string | null,"opened_at"?: string | null,"revoked_at"?: string | null,"sent_by"?: string | null,"token_hash": string
                   }
                   Update: {
-                    "claimed_at"?: string | null,"claimed_by"?: string | null,"club_id"?: number,"contact_name"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: never,"opened_at"?: string | null,"revoked_at"?: string | null,"sent_by"?: string | null,"token_hash"?: string
+                    "claimed_at"?: string | null,"claimed_by"?: string | null,"club_id"?: number,"contact_name"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: never,"offer"?: string | null,"opened_at"?: string | null,"revoked_at"?: string | null,"sent_by"?: string | null,"token_hash"?: string
                   }
                   Relationships: [
                     {
@@ -509,14 +509,14 @@ isOneToOne: true
                   ]
                 },"club_subscriptions": {
                   Row: {
-                    "billing": string,"chosen_by": string | null,"club_id": number,"current_period_end": string | null,"founding": boolean,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"tier": string,"updated_at": string
+                    "billing": string,"chosen_by": string | null,"club_id": number,"current_period_end": string | null,"flagship": boolean,"founding": boolean,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"tier": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing": string,"chosen_by"?: string | null,"club_id": number,"current_period_end"?: string | null,"founding"?: boolean,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier": string,"updated_at"?: string
+                    "billing": string,"chosen_by"?: string | null,"club_id": number,"current_period_end"?: string | null,"flagship"?: boolean,"founding"?: boolean,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier": string,"updated_at"?: string
                   }
                   Update: {
-                    "billing"?: string,"chosen_by"?: string | null,"club_id"?: number,"current_period_end"?: string | null,"founding"?: boolean,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier"?: string,"updated_at"?: string
+                    "billing"?: string,"chosen_by"?: string | null,"club_id"?: number,"current_period_end"?: string | null,"flagship"?: boolean,"founding"?: boolean,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1866,6 +1866,9 @@ isOneToOne: false
 "choose_club_plan":
 { Args: { "plan_billing": string,"plan_tier": string,"target_club": number }; Returns: Json
                            },
+"choose_flagship_plan":
+{ Args: { "token": string }; Returns: Json
+                           },
 "claim_held_rewards":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1897,7 +1900,7 @@ isOneToOne: false
                            },
 "club_invite_report":
 { Args: { "max_rows"?: number }; Returns: {
-              "claimed_at": string,"club_name": string,"club_slug": string,"contact_name": string,"created_at": string,"email": string,"expires_at": string,"id": number,"opened_at": string,"plan_status": string,"revoked_at": string,"sent_by_name": string,"tier": string
+              "claimed_at": string,"club_name": string,"club_slug": string,"contact_name": string,"created_at": string,"email": string,"expires_at": string,"flagship": boolean,"id": number,"offer": string,"opened_at": string,"plan_status": string,"revoked_at": string,"sent_by_name": string,"tier": string
             }[]
                            },
 "club_is_listed":
@@ -1950,7 +1953,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "create_club_invite":
-{ Args: { "invite_email": string,"invite_name"?: string,"target_club": number }; Returns: string
+{ Args: { "invite_email": string,"invite_name"?: string,"invite_offer"?: string,"target_club": number }; Returns: string
                            },
 "create_starter_quests":
 { Args: { "min_partners"?: number }; Returns: Json
@@ -2276,6 +2279,9 @@ isOneToOne: false
                            },
 "staff_set_club_plan":
 { Args: { "make_active": boolean,"plan_billing": string,"plan_tier": string,"target_club": number }; Returns: undefined
+                           },
+"staff_set_flagship":
+{ Args: { "is_flagship": boolean,"target_club": number }; Returns: undefined
                            },
 "staff_set_pro":
 { Args: { "target_user": string,"until": string }; Returns: Json
