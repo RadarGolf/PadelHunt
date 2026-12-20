@@ -50,7 +50,8 @@ grant execute on function public.create_club_invite(bigint, text, text, text) to
 -- True while this link still carries a live flagship offer. Internal.
 create or replace function public.invite_flagship_open(i public.club_invites)
 returns boolean language sql stable set search_path = '' as $$
-  select i.offer = 'flagship' and i.revoked_at is null and i.expires_at >= now();
+  -- Never null: a normal link (offer null) must read as false, not unknown.
+  select coalesce(i.offer = 'flagship' and i.revoked_at is null and i.expires_at >= now(), false);
 $$;
 revoke execute on function public.invite_flagship_open(public.club_invites) from public, anon, authenticated;
 
