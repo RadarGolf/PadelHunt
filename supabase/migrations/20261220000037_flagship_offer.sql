@@ -47,14 +47,6 @@ end $$;
 revoke execute on function public.create_club_invite(bigint, text, text, text) from public, anon;
 grant execute on function public.create_club_invite(bigint, text, text, text) to authenticated;
 
--- True while this link still carries a live flagship offer. Internal.
-create or replace function public.invite_flagship_open(i public.club_invites)
-returns boolean language sql stable set search_path = '' as $$
-  -- Never null: a normal link (offer null) must read as false, not unknown.
-  select coalesce(i.offer = 'flagship' and i.revoked_at is null and i.expires_at >= now(), false);
-$$;
-revoke execute on function public.invite_flagship_open(public.club_invites) from public, anon, authenticated;
-
 /**
  * What the invite page shows. Anyone holding the token may see this; nobody else.
  * 'flagship' is true only on a flagship link that is still open.
@@ -85,7 +77,7 @@ begin
     'member', uid is not null and exists (select 1 from public.club_members m
                                           where m.club_id = c.id and m.user_id = uid),
     'founding_open', public.founding_deal_open(),
-    'flagship', public.invite_flagship_open(i));
+    'flagship', coalesce(i.offer = 'flagship' and i.revoked_at is null and i.expires_at >= now(), false));
 end $$;
 revoke execute on function public.invite_preview(text) from public;
 grant execute on function public.invite_preview(text) to anon, authenticated;
@@ -102,7 +94,8 @@ declare
 begin
   if auth.uid() is null then raise exception 'Sign in first' using errcode = '28000'; end if;
   select * into i from public.club_invites where token_hash = public.invite_token_hash(token);
-  if not found or not public.invite_flagship_open(i) then
+  -- coalesce: a normal link (offer null) must read as false, not unknown.
+  if not found or not coalesce(i.offer = 'flagship' and i.revoked_at is null and i.expires_at >= now(), false) then
     raise exception 'This offer is not available on this link' using errcode = 'P0001';
   end if;
   if not public.is_club_member(i.club_id) then
