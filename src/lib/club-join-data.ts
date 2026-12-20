@@ -10,6 +10,8 @@ export type Invite = {
   state: "open" | "claimed" | "expired" | "revoked";
   member: boolean;
   founding_open: boolean;
+  /** Only true on a Founding Flagship link (Gold free for year one). Only the link holder sees it. */
+  flagship: boolean;
 };
 
 /** The club and details behind an invite link, or null for a link we never made. */
@@ -22,7 +24,7 @@ export async function getInvite(token: string): Promise<Invite | null> {
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 
-/** Plan prices from Admin > Settings (falls back to £40 / £80 a month). */
+/** Plan prices from Admin > Settings (falls back to £25 / £50 a month). */
 export async function getPlanPrices(supabase: Db): Promise<PlanPrices> {
   const { data } = await supabase
     .from("settings")

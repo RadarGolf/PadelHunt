@@ -18,12 +18,14 @@ export type InviteState = {
   subject?: string;
   emailBody?: string;
   whatsapp?: string;
+  flagship?: boolean;
 };
 
 const schema = z.object({
   club: z.string().trim().min(1, "Add the club's page address or slug"),
   email: z.email("Add the email address to send it to"),
   name: z.string().trim().max(80).optional(),
+  flagship: z.literal("on").optional(),
 });
 
 /** "https://padelhunt.co.uk/clubs/northgate-padel?x" → "northgate-padel" */
@@ -35,10 +37,12 @@ function slugFrom(input: string): string {
 }
 
 export async function createInvite(_prev: InviteState, formData: FormData): Promise<InviteState> {
-  await requireStaff(["editor"]);
+  const { roles } = await requireStaff(["editor"]);
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form." };
   const { club, email, name } = parsed.data;
+  const flagship = parsed.data.flagship === "on";
+  if (flagship && !roles.includes("admin")) return { error: "Only admins can give the flagship offer." };
   const supabase = await createClient();
   const { data: c } = await supabase
     .from("clubs")
@@ -50,14 +54,15 @@ export async function createInvite(_prev: InviteState, formData: FormData): Prom
     target_club: c.id,
     invite_email: email,
     invite_name: name || undefined,
+    invite_offer: flagship ? "flagship" : undefined,
   });
   if (error || !token) return { error: friendlyError(error, "We couldn't make the link. Please try again.") };
   const { data: wantsRaw } = await supabase.rpc("club_wants_summary", { club_slug: c.slug });
   const wants = (wantsRaw as { count?: number } | null)?.count ?? 0;
   const url = inviteUrl(publicEnv.NEXT_PUBLIC_SITE_URL, token);
-  const m = inviteMessages({ clubName: c.name, contactName: name, wants, url });
+  const m = inviteMessages({ clubName: c.name, contactName: name, wants, url, flagship });
   refresh();
-  return { url, clubName: c.name, email, subject: m.subject, emailBody: m.email, whatsapp: m.whatsapp };
+  return { url, clubName: c.name, email, subject: m.subject, emailBody: m.email, whatsapp: m.whatsapp, flagship };
 }
 
 export async function revokeInvite(formData: FormData) {

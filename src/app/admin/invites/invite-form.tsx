@@ -22,7 +22,7 @@ function Copy({ text, label }: { text: string; label: string }) {
   );
 }
 
-export function InviteForm({ club }: { club?: string }) {
+export function InviteForm({ club, isAdmin }: { club?: string; isAdmin?: boolean }) {
   const [state, run, pending] = useActionState<InviteState, FormData>(createInvite, {});
   return (
     <div className="flex flex-col gap-5">
@@ -43,6 +43,17 @@ export function InviteForm({ club }: { club?: string }) {
             they join straight away; any other address goes to Claims for a check.
           </span>
         </label>
+        {isAdmin && (
+          <label className="flex items-start gap-2 text-sm sm:col-span-3">
+            <input type="checkbox" name="flagship" className="mt-1" />
+            <span>
+              Founding Flagship offer: Gold free for the first year
+              <span className="block text-xs text-cream/50">
+                Admins only. Only this club sees it, on its own link. Players and other clubs just see a Gold club.
+              </span>
+            </span>
+          </label>
+        )}
         <div className="flex items-center gap-3 sm:col-span-3">
           <button disabled={pending} className="rounded-md bg-brand-400 btn-chunky px-4 py-2 text-sm font-semibold text-ink-950 disabled:opacity-60">
             {pending ? "Making link…" : "Make invite link"}
@@ -54,7 +65,9 @@ export function InviteForm({ club }: { club?: string }) {
       </form>
       {state.url && !pending && (
         <section aria-label="Invite ready" className="flex flex-col gap-3 rounded-lg border border-brand-400/40 bg-brand-400/5 p-4">
-          <p className="font-semibold">Link for {state.clubName} is ready. It works for 30 days.</p>
+          <p className="font-semibold">
+            {state.flagship ? "Flagship link" : "Link"} for {state.clubName} is ready. It works for 30 days.
+          </p>
           <code className="break-all rounded bg-ink-990 p-2 text-sm">{state.url}</code>
           <div className="flex flex-wrap gap-2">
             <Copy text={state.url} label="Copy link" />

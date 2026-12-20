@@ -24,7 +24,7 @@ export default function ClubTerms() {
       <List
         items={[
           "Plans are paid monthly or yearly by card or Direct Debit through Stripe, in advance. The price is shown before you pay.",
-          "Founding deal: clubs that join on a yearly plan while the founding offer is open get 50% off their first year.",
+          "Founding deal: clubs that join on a yearly plan while the founding offer is open get 30% off their first year. After that the plan renews at the full price.",
           `${OWNER.company} is not VAT registered yet. When it registers, VAT will be added to prices from then on, and we'll tell you at least 30 days before.`,
           "Plans renew automatically at the end of each month or year until you cancel.",
         ]}
