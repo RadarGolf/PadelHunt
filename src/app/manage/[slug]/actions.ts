@@ -255,3 +255,57 @@ export async function cancelDoubleXp(form: FormData) {
   refresh(club.slug);
   refreshPage();
 }
+
+const PRIZE_KINDS = ["wallet_credit", "free_hour", "drink_merch", "custom"] as const;
+
+/** The monthly Club Crown prize (Gold). Optional: the club gives it to the winner at the desk. */
+export async function saveCrownPrize(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, club } = await requireClubAccess(slugOf(form));
+  const offer = form.get("offer") === "on";
+  const kind = String(form.get("kind") ?? "custom");
+  const title = String(form.get("title") ?? "").trim();
+  const details = String(form.get("details") ?? "").trim();
+  if (!PRIZE_KINDS.includes(kind as (typeof PRIZE_KINDS)[number])) return { error: "Pick a kind of prize." };
+  if (offer && (title.length < 3 || title.length > 80)) return { error: "Say what the prize is in 3 to 80 characters." };
+  if (details.length > 300) return { error: "Keep the details under 300 characters." };
+  const { data, error } = await supabase.rpc("set_crown_prize", {
+    club_slug: club.slug,
+    offer,
+    prize_kind: kind,
+    prize_title: title || undefined,
+    prize_details: details || undefined,
+  });
+  if (error) return { error: friendlyError(error, "Couldn't save. Try again.") };
+  refresh(club.slug);
+  refreshPage();
+  const starts = (data as { starts?: string } | null)?.starts;
+  const nextMonth = starts && starts.slice(0, 7) !== new Date().toISOString().slice(0, 7);
+  return {
+    ok: true,
+    message: nextMonth
+      ? "Saved. This month's race keeps the prize players were promised, so the change starts next month."
+      : offer
+        ? "Saved. Players see the prize on your Crown now."
+        : "Prize switched off.",
+  };
+}
+
+/** Marks a Crown winner's prize as given at the desk (or undoes it). */
+export async function markCrownPrize(form: FormData) {
+  const { supabase } = await requireClubAccess(slugOf(form));
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id)) return;
+  const { error } = await supabase.rpc("mark_crown_prize_given", { winner: id, given: form.get("given") !== "false" });
+  if (error) throw new Error(error.message);
+  refreshPage();
+}
+
+/** The club says it has fixed something a player reported. The player is told; the club never learns who it was. */
+export async function fixedReport(form: FormData) {
+  const { supabase } = await requireClubAccess(slugOf(form));
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id)) return;
+  const { error } = await supabase.rpc("club_fixed_report", { report: id });
+  if (error) throw new Error(error.message);
+  refreshPage();
+}

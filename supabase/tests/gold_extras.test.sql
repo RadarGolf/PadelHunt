@@ -1,5 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
+-- These tests cover the rolling crown window (the live default is monthly since migration 38).
+update public.settings set value = 'false' where key = 'crowns.monthly';
+update public.settings set value = '2' where key = 'crowns.min_visits';
 select plan(19);
 
 -- g1 = club team member, g2 = a player, g3 = editor. Club A is Gold, club B is Basic.

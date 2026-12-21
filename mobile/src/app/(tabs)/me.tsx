@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { defaultLook, getWardrobe } from "@/lib/character";
 import { Character } from "@/ui/Character";
-import { getCollection, getMyCrowns, getPlayer, getPro, getProfile, getRewards, getShipments, getShowcase, useLoad } from "@/lib/data";
+import { getCollection, getMyCrowns, getPasses, getPlayer, getPro, getProfile, getRewards, getShipments, getShowcase, useLoad } from "@/lib/data";
 import { CrownIcon } from "@/ui/icons";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { Glow } from "@/ui/fx";
@@ -19,7 +19,7 @@ export default function MeScreen() {
   const uid = session?.user.id;
   const data = useLoad(async () => {
     if (!uid) return null;
-    const [player, profile, collection, showcase, codes, posted, crowns, pro, wardrobe] = await Promise.all([
+    const [player, profile, collection, showcase, codes, posted, crowns, pro, wardrobe, passes] = await Promise.all([
       getPlayer(uid),
       getProfile(uid),
       getCollection(),
@@ -29,10 +29,11 @@ export default function MeScreen() {
       getMyCrowns().catch(() => []),
       getPro().catch(() => null),
       getWardrobe(uid).catch(() => null),
+      getPasses().catch(() => ({ ready: [], later: [] })),
     ]);
     const rewards = { length: codes.length + posted.filter((x) => x.status !== "cancelled").length };
     const needsAddress = posted.some((x) => x.status === "needs_address");
-    return { player, profile, collection, showcase, rewards, needsAddress, crowns, pro, wardrobe };
+    return { player, profile, collection, showcase, rewards, needsAddress, crowns, pro, wardrobe, passes: passes.ready };
   }, [uid]);
 
   if (!session) {
@@ -197,6 +198,26 @@ export default function MeScreen() {
             <Stat label="REWARDS" value={String(d.rewards.length)} onPress={() => router.push("/rewards")} />
           </Animated.View>
 
+          {d.passes.length ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={d.passes.length === 1 ? `Pass ready: ${d.passes[0]!.title} at ${d.passes[0]!.club}` : `${d.passes.length} passes ready`}
+              onPress={() => router.push({ pathname: "/rewards", params: { tab: "passes" } })}
+              style={s.passStrip}
+            >
+              <View style={s.passDot} />
+              <View style={{ flex: 1 }}>
+                <Txt style={{ fontFamily: fonts.bodyBold, color: colors.gold }}>
+                  {d.passes.length === 1 ? "Pass ready to show" : `${d.passes.length} passes ready to show`}
+                </Txt>
+                <Txt v="small" numberOfLines={1}>
+                  {d.passes.length === 1 ? `${d.passes[0]!.title} · ${d.passes[0]!.club}` : d.passes.map((x) => x.club).join(", ")}
+                </Txt>
+              </View>
+              <Txt style={{ fontFamily: fonts.bodyBold, color: colors.gold }}>Open</Txt>
+            </Pressable>
+          ) : null}
+
           {d.needsAddress ? (
             <Pressable accessibilityRole="button" onPress={() => router.push("/rewards")}>
               <Panel glow style={{ gap: 4 }}>
@@ -284,6 +305,17 @@ function Stat({ label, value, onPress }: { label: string; value: string; onPress
 }
 
 const s = StyleSheet.create({
+  passStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: colors.gold,
+    backgroundColor: "rgba(242,193,78,0.1)",
+  },
+  passDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.success },
   fill: { flex: 1, backgroundColor: colors.black },
   head: { width: 72, height: 72, borderRadius: 36, overflow: "hidden", backgroundColor: colors.panel2, borderWidth: 2, borderColor: colors.orange, alignItems: "center", justifyContent: "center" },
   avatar: {

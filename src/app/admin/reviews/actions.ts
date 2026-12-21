@@ -57,3 +57,24 @@ export async function releaseAccount(_: FormState, form: FormData): Promise<Form
   refresh();
   return { ok: true, message: "Released." };
 }
+
+const CLUB_REPORT_STATUSES = ["checking", "sent_to_club", "fixed", "dismissed"] as const;
+
+/** Moves a player's club report on: send it to the club, mark it fixed (we did it), or dismiss it. */
+export async function handleClubReport(_: FormState, form: FormData): Promise<FormState> {
+  await requireStaff(["moderator", "editor"]);
+  const id = Number(form.get("id"));
+  const status = String(form.get("status") ?? "");
+  if (!Number.isInteger(id) || id <= 0) return { error: "Couldn't find that report." };
+  if (!CLUB_REPORT_STATUSES.includes(status as (typeof CLUB_REPORT_STATUSES)[number])) return { error: "Pick what to do." };
+  const message = String(form.get("message") ?? "").trim();
+  if (message.length > 500) return { error: "Keep the message under 500 characters." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("handle_club_report", { report: id, new_status: status, message: message || undefined });
+  if (error) return { error: friendlyError(error, "Couldn't save that.") };
+  refresh();
+  return {
+    ok: true,
+    message: status === "sent_to_club" ? "Sent to the club." : status === "fixed" ? "Marked fixed. The player has been told." : "Done.",
+  };
+}

@@ -20,7 +20,17 @@ describe("parseDetails", () => {
       instagram_handle: "padel.club",
       indoor_courts: 6,
       outdoor_courts: null,
+      price_from_pence: null,
+      public_phone: null,
     });
+  });
+  it("reads the court price in pounds and a public phone", () => {
+    const r = parseDetails(form({ price_from: "£24.50", public_phone: "0113 496 0000" }));
+    expect(r.success).toBe(true);
+    expect(r.data?.price_from_pence).toBe(2450);
+    expect(r.data?.public_phone).toBe("0113 496 0000");
+    expect(parseDetails(form({ price_from: "cheap" })).success).toBe(false);
+    expect(parseDetails(form({ public_phone: "call us" })).success).toBe(false);
   });
   it("rejects junk", () => {
     expect(parseDetails(form({ indoor_courts: "-1" })).success).toBe(false);

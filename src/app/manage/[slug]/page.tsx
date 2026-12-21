@@ -16,7 +16,10 @@ import {
   openBilling,
   replyToReview,
   cancelDoubleXp,
+  fixedReport,
+  markCrownPrize,
   rotateCode,
+  saveCrownPrize,
   saveDetails,
   startDoubleXp,
   saveFacilities,
@@ -37,6 +40,31 @@ type BoostStatus = {
   days: number;
   boosts: { id: number; starts_at: string; ends_at: string; multiplier: number; source: string }[];
 };
+type CrownPrize = { kind: string; title: string; details: string | null } | null;
+type CrownAdmin = {
+  has_crown: boolean;
+  now: CrownPrize;
+  next: CrownPrize;
+  month: string;
+  ends_at: string;
+  hunters: number;
+  top: { rank: number; handle: string; visits: number }[];
+  winners: { id: number; month: string; handle: string; visits: number; prize: CrownPrize; prize_until: string | null; given_at: string | null }[];
+};
+const PRIZE_KINDS: [string, string][] = [
+  ["wallet_credit", "Booking wallet credit (e.g. Playtomic)"],
+  ["free_hour", "A free court hour"],
+  ["drink_merch", "Drinks or club merch"],
+  ["custom", "Something else"],
+];
+const REPORT_REASONS: Record<string, string> = {
+  wrong_info: "Wrong info on your page",
+  qr_missing: "QR stand missing or not scanning",
+  closed: "Club shown as closed or moved",
+  media: "A photo or video",
+  other: "Something else",
+};
+const monthOf = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 const ukDay = (v: string) =>
   new Date(v).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
 const card = "club-panel flex flex-col gap-4 p-5 sm:p-6";
@@ -106,6 +134,12 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     supabase.rpc("club_boost_status", { club_slug: club.slug }),
   ]);
   const boost = boostRaw as BoostStatus | null;
+  const [{ data: crownRaw }, { data: todosRaw }] = await Promise.all([
+    tier === "gold" ? supabase.rpc("club_crown_admin", { club_slug: club.slug }) : Promise.resolve({ data: null }),
+    supabase.rpc("club_report_todos", { club_slug: club.slug }),
+  ]);
+  const crown = crownRaw as CrownAdmin | null;
+  const todos = (todosRaw ?? []) as { id: number; reason: string; message: string | null; sent_at: string }[];
   const mediaLimits = limitsFrom(mediaSettings ?? [], tier ?? "inactive");
   const wanted = (wantsRaw as { count?: number } | null)?.count ?? 0;
   const chosen = new Set((mine.data ?? []).map((r) => r.facility_id));
@@ -353,6 +387,28 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
                 className={input}
               />
             </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Court price from (£ an hour)
+              <input
+                name="price_from"
+                inputMode="decimal"
+                placeholder="24"
+                defaultValue={club.price_from_pence != null ? String(club.price_from_pence / 100) : ""}
+                className={input}
+              />
+              <span className="text-xs text-cream/50">Shown as &ldquo;From £24 / hour&rdquo; on your page.</span>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Phone number for players
+              <input
+                name="public_phone"
+                type="tel"
+                autoComplete="off"
+                defaultValue={club.public_phone ?? ""}
+                className={input}
+              />
+              <span className="text-xs text-cream/50">Only add a number you&apos;re happy for anyone to call.</span>
+            </label>
             <label className="flex flex-col gap-1 text-sm sm:col-span-2">
               Booking page
               <input
@@ -573,6 +629,124 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
                 <input name="start_day" type="date" className={input} defaultValue={new Date().toISOString().slice(0, 10)} />
               </label>
             </ActionForm>
+          )}
+        </section>
+      )}
+
+      {todos.length > 0 && (
+        <section className={card} aria-labelledby="reports">
+          <h2 id="reports" className="text-xl font-bold">
+            Players spotted something
+          </h2>
+          <p className="text-sm text-mist">
+            PadelHunt checked these player reports and passed them to you. Fix them, then tick them off and
+            we&apos;ll let the player know. We never share who sent them.
+          </p>
+          <ul className="flex flex-col gap-3">
+            {todos.map((r) => (
+              <li key={r.id} className="flex flex-col gap-2 border-t border-cream/10 pt-3 text-sm">
+                <p className="font-semibold">{REPORT_REASONS[r.reason] ?? "A report"}</p>
+                {r.message && <p className="whitespace-pre-line text-cream/80">{r.message}</p>}
+                <p className="text-xs text-cream/50">Sent {ukDay(r.sent_at)}</p>
+                <form action={fixedReport}>
+                  <input type="hidden" name="slug" value={club.slug} />
+                  <input type="hidden" name="id" value={r.id} />
+                  <button className="btn-quiet px-3 py-1 text-xs">We&apos;ve fixed it</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {tier === "gold" && crown?.has_crown && (
+        <section className={card} aria-labelledby="crown">
+          <h2 id="crown" className="text-xl font-bold">
+            Club Crown
+          </h2>
+          <p className="text-sm text-mist">
+            Every month the player who scans in on the most days wins your Crown coin. {crown.hunters}{" "}
+            {crown.hunters === 1 ? "player is" : "players are"} racing for {monthOf(crown.month)}
+            {crown.top.length > 0 ? `, led by @${crown.top[0]!.handle} on ${crown.top[0]!.visits}` : ""}.
+          </p>
+          <div className="flex flex-col gap-1 rounded-2xl border border-[#F2C14E]/40 p-4 text-sm">
+            <p className="font-semibold text-paper">Monthly prize (optional)</p>
+            <p className="text-cream/80">
+              {crown.now ? `This month: ${crown.now.title}.` : "No prize this month, just the Crown coin."}
+              {JSON.stringify(crown.next) !== JSON.stringify(crown.now)
+                ? crown.next
+                  ? ` From next month: ${crown.next.title}.`
+                  : " From next month: no prize."
+                : ""}
+            </p>
+            <p className="text-xs text-cream/50">
+              You give the prize to the winner at your desk. They show a pass in the app. Changes start next
+              month once players are racing for a prize.
+            </p>
+          </div>
+          <ActionForm action={saveCrownPrize} submit="Save prize">
+            <input type="hidden" name="slug" value={club.slug} />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="offer" defaultChecked={!!(crown.next ?? crown.now)} />
+              Offer a prize to the monthly winner
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                Kind of prize
+                <select name="kind" defaultValue={(crown.next ?? crown.now)?.kind ?? "wallet_credit"} className={input}>
+                  {PRIZE_KINDS.map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                What they win
+                <input
+                  name="title"
+                  maxLength={80}
+                  placeholder="£20 Playtomic wallet credit"
+                  defaultValue={(crown.next ?? crown.now)?.title ?? ""}
+                  className={input}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+                Details (optional)
+                <input
+                  name="details"
+                  maxLength={300}
+                  placeholder="Added to their account within a week"
+                  defaultValue={(crown.next ?? crown.now)?.details ?? ""}
+                  className={input}
+                />
+              </label>
+            </div>
+          </ActionForm>
+          {crown.winners.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className="font-semibold">Winners</p>
+              <ul className="flex flex-col gap-2 text-sm">
+                {crown.winners.map((w) => (
+                  <li key={w.id} className="flex flex-wrap items-center gap-3 border-t border-cream/10 pt-2">
+                    <span>
+                      {monthOf(w.month)}: <strong className="text-paper">@{w.handle}</strong> · {w.visits} days
+                      {w.prize ? ` · ${w.prize.title}` : ""}
+                      {w.prize && w.given_at ? " · given" : ""}
+                      {w.prize && !w.given_at && w.prize_until ? ` · claim by ${ukDay(w.prize_until)}` : ""}
+                    </span>
+                    {w.prize && (
+                      <form action={markCrownPrize}>
+                        <input type="hidden" name="slug" value={club.slug} />
+                        <input type="hidden" name="id" value={w.id} />
+                        <input type="hidden" name="given" value={w.given_at ? "false" : "true"} />
+                        <button className="btn-quiet px-3 py-1 text-xs">{w.given_at ? "Undo" : "Mark as given"}</button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </section>
       )}

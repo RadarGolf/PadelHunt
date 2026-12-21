@@ -31,6 +31,30 @@ export const detailsSchema = z.object({
   }),
   indoor_courts: courts,
   outdoor_courts: courts,
+  /** "From £24 an hour", typed in pounds ("24" or "24.50"), saved in pence. */
+  price_from_pence: z
+    .string()
+    .trim()
+    .transform((s, ctx) => {
+      const v = s.replace(/^£/, "").trim();
+      if (v === "") return null;
+      if (!/^\d{1,4}(\.\d{1,2})?$/.test(v)) {
+        ctx.addIssue({ code: "custom", message: "Type the court price in pounds, like 24 or 24.50." });
+        return null;
+      }
+      return Math.round(Number(v) * 100);
+    })
+    .pipe(z.number().int().min(0).max(100000).nullable()),
+  /** A number the club is happy for players to see and call. */
+  public_phone: z.string().transform((s, ctx) => {
+    const v = s.trim();
+    if (v === "") return null;
+    if (!/^\+?[0-9][0-9 ()-]{5,19}$/.test(v)) {
+      ctx.addIssue({ code: "custom", message: "That doesn't look like a phone number." });
+      return null;
+    }
+    return v;
+  }),
 });
 
 export function parseDetails(form: FormData) {
@@ -41,6 +65,8 @@ export function parseDetails(form: FormData) {
     instagram_handle: String(form.get("instagram_handle") ?? ""),
     indoor_courts: String(form.get("indoor_courts") ?? ""),
     outdoor_courts: String(form.get("outdoor_courts") ?? ""),
+    price_from_pence: String(form.get("price_from") ?? ""),
+    public_phone: String(form.get("public_phone") ?? ""),
   });
 }
 

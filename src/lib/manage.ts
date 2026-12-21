@@ -4,7 +4,7 @@ import { getStaffRoles, getUserId, requireTwoStep } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const CLUB_FIELDS =
-  "id, slug, name, status, partner_status, description, website_url, booking_url, instagram_handle, indoor_courts, outdoor_courts, has_booking";
+  "id, slug, name, status, partner_status, description, website_url, booking_url, instagram_handle, indoor_courts, outdoor_courts, has_booking, price_from_pence, public_phone";
 
 /**
  * Loads a club for its own team (or PadelHunt editors). Anyone else gets a 404.
