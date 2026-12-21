@@ -63,8 +63,9 @@ export async function getClub(slug: string) {
     .select(
       `id, slug, name, status, partner_status, address_line, town, postcode, website_url, booking_url,
        instagram_handle, indoor_courts, outdoor_courts, courts_note, description, chappers_rating,
-       chappers_episode_url, on_chappers_tour, location_precision, has_booking,
+       chappers_episode_url, on_chappers_tour, location_precision, has_booking, public_phone,
        club_facilities ( facilities ( slug, label, icon ) ),
+       club_hours ( weekday, opens, closes, closed ),
        club_areas ( areas ( slug, name, kind ) )`,
     )
     .eq("slug", slug)

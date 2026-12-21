@@ -33,7 +33,7 @@ export const anon = () => createClient(API_URL, ANON, { auth: { persistSession: 
 export function sql(query: string): string {
   return execFileSync("psql", [DB_URL, "-v", "ON_ERROR_STOP=1", "-Atqc", query], { encoding: "utf8" }).trim();
 }
-export const sqlJson = <T>(query: string): T => JSON.parse(sql(`select coalesce(json_agg(t), '[]') from (${query}) t`)) as T;
+export const sqlJson = <T,>(query: string): T => JSON.parse(sql(`select coalesce(json_agg(t), '[]') from (${query}) t`)) as T;
 
 /* ---------- results ---------- */
 

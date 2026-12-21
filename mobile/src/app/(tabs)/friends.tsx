@@ -310,7 +310,10 @@ function BoardsTab() {
           <Button label="Pick home town" onPress={() => router.push("/home-town")} />
         </Empty>
       ) : board.data && !board.data.rows.length ? (
-        <Empty title="Nobody on this board yet" body="Bag a club and you're on it." />
+        <Empty
+          title="Nobody on this board yet"
+          body={metric === "crowns" ? "Top a club's Crown board at the end of a month and you're on it." : "Bag a club and you're on it."}
+        />
       ) : board.data ? (
         <BoardList board={board.data} />
       ) : null}

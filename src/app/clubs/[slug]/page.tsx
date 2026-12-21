@@ -142,6 +142,15 @@ function ClaimedDetails({ club, facilities }: { club: Club; facilities: { slug: 
           <strong>Courts:</strong> {courts.join(", ")}
         </p>
       )}
+      {club.public_phone && (
+        <p>
+          <strong>Phone:</strong>{" "}
+          <a href={`tel:${club.public_phone.replace(/\s+/g, "")}`} className="text-brand-300 underline">
+            {club.public_phone}
+          </a>
+        </p>
+      )}
+      <OpeningHours hours={club.club_hours} />
       {facilities.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="Facilities">
           {facilities.map((f) => (
@@ -151,6 +160,35 @@ function ClaimedDetails({ club, facilities }: { club: Club; facilities: { slug: 
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** "07:00:00" -> "07:00". */
+const hhmm = (t: string | null) => (t ?? "").slice(0, 5);
+
+/** The week's opening hours (0 = Monday), as the club set them in its dashboard. */
+function OpeningHours({ hours }: { hours: Club["club_hours"] }) {
+  if (!hours.length) return null;
+  const byDay = new Map(hours.map((h) => [h.weekday, h]));
+  return (
+    <section aria-labelledby="hours-heading" className="flex flex-col gap-2">
+      <h2 id="hours-heading" className="font-semibold">
+        Opening hours
+      </h2>
+      <dl className="grid max-w-xs grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+        {DAYS.map((day, i) => {
+          const h = byDay.get(i);
+          return (
+            <div key={day} className="contents">
+              <dt className="text-cream/60">{day}</dt>
+              <dd>{!h ? "Not set" : h.closed ? "Closed" : `${hhmm(h.opens)} to ${hhmm(h.closes)}`}</dd>
+            </div>
+          );
+        })}
+      </dl>
     </section>
   );
 }

@@ -4,7 +4,7 @@
  * Writes a summary to supabase/journeys/last-run.md.
  */
 import { writeFileSync } from "node:fs";
-import { anon, check, makeStaff, makeUser, must, note, results, section, service, sql, sqlJson, step, ukToday, type User } from "./lib.mts";
+import { anon, check, makeStaff, makeUser, must, note, results, section, service, sql, sqlJson, step, ukToday, type User } from "./lib.mjs";
 
 const DB_SEED_CLUBS = Number(sql("select count(*) from public.clubs"));
 if (DB_SEED_CLUBS === 0) throw new Error("Seed the local database first: npx supabase db reset");
@@ -299,8 +299,10 @@ async function main() {
   check("Basic club has no Crown", bBoard.data === null || !!bBoard.error, bBoard.data);
   const figs = await p1.db.rpc("player_figures", { handles: ["ace_amy", "quiet_quinn"] });
   check("podium pictures never include a private player", !JSON.stringify(figs.data ?? []).includes("quiet_quinn"), figs.data);
-  const myCrowns = must(await p1.db.rpc("my_crowns"), "my_crowns") as { slug: string }[];
-  check("ace_amy holds the Crown right now (Me page)", myCrowns.some((c) => c.slug === G.slug), myCrowns);
+  const myCrowns = must(await p1.db.rpc("my_crowns"), "my_crowns") as { slug: string; leading_now: boolean; wins: number }[];
+  check("ace_amy leads the Crown right now (Me page)", myCrowns.some((c) => c.slug === G.slug && c.leading_now && c.wins === 0), myCrowns);
+  const lbBefore = must(await p1.db.rpc("leaderboard", { scope: "town", metric: "crowns", period: "all" }), "crowns board before") as { rows: { score: number }[] };
+  check("Crowns leaderboard has no 0-crown rows before anyone has won", lbBefore.rows.every((r) => r.score > 0), lbBefore.rows);
 
   /* ================= reviews ================= */
   section("Reviews (Gold clubs only)");
@@ -354,6 +356,16 @@ async function main() {
   check("club ticks it off", !fixed.error, fixed.error?.message);
   const n3 = must(await p3.db.rpc("my_notifications", { max_rows: 20 }), "notes") as { kind: string }[];
   check("reporter is told it's fixed", JSON.stringify(n3).includes("report_fixed"), n3);
+  const inbox3 = must(await p3.db.rpc("notification_inbox", { max_rows: 20 }), "inbox") as { kind: string; title: string; url: string }[];
+  check("'report fixed' is in the reporter's inbox with words and a link", inbox3.some((x) => x.kind === "report_fixed" && !!x.title && x.url === `/club/${G.slug}`), inbox3);
+  const unread3 = must(await p3.db.rpc("unread_notification_count"), "unread") as number;
+  must(await p3.db.rpc("mark_notifications_read", {}), "read all");
+  const unread3b = must(await p3.db.rpc("unread_notification_count"), "unread after") as number;
+  check("opening the inbox clears the bell's dot", unread3 > 0 && unread3b === 0, { before: unread3, after: unread3b });
+  const otherInbox = must(await p1.db.rpc("notification_inbox", { max_rows: 50 }), "other inbox") as { kind: string }[];
+  check("another player's inbox doesn't show it", !otherInbox.some((x) => x.kind === "report_fixed"), otherInbox);
+  const anonInbox = await anon().rpc("notification_inbox", { max_rows: 5 });
+  check("logged-out visitors can't read an inbox", !!anonInbox.error, anonInbox.data);
 
   let limited = false;
   for (let i = 0; i < 6; i++) {
@@ -435,10 +447,15 @@ async function main() {
   note("club changes the prize mid-month", change.data ?? change.error?.message);
   const boardNow = must(await p1.db.rpc("club_crown_board", { club_slug: G.slug, max_rows: 3 }), "board") as { prize: { title: string } | null };
   check("running month keeps the promised prize", boardNow.prize?.title === "£20 Playtomic credit", boardNow.prize);
-  const lbCrowns = await p1.db.rpc("leaderboard", { scope: "town", metric: "crowns", period: "all" });
-  note("Crowns leaderboard straight after month end (all time)", lbCrowns.data ?? lbCrowns.error?.message);
-  const meCrowns = must(await p1.db.rpc("my_crowns"), "my_crowns") as unknown[];
-  note("Me page 'Your crowns' straight after winning last month", meCrowns);
+  const lbCrowns = must(await p1.db.rpc("leaderboard", { scope: "town", metric: "crowns", period: "all" }), "crowns board") as { rows: { handle: string; score: number }[]; me: { rank: number; score: number } | null };
+  check("Crowns leaderboard counts last month's win", lbCrowns.rows.some((r) => r.handle === "ace_amy" && r.score === 1), lbCrowns.rows);
+  check("Crowns leaderboard has no 0-crown rows", lbCrowns.rows.every((r) => r.score > 0), lbCrowns.rows);
+  const lbCrowns2 = must(await p2.db.rpc("leaderboard", { scope: "town", metric: "crowns", period: "all" }), "crowns board p2") as { me: { rank: number; score: number } | null };
+  check("a player with 0 crowns sits below the winners, not at the top", !lbCrowns2.me || lbCrowns2.me.rank > 1, lbCrowns2.me);
+  const meCrowns = must(await p1.db.rpc("my_crowns"), "my_crowns") as { slug: string; wins: number }[];
+  check("Me page 'Your crowns' keeps last month's win", meCrowns.some((c) => c.slug === G.slug && c.wins === 1), meCrowns);
+  const inbox1 = must(await p1.db.rpc("notification_inbox", { max_rows: 50 }), "inbox p1") as { kind: string; title: string }[];
+  check("Crown nudges and the win are in the winner's inbox", inbox1.some((x) => x.kind === "crown_won" && !!x.title) && inbox1.some((x) => x.kind === "crown_nudge" && !!x.title), inbox1.map((x) => x.kind));
 
   /* ================= wanted club joins ================= */
   section("A wanted club joins");

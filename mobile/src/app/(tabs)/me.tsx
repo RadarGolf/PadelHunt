@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { rise } from "@/ui/motion";
@@ -6,7 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { defaultLook, getWardrobe } from "@/lib/character";
 import { Character } from "@/ui/Character";
-import { getCollection, getMyCrowns, getPasses, getPlayer, getPro, getProfile, getRewards, getShipments, getShowcase, useLoad } from "@/lib/data";
+import { getCollection, getMyCrowns, getPasses, getPlayer, getPro, getProfile, getRewards, getShipments, getShowcase, getUnreadCount, useLoad } from "@/lib/data";
+import { useCallback, useState } from "react";
+import { BellIcon } from "@/ui/club-icons";
 import { CrownIcon } from "@/ui/icons";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { Glow } from "@/ui/fx";
@@ -17,6 +19,20 @@ export default function MeScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const uid = session?.user.id;
+  // The bell's dot: refreshed each time Me comes into view (the inbox marks everything read).
+  const [unread, setUnread] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      if (!uid) return;
+      let live = true;
+      getUnreadCount()
+        .then((n) => live && setUnread(n))
+        .catch(() => {});
+      return () => {
+        live = false;
+      };
+    }, [uid]),
+  );
   const data = useLoad(async () => {
     if (!uid) return null;
     const [player, profile, collection, showcase, codes, posted, crowns, pro, wardrobe, passes] = await Promise.all([
@@ -57,6 +73,7 @@ export default function MeScreen() {
 
   const d = data.data;
   const p = d?.player;
+  const crownWins = (d?.crowns ?? []).reduce((n, c) => n + c.wins, 0);
   const name = d?.profile?.handle ? `@${d.profile.handle}` : (d?.profile?.displayName ?? "New hunter");
   const towns = new Set((d?.collection ?? []).map((c) => c.town).filter(Boolean)).size;
 
@@ -86,6 +103,19 @@ export default function MeScreen() {
             {[d?.pro?.pro ? "Hunter Pro" : null, p?.title, p ? `Level ${p.level}` : null, d?.profile?.homeArea?.name].filter(Boolean).join(" · ")}
           </Txt>
         </View>
+        <Pressable
+          onPress={() => {
+            tap();
+            router.push("/inbox");
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={unread ? `Notifications, ${unread} new` : "Notifications"}
+          hitSlop={8}
+          style={s.bell}
+        >
+          <BellIcon size={22} color={colors.white} />
+          {unread ? <View style={s.bellDot} /> : null}
+        </Pressable>
         {p && p.streak > 0 ? (
           <View style={s.streak}>
             <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 11, color: colors.black }}>▲ WEEK {p.streak}</Txt>
@@ -194,7 +224,7 @@ export default function MeScreen() {
           <Animated.View entering={rise(120)} style={{ flexDirection: "row", gap: 10 }}>
             <Stat label="COINS" value={String(p.coins)} />
             <Stat label="BADGES" value={String(d.showcase.length)} />
-            <Stat label="CROWNS" value={String(d.crowns.length)} />
+            <Stat label="CROWNS" value={String(crownWins)} />
             <Stat label="REWARDS" value={String(d.rewards.length)} onPress={() => router.push("/rewards")} />
           </Animated.View>
 
@@ -241,7 +271,9 @@ export default function MeScreen() {
                   <Txt style={{ flex: 1 }} numberOfLines={1}>
                     {c.name}
                   </Txt>
-                  <Txt v="small">{c.visits} visits</Txt>
+                  <Txt v="small">
+                    {[c.wins ? `Won ${c.wins === 1 ? "once" : `${c.wins} times`}` : null, c.leadingNow ? "Leading now" : null].filter(Boolean).join(" · ")}
+                  </Txt>
                 </Pressable>
               ))}
             </Panel>
@@ -305,6 +337,8 @@ function Stat({ label, value, onPress }: { label: string; value: string; onPress
 }
 
 const s = StyleSheet.create({
+  bell: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  bellDot: { position: "absolute", top: 9, right: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.orange, borderWidth: 1.5, borderColor: colors.black },
   passStrip: {
     flexDirection: "row",
     alignItems: "center",

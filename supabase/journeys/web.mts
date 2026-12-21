@@ -3,7 +3,7 @@
  * Needs the web app running against the local Supabase: next start -p 3100 (see README in this folder).
  */
 import { createServerClient } from "@supabase/ssr";
-import { API_URL, anon, check, makeStaff, note, results, section, sql, totpCode } from "./lib.mts";
+import { API_URL, anon, check, makeStaff, note, results, section, sql, totpCode } from "./lib.mjs";
 
 const BASE = process.env.WEB_URL ?? "http://localhost:3100";
 const KEY = (anon() as unknown as { supabaseKey: string }).supabaseKey;
@@ -33,9 +33,8 @@ section("Web: public and club pages");
 const G = sql(`select slug from public.clubs where id = 3`);
 const pub = await page(`/clubs/${G}`);
 check("public club page renders", pub.status === 200, pub.status);
-note("public page shows price / phone / hours?", {
-  price: text(pub.html).includes("24"), phone: text(pub.html).includes("0161 496 0000"), hours: /07:00/.test(text(pub.html)),
-});
+check("public club page shows the club's phone", text(pub.html).includes("0161 496 0000"));
+check("public club page shows opening hours", /Monday\s*07:00 to 22:30/.test(text(pub.html)), text(pub.html).match(/Opening hours.{0,80}/)?.[0]);
 
 const owner = await cookiesFor("owner@goldclub.journey.test", "journey-test-password");
 const dash = await page(`/manage/${G}`, owner);

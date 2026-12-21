@@ -247,8 +247,32 @@ export async function getNotifications(): Promise<PlayerNote[]> {
   return (data as unknown as PlayerNote[] | null) ?? [];
 }
 
-export async function markNotificationsRead(ids: number[]): Promise<void> {
-  const { error } = await supabase.rpc("mark_notifications_read", { ids });
+/** Inbox row: the same title and body the push carries, and the screen it opens. */
+export type InboxNote = {
+  id: number;
+  kind: PlayerNote["kind"];
+  created_at: string;
+  read: boolean;
+  title: string | null;
+  body: string | null;
+  url: string | null;
+};
+
+export async function getInbox(): Promise<InboxNote[]> {
+  const { data, error } = await supabase.rpc("notification_inbox", { max_rows: 40 });
+  if (error) throw new Error(error.message);
+  return (data as unknown as InboxNote[] | null) ?? [];
+}
+
+export async function getUnreadCount(): Promise<number> {
+  const { data, error } = await supabase.rpc("unread_notification_count");
+  if (error) throw new Error(error.message);
+  return data ?? 0;
+}
+
+/** Mark these notifications read, or all of the player's when ids is null. */
+export async function markNotificationsRead(ids: number[] | null): Promise<void> {
+  const { error } = await supabase.rpc("mark_notifications_read", ids ? { ids } : {});
   if (error) throw new Error(error.message);
 }
 
@@ -768,11 +792,20 @@ export async function getFeed(scope: "friends" | "town"): Promise<Feed> {
   return data as unknown as Feed;
 }
 
-export type MyCrown = { clubId: number; slug: string; name: string; town: string | null; visits: number };
+/** Clubs where the player has won the Crown (wins = month-end wins) or leads it right now. */
+export type MyCrown = { clubId: number; slug: string; name: string; town: string | null; visits: number; wins: number; leadingNow: boolean };
 
 export async function getMyCrowns(): Promise<MyCrown[]> {
   const rows = must(await supabase.rpc("my_crowns")) ?? [];
-  return rows.map((r) => ({ clubId: r.club_id, slug: r.slug, name: r.name, town: r.town, visits: r.visits }));
+  return rows.map((r) => ({
+    clubId: r.club_id,
+    slug: r.slug,
+    name: r.name,
+    town: r.town,
+    visits: r.visits,
+    wins: r.wins,
+    leadingNow: r.leading_now,
+  }));
 }
 
 /* ---------- posted rewards ---------- */

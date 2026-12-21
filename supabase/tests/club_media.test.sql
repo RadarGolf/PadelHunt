@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(35);
 
 -- m1 = club team member, m2 = a player, m3 = editor.
 insert into auth.users (id, email) values
@@ -127,6 +127,26 @@ update public.club_subscriptions set status = 'cancelled' where club_id = (selec
 set local role anon;
 select is((select jsonb_array_length(photos) from public.club_cards() where club_id = (select a from ids)), 0,
           'a club with no plan shows no photos on its card');
+reset role;
+
+-- ---------- uploads through the storage policy, as a signed-in user (not as the owner role) ----------
+select pg_temp.as_user('f1');
+select lives_ok(format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'club-media', (select a from ids) || '/photo/upload.webp'),
+                'a club team member can upload into its own club folder');
+select throws_ok(format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'club-media', (select b from ids) || '/photo/sneaky.webp'),
+                 '42501', null, 'but not into another club''s folder');
+reset role;
+select pg_temp.as_user('f2');
+select throws_ok(format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'club-media', (select a from ids) || '/photo/player.webp'),
+                 '42501', null, 'players cannot upload club media');
+reset role;
+insert into storage.objects (bucket_id, name)
+select 'club-media', (select a from ids) || '/photo/fill' || g || '.webp'
+  from generate_series(1, 60 - (select count(*)::int from storage.objects
+                                  where bucket_id = 'club-media' and split_part(name, '/', 1) = (select a from ids)::text)) g;
+select pg_temp.as_user('f1');
+select throws_ok(format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'club-media', (select a from ids) || '/photo/sixty-one.webp'),
+                 '42501', null, 'a club folder stops at 60 files');
 reset role;
 
 select * from finish();

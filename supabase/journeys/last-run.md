@@ -1,6 +1,6 @@
-# Journey run 2026-12-21T14:06:18.290Z
+# Journey run 2026-12-21T14:38:34.006Z
 
-157 checks, 1 failed
+167 checks, 0 failed
 
 
 ## Set-up
@@ -23,8 +23,7 @@
 - ok owner saves facilities
 - ok owner saves opening hours
 - ok owner saves a perk
-- **FAIL** club media upload works (storage upload policy): `storage.objects insert policy counts storage.objects inside its own policy: Postgres stops it with 'infinite recursion detected in policy for relation objects', so every club photo, logo and video upload fails`
-- NOTE applied a LOCAL stand-in fix for the upload policy to carry on testing (not in the code)
+- ok club media upload works (storage upload policy)
 - ok photo 1 uploaded and registered
 - ok photo 2 uploaded and registered
 - ok photo 3 uploaded and registered
@@ -50,7 +49,7 @@
 - ok free club shows as a grey (not partner) pin
 - ok map pin knows the club has a perk
 - NOTE map pin fields: `["id","slug","name","status","partner_status","on_chappers_tour","chappers_rating","town","location_precision","has_booking","indoor_courts","outdoor_courts","total_courts","lat","lng","facilities","areas","has_perk","in_quest","review_count","player_score"]`
-- NOTE club_cards (map card data) sample: `{"club_id":3,"tier":"gold","logo_path":null,"photos":[{"path":"3/photo/6a7c8cfc-f3a5-4bae-a680-85ca691ada51.png","width":1600,"height":1200},{"path":"3/photo/1cf2c61e-6669-4e33-a428-ba8c1b631d19.png","width":1600,"height":1200},{"path":"3/photo/97e13e1e-f5c2-4e45-83fe-948f5fbe4398.png","width":1600,"height":1200}],"booking_url":"https://playtomic.io/goldclub"}`
+- NOTE club_cards (map card data) sample: `{"club_id":3,"tier":"gold","logo_path":null,"photos":[{"path":"3/photo/7966a6cc-7b36-4ac4-92fb-9d5be26d7a9a.png","width":1600,"height":1200},{"path":"3/photo/43387a95-b961-41ae-bef0-c8c45066b5c2.png","width":1600,"height":1200},{"path":"3/photo/53c660b6-75bb-4cbc-a65b-830c6e67ac4a.png","width":1600,"height":1200}],"booking_url":"https://playtomic.io/goldclub"}`
 - ok app club page reads details, price, phone and facilities
 - ok app hero gets 3 photos and the video (with size and length)
 - ok opening hours are public
@@ -118,7 +117,8 @@
 - ok player sees their own place and gap
 - ok Basic club has no Crown
 - ok podium pictures never include a private player
-- ok ace_amy holds the Crown right now (Me page)
+- ok ace_amy leads the Crown right now (Me page)
+- ok Crowns leaderboard has no 0-crown rows before anyone has won
 
 ## Reviews (Gold clubs only)
 - ok player who scanned can review a Gold club
@@ -137,7 +137,7 @@
 ## Perk passes and Rewards
 - ok Gold perk pass is ready today
 - ok Basic first-visit perk pass is ready on the first-visit day
-- NOTE dropshot_dan passes (scanned Gold today? only if today is one of his days): `{"later":[],"ready":[{"at":"2026-12-21T14:06:12.860787+00:00","club":"Pure Padel Manchester","kind":"perk","plan":"gold","slug":"pure-padel-manchester","title":"Free ball tube","details":"Show your pass at the desk"}]}`
+- NOTE dropshot_dan passes (scanned Gold today? only if today is one of his days): `{"later":[],"ready":[{"at":"2026-12-21T14:38:28.447643+00:00","club":"Pure Padel Manchester","kind":"perk","plan":"gold","slug":"pure-padel-manchester","title":"Free ball tube","details":"Show your pass at the desk"}]}`
 
 ## Player reports a problem with a club page
 - ok player sends a report
@@ -149,13 +149,17 @@
 - ok to-do doesn't say who reported it
 - ok club ticks it off
 - ok reporter is told it's fixed
+- ok 'report fixed' is in the reporter's inbox with words and a link
+- ok opening the inbox clears the bell's dot
+- ok another player's inbox doesn't show it
+- ok logged-out visitors can't read an inbox
 - ok report spam is rate limited (5 a day)
 
 ## Crown push notifications
 - NOTE nudges on the 15th at 17:30: `{"created":8,"rows":[["crown_on_board",null],["crown_on_board",null],["crown_on_board",null],["crown_on_board",null],["crown_nudge","mid"],["crown_nudge","mid"],["crown_nudge","mid"],["crown_nudge","mid"]]}`
 - ok top-10 hunters get a mid-month nudge
 - ok private player still gets their own nudges? (shown as a note)
-- NOTE crown nudge push text: `{"url":"/club/pure-padel-manchester/crown","body":"You're 3rd at Pure Padel Manchester, level with bandeja_ben. One scan puts you ahead.","title":"Halfway through the month"}`
+- NOTE crown nudge push text: `{"url":"/club/pure-padel-manchester/crown","body":"You're 2nd at Pure Padel Manchester, 1 scan behind 1st.","title":"Halfway through the month"}`
 - ok running the cron again sends nothing twice
 - ok no nudges at night
 - ok player can switch Crown alerts off
@@ -187,8 +191,11 @@
 - ok club's prize carries on into the new month
 - NOTE club changes the prize mid-month: `{"now":{"kind":"wallet_credit","title":"£20 Playtomic credit","details":"Added within a week"},"next":{"kind":"free_hour","title":"Free court hour","details":null},"starts":"2027-01-01"}`
 - ok running month keeps the promised prize
-- NOTE Crowns leaderboard straight after month end (all time): `{"me":{"rank":1,"score":0,"ranked":true,"to_next":null,"next_handle":null},"area":"Manchester","rows":[{"me":true,"name":null,"rank":1,"score":0,"handle":"ace_amy"}],"scope":"town","metric":"crowns","period":"all","players":1}`
-- NOTE Me page 'Your crowns' straight after winning last month: `[]`
+- ok Crowns leaderboard counts last month's win
+- ok Crowns leaderboard has no 0-crown rows
+- ok a player with 0 crowns sits below the winners, not at the top
+- ok Me page 'Your crowns' keeps last month's win
+- ok Crown nudges and the win are in the winner's inbox
 
 ## A wanted club joins
 - ok player who wanted it is told it joined
