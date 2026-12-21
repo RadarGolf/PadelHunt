@@ -5,7 +5,7 @@ import Animated, { FadeOutDown } from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getCollection, getNotifications, getPins, getRecentScans, markNotificationsRead, timeLeft, useLoad, type Pin } from "@/lib/data";
+import { getCollection, getNotifications, getPins, getRecentScans, getUnseenCrownWin, markNotificationsRead, timeLeft, useLoad, type Pin } from "@/lib/data";
 import { clubsInPlace, kmToMiles, placeHint, searchClubs, searchPlaces, type Place, type PlaceRow, type Ranked } from "@/lib/places";
 import UK_PLACES from "@/lib/uk-places.json";
 import { askLocation, metres, miles, sharePins, useFix } from "@/lib/where";
@@ -47,6 +47,19 @@ export default function MapScreen() {
     setSeen((s) => [...s, id]);
     markNotificationsRead([id]).catch(() => {});
   };
+
+  // A Club Crown won last month: the win screen opens once (it marks itself seen).
+  const uid = session?.user.id;
+  useEffect(() => {
+    if (!uid) return;
+    let live = true;
+    getUnseenCrownWin().then((id) => {
+      if (live && id) router.push({ pathname: "/crown-win/[id]", params: { id: String(id) } });
+    });
+    return () => {
+      live = false;
+    };
+  }, [uid]);
 
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");

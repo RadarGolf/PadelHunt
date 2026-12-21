@@ -168,18 +168,19 @@ export async function getClub(slug: string) {
       .select(
         `id, slug, name, partner_status, address_line, town, postcode, website_url, booking_url,
          instagram_handle, indoor_courts, outdoor_courts, description, chappers_rating, on_chappers_tour,
-         club_facilities ( facilities ( slug, label ) )`,
+         price_from_pence, public_phone, club_facilities ( facilities ( slug, label ) )`,
       )
       .eq("slug", slug)
       .in("status", ["unclaimed", "claim_pending", "claimed"])
       .maybeSingle();
   if (error) throw new Error(error.message);
   if (!club) return null;
-  const [{ data: pin }, { data: perk }, { data: media }, { data: tier }] = await Promise.all([
+  const [{ data: pin }, { data: perk }, { data: media }, { data: tier }, { data: hours }] = await Promise.all([
     supabase.from("club_map_pins").select("lat, lng, player_score, review_count").eq("slug", slug).maybeSingle(),
-    supabase.from("club_perks").select("title, details").eq("club_id", club.id).eq("active", true).limit(1).maybeSingle(),
+    supabase.from("club_perks").select("title, details, first_scan_only").eq("club_id", club.id).eq("active", true).limit(1).maybeSingle(),
     supabase.rpc("club_media_public", { club_slug: slug }),
     supabase.rpc("club_tier", { target_club: club.id }),
+    supabase.from("club_hours").select("weekday, opens, closes, closed").eq("club_id", club.id),
   ]);
   const plan = asPlan(tier);
   const photos: Photo[] = (media ?? [])
@@ -197,8 +198,15 @@ export async function getClub(slug: string) {
     photos,
     logoUri: logo ? mediaUri(logo.path) : null,
     videoUri: video ? mediaUri(video.path) : null,
+    video: video ? { uri: mediaUri(video.path), width: video.width, height: video.height, seconds: video.seconds } : null,
+    hours: (hours ?? []) as ClubHour[],
+    // Shown to players only while the club is on a plan.
+    public_phone: plan ? club.public_phone : null,
   };
 }
+
+export type Club = NonNullable<Awaited<ReturnType<typeof getClub>>>;
+export type ClubHour = { weekday: number; opens: string | null; closes: string | null; closed: boolean };
 
 /* ---------- "I want to collect this club" ---------- */
 
@@ -220,13 +228,13 @@ export async function setClubWant(slug: string, wanted: boolean): Promise<ClubWa
 
 export type PlayerNote = {
   id: number;
-  kind: "club_joined" | "prize_held" | "prize_expiring" | "prize_released";
+  kind: "club_joined" | "prize_held" | "prize_expiring" | "prize_released" | "crown_won" | "crown_on_board" | "crown_nudge" | "report_fixed";
   created_at: string;
   club_slug: string | null;
   club_name: string | null;
   club_town: string | null;
   /** Prize notes: which reminder (a week, a day, 2 hours before it goes). */
-  stage: "7d" | "1d" | "2h" | null;
+  stage: "7d" | "1d" | "2h" | "mid" | "final_week" | "2d" | "last_day" | null;
   hold_until: string | null;
   level: number | null;
   reward_title: string | null;
@@ -446,29 +454,42 @@ export type ClubReview = {
   overall: number;
   body: string | null;
   author: string | null;
+  handle: string | null;
   playedMonth: string | null;
   createdAt: string;
   reply: string | null;
 };
 
-export async function getClubReviews(clubId: number): Promise<ClubReview[]> {
-  const rows = must(
-    await supabase
-      .from("club_reviews")
-      .select("id, overall, body, author_name, played_month, created_at, reply_body")
-      .eq("club_id", clubId)
-      .order("created_at", { ascending: false })
-      .limit(20),
-  );
+export type ReviewSort = "recent" | "highest" | "lowest" | "replied";
+
+export async function getClubReviews(clubId: number, sort: ReviewSort = "recent", max = 20): Promise<ClubReview[]> {
+  let q = supabase
+    .from("club_reviews")
+    .select("id, overall, body, author_name, author_handle, played_month, created_at, reply_body")
+    .eq("club_id", clubId);
+  if (sort === "replied") q = q.not("reply_body", "is", null);
+  q = sort === "highest" || sort === "lowest" ? q.order("overall", { ascending: sort === "lowest" }).order("created_at", { ascending: false })
+    : q.order("created_at", { ascending: false });
+  const rows = must(await q.limit(max));
   return (rows ?? []).map((r) => ({
     id: r.id!,
     overall: r.overall!,
     body: r.body,
     author: r.author_name,
+    handle: r.author_handle,
     playedMonth: r.played_month,
     createdAt: r.created_at!,
     reply: r.reply_body,
   }));
+}
+
+export type ReviewSummary = { count: number; average: number | null; stars: number[]; replied: number };
+
+/** Star split for a Gold club's reviews (null for clubs that can't be rated). */
+export async function getReviewSummary(clubId: number): Promise<ReviewSummary | null> {
+  const { data, error } = await supabase.rpc("club_review_summary", { target_club: clubId });
+  if (error) throw new Error(error.message);
+  return (data as unknown as ReviewSummary | null) ?? null;
 }
 
 export async function getMyReview(clubId: number, userId: string) {
@@ -684,13 +705,23 @@ export async function recordScan(
 /* ---------- crowns, leaderboards, feed ---------- */
 
 export type CrownRow = { rank: number; handle: string; name: string | null; visits: number; me: boolean; crown: boolean };
+export type CrownPrize = { kind: "wallet_credit" | "free_hour" | "drink_merch" | "custom"; title: string; details: string | null };
 export type CrownBoard = {
   club: string;
+  monthly: boolean;
+  /** First day of the month being raced for (UK). */
+  month: string;
+  ends_at: string;
   window_days: number;
   min_visits: number;
+  total: number;
+  prize: CrownPrize | null;
+  history: { month: string; handle: string; visits: number }[];
   holder: { handle: string; visits: number; me: boolean } | null;
   rows: CrownRow[];
-  me: { visits: number; rank: number | null; ranked: boolean; holds: boolean; to_crown: number } | null;
+  /** The player and those either side, when the player is below the top rows. */
+  near: CrownRow[];
+  me: { visits: number; rank: number | null; ranked: boolean; holds: boolean; to_crown: number; to_top: number } | null;
 };
 
 export async function getCrownBoard(slug: string, rows = 10): Promise<CrownBoard | null> {
@@ -822,3 +853,93 @@ export async function getTownSlots(userId: string): Promise<{ area: string | nul
     clubs: pins.filter((p) => p.partner && inTown.has(p.id) && !bagged.has(p.id)),
   };
 }
+
+/* ---------- club pages: figures, passes, Crown wins, reports ---------- */
+
+export type Figure = { head: string | null; full: string | null };
+
+/** Full-body and head pictures for hunters (the Crown podium and pills). */
+export async function getFigures(handles: string[]): Promise<Map<string, Figure>> {
+  const clean = [...new Set(handles.filter(Boolean))];
+  if (!clean.length) return new Map();
+  const { data, error } = await supabase.rpc("player_figures", { handles: clean });
+  if (error) return new Map();
+  const uri = (p: string | null) => (p ? `${env.supabaseUrl}/storage/v1/object/public/avatars/${p.split("/").map(encodeURIComponent).join("/")}` : null);
+  return new Map((data ?? []).map((r) => [r.handle, { head: uri(r.head_path), full: uri(r.full_path) }]));
+}
+
+export type Pass = {
+  kind: "perk" | "crown";
+  id?: number;
+  slug: string;
+  club: string;
+  plan: Plan | null;
+  title: string;
+  details: string | null;
+  at: string;
+  month?: string;
+  until?: string;
+};
+export type Passes = { ready: Pass[]; later: Omit<Pass, "kind" | "at">[] };
+
+export async function getPasses(): Promise<Passes> {
+  const { data, error } = await supabase.rpc("my_passes");
+  if (error) throw new Error(error.message);
+  return (data as unknown as Passes | null) ?? { ready: [], later: [] };
+}
+
+export type CrownWin = {
+  id: number;
+  slug: string;
+  club: string;
+  town: string | null;
+  month: string;
+  visits: number;
+  prize: CrownPrize | null;
+  prize_until: string | null;
+  prize_given_at: string | null;
+  wins_here: number;
+  margin: number;
+  runner_up: string | null;
+};
+
+export async function getCrownWin(id: number): Promise<CrownWin | null> {
+  const { data, error } = await supabase.rpc("crown_win", { winner: id });
+  if (error) throw new Error(error.message);
+  return (data as unknown as CrownWin | null) ?? null;
+}
+
+export async function getUnseenCrownWin(): Promise<number | null> {
+  const { data, error } = await supabase.rpc("unseen_crown_win");
+  if (error) return null;
+  return (data as number | null) ?? null;
+}
+
+export type CrownCoin = { club_id: number; slug: string; name: string; wins: number; last_month: string };
+
+export async function getCrownCoins(): Promise<CrownCoin[]> {
+  const { data, error } = await supabase.rpc("my_crown_coins");
+  if (error) throw new Error(error.message);
+  return (data as unknown as CrownCoin[] | null) ?? [];
+}
+
+export type ReportReason = "wrong_info" | "qr_missing" | "closed" | "media" | "other";
+
+export async function reportClub(slug: string, reason: ReportReason, note: string): Promise<void> {
+  const { error } = await supabase.rpc("report_club", { club_slug: slug, report_reason: reason, report_note: note.trim() || undefined });
+  if (error) throw new Error(error.code === "P0001" || error.code === "P0002" ? error.message : "Couldn't send that. Try again.");
+}
+
+export async function getCrownPushes(): Promise<boolean> {
+  const { data } = await supabase.from("push_prefs").select("crown").maybeSingle();
+  return data?.crown ?? true;
+}
+
+export async function setCrownPushes(on: boolean): Promise<void> {
+  const { error } = await supabase.rpc("set_push_prefs", { crown: on });
+  if (error) throw new Error(error.message);
+}
+
+/** "December" for a month's first day. */
+export const monthName = (month: string, style: "long" | "short" = "long") =>
+  new Date(`${month}T12:00:00Z`).toLocaleDateString("en-GB", { month: style, timeZone: "Europe/London" });

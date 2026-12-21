@@ -4,7 +4,7 @@ import { Alert, Linking, Platform, ScrollView, Switch, View } from "react-native
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { getProfile, useLoad } from "@/lib/data";
+import { getCrownPushes, getProfile, setCrownPushes, useLoad } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
 import { disablePush, enablePush, pushStatus } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
@@ -47,6 +47,16 @@ export default function Settings() {
     }
     if (push === "denied") return Linking.openSettings().catch(() => {});
     setPush((await enablePush(true)) ? "granted" : await pushStatus());
+  };
+
+  // Club Crown race alerts (top 10 only, more often in the last week). On by default.
+  const [crownPush, setCrownPush] = useState(true);
+  useEffect(() => {
+    if (uid) getCrownPushes().then(setCrownPush).catch(() => {});
+  }, [uid]);
+  const toggleCrown = async (on: boolean) => {
+    setCrownPush(on);
+    await setCrownPushes(on).catch(() => setCrownPush(!on));
   };
 
   const signOut = async () => {
@@ -109,6 +119,20 @@ export default function Settings() {
                   onValueChange={togglePush}
                   trackColor={{ true: colors.orange, false: colors.greyDark }}
                   accessibilityLabel="Notifications"
+                />
+              </View>
+            ) : null}
+            {push === "granted" ? (
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <Txt>Club Crown alerts</Txt>
+                  <Txt v="small">When you&apos;re in a club&apos;s top 10, a few nudges a month, more in the final week.</Txt>
+                </View>
+                <Switch
+                  value={crownPush}
+                  onValueChange={toggleCrown}
+                  trackColor={{ true: colors.orange, false: colors.greyDark }}
+                  accessibilityLabel="Club Crown alerts"
                 />
               </View>
             ) : null}

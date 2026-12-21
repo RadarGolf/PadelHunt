@@ -141,13 +141,14 @@ export function CrownCard({ board, compact }: { board: CrownBoard; compact?: boo
     : holder
       ? `@${holder.handle} holds the crown`
       : "Nobody holds the crown yet";
+  const span = board.monthly ? "this month" : `in ${board.window_days} days`;
   const sub = me?.holds
-    ? `${me.visits} visits in ${board.window_days} days. Keep coming back to hold it.`
+    ? `${me.visits} ${me.visits === 1 ? "visit" : "visits"} ${span}. Keep coming back to hold it.`
     : me && me.to_crown > 0
-      ? `${me.to_crown} more ${me.to_crown === 1 ? "visit" : "visits"} in ${board.window_days} days ${holder ? "takes it" : "claims it"}.`
+      ? `${me.to_crown} more ${me.to_crown === 1 ? "visit" : "visits"} ${span} ${holder ? "takes it" : "claims it"}.`
       : holder
-        ? `${holder.visits} visits in the last ${board.window_days} days.`
-        : `Most visits in ${board.window_days} days wins it (${board.min_visits} minimum).`;
+        ? `${holder.visits} visits ${board.monthly ? "this month" : `in the last ${board.window_days} days`}.`
+        : `Most visits ${span} wins it (${board.min_visits} minimum).`;
   return (
     <Panel glow={!!me?.holds} style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

@@ -311,30 +311,50 @@ export function MediaManager({ slug, clubId, clubName, tier, limits, items }: Pr
             </span>
           )}
         </p>
+        {limits.videos > 0 && (
+          <div className="flex flex-col gap-1 rounded-2xl border border-cream/10 p-4 text-sm text-cream/80">
+            <p className="font-semibold text-paper">Film it upright on a phone (9:16)</p>
+            <p>
+              Your video plays first in the photo strip at the top of your page, muted, then full screen with sound
+              when a player taps it. The middle of the frame shows in the strip, so keep the courts and your sign in
+              the band marked below. Sideways videos work too, they just show smaller.
+            </p>
+          </div>
+        )}
         {limits.videos === 0 ? (
           <p className="text-sm text-cream/70">
             {tier === "basic" ? "Upgrade to Gold" : "Gold clubs can"} add a {limits.videoMaxSeconds}-second video to their page.
           </p>
         ) : (
           <>
-            {videos.map((v) => (
+            {videos.map((v) => {
+              const upright = !v.width || !v.height || v.height >= v.width;
+              return (
               <div key={v.id} className="flex flex-col gap-2">
-                <video
-                  src={mediaUrl(v.path)}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="aspect-video w-full max-w-xl rounded-2xl bg-black"
-                >
-                  <track kind="captions" />
-                </video>
+                <div className={`relative ${upright ? "aspect-[9/16] w-56" : "aspect-video w-full max-w-xl"} overflow-hidden rounded-2xl bg-black`}>
+                  <video src={mediaUrl(v.path)} controls playsInline preload="metadata" className="h-full w-full object-cover">
+                    <track kind="captions" />
+                  </video>
+                  {upright && (
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-x-0 top-[19%] h-[62%] border-y-2 border-dashed border-[#F2C14E]"
+                    />
+                  )}
+                </div>
+                <p className="text-xs text-cream/60">
+                  {upright
+                    ? "The dashed band is what shows in the photo strip on your page."
+                    : "This video is sideways. It works, but an upright one fills the phone screen."}
+                </p>
                 <div>
                   <button type="button" className={ghost} disabled={working} onClick={() => act(() => removeMedia(slug, v.id))}>
                     Remove video
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
             {videosLeft > 0 && (
               <div>
                 <button type="button" className={btn} disabled={working} onClick={() => videoInput.current?.click()}>
