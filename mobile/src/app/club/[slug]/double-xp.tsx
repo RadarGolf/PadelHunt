@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { boostNow, getBoosts, useLoad, type Club } from "@/lib/data";
+import { boostNow, getBoosts, getProMultiplier, timesLabel, useLoad, type Club } from "@/lib/data";
 import { countdown } from "@/lib/hours";
 import { GOLD, openDirections } from "@/ui/club";
 import { ClubPage } from "@/ui/club-page";
@@ -18,6 +18,7 @@ export default function DoubleXpScreen() {
 function Sheet({ c }: { c: Club }) {
   const insets = useSafeAreaInsets();
   const boosts = useLoad(getBoosts, []);
+  const proX = useLoad(getProMultiplier, []);
   const boost = boostNow(boosts.data, c.slug);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -64,7 +65,7 @@ function Sheet({ c }: { c: Club }) {
           </View>
         ))}
       </View>
-      <Txt v="small">Ends {new Date(boost.endsAt).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}. Hunter Pro&apos;s 1.5× stacks on top.</Txt>
+      <Txt v="small">Ends {new Date(boost.endsAt).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}. Hunter Pro&apos;s {timesLabel(proX.data ?? 2)} stacks on top.</Txt>
       <View style={{ flexDirection: "row", gap: 10 }}>
         <Button kind="secondary" style={{ flex: 1 }} label="Directions" onPress={() => openDirections(c)} />
         <Button style={{ flex: 1 }} label="Scan" onPress={() => router.push("/scan")} />

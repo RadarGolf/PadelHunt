@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { defaultLook, getWardrobe } from "@/lib/character";
 import { Character } from "@/ui/Character";
-import { getCollection, getMyCrowns, getPasses, getPlayer, getPro, getProfile, getRewards, getShipments, getShowcase, getUnreadCount, useLoad } from "@/lib/data";
+import { getCollection, getMyCrowns, getPasses, getPlayer, getPro, getProfile, getRewards, getShipments, getShowcase, getUnreadCount, timesLabel, useLoad } from "@/lib/data";
 import { useCallback, useState } from "react";
 import { BellIcon } from "@/ui/club-icons";
 import { CrownIcon } from "@/ui/icons";
@@ -199,7 +199,7 @@ export default function MeScreen() {
                 <Kicker>Hunter Pro</Kicker>
                 {d.pro?.pro ? (
                   <>
-                    <Txt v="h2">1.5x XP is on</Txt>
+                    <Txt v="h2">{timesLabel(d.pro.multiplier)} XP is on</Txt>
                     <Txt v="small">
                       {d.pro.saved_pence > 0 ? `Saved you £${(d.pro.saved_pence / 100).toFixed(2).replace(/\.00$/, "")} so far. ` : ""}Manage your membership ›
                     </Txt>
@@ -213,7 +213,7 @@ export default function MeScreen() {
                   </>
                 ) : (
                   <>
-                    <Txt v="h2">1.5x XP, Pro quests and shop prizes</Txt>
+                    <Txt v="h2">{timesLabel(d?.pro?.multiplier ?? 2)} XP, Pro quests and shop prizes</Txt>
                     <Txt v="small">See what Pro adds ›</Txt>
                   </>
                 )}

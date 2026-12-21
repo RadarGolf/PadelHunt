@@ -106,7 +106,7 @@ select ok((select released_at is not null from public.held_rewards where user_id
 select pg_temp.scan('b1', (select b from ids), 1);
 select is((select amount from public.xp_events e join public.scans s on s.id = e.scan_id
            where s.user_id = '00000000-0000-0000-0000-0000000000b1' and s.club_id = (select b from ids)),
-          150, 'a new club pays 1.5x XP while Pro');
+          200, 'a new club pays 2x XP while Pro');
 
 -- ---------- Wallet ----------
 select pg_temp.as_user('b1');

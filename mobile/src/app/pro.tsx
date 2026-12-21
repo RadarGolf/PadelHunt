@@ -4,7 +4,7 @@ import { Pressable, ScrollView, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { claimHeldPrizes, getHeldPrizes, getPro, timeLeft, useLoad } from "@/lib/data";
+import { claimHeldPrizes, getHeldPrizes, getPro, getProMultiplier, timeLeft, timesLabel, useLoad } from "@/lib/data";
 import {
   buyPlan,
   canRedeemCode,
@@ -20,12 +20,12 @@ import { cascade, rise } from "@/ui/motion";
 import { Button, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
 import { colors, fonts, radius } from "@/theme";
 
-const PERKS = [
-  ["1.5x XP", "Every scan and quest pays half as much again, so you level up faster."],
+const perks = (x: number) => [
+  [`${timesLabel(x)} XP`, x === 2 ? "Every scan and quest pays double, so you level up faster." : `Every scan and quest pays ${timesLabel(x)} the XP, so you level up faster.`],
   ["Partner prizes", "A free item at level 2, then a one-use code from our partner shop every 5 levels."],
   ["Pro quests", "Extra hunts with bigger rewards, only for Hunter Pro."],
   ["Held prizes", "Anything you earned in the last 30 days as a free player is yours the moment you join."],
-];
+] as const;
 
 /** Hunter Pro: what you get, the two plans, and your membership once you have it. */
 export default function ProScreen() {
@@ -33,6 +33,7 @@ export default function ProScreen() {
   const { session } = useAuth();
   const uid = session?.user.id ?? null;
   const pro = useLoad(() => (uid ? getPro() : Promise.resolve(null)), [uid]);
+  const mult = useLoad(getProMultiplier, []);
   const held = useLoad(() => (uid ? getHeldPrizes() : Promise.resolve([])), [uid]);
   const plans = useLoad(() => (uid && purchasesReady() ? getPlans(uid) : Promise.resolve(null)), [uid]);
   const [pick, setPick] = useState<"annual" | "monthly">("annual");
@@ -153,7 +154,7 @@ export default function ProScreen() {
         ) : null}
 
         <View style={{ gap: 10 }}>
-          {PERKS.map(([title, body], i) => (
+          {perks(pro.data?.multiplier ?? mult.data ?? 2).map(([title, body], i) => (
             <Animated.View key={title} entering={rise(cascade(i, 80))}>
               <Panel style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.orange, marginTop: 7 }} />
@@ -179,7 +180,7 @@ export default function ProScreen() {
               active={pick === "monthly"}
               title="Monthly"
               price={monthlyLabel}
-              sub="First month free. Cancel any time before it ends."
+              sub="Got a creator code? Your first month is free."
               onPress={() => setPick("monthly")}
             />
 
@@ -207,7 +208,7 @@ export default function ProScreen() {
                   }}
                 />
                 <Button
-                  label={pick === "monthly" ? "Start my free month" : "Go Pro for a year"}
+                  label={pick === "monthly" ? "Go Pro monthly" : "Go Pro for a year"}
                   busy={busy === "buy"}
                   disabled={!!busy || plans.loading || !(pick === "annual" ? plans.data?.annual : plans.data?.monthly)}
                   onPress={buy}
@@ -234,8 +235,8 @@ export default function ProScreen() {
               </Txt>
             ) : null}
             <Txt v="small">
-              Payment is taken by Apple or Google. Pro renews automatically until you cancel in your store account. The monthly
-              plan&apos;s free month needs a card and becomes paid unless you cancel at least a day before it ends.
+              Payment is taken by Apple or Google. Pro renews automatically until you cancel in your store account. A creator code&apos;s
+              free month needs a card and becomes paid unless you cancel at least a day before it ends.
             </Txt>
           </View>
         ) : note ? (
