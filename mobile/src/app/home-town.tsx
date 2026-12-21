@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -11,13 +11,18 @@ import { clearPendingScan, collect, pendingScan } from "@/lib/scanflow";
 import { supabase } from "@/lib/supabase";
 import { Field } from "@/ui/Field";
 import { Button, Chip, Kicker, Panel, Txt, tap } from "@/ui/kit";
+import { Steps } from "@/ui/Steps";
 import { colors } from "@/theme";
 
 type Area = { id: number; name: string; parent: string; kind: string };
 
-/** Pick a username and home town. Home town drives local quests and leaderboards. */
+/**
+ * About you: username, home town and body. In the walkthrough (first=1) it's step 6 and leads on to
+ * Make your hunter; from Settings it just saves. Home town drives local quests and leaderboards.
+ */
 export default function HomeTown() {
   const insets = useSafeAreaInsets();
+  const first = useLocalSearchParams<{ first?: string }>().first === "1";
   const uid = useUserId();
   const [handle, setHandle] = useState("");
   const [orig, setOrig] = useState<string | null>(null);
@@ -78,27 +83,17 @@ export default function HomeTown() {
       await collect(scan.slug, scan.code);
       return;
     }
-    router.replace("/map");
+    router.replace(first ? "/make-hunter" : "/map");
   };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: colors.black }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 18 }}>
-        <Kicker>One last thing</Kicker>
-        <Txt v="display">Where do you hunt?</Txt>
-        <Txt v="small">Your home town sets your local quests and leaderboards. You can change it later in Settings.</Txt>
+      {first ? <Steps at={6} /> : null}
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + (first ? 56 : 24), paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 18 }}>
+        <Kicker>About you</Kicker>
+        <Txt v="display">Pick a name and home town</Txt>
 
         <Field label="Username" value={handle} onChangeText={setHandle} autoCapitalize="none" autoCorrect={false} placeholder="e.g. samhunts" />
-        <View style={{ gap: 8 }}>
-          <Txt v="small" style={{ color: colors.white }}>
-            Gender. Your hunter starts on this body.
-          </Txt>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <Chip label="Female" active={gender === "female"} onPress={() => setGender("female")} />
-            <Chip label="Male" active={gender === "male"} onPress={() => setGender("male")} />
-            <Chip label="Prefer not to say" active={gender === "unsaid"} onPress={() => setGender("unsaid")} />
-          </View>
-        </View>
         <Field label="Home town" value={q} onChangeText={setQ} placeholder="Start typing a town or city" autoCorrect={false} />
 
         {area ? (
@@ -132,8 +127,20 @@ export default function HomeTown() {
           ))}
         </View>
 
+        <View style={{ gap: 8 }}>
+          <Txt v="small" style={{ color: colors.white }}>
+            Your hunter&apos;s body
+          </Txt>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Chip label="Female" active={gender === "female"} onPress={() => setGender("female")} />
+            <Chip label="Male" active={gender === "male"} onPress={() => setGender("male")} />
+            <Chip label="Prefer not to say" active={gender === "unsaid"} onPress={() => setGender("unsaid")} />
+          </View>
+          <Txt v="small">Kept private. It picks your starting body, which you can change.</Txt>
+        </View>
         {error ? <Txt style={{ color: "#FF8A65" }}>{error}</Txt> : null}
-        <Button label="Start hunting" busy={busy} onPress={save} />
+        <Txt v="small" style={{ textAlign: "center" }}>Your home town sets your local quests and leaderboards.</Txt>
+        <Button label={first ? "Next" : "Save"} busy={busy} onPress={save} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

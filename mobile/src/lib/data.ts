@@ -986,3 +986,62 @@ export async function setCrownPushes(on: boolean): Promise<void> {
 /** "December" for a month's first day. */
 export const monthName = (month: string, style: "long" | "short" = "long") =>
   new Date(`${month}T12:00:00Z`).toLocaleDateString("en-GB", { month: style, timeZone: "Europe/London" });
+
+/* ---------- player profiles ---------- */
+
+export type ProfileRel = "me" | "friend" | "outgoing" | "incoming" | "none";
+export type ProfileEvent = { kind: "club" | "quest" | "crown"; title: string; slug: string; at: string };
+export type PlayerPage = {
+  handle: string;
+  name: string | null;
+  area: string | null;
+  rel: ProfileRel;
+  private: boolean;
+  head: string | null;
+  full?: string | null;
+  level?: number;
+  pro?: boolean;
+  homeClub?: string | null;
+  stats?: { clubs: number; visits: number; quest_coins: number; streak: number; crowns: number; town_rank: number | null };
+  showcase?: { slug: string; name: string; tier: "bronze" | "silver" | "gold" | null }[];
+  common?: number;
+  /** [mine, theirs] */
+  headToHead?: { clubs: [number, number]; month: [number, number]; crowns: [number, number]; theirs_only: number };
+  recent?: ProfileEvent[];
+  clubs?: { slug: string; name: string; tier: "bronze" | "silver" | "gold" }[];
+};
+
+/** A hunter's profile as the signed-in player may see it: friend, stranger or private (null if not found). */
+export async function getPlayerPage(handle: string): Promise<PlayerPage | null> {
+  const { data, error } = await supabase.rpc("player_profile", { profile_handle: handle });
+  if (error) throw new Error("Couldn't load this hunter. Try again.");
+  if (!data) return null;
+  const r = data as Record<string, unknown>;
+  const uri = (p: unknown) =>
+    typeof p === "string" && p ? `${env.supabaseUrl}/storage/v1/object/public/avatars/${p.split("/").map(encodeURIComponent).join("/")}` : null;
+  return {
+    handle: r.handle as string,
+    name: (r.name as string | null) ?? null,
+    area: (r.area as string | null) ?? null,
+    rel: r.rel as ProfileRel,
+    private: Boolean(r.private),
+    head: uri(r.head_path),
+    full: uri(r.full_path),
+    level: r.level as number | undefined,
+    pro: r.pro as boolean | undefined,
+    homeClub: (r.home_club as string | null | undefined) ?? null,
+    stats: r.stats as PlayerPage["stats"],
+    showcase: r.showcase as PlayerPage["showcase"],
+    common: r.common as number | undefined,
+    headToHead: r.head_to_head as PlayerPage["headToHead"],
+    recent: r.recent as ProfileEvent[] | undefined,
+    clubs: r.clubs as PlayerPage["clubs"],
+  };
+}
+
+/** Reports a public profile to the moderators. */
+export async function reportProfile(handle: string, reason: "spam" | "offensive" | "fake" | "personal_info" | "other"): Promise<string> {
+  const { data, error } = await supabase.rpc("report_content", { target: "profile", reason, profile_handle: handle });
+  if (error) return "Couldn't send that. Try again.";
+  return data === "already_reported" ? "You've already reported this hunter." : "Thanks. Our moderators will take a look.";
+}

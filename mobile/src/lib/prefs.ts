@@ -1,10 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
 
-/** Small on-device flags: first open seen, tour finished, sound on. */
-export type Prefs = { introDone: boolean; tourDone: boolean; sound: boolean; guest: boolean; pushOff: boolean };
+/**
+ * Small on-device flags. introDone: the welcome is finished. tourDone: the first map visit (location ask,
+ * then the Scan hint) is finished. locAsked: the map's location sheet has been answered.
+ */
+export type Prefs = { introDone: boolean; tourDone: boolean; locAsked: boolean; sound: boolean; guest: boolean; pushOff: boolean };
 const KEY = "ph.prefs.v1";
-const defaults: Prefs = { introDone: false, tourDone: false, sound: true, guest: false, pushOff: false };
+const defaults: Prefs = { introDone: false, tourDone: false, locAsked: false, sound: true, guest: false, pushOff: false };
 
 let cache: Prefs | null = null;
 const listeners = new Set<(p: Prefs) => void>();

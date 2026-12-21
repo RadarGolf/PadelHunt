@@ -4,11 +4,11 @@ import { useAuth } from "@/lib/auth";
 import { usePrefs } from "@/lib/prefs";
 import { colors } from "@/theme";
 
-/** First open goes to the welcome flow; after that, straight to the map. */
+/** First open (or signed out) goes to the welcome: there's no way in without an account. Then the map. */
 export default function Gate() {
-  const { ready } = useAuth();
+  const { ready, session } = useAuth();
   const [prefs] = usePrefs();
   if (!ready || !prefs) return <View style={{ flex: 1, backgroundColor: colors.black }} />;
-  if (!prefs.introDone) return <Redirect href="/welcome" />;
+  if (!prefs.introDone || !session) return <Redirect href="/welcome" />;
   return <Redirect href="/map" />;
 }

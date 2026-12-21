@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Image, ScrollView, Share, StyleSheet, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { openHunter } from "@/lib/hunter";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import {
@@ -144,13 +145,15 @@ export default function FriendsScreen() {
               </Kicker>
               {incoming.map((f) => (
                 <Panel key={f.userId} style={s.row}>
-                  <Avatar name={f.handle} head={heads.get(f.handle)} />
-                  <View style={{ flex: 1 }}>
-                    <Txt v="h2" style={{ fontSize: 16 }}>
-                      @{f.handle}
-                    </Txt>
-                    {f.homeClub ? <Txt v="small">{f.homeClub}</Txt> : null}
-                  </View>
+                  <Pressable onPress={() => openHunter(f.handle)} accessibilityRole="button" accessibilityLabel={`@${f.handle}'s profile`} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12 }}>
+                    <Avatar name={f.handle} head={heads.get(f.handle)} />
+                    <View style={{ flex: 1 }}>
+                      <Txt v="h2" style={{ fontSize: 16 }}>
+                        @{f.handle}
+                      </Txt>
+                      {f.homeClub ? <Txt v="small">{f.homeClub}</Txt> : null}
+                    </View>
+                  </Pressable>
                   <Button
                     label="Accept"
                     style={{ height: 44, paddingHorizontal: 14 }}
@@ -171,15 +174,18 @@ export default function FriendsScreen() {
             <Kicker>{mates.length ? `Your crew · ${mates.length}` : "Your crew"}</Kicker>
             {mates.map((f, i) => (
               <Animated.View key={f.userId} entering={rise(cascade(i, 0, 8))}>
-                <Panel style={s.row}>
-                  <Avatar name={f.handle} head={heads.get(f.handle)} />
-                  <View style={{ flex: 1 }}>
-                    <Txt v="h2" style={{ fontSize: 16 }}>
-                      {f.displayName || `@${f.handle}`}
-                    </Txt>
-                    <Txt v="small">{[`@${f.handle}`, f.homeClub].filter(Boolean).join(" · ")}</Txt>
-                  </View>
-                </Panel>
+                <Pressable onPress={() => openHunter(f.handle)} accessibilityRole="button" accessibilityHint="Opens their profile">
+                  <Panel style={s.row}>
+                    <Avatar name={f.handle} head={heads.get(f.handle)} />
+                    <View style={{ flex: 1 }}>
+                      <Txt v="h2" style={{ fontSize: 16 }}>
+                        {f.displayName || `@${f.handle}`}
+                      </Txt>
+                      <Txt v="small">{[`@${f.handle}`, f.homeClub].filter(Boolean).join(" · ")}</Txt>
+                    </View>
+                    <Txt style={{ color: colors.grey, fontSize: 20 }}>›</Txt>
+                  </Panel>
+                </Pressable>
               </Animated.View>
             ))}
             {!mates.length && !friends.loading ? (
