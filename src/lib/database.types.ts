@@ -2031,6 +2031,9 @@ isOneToOne: false
 "club_media_allowance":
 { Args: { "media_kind": string,"target_club": number }; Returns: number
                            },
+"club_media_file_count":
+{ Args: { "target_club": number }; Returns: number
+                           },
 "club_media_folder_club":
 { Args: { "object_name": string }; Returns: number
                            },
@@ -2219,7 +2222,7 @@ isOneToOne: false
                            },
 "my_crowns":
 { Args: Record<PropertyKey, never>; Returns: {
-              "club_id": number,"name": string,"slug": string,"town": string,"visits": number
+              "club_id": number,"leading_now": boolean,"name": string,"slug": string,"town": string,"visits": number,"wins": number
             }[]
                            },
 "my_friends":
@@ -2247,6 +2250,9 @@ isOneToOne: false
                            },
 "nation_from_postcode":
 { Args: { "pc": string }; Returns: string
+                           },
+"notification_inbox":
+{ Args: { "max_rows"?: number }; Returns: Json
                            },
 "ordinal":
 { Args: { "n": number }; Returns: string
@@ -2489,6 +2495,9 @@ isOneToOne: false
                            },
 "uk_month_end":
 { Args: { "month": string }; Returns: string
+                           },
+"unread_notification_count":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "unregister_push_token":
 { Args: { "push_token": string }; Returns: undefined

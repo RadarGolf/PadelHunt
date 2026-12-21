@@ -80,6 +80,7 @@ export default function RootLayout() {
               <Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="collection" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="rewards" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="inbox" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="coin" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="pro" options={{ animation: "slide_from_bottom" }} />
               <Stack.Screen name="level-road" options={{ animation: "slide_from_right" }} />
