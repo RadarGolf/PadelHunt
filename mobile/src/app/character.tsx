@@ -4,7 +4,6 @@ import type { HostInstance } from "react-native";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { captureRef } from "react-native-view-shot";
 import { useAuth } from "@/lib/auth";
 import {
   EXPRESSIONS,
@@ -16,8 +15,6 @@ import {
   startersFor,
   switchBody,
   getWardrobe,
-  saveLook,
-  saveLookPictures,
   wearing,
   type Item,
   type Look,
@@ -25,6 +22,7 @@ import {
   type Wardrobe,
 } from "@/lib/character";
 import { useLoad } from "@/lib/data";
+import { saveLookWithPictures } from "@/lib/save-look";
 import { Character } from "@/ui/Character";
 import { BackHeader } from "@/ui/Header";
 import { LockIcon } from "@/ui/icons";
@@ -36,16 +34,9 @@ import { colors, fonts } from "@/theme";
 /** Face and hair tiles show the head close up; everything else shows the whole hunter. */
 const HEAD_SLOTS: Slot[] = ["eyes", "brows", "nose", "mouth", "mark", "beard", "hair", "headwear", "glasses"];
 
-function toBytes(b64: string): ArrayBuffer {
-  const bin = globalThis.atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out.buffer;
-}
-
 export default function CharacterStudio() {
   const insets = useSafeAreaInsets();
-  const { first } = useLocalSearchParams<{ first?: string }>();
+  const { first, walk } = useLocalSearchParams<{ first?: string; walk?: string }>();
   const { session } = useAuth();
   const uid = session?.user.id ?? null;
   const data = useLoad(() => getWardrobe(uid), [uid]);
@@ -65,23 +56,27 @@ export default function CharacterStudio() {
 
   return (
     <View style={s.fill}>
-      <BackHeader title={first ? "Make your hunter" : "Your hunter"} />
+      <BackHeader title={walk ? "Fine-tune your hunter" : first ? "Make your hunter" : "Your hunter"} />
       {data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : null}
-      {!w ? <Loading /> : <Studio w={w} uid={uid!} first={Boolean(first)} bottom={insets.bottom} />}
+      {!w ? <Loading /> : <Studio w={w} uid={uid!} first={Boolean(first)} walk={Boolean(walk)} bottom={insets.bottom} />}
     </View>
   );
 }
 
-function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: boolean; bottom: number }) {
+/**
+ * walk: opened from the walkthrough's Make your hunter ("More options"). Saving carries on to the
+ * Free vs Hunter Pro page instead of going back (Sam, 21 Dec).
+ */
+function Studio({ w, uid, first, walk, bottom }: { w: Wardrobe; uid: string; first: boolean; walk: boolean; bottom: number }) {
   const [look, setLook] = useState<Look | null>(() => defaultLook(w));
-  const [tab, setTab] = useState(TABS[0].key);
+  const [tab, setTab] = useState(walk ? "face" : TABS[0].key);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const fullRef = useRef<HostInstance>(null);
   const headRef = useRef<HostInstance>(null);
 
   if (!look) return <ErrorNote message="The wardrobe is empty. Try again soon." />;
-  const dirty = !w.look || JSON.stringify(look) !== JSON.stringify(w.look) || !w.headPath;
+  const dirty = walk || !w.look || JSON.stringify(look) !== JSON.stringify(w.look) || !w.headPath;
   const current = TABS.find((t) => t.key === tab)!;
   const colours = (kind: "skin" | "hair" | "eye") => w.colours.filter((c) => c.kind === kind);
 
@@ -90,19 +85,11 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
     setBusy(true);
     setNote(null);
     try {
-      await saveLook(look);
-      // The saved picture is what friends see in lists. On the web preview the snapshot isn't available.
-      if (Platform.OS !== "web") {
-        try {
-          const full = await captureRef(fullRef, { format: "png", result: "base64" });
-          const head = await captureRef(headRef, { format: "png", result: "base64", width: 256, height: 256 });
-          await saveLookPictures(uid, toBytes(full), toBytes(head));
-        } catch {
-          setNote("Look saved. Your picture will update next time you save.");
-        }
-      }
+      const n = await saveLookWithPictures(uid, look, fullRef, headRef);
+      if (n) setNote(n);
       tap("success");
-      if (first) router.replace("/me");
+      if (walk) router.replace("/pro-intro");
+      else if (first) router.replace("/me");
       else router.back();
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Couldn't save your look.");
@@ -137,9 +124,11 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
               Your icon
             </Txt>
           </View>
+          {walk ? null : (
           <Pressable accessibilityRole="button" onPress={() => router.push("/shop")} style={s.shopLink} hitSlop={8}>
             <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 11, color: colors.orange }}>SHOP ›</Txt>
           </Pressable>
+          )}
         </View>
         <Txt v="small" style={{ textAlign: "center", paddingHorizontal: 32 }}>
           Draft drawings for now. The finished artwork will replace them.
@@ -233,7 +222,12 @@ function Studio({ w, uid, first, bottom }: { w: Wardrobe; uid: string; first: bo
             {note}
           </Txt>
         ) : null}
-        <Button label={first ? "This is me" : "Save look"} busy={busy} disabled={!dirty} onPress={save} />
+        {walk ? (
+          <Txt v="small" style={{ textAlign: "center", marginBottom: 8 }}>
+            Clothes and kit can wait. You can change everything later in Me.
+          </Txt>
+        ) : null}
+        <Button label={walk ? "Done, carry on" : first ? "This is me" : "Save look"} busy={busy} disabled={!dirty} onPress={save} />
       </View>
     </>
   );

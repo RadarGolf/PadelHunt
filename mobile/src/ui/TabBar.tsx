@@ -2,13 +2,12 @@ import type { BottomTabBarProps } from "expo-router/tabs";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeOut } from "react-native-reanimated";
-import { fade, rise } from "@/ui/motion";
-import { setPrefs } from "@/lib/prefs";
-import { tour, TOUR_STOPS, useTour } from "@/lib/tour";
+import Animated from "react-native-reanimated";
+import { fade } from "@/ui/motion";
 import { useAtClub } from "@/lib/where";
-import { colors, fonts, radius } from "@/theme";
+import { colors, fonts } from "@/theme";
 import { PulseRing } from "./fx";
+import { endFirstRun, LocationSheet, ScanHint, useFirstRun } from "./FirstRun";
 import { FriendsIcon, MapIcon, MeIcon, QuestsIcon, ScanIcon } from "./icons";
 import { tap } from "./kit";
 
@@ -17,31 +16,26 @@ const LABEL = { map: "Map", quests: "Quests", friends: "Friends", me: "Me" } as 
 type Name = keyof typeof ICON;
 
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
-  const t = useTour();
+  const first = useFirstRun();
   const atClub = useAtClub();
-  const stop = t.active ? TOUR_STOPS[t.step] : null;
   const current = state.routes[state.index]?.name;
+  const onMap = current === "map";
 
   const open = (name: Name) => {
     const route = state.routes.find((r) => r.name === name);
     if (!route) return;
     tap();
     navigateToTab(route.key);
-    tour.visited(name);
   };
   const scan = () => {
     tap("medium");
-    if (tour.visited("scan") === "done") {
-      router.push("/tour-done");
-      return;
-    }
+    if (first === "hint") endFirstRun();
     router.push("/scan");
   };
 
   const item = (name: Name) => {
     const Icon = ICON[name];
     const active = current === name;
-    const spot = stop?.tab === name;
     return (
       <Pressable
         key={name}
@@ -51,9 +45,8 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         accessibilityState={{ selected: active }}
         style={s.item}
       >
-        <View style={[s.iconWrap, spot && s.spot]}>
-          {spot ? <PulseRing size={52} /> : null}
-          <Icon color={active || spot ? colors.white : colors.grey} size={24} />
+        <View style={s.iconWrap}>
+          <Icon color={active ? colors.white : colors.grey} size={24} />
         </View>
         <Text style={[s.label, { color: active ? colors.white : colors.grey }]}>{LABEL[name]}</Text>
         <View style={[s.dot, { opacity: active ? 1 : 0 }]} />
@@ -61,36 +54,10 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
     );
   };
 
-  const scanSpot = stop?.tab === "scan";
+  const scanSpot = first === "hint" && onMap;
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
-      {stop ? (
-        <>
-          {/* Dims the screen behind the tip. Touches pass through: people can still look around. */}
-          <Animated.View
-            entering={fade()}
-            exiting={FadeOut}
-            pointerEvents="none"
-            style={[s.dim, { bottom: 0, height: 2000 }]}
-          />
-          <Animated.View key={t.step} entering={rise()} style={s.tipWrap} pointerEvents="box-none">
-            <View style={s.tip}>
-              <View style={s.ball} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={s.tipKicker}>ROOKIE HUNT · {t.step + 2} OF 5</Text>
-                <Text style={s.tipText}>{stop.tip}</Text>
-              </View>
-            </View>
-            <Pressable
-              onPress={() => {
-                tour.stop();
-                setPrefs({ tourDone: true });
-              }} accessibilityRole="button" hitSlop={12} style={{ alignSelf: "center", marginTop: 8 }}>
-              <Text style={s.skip}>Skip the tour</Text>
-            </Pressable>
-          </Animated.View>
-        </>
-      ) : null}
+      {scanSpot ? <ScanHint /> : null}
       <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <LinearGradient
           colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.92)", colors.black]}
@@ -119,6 +86,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
           {item("me")}
         </View>
       </View>
+      {first === "location" && onMap ? <LocationSheet bottom={insets.bottom} /> : null}
     </View>
   );
 }
@@ -128,7 +96,6 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-around", paddingHorizontal: 8 },
   item: { alignItems: "center", width: 64, gap: 2, paddingTop: 6 },
   iconWrap: { width: 52, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 16 },
-  spot: { backgroundColor: "rgba(232,80,2,0.22)", width: 52, height: 52, borderRadius: 26, marginTop: -14, borderWidth: 1.5, borderColor: colors.orange },
   label: { fontFamily: fonts.bodySemi, fontSize: 11 },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.orange, marginTop: 2 },
   scanCell: { alignItems: "center", width: 84, marginTop: -30 },
@@ -152,30 +119,4 @@ const s = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.25)",
   },
   atClub: { fontFamily: fonts.monoMedium, fontSize: 9, color: colors.orange, marginTop: 4, letterSpacing: 1, maxWidth: 110 },
-  dim: { position: "absolute", left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.62)" },
-  tipWrap: { paddingHorizontal: 16, marginBottom: 14 },
-  tip: {
-    flexDirection: "row",
-    gap: 12,
-    alignItems: "center",
-    backgroundColor: colors.panel2,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: "rgba(232,80,2,0.5)",
-    padding: 16,
-    shadowColor: colors.orange,
-    shadowOpacity: 0.3,
-    shadowRadius: 22,
-  },
-  ball: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.orange,
-    borderWidth: 2,
-    borderColor: colors.sand,
-  },
-  tipKicker: { fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 1.6, color: colors.orange },
-  tipText: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 21, color: colors.white },
-  skip: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white, backgroundColor: colors.panel2, borderWidth: 1, borderColor: colors.greyDark, borderRadius: 18, overflow: "hidden", paddingHorizontal: 16, paddingVertical: 7 },
 });

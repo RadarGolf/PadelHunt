@@ -1,18 +1,13 @@
 import * as AppleAuthentication from "expo-apple-authentication";
-import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Settle, Sheen, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authMessage } from "@/lib/auth";
-import { authReturn } from "@/lib/auth-return";
 import { env } from "@/lib/env";
-import { getProfile } from "@/lib/data";
-import { setPrefs } from "@/lib/prefs";
-import { clearPendingScan, collect, pendingScan } from "@/lib/scanflow";
+import { afterSignIn, useSocialSignIn } from "@/lib/social-auth";
 import { supabase } from "@/lib/supabase";
 import { QuestCoin } from "@/ui/coin";
 import { Field, type InputRef } from "@/ui/Field";
@@ -35,22 +30,8 @@ export default function SignIn() {
   const [sent, setSent] = useState<null | "confirm" | "reset">(null);
   const pw = useRef<InputRef>(null);
 
-  const after = async (userId: string) => {
-    await setPrefs({ introDone: true, guest: false });
-    const profile = await getProfile(userId).catch(() => null);
-    const scan = pendingScan();
-    if (!profile?.handle) {
-      router.replace("/home-town");
-      return;
-    }
-    if (scan) {
-      clearPendingScan();
-      await collect(scan.slug, scan.code);
-      return;
-    }
-    if (router.canGoBack()) router.back();
-    else router.replace("/map");
-  };
+  const after = afterSignIn;
+  const social = useSocialSignIn();
 
   const submit = async () => {
     setError(null);
@@ -88,55 +69,8 @@ export default function SignIn() {
     else setSent("reset");
   };
 
-  // Apple: iOS only, native sheet. Google: Supabase's hosted page in an in-app browser.
-  const [appleOk, setAppleOk] = useState(false);
-  useEffect(() => {
-    if (Platform.OS === "ios" && env.authProviders.includes("apple")) {
-      AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => {});
-    }
-  }, []);
-  const googleOk = env.authProviders.includes("google") && Platform.OS !== "web";
-
-  const apple = async () => {
-    setError(null);
-    try {
-      const cred = await AppleAuthentication.signInAsync({
-        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
-      });
-      if (!cred.identityToken) return setError("Apple didn't send a sign-in. Try again.");
-      setBusy(true);
-      const { data, error: e } = await supabase.auth.signInWithIdToken({ provider: "apple", token: cred.identityToken });
-      if (e) return setError(authMessage(e));
-      if (data.user) await after(data.user.id);
-    } catch (e) {
-      if ((e as { code?: string }).code !== "ERR_REQUEST_CANCELED") setError("Apple sign-in didn't work. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const google = async () => {
-    setError(null);
-    setBusy(true);
-    try {
-      const redirectTo = Linking.createURL("auth");
-      const { data, error: e } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo, skipBrowserRedirect: true },
-      });
-      if (e || !data.url) return setError(authMessage(e) ?? "Google sign-in isn't ready yet.");
-      const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-      if (res.type !== "success") return;
-      const back = authReturn(res.url);
-      if (!back) return setError("Google sign-in didn't finish. Try again.");
-      if ("error" in back) return setError("Google sign-in didn't work. Try again.");
-      const out = "code" in back ? await supabase.auth.exchangeCodeForSession(back.code) : await supabase.auth.setSession(back);
-      if (out.error) return setError(authMessage(out.error));
-      if (out.data.user) await after(out.data.user.id);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { appleOk, googleOk, apple, google } = social;
+  const shownError = error ?? social.error;
 
   const close = () => (router.canGoBack() ? router.back() : router.replace("/map"));
 
@@ -192,7 +126,7 @@ export default function SignIn() {
                     onPress={apple}
                   />
                 ) : null}
-                {googleOk ? <Button kind="secondary" label="Continue with Google" busy={busy} onPress={google} /> : null}
+                {googleOk ? <Button kind="secondary" label="Continue with Google" busy={busy || social.busy} onPress={google} /> : null}
                 <Txt v="small" style={{ textAlign: "center" }}>or use your email</Txt>
               </View>
             ) : null}
@@ -211,7 +145,7 @@ export default function SignIn() {
             </View>
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => pw.current?.focus()} placeholder="you@example.com" />
             <Field inputRef={pw} label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === "in" ? "current-password" : "new-password"} textContentType={mode === "in" ? "password" : "newPassword"} returnKeyType="go" onSubmitEditing={submit} placeholder="7 or more characters" />
-            {error ? <Txt style={{ color: "#FF8A65" }} accessibilityLiveRegion="polite">{error}</Txt> : null}
+            {shownError ? <Txt style={{ color: "#FF8A65" }} accessibilityLiveRegion="polite">{shownError}</Txt> : null}
             <Button label={mode === "in" ? "Sign in" : "Create account"} busy={busy} onPress={submit} />
             {mode === "in" ? <Button kind="ghost" label="Forgot password?" onPress={forgot} /> : (
               <Txt v="small" style={{ textAlign: "center" }}>By joining you agree to the PadelHunt terms and privacy policy.</Txt>
