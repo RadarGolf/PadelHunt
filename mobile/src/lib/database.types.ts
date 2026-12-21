@@ -2273,6 +2273,9 @@ isOneToOne: false
 "player_insights":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"player_profile":
+{ Args: { "profile_handle": string }; Returns: Json
+                           },
 "pro_xp":
 { Args: { "base": number,"player": string }; Returns: number
                            },
@@ -2507,6 +2510,9 @@ isOneToOne: false
                            },
 "want_club":
 { Args: { "club_slug": string,"wanted"?: boolean }; Returns: Json
+                           },
+"week_streak":
+{ Args: { "player": string }; Returns: number
                            }
           }
           Enums: {

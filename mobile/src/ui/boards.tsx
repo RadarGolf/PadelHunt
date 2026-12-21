@@ -5,6 +5,7 @@ import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
 import { dayLabel, type Board, type BoardMetric, type CrownBoard, type FeedItem } from "@/lib/data";
 import { getHeads } from "@/lib/character";
+import { openHunter } from "@/lib/hunter";
 import { CrownIcon } from "@/ui/icons";
 import { Kicker, Panel, Txt } from "@/ui/kit";
 import { colors, fonts, radius } from "@/theme";
@@ -38,10 +39,12 @@ export function RankRow({
   suffix: string;
 }) {
   return (
-    <View
+    <Pressable
       style={[s.row, me && s.rowMe]}
-      accessible
+      onPress={() => openHunter(handle, me)}
+      accessibilityRole="button"
       accessibilityLabel={`${rank}. ${me ? "You" : `@${handle}`}, ${score} ${suffix}${crown ? ", holds the crown" : ""}`}
+      accessibilityHint={me ? "Opens Me" : "Opens their profile"}
     >
       <Txt style={[s.rank, rank <= 3 && { color: colors.orange }]}>{rank}</Txt>
       <View style={[s.avatar, me && { backgroundColor: colors.orange }]}>
@@ -65,7 +68,7 @@ export function RankRow({
       </View>
       {crown ? <CrownIcon size={18} color={colors.gold} /> : null}
       <Txt style={s.score}>{score}</Txt>
-    </View>
+    </Pressable>
   );
 }
 
@@ -190,7 +193,7 @@ export function FeedList({ items }: { items: FeedItem[] }) {
             accessibilityRole={it.club_slug ? "link" : undefined}
           >
             <Panel style={s.feedRow}>
-              <View style={s.avatar}>
+              <Pressable style={s.avatar} onPress={() => openHunter(it.handle)} accessibilityRole="button" accessibilityLabel={`@${it.handle}'s profile`} hitSlop={6}>
                 {heads.get(it.handle) ? (
                   <Image source={{ uri: heads.get(it.handle) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
                 ) : (
@@ -198,10 +201,10 @@ export function FeedList({ items }: { items: FeedItem[] }) {
                     {it.handle.slice(0, 1).toUpperCase()}
                   </Txt>
                 )}
-              </View>
+              </Pressable>
               <View style={{ flex: 1 }}>
                 <Txt style={{ fontSize: 15 }}>
-                  <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 15 }}>@{it.handle}</Txt>
+                  <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 15 }} onPress={() => openHunter(it.handle)} suppressHighlighting>@{it.handle}</Txt>
                   {it.kind === "bagged" ? " bagged " : " finished "}
                   <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 15 }}>{it.title}</Txt>
                   {it.kind === "bagged" && it.n ? `. Club ${it.n}.` : "."}

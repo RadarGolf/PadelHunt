@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
@@ -13,6 +13,7 @@ import { Button, ErrorNote, Kicker, Loading, Txt } from "@/ui/kit";
 import { cascade, rise } from "@/ui/motion";
 import { Crown, Podium } from "@/ui/podium";
 import { colors, fonts, radius } from "@/theme";
+import { openHunter } from "@/lib/hunter";
 
 /** The Club Crown: who has scanned here most this month. Gold clubs only. Open to every player. */
 export default function CrownScreen() {
@@ -101,7 +102,7 @@ function Board({ slug }: { slug: string }) {
               {b.history.map((h) => (
                 <View key={h.month} style={s.row}>
                   <Crown size={22} />
-                  <Txt style={{ fontFamily: fonts.bodyBold, flex: 1 }}>{h.handle}</Txt>
+                  <Txt style={{ fontFamily: fonts.bodyBold, flex: 1 }} onPress={() => openHunter(h.handle)} accessibilityRole="link">{h.handle}</Txt>
                   <Txt v="mono">{monthName(h.month, "short")} · {h.visits} scans</Txt>
                 </View>
               ))}
@@ -166,9 +167,9 @@ function Rank({ r, head, i }: { r: CrownRow; head?: string | null; i: number }) 
   return (
     <Animated.View entering={rise(cascade(i, 60))} style={s.rankRow} accessible accessibilityLabel={`${ordinal(r.rank)}: ${r.me ? "you" : r.handle}, ${r.visits} scans`}>
       <Txt style={{ fontFamily: fonts.display, fontSize: 18, width: 34, color: r.me ? colors.orange : colors.grey }}>{r.rank}</Txt>
-      <View style={{ flex: 1, alignItems: "flex-start" }}>
+      <Pressable style={{ flex: 1, alignItems: "flex-start" }} onPress={() => openHunter(r.handle, r.me)} accessibilityRole="button" accessibilityLabel={r.me ? "You" : `@${r.handle}'s profile`}>
         <HunterPill handle={r.handle} head={head} me={r.me} />
-      </View>
+      </Pressable>
       <Txt v="mono" style={{ color: colors.white }}>{r.visits}</Txt>
     </Animated.View>
   );

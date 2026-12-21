@@ -78,6 +78,7 @@ export default function RootLayout() {
               <Stack.Screen name="crown-win/[id]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="s/[slug]/[code]" options={{ presentation: "fullScreenModal" }} />
               <Stack.Screen name="home-town" options={{ animation: "slide_from_bottom" }} />
+              <Stack.Screen name="u/[handle]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="collection" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="rewards" options={{ animation: "slide_from_right" }} />

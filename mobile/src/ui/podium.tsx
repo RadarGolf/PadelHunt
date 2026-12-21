@@ -1,10 +1,11 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { Image, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
 import type { CrownRow, Figure as FigureArt } from "@/lib/data";
 import { Bob, GOLD } from "@/ui/club";
 import { Txt } from "@/ui/kit";
 import { colors, fonts } from "@/theme";
+import { openHunter } from "@/lib/hunter";
 
 /** Saved character pictures are 576 × 1024. */
 const ART = 576 / 1024;
@@ -54,7 +55,9 @@ export function Podium({ rows, figures, size = 1, min }: { rows: CrownRow[]; fig
                 {place === 1 ? (
                   <View pointerEvents="none" style={{ position: "absolute", bottom: 0, width: figH * 0.9, height: figH * 0.9, borderRadius: figH, backgroundColor: "rgba(242,193,78,0.22)" }} />
                 ) : null}
-                <Hunter handle={r.handle} full={figures.get(r.handle)?.full ?? null} height={figH} />
+                <Pressable onPress={() => openHunter(r.handle, r.me)} accessibilityRole="button" accessibilityLabel={r.me ? "You" : `@${r.handle}'s profile`}>
+                  <Hunter handle={r.handle} full={figures.get(r.handle)?.full ?? null} height={figH} />
+                </Pressable>
               </View>
             ) : (
               <View style={{ height: figH * 0.4 }} />
