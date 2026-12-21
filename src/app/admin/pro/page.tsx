@@ -51,7 +51,7 @@ async function ProMembers() {
         <h2 className="font-semibold">Creator and partner codes</h2>
         <p className="text-sm text-cream/60">
           Paying sign-ups that count for each code: yearly members straight away, monthly members once they&apos;re
-          past the free month and have been subscribed for 3 months.
+          past any free month and have been subscribed for 3 months.
         </p>
         <table className="w-full max-w-xl text-left text-sm">
           <thead className="text-cream/50">

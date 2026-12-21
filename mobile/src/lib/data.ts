@@ -382,6 +382,16 @@ export type ProState = {
   saved_pence: number;
 };
 
+/** Hunter Pro's XP multiplier from its public setting (200 = 2x), so the words follow Admin > Settings. */
+export async function getProMultiplier(): Promise<number> {
+  const { data } = await supabase.from("settings").select("value").eq("key", "pro.xp_multiplier_pct").maybeSingle();
+  const pct = Number(data?.value);
+  return Number.isFinite(pct) && pct > 0 ? pct / 100 : 2;
+}
+
+/** "2x", "1.5x": a multiplier as players read it. */
+export const timesLabel = (m: number) => `${Number(m.toFixed(2))}x`;
+
 export async function getPro(): Promise<ProState | null> {
   const { data, error } = await supabase.rpc("my_pro");
   if (error) throw new Error(error.message);

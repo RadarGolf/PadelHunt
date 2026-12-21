@@ -14,7 +14,7 @@ export default function HunterProTerms() {
       <H2>What you get</H2>
       <List
         items={[
-          "1.5 times the XP for scans and quests.",
+          "Double the XP for scans and quests.",
           "Hunter Pro quests.",
           "Partner prizes and discount codes, including the ones on the level road.",
           "Any prizes held for you from before you joined, if you join within the 30 days they're held.",
@@ -25,7 +25,7 @@ export default function HunterProTerms() {
       <H2>Plans and price</H2>
       <List
         items={[
-          "Monthly: £4 a month. Your first month is free. You add your payment details when you start, and the first payment is taken when the free month ends unless you cancel before then. One free month per person.",
+          "Monthly: £4 a month. If you join with a creator's code, your first month is free: you add your payment details when you start, and the first payment is taken when the free month ends unless you cancel before then. One free month per person.",
           "Yearly: £45 a year.",
           "The price shown in the App Store or Google Play when you buy is the one that applies, including any VAT.",
         ]}
