@@ -322,7 +322,7 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
             ) : (
               <Button label="Buy it" onPress={() => { setAsk(false); spend(); }} />
             )}
-            {money ? <Button kind="secondary" label={`Pay ${pounds(coinsToPence(onSale.price, shop.pence_per_100))} instead`} onPress={buyWithMoney} /> : null}
+            {money ? <Button kind="secondary" label={`Buy For ${pounds(coinsToPence(onSale.price, shop.pence_per_100))}`} onPress={buyWithMoney} /> : null}
           </View>
           <Txt v="small" style={{ textAlign: "center", marginTop: 14 }}>
             Coins can’t be refunded once they’re spent.
