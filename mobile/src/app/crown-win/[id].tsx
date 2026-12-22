@@ -1,16 +1,23 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/lib/auth";
+import { defaultLook, getWardrobe } from "@/lib/character";
+import { getCrownWin, monthName, useLoad, type CrownWin } from "@/lib/data";
 import { env } from "@/lib/env";
-import { getCrownWin, monthName, useLoad } from "@/lib/data";
-import { Bob, GOLD } from "@/ui/club";
-import { Close } from "@/ui/icons";
-import { Button, ErrorNote, Kicker, Loading, Txt, tap } from "@/ui/kit";
-import { Settle, Sheen } from "@/ui/motion";
-import { Crown } from "@/ui/podium";
+import { inWords } from "@/lib/visit";
 import { colors, fonts } from "@/theme";
+import { CHAR_RATIO, Character } from "@/ui/Character";
+import { GoldFlood } from "@/ui/flood";
+import { Close } from "@/ui/icons";
+import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
+import { Settle, fade, rise } from "@/ui/motion";
+import { Crown } from "@/ui/podium";
+import { noWidow } from "@/ui/quest";
+import { Ticket } from "@/ui/Ticket";
 
 /** "You won the December Crown": shown once after the month ends, from the map or a push. */
 export default function CrownWinScreen() {
@@ -24,63 +31,115 @@ export default function CrownWinScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.replace("/map"));
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.black }}>
-      <LinearGradient colors={["#4A3507", "#140F03", colors.black]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+    <View style={{ flex: 1, backgroundColor: "#120A02" }}>
+      {w ? (
+        <Animated.View entering={fade(0, 700)} style={StyleSheet.absoluteFill}>
+          <GoldFlood />
+        </Animated.View>
+      ) : null}
+      {w ? (
+        <Won w={w} />
+      ) : (
+        <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
+          {win.error ? (
+            <ErrorNote message={win.error} onRetry={win.reload} />
+          ) : win.loading ? (
+            <Loading />
+          ) : (
+            <Txt style={{ textAlign: "center" }}>That Crown couldn&apos;t be found.</Txt>
+          )}
+        </View>
+      )}
       <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" style={[s.close, { top: insets.top + 8 }]}>
         <Close color={colors.white} size={22} />
       </Pressable>
-      {!w ? (
-        <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
-          {win.error ? <ErrorNote message={win.error} onRetry={win.reload} /> : win.loading ? <Loading /> : <Txt>That Crown couldn&apos;t be found.</Txt>}
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={{ paddingTop: insets.top + 70, paddingHorizontal: 24, paddingBottom: insets.bottom + 24, alignItems: "center", gap: 14 }}>
-          <Bob>
-            <Crown size={60} />
-          </Bob>
-          <Settle delay={120}>
-            <View style={s.coin}>
-              <LinearGradient colors={["#FFE7A3", GOLD, "#B8860B"]} style={StyleSheet.absoluteFill} />
-              <Txt style={{ fontFamily: fonts.display, fontSize: 30, color: "#2A1C02" }}>{monthName(w.month, "short").toUpperCase()}</Txt>
-              <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: "#2A1C02", textAlign: "center", paddingHorizontal: 20 }} numberOfLines={2}>{w.club}</Txt>
-              <Sheen size={200} delay={600} radius={100} />
-            </View>
-          </Settle>
-          <Kicker style={{ color: GOLD, marginTop: 8 }}>{`${monthName(w.month)} Club Crown`}</Kicker>
-          <Txt v="win" accessibilityRole="header" style={{ fontSize: 28, lineHeight: 36, textAlign: "center" }}>You took the Crown</Txt>
-          <Txt style={{ textAlign: "center" }}>
-            {w.visits} scans at {w.club}
-            {w.runner_up ? `, ${w.margin} ahead of ${w.runner_up}` : ""}.
-            {w.wins_here > 1 ? ` That's ${w.wins_here} Crowns here.` : ""}
-          </Txt>
+    </View>
+  );
+}
 
+function Won({ w }: { w: CrownWin }) {
+  const insets = useSafeAreaInsets();
+  const { height: H } = useWindowDimensions();
+  const { session } = useAuth();
+  const uid = session?.user.id;
+  const wardrobe = useLoad(() => (uid ? getWardrobe(uid).catch(() => null) : Promise.resolve(null)), [uid]);
+  const look = wardrobe.data ? defaultLook(wardrobe.data) : null;
+  const month = monthName(w.month);
+  /** The words sit on their own dark, however tall they are. */
+  const [foot, setFoot] = useState(340);
+  const waiting = !!w.prize && !w.prize_given_at;
+  const share = () => Share.share({ message: `I won the ${month} Club Crown at ${w.club} on PadelHunt. ${env.siteUrl}/clubs/${w.slug}` }).catch(() => {});
+  const facts = `${w.visits} visits to ${w.club}${w.runner_up ? `,\n${inWords(w.margin)} more than @${w.runner_up}` : ""}`;
+  const hunterH = Math.min(H * 0.46, 420);
+
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20, paddingHorizontal: 16 }}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "flex-end" }}>
+        <Settle delay={350}>
+          <Crown size={H * 0.1} />
+        </Settle>
+        <View style={{ height: hunterH, marginTop: -hunterH * 0.03, flexShrink: 1, overflow: "hidden" }}>
+          {wardrobe.data && look ? (
+            <Settle delay={120} duration={700}>
+              <Character wardrobe={wardrobe.data} look={{ ...look, expression: "celebrating" }} width={hunterH / CHAR_RATIO} />
+            </Settle>
+          ) : null}
+        </View>
+      </View>
+      <LinearGradient
+        pointerEvents="none"
+        colors={["rgba(26,15,3,0)", "rgba(26,15,3,0.92)", "#120A02"]}
+        locations={[0, 0.3, 1]}
+        style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: foot + insets.bottom + 90 }}
+      />
+      <View onLayout={(e) => setFoot(Math.round(e.nativeEvent.layout.height))}>
+        <Animated.View entering={rise(300, 700)} style={{ alignItems: "center" }}>
+          <Txt
+            v="win"
+            accessibilityRole="header"
+            style={{ fontSize: 31, lineHeight: 37, letterSpacing: -1.6, textAlign: "center" }}
+            adjustsFontSizeToFit
+            numberOfLines={2}
+          >{`${month}\nCrown`}</Txt>
+          <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 18, lineHeight: 25, textAlign: "center", marginTop: 8 }}>{facts}</Txt>
+          {w.wins_here > 1 ? <Txt style={{ fontSize: 16, textAlign: "center", marginTop: 4 }}>{`That's ${w.wins_here} Crowns here`}</Txt> : null}
+        </Animated.View>
+        <Animated.View entering={rise(420, 700)} style={{ flexDirection: H < 720 ? "row" : "column", flexWrap: "wrap", gap: 10, marginTop: 18 }}>
           {w.prize ? (
-            <View style={s.prize}>
-              <Kicker style={{ color: GOLD }}>Your prize from the club</Kicker>
-              <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 18 }}>{w.prize.title}</Txt>
-              {w.prize.details ? <Txt v="small">{w.prize.details}</Txt> : null}
-              <Txt v="small">
-                {w.prize_given_at
-                  ? "The club has marked this as given."
-                  : `Show its pass at the desk${w.prize_until ? ` by ${new Date(w.prize_until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}.`}
-              </Txt>
-              {!w.prize_given_at ? <Button style={{ marginTop: 6 }} label="Open my pass" onPress={() => router.replace("/passes")} /> : null}
+            <View style={{ width: "100%" }}>
+              <Ticket
+                title={w.prize.title}
+                from={noWidow(
+                  w.prize_given_at
+                    ? "The club has given you this"
+                    : `Show it at the desk${w.prize_until ? ` by ${new Date(w.prize_until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}`,
+                )}
+              />
             </View>
           ) : null}
-
-          <View style={{ flexDirection: "row", gap: 10, alignSelf: "stretch", marginTop: 6 }}>
-            <Button kind="secondary" style={{ flex: 1 }} label="Share"
-              onPress={() => Share.share({ message: `I won the ${monthName(w.month)} Club Crown at ${w.club} on PadelHunt 👑 ${env.siteUrl}/clubs/${w.slug}` }).catch(() => {})} />
-            <Button style={{ flex: 1 }} label="See the board" onPress={() => router.replace(`/club/${w.slug}/crown` as never)} />
-          </View>
-        </ScrollView>
-      )}
+          <Button style={H < 720 ? { flex: 1 } : undefined} label={waiting ? "Open my pass" : "Share it"} onPress={() => (waiting ? router.replace("/passes") : share())} />
+          <Button
+            kind="secondary"
+            label={waiting ? "Share it" : "See the board"}
+            style={[{ backgroundColor: "rgba(255,235,190,0.14)" }, H < 720 && { flex: 1 }]}
+            onPress={() => (waiting ? share() : router.replace(`/club/${w.slug}/crown` as never))}
+          />
+        </Animated.View>
+      </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  close: { position: "absolute", right: 16, zIndex: 3, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
-  coin: { width: 200, height: 200, borderRadius: 100, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 4, borderWidth: 3, borderColor: "#8A6212" },
-  prize: { alignSelf: "stretch", padding: 16, gap: 6, borderRadius: 20, borderWidth: 1.5, borderColor: GOLD, backgroundColor: "rgba(242,193,78,0.08)", marginTop: 8 },
+  close: {
+    position: "absolute",
+    right: 16,
+    zIndex: 3,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "rgba(40,22,4,0.72)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });
