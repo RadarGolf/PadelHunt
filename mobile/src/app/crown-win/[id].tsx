@@ -62,9 +62,9 @@ export default function CrownWinScreen() {
               <Txt v="small">
                 {w.prize_given_at
                   ? "The club has marked this as given."
-                  : `Show the pass in Rewards at the desk${w.prize_until ? ` by ${new Date(w.prize_until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}.`}
+                  : `Show its pass at the desk${w.prize_until ? ` by ${new Date(w.prize_until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}.`}
               </Txt>
-              {!w.prize_given_at ? <Button style={{ marginTop: 6 }} label="Open my pass" onPress={() => router.replace("/rewards")} /> : null}
+              {!w.prize_given_at ? <Button style={{ marginTop: 6 }} label="Open my pass" onPress={() => router.replace("/passes")} /> : null}
             </View>
           ) : null}
 

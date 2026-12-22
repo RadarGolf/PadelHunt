@@ -87,6 +87,7 @@ export default function RootLayout() {
               <Stack.Screen name="u/[handle]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="collection" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="passes" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="rewards" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="inbox" options={{ animation: "slide_from_right" }} />
               {/* The poster grows out of its card, so it draws over Quests and moves itself. */}

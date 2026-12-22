@@ -44,6 +44,27 @@ export function Ember({ shift = 0, strength = 1 }: { shift?: number; strength?: 
   );
 }
 
+/** A round light behind one thing, such as your hunter. Wider than it needs to be, so it never shows an edge. */
+export function Halo({ width, height, style }: { width: number; height: number; style?: StyleProp<ViewStyle> }) {
+  const id = `halo${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <View pointerEvents="none" style={[{ position: "absolute", width, height }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={width} height={height} viewBox="0 0 100 100" preserveAspectRatio="none">
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#FFA057" stopOpacity={0.78} />
+            <Stop offset="0.28" stopColor="#F16001" stopOpacity={0.6} />
+            <Stop offset="0.58" stopColor="#C10801" stopOpacity={0.27} />
+            <Stop offset="1" stopColor="#5A0401" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width={100} height={100} fill={`url(#${id})`} />
+      </Svg>
+      <Grain opacity={0.05} />
+    </View>
+  );
+}
+
 /**
  * Dark glass. Real blur on iPhone; on Android, where blurring a moving list costs too much, the
  * same shape in a near-solid warm dark.

@@ -5,9 +5,10 @@ import { useState } from "react";
 import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getHeldPrizes, getPasses, getPro, getRewards, getShipments, giveAddress, markRewardUsed, monthName, timeLeft, useLoad, type Pass, type Reward, type Shipment } from "@/lib/data";
+import { getHeldPrizes, getPro, getRewards, getShipments, giveAddress, markRewardUsed, timeLeft, useLoad, type Reward, type Shipment } from "@/lib/data";
 import { BackHeader } from "@/ui/Header";
 import { Button, Empty, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
+import { Ember } from "@/ui/light";
 import { colors, fonts, radius } from "@/theme";
 
 export default function Rewards() {
@@ -17,7 +18,6 @@ export default function Rewards() {
   const posted = useLoad(getShipments);
   const held = useLoad(getHeldPrizes);
   const pro = useLoad(getPro);
-  const passes = useLoad(getPasses);
   const parcels = (posted.data ?? []).filter((x) => x.status !== "cancelled");
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
@@ -26,10 +26,8 @@ export default function Rewards() {
   const done = list.filter((r) => r.state !== "ready");
   const holds = held.data ?? [];
   const saved = pro.data?.saved_pence ?? 0;
-  const live = passes.data?.ready ?? [];
-  const later = passes.data?.later ?? [];
   const [picked, setTab] = useState<Tab | null>(null);
-  const tab: Tab = picked ?? (params.tab === "codes" || params.tab === "prizes" || params.tab === "passes" ? params.tab : live.length || (!ready.length && !holds.length && !parcels.length) ? "passes" : ready.length ? "codes" : "prizes");
+  const tab: Tab = picked ?? (params.tab === "codes" || params.tab === "prizes" ? params.tab : ready.length || (!holds.length && !parcels.length) ? "codes" : "prizes");
 
   const setUsed = async (r: Reward, used: boolean) => {
     if (r.id == null) return;
@@ -47,60 +45,35 @@ export default function Rewards() {
   };
 
   const tabs: { key: Tab; label: string; n: number }[] = [
-    { key: "passes", label: "Passes", n: live.length },
     { key: "codes", label: "Codes", n: ready.length },
     { key: "prizes", label: "Prizes", n: holds.length + parcels.filter((x) => x.status === "needs_address").length },
   ];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
-      <BackHeader title="Rewards" />
-      <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
+      <Ember shift={-60} strength={0.7} />
+      <BackHeader title="Codes and prizes" clear />
+      <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4, padding: 4, marginHorizontal: 16, marginBottom: 4, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.07)" }}>
         {tabs.map((x) => {
           const on = tab === x.key;
           return (
-            <Pressable key={x.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.n ? `${x.label}, ${x.n} ready` : x.label}
-              onPress={() => { tap(); setTab(x.key); }}
-              style={{ flex: 1, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: on ? colors.white : colors.panel2, borderWidth: 1, borderColor: on ? colors.white : colors.line }}>
-              <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: on ? colors.black : colors.white }}>{x.label}</Txt>
-              {x.n ? (
-                <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: colors.orange, alignItems: "center", justifyContent: "center" }}>
-                  <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 11, color: colors.black }}>{x.n}</Txt>
-                </View>
-              ) : null}
+            <Pressable
+              key={x.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={x.n ? `${x.label}, ${x.n} ready` : x.label}
+              onPress={() => {
+                tap();
+                setTab(x.key);
+              }}
+              style={{ flex: 1, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.white : "transparent" }}
+            >
+              <Txt style={{ fontFamily: fonts.bodySemi, color: on ? colors.black : colors.white }}>{x.n ? `${x.label}, ${x.n}` : x.label}</Txt>
             </Pressable>
           );
         })}
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14 }}>
-        {tab === "passes" ? (
-          <>
-            {passes.error ? <ErrorNote message={passes.error} onRetry={passes.reload} /> : null}
-            {passes.loading && !passes.data ? <Loading /> : null}
-            {live.map((p, i) => (
-              <Animated.View key={`${p.kind}-${p.slug}-${p.id ?? ""}`} entering={rise(cascade(i))}>
-                <PassCard pass={p} />
-              </Animated.View>
-            ))}
-            {!passes.loading && !live.length ? (
-              <Empty title="No passes ready" body="Scan at a club with a perk and its pass shows here for the day. Win a Club Crown and the club's prize lands here too." />
-            ) : null}
-            {later.length ? (
-              <View style={{ gap: 10, marginTop: 8 }}>
-                <Kicker style={{ color: colors.grey }}>Next time you visit</Kicker>
-                {later.map((p) => (
-                  <Pressable key={p.slug} accessibilityRole="button" accessibilityLabel={`${p.title} at ${p.club}`} onPress={() => router.push(`/club/${p.slug}/perk` as never)}>
-                    <Panel style={{ gap: 2 }}>
-                      <Txt v="h2">{p.title}</Txt>
-                      <Txt v="small">{p.club} · scan there to switch it on</Txt>
-                    </Panel>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-          </>
-        ) : null}
-
         {tab === "codes" ? (
           <>
             {rewards.error ? <ErrorNote message={rewards.error} onRetry={rewards.reload} /> : null}
@@ -180,9 +153,6 @@ export default function Rewards() {
             <Button label="Claim with Hunter Pro" onPress={() => router.push("/pro")} />
           </Panel>
         ) : null}
-        {parcels.map((sh) => (
-          <ParcelCard key={sh.id} item={sh} onSaved={posted.reload} />
-        ))}
             {parcels.map((sh) => (
               <ParcelCard key={sh.id} item={sh} onSaved={posted.reload} />
             ))}
@@ -196,27 +166,7 @@ export default function Rewards() {
   );
 }
 
-type Tab = "passes" | "codes" | "prizes";
-
-/** A pass to show at a club's desk today: its perk, or the prize for winning its Club Crown. */
-function PassCard({ pass: p }: { pass: Pass }) {
-  const gold = p.plan === "gold";
-  const accent = gold ? colors.gold : colors.orange;
-  const crown = p.kind === "crown";
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${p.title} at ${p.club}. Open the pass`}
-      onPress={() => router.push((crown ? `/club/${p.slug}/crown` : `/club/${p.slug}/perk`) as never)}
-      style={{ borderRadius: radius.lg, borderWidth: 2, borderColor: accent, backgroundColor: gold ? "rgba(242,193,78,0.08)" : "rgba(232,80,2,0.08)", padding: 18, gap: 6 }}>
-      <Kicker style={{ color: accent }}>{crown ? `${p.month ? monthName(p.month) : ""} Crown prize` : "Club perk · today"}</Kicker>
-      <Txt style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 30 }}>{p.title}</Txt>
-      {p.details ? <Txt v="small" style={{ color: colors.white }}>{p.details}</Txt> : null}
-      <Txt v="small">
-        {p.club}
-        {crown && p.until ? ` · show at the desk by ${new Date(p.until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : " · show at the desk"}
-      </Txt>
-    </Pressable>
-  );
-}
+type Tab = "codes" | "prizes";
 
 /** A posted reward (like the metal coin): asks for an address, then shows where it's going. */
 function ParcelCard({ item, onSaved }: { item: Shipment; onSaved: () => void }) {

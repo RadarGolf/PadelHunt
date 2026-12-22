@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
@@ -14,20 +14,16 @@ import {
   redeemCode,
   restorePlans,
 } from "@/lib/purchases";
-import { Glow } from "@/ui/fx";
+import { splitPrice, yearSaving } from "@/lib/price";
 import { BackHeader } from "@/ui/Header";
-import { cascade, rise } from "@/ui/motion";
-import { Button, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
+import { CheckIcon } from "@/ui/icons";
+import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
+import { Ember, Grain } from "@/ui/light";
+import { rise } from "@/ui/motion";
+import { noWidow } from "@/ui/quest";
 import { colors, fonts, radius } from "@/theme";
 
-const perks = (x: number) => [
-  [`${timesLabel(x)} XP`, x === 2 ? "Every scan and quest pays double, so you level up faster." : `Every scan and quest pays ${timesLabel(x)} the XP, so you level up faster.`],
-  ["Partner prizes", "A free item at level 2, then a one-use code from our partner shop every 5 levels."],
-  ["Pro quests", "Extra hunts with bigger rewards, only for Hunter Pro."],
-  ["Held prizes", "Anything you earned in the last 30 days as a free player is yours the moment you join."],
-] as const;
-
-/** Hunter Pro: what you get, the two plans, and your membership once you have it. */
+/** Hunter Pro (Orange glow, Sam 21 Dec): one lit card, a plain Free one, and your membership once you have it. */
 export default function ProScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -38,10 +34,12 @@ export default function ProScreen() {
   const plans = useLoad(() => (uid && purchasesReady() ? getPlans(uid) : Promise.resolve(null)), [uid]);
   const [pick, setPick] = useState<"annual" | "monthly">("annual");
   const [code, setCode] = useState("");
+  const [coded, setCoded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const p = pro.data;
   const ready = purchasesReady();
+  const x = p?.multiplier ?? mult.data ?? 2;
 
   // The store tells our server; give it a few seconds to arrive, then hand out held prizes.
   const settle = async () => {
@@ -89,186 +87,192 @@ export default function ProScreen() {
     }
   };
 
-  const monthlyLabel = plans.data?.monthly?.product.priceString ? `${plans.data.monthly.product.priceString} a month` : (p?.monthly_label ?? "£4 a month");
-  const annualLabel = plans.data?.annual?.product.priceString ? `${plans.data.annual.product.priceString} a year` : (p?.annual_label ?? "£45 a year");
+  const monthly = plans.data?.monthly?.product.priceString ? `${plans.data.monthly.product.priceString} a month` : (p?.monthly_label ?? "£4 a month");
+  const annual = plans.data?.annual?.product.priceString ? `${plans.data.annual.product.priceString} a year` : (p?.annual_label ?? "£45 a year");
+  const [price, per] = splitPrice(pick === "annual" ? annual : monthly);
+  const saving = yearSaving(monthly, annual);
+  const holds = held.data ?? [];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
-      <BackHeader />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 30, gap: 14 }}>
-        <View style={{ alignItems: "flex-start", gap: 6 }}>
-          <Glow size={260} opacity={0.35} style={{ left: -60, top: -90 }} />
-          <Kicker>Hunter Pro</Kicker>
-          <Txt v="display" style={{ fontSize: 40, lineHeight: 44 }}>
-            {p?.pro ? "You're Pro" : "Hunt harder"}
-          </Txt>
-        </View>
+      <Ember strength={0.7} />
+      <BackHeader clear />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <Txt v="display" style={{ fontSize: 38, letterSpacing: -1.5, textAlign: "center" }} accessibilityRole="header">
+          {p?.pro ? "You’re Pro" : "Hunt with Pro"}
+        </Txt>
+        <Txt style={{ textAlign: "center", color: colors.sand, marginTop: 6, marginBottom: 20 }}>
+          {p?.pro ? `Every scan and quest pays you ${x === 2 ? "double" : timesLabel(x)}.` : `Same map and same clubs, ${x === 2 ? "twice" : timesLabel(x)} the XP.`}
+        </Txt>
 
         {pro.error ? <ErrorNote message={pro.error} onRetry={pro.reload} /> : null}
-        {pro.loading && !p ? <Loading /> : null}
-
-        {p?.pro ? (
-          <Animated.View entering={rise(40)}>
-            <Panel glow style={{ gap: 8 }}>
-              <Kicker>Your membership</Kicker>
-              <Txt v="h2">
-                {p.status === "trial" ? "Free month" : p.source === "staff" ? "Given by PadelHunt" : p.period === "year" ? "Yearly" : "Monthly"}
-                {p.expires_at
-                  ? ` · ${p.will_renew ? "renews" : "ends"} ${new Date(p.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`
-                  : ""}
-              </Txt>
-              {p.status === "grace" ? (
-                <Txt v="small" style={{ color: colors.white }}>
-                  Your last payment didn&apos;t go through. Check your card in the store to keep Pro.
-                </Txt>
-              ) : null}
-              <Txt v="small">
-                {p.saved_pence > 0 ? `Pro has saved you £${(p.saved_pence / 100).toFixed(2).replace(/\.00$/, "")} so far.` : "Your partner prizes land in Rewards."}
-              </Txt>
-              <View style={{ flexDirection: "row", gap: 10 }}>
-                <Button label="Rewards" style={{ flex: 1 }} onPress={() => router.push("/rewards")} />
-                <Button kind="secondary" label="Level road" onPress={() => router.push("/level-road")} />
-              </View>
-              {p.source !== "staff" ? <Button kind="ghost" label="Manage or cancel" onPress={manageSubscription} /> : null}
-            </Panel>
-          </Animated.View>
-        ) : null}
-
-        {!p?.pro && (held.data ?? []).length ? (
-          <Animated.View entering={rise(40)}>
-            <Panel glow style={{ gap: 8 }}>
-              <Kicker>Held for you</Kicker>
-              {(held.data ?? []).map((h) => (
-                <View key={h.id} style={{ gap: 2 }}>
-                  <Txt v="h2">{h.title}</Txt>
-                  <Txt v="small">
-                    {h.retailer} · {h.level ? `Level ${h.level} prize` : h.quest ?? "Quest prize"} · goes in {timeLeft(h.holdUntil)}
-                  </Txt>
-                </View>
-              ))}
-              <Txt v="small" style={{ color: colors.white }}>
-                Join Hunter Pro before they go and they&apos;re yours.
-              </Txt>
-            </Panel>
-          </Animated.View>
-        ) : null}
-
-        <View style={{ gap: 10 }}>
-          {perks(pro.data?.multiplier ?? mult.data ?? 2).map(([title, body], i) => (
-            <Animated.View key={title} entering={rise(cascade(i, 80))}>
-              <Panel style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
-                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.orange, marginTop: 7 }} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Txt v="h2">{title}</Txt>
-                  <Txt v="small">{body}</Txt>
-                </View>
-              </Panel>
-            </Animated.View>
-          ))}
-        </View>
-
-        {!p?.pro ? (
-          <View style={{ gap: 10 }}>
-            <PlanCard
-              active={pick === "annual"}
-              title="Yearly"
-              price={annualLabel}
-              sub="Best value: about 3 months free"
-              onPress={() => setPick("annual")}
-            />
-            <PlanCard
-              active={pick === "monthly"}
-              title="Monthly"
-              price={monthlyLabel}
-              sub="Got a creator code? Your first month is free."
-              onPress={() => setPick("monthly")}
-            />
-
-            {ready ? (
-              <>
-                <TextInput
-                  value={code}
-                  onChangeText={setCode}
-                  placeholder="Creator code (optional)"
-                  placeholderTextColor={colors.grey}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  accessibilityLabel="Creator code"
-                  style={{
-                    height: 52,
-                    borderRadius: radius.md,
-                    backgroundColor: colors.panel2,
-                    borderWidth: 1,
-                    borderColor: "rgba(249,249,249,0.14)",
-                    color: colors.white,
-                    paddingHorizontal: 14,
-                    fontFamily: fonts.bodyMedium,
-                    fontSize: 16,
-                    letterSpacing: 2,
-                  }}
-                />
-                <Button
-                  label={pick === "monthly" ? "Go Pro monthly" : "Go Pro for a year"}
-                  busy={busy === "buy"}
-                  disabled={!!busy || plans.loading || !(pick === "annual" ? plans.data?.annual : plans.data?.monthly)}
-                  onPress={buy}
-                />
-                {plans.error ? <Txt v="small">Couldn&apos;t reach the store. Check your signal and try again.</Txt> : null}
-                <View style={{ flexDirection: "row", gap: 10 }}>
-                  <Button kind="ghost" label="Restore purchase" busy={busy === "restore"} disabled={!!busy} onPress={restore} style={{ flex: 1 }} />
-                  {canRedeemCode() && uid ? (
-                    <Button kind="ghost" label="Redeem offer code" disabled={!!busy} onPress={() => redeemCode(uid).then(settle).catch(() => {})} style={{ flex: 1 }} />
-                  ) : null}
-                </View>
-              </>
-            ) : (
-              <Panel style={{ gap: 4 }}>
-                <Kicker>Coming soon</Kicker>
-                <Txt v="small" style={{ color: colors.white }}>
-                  Hunter Pro opens when PadelHunt arrives in the App Store and Google Play. Your held prizes wait for 30 days.
-                </Txt>
-              </Panel>
-            )}
-            {note ? (
-              <Txt v="small" style={{ color: colors.white }}>
-                {note}
-              </Txt>
-            ) : null}
-            <Txt v="small">
-              Payment is taken by Apple or Google. Pro renews automatically until you cancel in your store account. A creator code&apos;s
-              free month needs a card and becomes paid unless you cancel at least a day before it ends.
+        {pro.loading && !p && uid ? (
+          <Loading />
+        ) : p?.pro ? (
+          <Animated.View entering={rise(40)} style={s.lit}>
+            <Grain opacity={0.1} />
+            <View style={s.line}>
+              <Txt style={s.name}>Pro</Txt>
+              <Txt style={s.per}>{p.status === "trial" ? "Free month" : p.source === "staff" ? "From PadelHunt" : p.period === "year" ? "Yearly" : "Monthly"}</Txt>
+            </View>
+            <Txt style={s.member}>
+              {p.expires_at ? `${p.will_renew ? "Renews" : "Ends"} ${new Date(p.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : "All yours"}
             </Txt>
-          </View>
-        ) : note ? (
-          <Txt v="small" style={{ color: colors.white }}>
+            {p.status === "grace" ? <Txt style={[s.ink, { marginTop: 4 }]}>Your last payment didn&apos;t go through. Check your card in the store to keep Pro.</Txt> : null}
+            {p.saved_pence > 0 ? <Txt style={[s.ink, { marginTop: 4, marginBottom: 6 }]}>Pro has saved you £{(p.saved_pence / 100).toFixed(2).replace(/\.00$/, "")} so far.</Txt> : null}
+            <Ticks x={x} />
+            <Button label="Codes and prizes" onPress={() => router.push("/rewards")} />
+          </Animated.View>
+        ) : (
+          <Animated.View entering={rise(40)} style={s.lit}>
+            <Grain opacity={0.1} />
+            <View style={s.line}>
+              <Txt style={s.name}>Pro</Txt>
+              <Txt style={s.per}>{per}</Txt>
+            </View>
+            <Txt style={s.price} accessibilityLabel={`${price} ${per}`}>
+              {price}
+            </Txt>
+            <Ticks x={x} />
+            {ready ? (
+              <Button
+                label={pick === "monthly" && code.trim() ? "Go Pro with your code" : "Go Pro"}
+                busy={busy === "buy"}
+                disabled={!!busy || plans.loading || (!!uid && !(pick === "annual" ? plans.data?.annual : plans.data?.monthly))}
+                onPress={buy}
+              />
+            ) : (
+              <View style={s.soon} accessible>
+                <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17, textAlign: "center" }}>Opens when the app launches</Txt>
+              </View>
+            )}
+          </Animated.View>
+        )}
+
+        {note ? (
+          <Txt style={{ marginTop: 14, textAlign: "center" }} accessibilityLiveRegion="polite">
             {note}
           </Txt>
+        ) : null}
+
+        {!p?.pro && !(pro.loading && !p && uid) ? (
+          <>
+            {plans.error ? <Txt style={{ marginTop: 14, textAlign: "center" }}>Couldn&apos;t reach the store. Check your signal and try again.</Txt> : null}
+            <View style={s.switch} accessibilityRole="radiogroup" accessibilityLabel="Billing">
+              {(["annual", "monthly"] as const).map((k) => {
+                const on = pick === k;
+                const label = k === "annual" ? "Yearly" : "Monthly";
+                return (
+                  <Pressable
+                    key={k}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={`${label}, ${k === "annual" ? annual : monthly}`}
+                    onPress={() => {
+                      tap();
+                      setPick(k);
+                    }}
+                    style={[s.side, on && { backgroundColor: colors.white }]}
+                  >
+                    <Txt style={{ fontFamily: fonts.bodySemi, color: on ? colors.black : colors.white }}>{label}</Txt>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Txt style={{ textAlign: "center", color: colors.sand, fontSize: 15, marginTop: 10 }}>
+              {pick === "monthly" ? "Your first month is free with a creator code." : saving ? `Saves ${saving} on paying monthly.` : "One payment for the year."}
+            </Txt>
+
+            {holds.length ? (
+              <View style={s.dark}>
+                <Txt v="h2">{holds.length === 1 ? "A prize is held for you" : `${holds.length} prizes are held for you`}</Txt>
+                {holds.map((h) => (
+                  <View key={h.id} style={{ marginTop: 10 }}>
+                    <Txt>{h.title}</Txt>
+                    <Txt v="small">
+                      {h.retailer}, {h.level ? `Level ${h.level} prize` : (h.quest ?? "quest prize")}. Goes in {timeLeft(h.holdUntil)}.
+                    </Txt>
+                  </View>
+                ))}
+                <Txt style={{ color: colors.sand, marginTop: 12 }}>Go Pro before then and {holds.length === 1 ? "it’s" : "they’re"} yours.</Txt>
+              </View>
+            ) : null}
+
+            <View style={s.dark}>
+              <Txt v="h2">Free</Txt>
+              <Txt style={{ color: colors.sand, marginTop: 4 }}>{noWidow("Every club, every Crown and all the open quests.")}</Txt>
+            </View>
+
+            {ready ? (
+              <View style={{ marginTop: 8 }}>
+                {coded ? (
+                  <TextInput
+                    value={code}
+                    onChangeText={setCode}
+                    placeholder="Creator code"
+                    placeholderTextColor={colors.grey}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    autoFocus
+                    accessibilityLabel="Creator code"
+                    style={s.input}
+                  />
+                ) : (
+                  <Button
+                    kind="ghost"
+                    label="Got a creator code?"
+                    onPress={() => {
+                      setCoded(true);
+                      setPick("monthly");
+                    }}
+                  />
+                )}
+                <Button kind="ghost" label="Restore a purchase" busy={busy === "restore"} disabled={!!busy} onPress={restore} />
+                {canRedeemCode() && uid ? <Button kind="ghost" label="Redeem an offer code" disabled={!!busy} onPress={() => redeemCode(uid).then(settle).catch(() => {})} /> : null}
+              </View>
+            ) : null}
+
+            <Txt v="small" style={{ marginTop: 18, textAlign: "center", paddingHorizontal: 8 }}>
+              Apple or Google takes the payment. Pro renews on its own until you cancel in your store account. A creator code&apos;s free month needs a card, and becomes paid unless you cancel at least a day before it ends.
+            </Txt>
+          </>
+        ) : p?.pro ? (
+          <View style={{ marginTop: 10, gap: 4 }}>
+            <Button kind="secondary" label="See the level road" onPress={() => router.push("/level-road")} />
+            {p.source !== "staff" ? <Button kind="ghost" label="Manage or cancel" onPress={manageSubscription} /> : null}
+          </View>
         ) : null}
       </ScrollView>
     </View>
   );
 }
 
-function PlanCard({ active, title, price, sub, onPress }: { active: boolean; title: string; price: string; sub: string; onPress: () => void }) {
+function Ticks({ x }: { x: number }) {
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={`${title}, ${price}. ${sub}`}
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-    >
-    <Panel glow={active} style={{ borderWidth: 2, borderColor: active ? colors.orange : colors.greyDark, padding: 0 }}>
-      <View style={{ padding: 16, gap: 2 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-          <Txt v="h2">{title}</Txt>
-          <Txt style={{ fontFamily: fonts.bodyBold, color: active ? colors.orange : colors.white }}>{price}</Txt>
+    <View style={{ marginTop: 10, marginBottom: 20, gap: 13 }}>
+      {[`${x === 2 ? "Double" : timesLabel(x)} XP on every scan`, "Partner shop prizes and codes", "The Shop, open for your hunter", "Limited edition Pro quests"].map((t) => (
+        <View key={t} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <CheckIcon color={INK} />
+          <Txt style={[s.ink, { flex: 1 }]}>{t}</Txt>
         </View>
-        <Txt v="small">{sub}</Txt>
-      </View>
-    </Panel>
-    </Pressable>
+      ))}
+    </View>
   );
 }
+
+const INK = "#120500";
+const s = StyleSheet.create({
+  /** The lit card: orange, brightest at its own edges, as if the light were inside it. */
+  lit: { borderRadius: radius.xl, padding: 24, backgroundColor: colors.orange, boxShadow: "inset 0 0 60px 16px #FFB36B, inset 0 0 0 1px #FFD0A0, 0 0 70px rgba(241,96,1,0.35)", overflow: "hidden" },
+  line: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  name: { fontFamily: fonts.bodySemi, fontSize: 22, color: INK },
+  per: { fontFamily: fonts.bodySemi, color: INK },
+  price: { fontFamily: fonts.display, fontSize: 68, lineHeight: 74, letterSpacing: -3.4, color: INK },
+  member: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, letterSpacing: -1.2, color: INK, marginTop: 4 },
+  ink: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 21, color: INK },
+  soon: { height: 56, borderRadius: radius.md, backgroundColor: "#1A0B04", alignItems: "center", justifyContent: "center" },
+  switch: { flexDirection: "row", gap: 4, padding: 5, marginTop: 14, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.09)" },
+  side: { flex: 1, height: 48, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  dark: { backgroundColor: colors.card, borderRadius: radius.xl, paddingHorizontal: 24, paddingVertical: 20, marginTop: 14 },
+  input: { height: 56, borderRadius: radius.md, backgroundColor: colors.panel2, color: colors.white, paddingHorizontal: 18, fontFamily: fonts.monoMedium, fontSize: 18, letterSpacing: 2, marginTop: 8 },
+});

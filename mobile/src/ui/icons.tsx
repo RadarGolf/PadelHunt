@@ -105,3 +105,20 @@ export const HeartIcon = ({ size = 22, color, filled }: P & { filled?: boolean }
     <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
   </Svg>
 );
+export const GearIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M10.3 3.6 10.8 2.5h2.4l.5 1.1.4 1.6 1.7.7 1.5-.9 1.1-.4 1.7 1.7-.4 1.1-.9 1.5.7 1.7 1.6.4 1.1.5v2.4l-1.1.5-1.6.4-.7 1.7.9 1.5.4 1.1-1.7 1.7-1.1-.4-1.5-.9-1.7.7-.4 1.6-.5 1.1h-2.4l-.5-1.1-.4-1.6-1.7-.7-1.5.9-1.1.4-1.7-1.7.4-1.1.9-1.5-.7-1.7-1.6-.4-1.1-.5v-2.4l1.1-.5 1.6-.4.7-1.7-.9-1.5-.4-1.1 1.7-1.7 1.1.4 1.5.9 1.7-.7.4-1.6Z" strokeWidth={1.7} />
+    <Circle cx="12" cy="12.1" r="3.1" strokeWidth={1.7} />
+  </Svg>
+);
+export const HangerIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M9.6 6.4a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1 .8-1 1.5v.5" />
+    <Path d="M12 10.6 3.4 16.4A1.4 1.4 0 0 0 4.2 19h15.6a1.4 1.4 0 0 0 .8-2.6L12 10.6Z" />
+  </Svg>
+);
+export const CheckIcon = ({ size = 20, color }: P) => (
+  <Svg {...base(size, color)} strokeWidth={2.6}>
+    <Path d="M5 12.5 10 17.5 19.5 7" />
+  </Svg>
+);
