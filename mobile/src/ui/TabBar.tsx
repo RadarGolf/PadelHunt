@@ -111,7 +111,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
           </Animated.View>
         ) : null}
       </Glass>
-      {first === "location" && onMap ? <LocationSheet bottom={insets.bottom} /> : null}
+      <LocationSheet open={first === "location" && onMap} />
     </View>
   );
 }

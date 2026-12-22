@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { getCollection, recordScan } from "./data";
 import type { ScanResult } from "./scan-result";
-import { supabase } from "./supabase";
+import { savedSession, supabase } from "./supabase";
 import { preciseFix } from "./where";
 
 /** Hand-off between the scanner and the reveal screen (results are too rich for route params). */
@@ -24,7 +24,8 @@ const soon = <T,>(p: Promise<T>, ms: number) => Promise.race([p.catch(() => null
 
 export async function collect(slug: string, code: string, stay = false): Promise<ScanResult | null> {
   const { data } = await supabase.auth.getSession();
-  if (!data.session) {
+  // With no signal the sign-in can't refresh, but the player still has one: let the scan say what's wrong.
+  if (!data.session && !(await savedSession())) {
     pending = { slug, code };
     router.replace({ pathname: "/sign-in", params: { reason: "scan" } });
     return null;

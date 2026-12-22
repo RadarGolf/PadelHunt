@@ -1,6 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { supabase } from "./supabase";
+import { savedSession, supabase } from "./supabase";
 
 type AuthState = { session: Session | null; ready: boolean };
 const AuthContext = createContext<AuthState>({ session: null, ready: false });
@@ -8,12 +8,26 @@ const AuthContext = createContext<AuthState>({ session: null, ready: false });
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ session: null, ready: false });
   useEffect(() => {
+    let live = true;
+    // The saved sign-in counts straight away. Refreshing it can take a while, or fail, when there's no signal,
+    // and that mustn't send a signed-in player back to the welcome.
+    const settle = async (session: Session | null) => {
+      const s = session ?? (await savedSession());
+      if (live) setState({ session: s, ready: true });
+    };
+    settle(null);
     supabase.auth
       .getSession()
-      .then(({ data }) => setState({ session: data.session, ready: true }))
-      .catch(() => setState({ session: null, ready: true }));
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setState({ session, ready: true }));
-    return () => data.subscription.unsubscribe();
+      .then(({ data }) => settle(data.session))
+      .catch(() => settle(null));
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") setState({ session: null, ready: true });
+      else settle(session);
+    });
+    return () => {
+      live = false;
+      data.subscription.unsubscribe();
+    };
   }, []);
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
 }

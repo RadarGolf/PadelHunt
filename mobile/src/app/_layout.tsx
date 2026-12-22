@@ -63,7 +63,7 @@ export default function RootLayout() {
               <Stack.Screen name="index" />
               <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
               <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="sign-in" options={{ animation: "slide_from_bottom" }} />
+              <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
               <Stack.Screen name="scan" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="reveal" options={{ presentation: "fullScreenModal", animation: "fade", gestureEnabled: false }} />
               <Stack.Screen name="make-hunter" options={{ animation: "fade", gestureEnabled: false }} />
@@ -83,7 +83,7 @@ export default function RootLayout() {
               <Stack.Screen name="club/[slug]/video" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="crown-win/[id]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="s/[slug]/[code]" options={{ presentation: "fullScreenModal" }} />
-              <Stack.Screen name="home-town" options={{ animation: "slide_from_bottom" }} />
+              <Stack.Screen name="home-town" options={({ route }) => ({ animation: (route.params as { first?: string } | undefined)?.first ? "fade" : "slide_from_right" })} />
               <Stack.Screen name="u/[handle]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="collection" options={{ animation: "slide_from_right" }} />

@@ -26,7 +26,7 @@ export const coinView = (q: Quest) => ({
 /** Keeps the last two words together (three in a sentence), so a last line is never one word alone. */
 export const noWidow = (t: string) => {
   const words = t.trim().split(/\s+/);
-  if (words.length < 3) return t;
+  if (words.length < 3 || t.includes("\n")) return t;
   const keep = words.length > 7 ? 3 : 2;
   return `${words.slice(0, -keep).join(" ")} ${words.slice(-keep).join("\u00A0")}`;
 };

@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeOutDown } from "react-native-reanimated";
@@ -14,6 +14,7 @@ import type { Region } from "@/ui/clubmap-types";
 import { Close, ListIcon, Locate, PlaceIcon, Search } from "@/ui/icons";
 import { Button, Chip, Kicker, Panel, Txt, tap } from "@/ui/kit";
 import { DECK_H, MapDeck } from "@/ui/MapDeck";
+import { useFirstRun } from "@/ui/FirstRun";
 import { Glass } from "@/ui/light";
 import { PlaceList, type Tier } from "@/ui/PlaceList";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
@@ -30,6 +31,7 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const fix = useFix();
+  const firstRun = useFirstRun();
   const pins = useLoad(async () => {
     const p = await getPins();
     sharePins(p);
@@ -116,6 +118,17 @@ export default function MapScreen() {
     const span = (clubsInPlace(place, all).reachKm / 111) * 2.4;
     setFocus({ latitude: place.lat, longitude: place.lng, latitudeDelta: span, longitudeDelta: span });
   };
+  // The welcome ends on the clubs around home.
+  const { town } = useLocalSearchParams<{ town?: string }>();
+  const home = town && all.length ? searchPlaces(town, PLACES, 1)[0] : undefined;
+  const [landed, setLanded] = useState<string | null>(null);
+  if (home && landed !== town) {
+    setLanded(town!);
+    setHunt({ kind: "place", place: home });
+    setView("list");
+    const span = (clubsInPlace(home, all).reachKm / 111) * 2.4;
+    setFocus({ latitude: home.lat, longitude: home.lng, latitudeDelta: span, longitudeDelta: span });
+  }
   const submit = () => {
     const t = q.trim();
     if (t.length < 2) return;
@@ -367,7 +380,7 @@ export default function MapScreen() {
         <Animated.View key="deck" onLayout={measure} entering={rise()} exiting={FadeOutDown} style={{ position: "absolute", left: 0, right: 0, bottom: TAB_SPACE + insets.bottom + 6 }}>
           <MapDeck clubs={deck} current={selected?.id ?? null} onCurrent={swipeTo} far={far} tiers={tiers} boosted={boosted} friends={friends.data ?? NO_FRIENDS} />
         </Animated.View>
-      ) : !fix && !pins.loading ? (
+      ) : !fix && !pins.loading && !firstRun ? (
         <Animated.View onLayout={measure} entering={rise()} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel style={{ gap: 10 }}>
             <Kicker>Find clubs near you</Kicker>

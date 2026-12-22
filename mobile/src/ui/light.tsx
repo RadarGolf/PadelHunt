@@ -65,14 +65,38 @@ export function Halo({ width, height, style }: { width: number; height: number; 
   );
 }
 
+/** A whole screen lit from behind one thing: your hunter in the welcome. `low` is the same light turned down, for typing over. */
+export function Blaze({ low }: { low?: boolean }) {
+  const id = `blaze${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#070404" }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width="100%" height="100%" viewBox="0 0 57.5 100" preserveAspectRatio="none" opacity={low ? 0.5 : 1}>
+        <Defs>
+          <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={28.75} cy={low ? 0 : 36} fx={28.75} fy={low ? 0 : 36} r={46}>
+            <Stop offset="0" stopColor="#FFB070" />
+            <Stop offset="0.24" stopColor="#F16001" />
+            <Stop offset="0.58" stopColor="#8F1503" />
+            <Stop offset="0.92" stopColor="#070404" />
+          </RadialGradient>
+        </Defs>
+        <Rect width={57.5} height={100} fill={`url(#${id})`} />
+      </Svg>
+      <Grain opacity={0.04} />
+    </View>
+  );
+}
+
+/** A browser paints the glass over icons and fields inside it unless it's told not to. Phones don't. */
+const ON_WEB = Platform.OS === "web";
+
 /**
  * Dark glass. Real blur on iPhone; on Android, where blurring a moving list costs too much, the
  * same shape in a near-solid warm dark.
  */
 export function Glass({ radius, style, children }: { radius: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
   return (
-    <View style={[{ borderRadius: radius }, style]}>
-      <View style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: "hidden" }]} pointerEvents="none">
+    <View style={[{ borderRadius: radius }, ON_WEB && { zIndex: 0 }, style]}>
+      <View style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: "hidden" }, ON_WEB && { zIndex: -1 }]} pointerEvents="none">
         {Platform.OS === "android" ? null : <BlurView tint="dark" intensity={45} style={StyleSheet.absoluteFill} />}
         <View style={[StyleSheet.absoluteFill, { backgroundColor: Platform.OS === "android" ? "rgba(34,26,23,0.96)" : "rgba(30,22,19,0.55)" }]} />
         <View style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" }]} />
