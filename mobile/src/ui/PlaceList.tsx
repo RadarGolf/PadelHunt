@@ -9,7 +9,7 @@ import { setClubWant, type Photo, type Pin } from "@/lib/data";
 import { kmToMiles, type Ranked } from "@/lib/places";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 import { MetalCoin, initialsOf } from "./coin";
-import { CARD_PHOTO, CARD_RADIUS, growOpen, useGrows, useTaken } from "./grow";
+import { CARD_PHOTO, CARD_RADIUS, growOpen, growWarm, measureOnScreen, useGrows, useTaken } from "./grow";
 import { ChevronLeft } from "./icons";
 import { Chip, Empty, Kicker, Txt, tap } from "./kit";
 import { Ember, Glass, Ribbed } from "./light";
@@ -172,11 +172,55 @@ export function ClubCard({ r, tier, from, boosted, friends = 0 }: { r: Ranked<Pi
     tap();
     const photo = photos[page.current]?.uri ?? photos[0]?.uri;
     if (!grows || !photo || !box.current) return openClub(c.slug);
-    box.current.measureInWindow((x, y, w, h) => {
-      if (!w || !h) return openClub(c.slug);
-      growOpen({ slug: c.slug, name: c.name, sub: where ?? null, photo, box: { x, y, w, h } });
+    measureOnScreen(box, (at) => {
+      if (!at) return openClub(c.slug);
+      growOpen({ slug: c.slug, id: c.id, name: c.name, sub: where ?? null, photo, box: at, dress });
     });
   };
+
+  // Shared by the card and by the copy that grows out of it, so the two match exactly.
+  const onPhoto = (
+    <>
+      <LinearGradient
+        colors={["rgba(0,0,0,0.3)", "rgba(0,0,0,0)", "rgba(0,0,0,0.4)"]}
+        locations={[0, 0.35, 1]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+      <View style={s.coin} pointerEvents="none">
+        <MetalCoin size={54} tier={tier} initials={initialsOf(c.name)} />
+      </View>
+    </>
+  );
+  const labels = gold ? (
+    <View style={s.pills} pointerEvents="none">
+      {["Featured", boosted ? "Double XP" : null].filter(Boolean).map((t) => (
+        <View key={t} style={s.pill}>
+          <Txt style={[s.pillText, { color: "#FFE09A" }]}>{t}</Txt>
+        </View>
+      ))}
+    </View>
+  ) : null;
+  const factRow =
+    c.score || facts.length ? (
+      <View style={s.facts}>
+        {c.score ? <Txt style={s.fact}>★ {c.score.toFixed(1)}</Txt> : null}
+        {facts.map((f) => (
+          <Txt key={f} style={s.fact} numberOfLines={1}>
+            {f}
+          </Txt>
+        ))}
+      </View>
+    ) : null;
+  const dress = (
+    <>
+      <View style={[s.photo, { backgroundColor: "transparent" }]}>
+        {onPhoto}
+        {labels}
+      </View>
+      <View style={s.dressFacts}>{factRow}</View>
+    </>
+  );
 
   const face = (
     <View style={s.face}>
@@ -184,15 +228,7 @@ export function ClubCard({ r, tier, from, boosted, friends = 0 }: { r: Ranked<Pi
         {photos.length ? (
           <>
             <PhotoStrip photos={photos} onPage={(i) => (page.current = i)} />
-            <LinearGradient
-              colors={["rgba(0,0,0,0.3)", "rgba(0,0,0,0)", "rgba(0,0,0,0.4)"]}
-              locations={[0, 0.35, 1]}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            />
-            <View style={s.coin} pointerEvents="none">
-              <MetalCoin size={54} tier={tier} initials={initialsOf(c.name)} />
-            </View>
+            {onPhoto}
           </>
         ) : (
           <>
@@ -200,15 +236,7 @@ export function ClubCard({ r, tier, from, boosted, friends = 0 }: { r: Ranked<Pi
             <MetalCoin size={138} tier={tier} initials={initialsOf(c.name)} />
           </>
         )}
-        {gold ? (
-          <View style={s.pills} pointerEvents="none">
-            {["Featured", boosted ? "Double XP" : null].filter(Boolean).map((t) => (
-              <View key={t} style={s.pill}>
-                <Txt style={[s.pillText, { color: "#FFE09A" }]}>{t}</Txt>
-              </View>
-            ))}
-          </View>
-        ) : null}
+        {labels}
       </View>
       <View style={s.words}>
         <Txt style={s.name} numberOfLines={1}>
@@ -220,30 +248,26 @@ export function ClubCard({ r, tier, from, boosted, friends = 0 }: { r: Ranked<Pi
           </Txt>
         ) : null}
       </View>
-      {c.score || facts.length ? (
-        <View style={s.facts}>
-          {c.score ? <Txt style={s.fact}>★ {c.score.toFixed(1)}</Txt> : null}
-          {facts.map((f) => (
-            <Txt key={f} style={s.fact} numberOfLines={1}>
-              {f}
-            </Txt>
-          ))}
-        </View>
-      ) : null}
+      {factRow}
     </View>
   );
 
   return (
-    <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-      <View ref={box} collapsable={false} style={{ opacity: out ? 0 : 1 }}>
-        {gold ? (
-          <LinearGradient colors={EDGE} locations={[0, 0.26, 0.62, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.edge}>
-            {face}
-          </LinearGradient>
-        ) : (
-          face
-        )}
-      </View>
+    <Pressable onPressIn={() => grows && growWarm(c.slug, c.id)} onPress={open} accessibilityRole="button" accessibilityLabel={label}>
+      {({ pressed }) => (
+        // Measured outside the pressed-in size, so the copy lands on the card at its full size.
+        <View ref={box} collapsable={false} style={{ opacity: out ? 0 : 1 }}>
+          <View style={{ transform: [{ scale: pressed ? 0.98 : 1 }] }}>
+            {gold ? (
+              <LinearGradient colors={EDGE} locations={[0, 0.26, 0.62, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.edge}>
+                {face}
+              </LinearGradient>
+            ) : (
+              face
+            )}
+          </View>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -378,6 +402,7 @@ const s = StyleSheet.create({
     justifyContent: "space-evenly",
     gap: 10,
   },
+  dressFacts: { position: "absolute", left: 0, right: 0, bottom: 16 },
   fact: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20 },
   wanted: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 32, backgroundColor: "#15100E" },
   wantedMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14 },

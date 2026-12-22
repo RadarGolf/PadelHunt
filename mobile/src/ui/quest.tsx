@@ -7,6 +7,7 @@ import { questShare, type Quest } from "@/lib/data";
 import { tintFrom, type Tint } from "@/lib/tint";
 import { colors, fonts } from "@/theme";
 import { QuestCoin } from "./coin";
+import { measureOnScreen } from "./grow";
 import { LockIcon } from "./icons";
 import { Txt, tap } from "./kit";
 import { Grain } from "./light";
@@ -95,9 +96,9 @@ function usePoster(q: Quest) {
   const open = () => {
     tap();
     if (!box.current || !coin.current) return openPoster(q, null);
-    box.current.measureInWindow((x, y, w, h) => {
-      if (!coin.current || !w) return openPoster(q, null);
-      coin.current.measureInWindow((cx, cy, cw) => openPoster(q, { x, y, w, h, coin: { x: cx, y: cy, size: cw } }));
+    measureOnScreen(box, (at) => {
+      if (!at) return openPoster(q, null);
+      measureOnScreen(coin, (c) => openPoster(q, c && { ...at, coin: { x: c.x, y: c.y, size: c.w } }));
     });
   };
   return { box, coin, open, hidden: { opacity: out ? 0 : 1 } };

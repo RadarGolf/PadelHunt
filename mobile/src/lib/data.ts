@@ -168,8 +168,9 @@ export async function getCollection(): Promise<CollectedClub[]> {
   }));
 }
 
-export async function getClub(slug: string) {
-  const { data: club, error } = await supabase
+/** A club's page. A card already knows the club's id, and passing it asks for everything in one go. */
+export async function getClub(slug: string, id?: number) {
+  const main = supabase
       .from("clubs")
       .select(
         `id, slug, name, partner_status, address_line, town, postcode, website_url, booking_url,
@@ -179,15 +180,18 @@ export async function getClub(slug: string) {
       .eq("slug", slug)
       .in("status", ["unclaimed", "claim_pending", "claimed"])
       .maybeSingle();
+  const extras = (clubId: number) =>
+    Promise.all([
+      supabase.from("club_map_pins").select("lat, lng, player_score, review_count").eq("slug", slug).maybeSingle(),
+      supabase.from("club_perks").select("title, details, first_scan_only").eq("club_id", clubId).eq("active", true).limit(1).maybeSingle(),
+      supabase.rpc("club_media_public", { club_slug: slug }),
+      supabase.rpc("club_tier", { target_club: clubId }),
+      supabase.from("club_hours").select("weekday, opens, closes, closed").eq("club_id", clubId),
+    ]);
+  const [{ data: club, error }, early] = await Promise.all([main, id ? extras(id) : null]);
   if (error) throw new Error(error.message);
   if (!club) return null;
-  const [{ data: pin }, { data: perk }, { data: media }, { data: tier }, { data: hours }] = await Promise.all([
-    supabase.from("club_map_pins").select("lat, lng, player_score, review_count").eq("slug", slug).maybeSingle(),
-    supabase.from("club_perks").select("title, details, first_scan_only").eq("club_id", club.id).eq("active", true).limit(1).maybeSingle(),
-    supabase.rpc("club_media_public", { club_slug: slug }),
-    supabase.rpc("club_tier", { target_club: club.id }),
-    supabase.from("club_hours").select("weekday, opens, closes, closed").eq("club_id", club.id),
-  ]);
+  const [{ data: pin }, { data: perk }, { data: media }, { data: tier }, { data: hours }] = early ?? (await extras(club.id));
   const plan = asPlan(tier);
   const photos: Photo[] = (media ?? [])
     .filter((m) => m.kind === "photo")

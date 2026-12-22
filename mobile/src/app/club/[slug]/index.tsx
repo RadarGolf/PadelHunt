@@ -26,9 +26,9 @@ import { WantClub } from "@/ui/WantClub";
 import { MetalCoin, initialsOf } from "@/ui/coin";
 import { ChevronLeft } from "@/ui/icons";
 import { Button, ErrorNote, Kicker, Loading, Txt, tap } from "@/ui/kit";
-import { HERO, HeroShade, cameFromCard, cardPhoto, growClose, growForget, growReady, loadGrownClub } from "@/ui/grow";
+import { HERO, HeroShade, PAGE_NAME, cameFromCard, cardPhoto, growClose, growForget, growReady, loadGrownClub, useOpening } from "@/ui/grow";
 import { Ribbed } from "@/ui/light";
-import { EASE, rise } from "@/ui/motion";
+import { EASE, fade, rise } from "@/ui/motion";
 import {
   ClubLogo,
   CrownPill,
@@ -76,6 +76,7 @@ export default function ClubScreen() {
 
   // The card that grew into this page fades away once there is a page to show.
   const settled = !club.loading;
+  const opening = useOpening(slug);
   useEffect(() => {
     if (!settled) return;
     const id = requestAnimationFrame(() => growReady(slug));
@@ -170,7 +171,7 @@ export default function ClubScreen() {
               {c.town ? <Txt v="small">{c.town}</Txt> : null}
             </View>
           </View>
-          <Txt accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 36, lineHeight: 39, letterSpacing: -1.3 }}>{c.name}</Txt>
+          <Txt accessibilityRole="header" style={PAGE_NAME}>{c.name}</Txt>
 
           {gold && summary.data && summary.data.count > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`${summary.data.average} stars from ${summary.data.count} reviews. Go to reviews`}
@@ -194,7 +195,8 @@ export default function ClubScreen() {
           </View>
         </View>
 
-        <View style={{ paddingHorizontal: 20, gap: 14, marginTop: 18 }}>
+        {/* Everything below waits until the card has finished growing, so the movement stays smooth. */}
+        {opening ? null : <Animated.View entering={fade(0, 240)} style={{ paddingHorizontal: 20, gap: 14, marginTop: 18 }}>
           {boost ? (
             <Animated.View entering={rise(40)}>
               <Pressable accessibilityRole="button" accessibilityLabel={`Double XP week, every scan here pays double. Ends ${new Date(boost.endsAt).toLocaleDateString("en-GB")}`} onPress={() => go("double-xp")}>
@@ -390,7 +392,7 @@ export default function ClubScreen() {
               <Txt v="small" style={{ fontFamily: fonts.bodySemi, fontSize: 14 }}>Something wrong on this page? Tell us</Txt>
             </Pressable>
           ) : null}
-        </View>
+        </Animated.View>}
       </ScrollView>
 
       <PinnedBar>
@@ -445,7 +447,7 @@ function Hero({ c, gold, onShare, onVideo }: { c: Club; gold: boolean; onShare: 
           onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}>
           {c.video ? <VideoSlide uri={c.video.uri} name={c.name} width={width} onPress={onVideo} /> : null}
           {c.photos.map((p, i) => (
-            <Image key={p.uri} source={{ uri: p.uri }} style={{ width, height: HERO }} resizeMode="cover"
+            <Image key={p.uri} source={{ uri: p.uri }} style={{ width, height: HERO }} resizeMode="cover" fadeDuration={0}
               accessibilityLabel={`${c.name}, photo ${i + 1} of ${c.photos.length}`} />
           ))}
         </ScrollView>
