@@ -237,14 +237,14 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
 
   async function wearNow() {
     // An item made for the other gender can't go on this body; the studio lets them switch.
-    if (item.slot !== "body" && !fits(w, item, look.body)) return router.replace("/character");
+    if (item.slot !== "body" && !fits(w, item, look.body)) return router.dismissTo("/character");
     setBusy(true);
     try {
       await saveLook(wearing(look, item, w));
     } catch {
       // the studio opens with the old look, and they can put it on there
     }
-    router.replace("/character");
+    router.dismissTo("/character");
   }
 
   const tried = isPrize ? look : wearing(lookFor(w, look, item), item, w);

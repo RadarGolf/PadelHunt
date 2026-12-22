@@ -1,353 +1,461 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { HostInstance } from "react-native";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import {
   EXPRESSIONS,
   OPTIONAL,
-  SLOT_LABEL,
+  SLOT_BOX,
   TABS,
+  buyItem,
   defaultLook,
   fits,
-  startersFor,
-  switchBody,
+  getCoins,
+  getPrizeTags,
+  getShop,
   getWardrobe,
+  startersFor,
   wearing,
   type Item,
   type Look,
+  type ShopState,
   type Slot,
+  type StudioTab,
   type Wardrobe,
 } from "@/lib/character";
 import { useLoad } from "@/lib/data";
 import { saveLookWithPictures } from "@/lib/save-look";
-import { Character } from "@/ui/Character";
-import { BackHeader } from "@/ui/Header";
-import { LockIcon } from "@/ui/icons";
-import { Glow } from "@/ui/fx";
-import { Button, Chip, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
-import { rise } from "@/ui/motion";
+import { BackButton, GlassButton } from "@/ui/club";
+import { CHAR_RATIO, Character } from "@/ui/Character";
+import { LockIcon, ShuffleIcon } from "@/ui/icons";
+import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
+import { Lift } from "@/ui/Lift";
+import { Blaze, Glass } from "@/ui/light";
+import { EASE } from "@/ui/motion";
+import { Rising } from "@/ui/quest";
+import { Price } from "@/ui/shop";
 import { colors, fonts } from "@/theme";
 
-/** Face and hair tiles show the head close up; everything else shows the whole hunter. */
-const HEAD_SLOTS: Slot[] = ["eyes", "brows", "nose", "mouth", "mark", "beard", "hair", "headwear", "glasses"];
+type Extras = { shop: ShopState | null; coins: number; prizes: Map<number, { tag: string; how: string }> };
 
+const leave = () => (router.canGoBack() ? router.back() : router.replace("/me"));
+
+/** The studio: your hunter fills the screen, and everything they can wear is on one tray (Sam, 22 Dec). */
 export default function CharacterStudio() {
-  const insets = useSafeAreaInsets();
   const { first, walk } = useLocalSearchParams<{ first?: string; walk?: string }>();
   const { session } = useAuth();
   const uid = session?.user.id ?? null;
-  const data = useLoad(() => getWardrobe(uid), [uid]);
-  const w = data.data;
+  const data = useLoad(async () => {
+    const [w, shop, coins, prizes] = await Promise.all([
+      getWardrobe(uid),
+      getShop().catch(() => null),
+      uid ? getCoins(uid).catch(() => 0) : Promise.resolve(0),
+      getPrizeTags().catch(() => new Map()),
+    ]);
+    return { w, extras: { shop, coins, prizes } as Extras };
+  }, [uid]);
+  const d = data.data;
 
-  if (!session) {
-    return (
-      <View style={s.fill}>
-        <BackHeader title="Your hunter" />
-        <Panel style={{ margin: 16, gap: 12 }}>
-          <Txt v="h2">Sign in to make your hunter</Txt>
-          <Button label="Sign in or join" onPress={() => router.push("/sign-in")} />
-        </Panel>
-      </View>
-    );
-  }
-
+  if (session && d)
+    return <Studio key={JSON.stringify(d.w.look)} w={d.w} extras={d.extras} uid={session.user.id} refresh={data.reload} first={Boolean(first)} walk={Boolean(walk)} />;
   return (
     <View style={s.fill}>
-      <BackHeader title={walk ? "Fine-tune your hunter" : first ? "Make your hunter" : "Your hunter"} />
-      {data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : null}
-      {!w ? <Loading /> : <Studio w={w} uid={uid!} first={Boolean(first)} walk={Boolean(walk)} bottom={insets.bottom} />}
+      <Blaze low />
+      <View style={{ flex: 1, justifyContent: "center", padding: 20, gap: 18 }}>
+        {!session ? (
+          <>
+            <Txt v="display" style={{ textAlign: "center" }} accessibilityRole="header">
+              Sign in to make your hunter
+            </Txt>
+            <Button label="Sign in or join" onPress={() => router.push("/sign-in")} />
+          </>
+        ) : data.error ? (
+          <ErrorNote message={data.error} onRetry={data.reload} />
+        ) : (
+          <Loading />
+        )}
+      </View>
+      <BackButton onPress={leave} />
     </View>
   );
 }
 
+const LOOKS: StudioTab = { key: "looks", label: "Looks", slots: [] };
+const pickOne = <T,>(list: T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
+
 /**
- * walk: opened from the walkthrough's Make your hunter ("Fine-tune"). Saving goes back there to pick
- * a username, then on to Free or Pro.
+ * walk: opened from the welcome's "Fine-tune". Saving goes back there to pick a username, and only things
+ * they already own are on the tray. first: opened from Me by someone with no hunter yet.
  */
-function Studio({ w, uid, first, walk, bottom }: { w: Wardrobe; uid: string; first: boolean; walk: boolean; bottom: number }) {
-  const [look, setLook] = useState<Look | null>(() => defaultLook(w));
-  const [tab, setTab] = useState(walk ? "face" : TABS[0].key);
+function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras: Extras; uid: string; refresh: () => void; first: boolean; walk: boolean }) {
+  const insets = useSafeAreaInsets();
+  const { width: W } = useWindowDimensions();
+  const [start] = useState(() => defaultLook(w));
+  const [look, setLook] = useState<Look | null>(start);
+  /** An item they don't own yet, on the hunter to see how it looks. It's never saved. */
+  const [trying, setTrying] = useState<Item | null>(null);
+  /** Bought just now, until the wardrobe has caught up. */
+  const [bought, setBought] = useState<{ id: number; price: number }[]>([]);
+  const [tabKey, setTab] = useState(first ? LOOKS.key : TABS[0]!.key);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const fullRef = useRef<HostInstance>(null);
   const headRef = useRef<HostInstance>(null);
 
+  const changed = JSON.stringify(look) !== JSON.stringify(w.look ?? start);
+  const back = useCallback(() => {
+    if (changed) setAsking(true);
+    else leave();
+  }, [changed]);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      back();
+      return true;
+    });
+    return () => sub.remove();
+  }, [back]);
+
+  const { shop, prizes } = extras;
+  const coins = bought.reduce((left, b) => (w.owned.has(b.id) ? left : left - b.price), extras.coins);
+  const owns = (i: Item) => w.owned.has(i.id) || bought.some((b) => b.id === i.id);
+  /** What's on the shelf for a slot: things that fit, and that they own or could still get. */
+  const shelf = (slot: Slot, body: number) =>
+    w.items.filter((i) => i.slot === slot && (slot === "body" || fits(w, i, body)) && (owns(i) || (!walk && (i.source === "prize" || !!shop?.items.some((x) => x.id === i.id)))));
+
   if (!look) return <ErrorNote message="The wardrobe is empty. Try again soon." />;
-  const dirty = walk || !w.look || JSON.stringify(look) !== JSON.stringify(w.look) || !w.headPath;
-  const current = TABS.find((t) => t.key === tab)!;
-  const colours = (kind: "skin" | "hair" | "eye") => w.colours.filter((c) => c.kind === kind);
+  const tabs = [...(first ? [LOOKS] : []), ...TABS.filter((t) => !t.slots.length || t.slots.some((sl) => shelf(sl, look.body).length > 1 || (OPTIONAL.includes(sl) && shelf(sl, look.body).length)))];
+  const tab = tabs.find((t) => t.key === tabKey) ?? tabs[0]!;
+  const shown = trying ? wearing(look, trying, w) : look;
+  const forSale = trying?.source === "shop" ? shop?.items.find((i) => i.id === trying.id) : undefined;
+  const short = forSale ? forSale.price - coins : 0;
+
+  const change = (next: Look) => {
+    tap();
+    setNote(null);
+    setTrying(null);
+    setLook(next);
+  };
+  const pick = (item: Item) => {
+    if (owns(item)) return change(wearing(look, item, w));
+    // Shop items are for Hunter Pro: free players see them, and a tap goes to Pro (Sam, 22 Dec).
+    if (item.source === "shop" && !shop?.can_shop) return router.push("/pro");
+    tap();
+    setNote(null);
+    setTrying(item);
+  };
+  const surprise = () => {
+    const mine = (slot: Slot) => pickOne(shelf(slot, look.body).filter(owns));
+    let next = look;
+    for (const slot of ["hair", "top", "bottoms"] as const) {
+      const item = mine(slot);
+      if (item) next = wearing(next, item, w);
+    }
+    const hair = pickOne(w.colours.filter((c) => c.kind === "hair"));
+    change({ ...next, hair_colour: hair?.code ?? next.hair_colour, expression: pickOne([...EXPRESSIONS])!.key });
+  };
 
   async function save() {
     if (!look) return;
+    setAsking(false);
     setBusy(true);
     setNote(null);
     try {
-      const n = await saveLookWithPictures(uid, look, fullRef, headRef);
-      if (n) setNote(n);
+      await saveLookWithPictures(uid, look, fullRef, headRef);
       tap("success");
       if (walk) router.dismissTo({ pathname: "/make-hunter", params: { name: "1" } });
       else if (first) router.replace("/me");
-      else router.back();
+      else leave();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Couldn't save your look.");
+      setNote(e instanceof Error ? e.message : "Couldn't save your look. Try again.");
     } finally {
       setBusy(false);
     }
   }
-
-  function pick(item: Item) {
-    if (!look) return;
-    if (!w.owned.has(item.id)) {
-      router.push({ pathname: "/item/[id]", params: { id: String(item.id) } });
-      return;
+  async function buy() {
+    if (!look || !trying || !forSale) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await buyItem(trying.id);
+      if (r === "bought" || r === "already_owned") {
+        tap("success");
+        setBought([...bought, { id: trying.id, price: r === "bought" ? forSale.price : 0 }]);
+        setLook(wearing(look, trying, w));
+        setTrying(null);
+        refresh();
+      } else if (r === "sold_out") setNote("Someone just got the last one.");
+      else setNote("This isn't on sale right now.");
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Couldn't buy it. You haven't been charged.");
+    } finally {
+      setBusy(false);
     }
-    tap();
-    setLook(wearing(look, item, w));
   }
+  const main = (() => {
+    const page = () => trying && router.push({ pathname: "/item/[id]", params: { id: String(trying.id) } });
+    if (forSale) return short > 0 ? { label: `You need ${short.toLocaleString("en-GB")} more coins`, go: page } : { label: `Buy for ${forSale.price.toLocaleString("en-GB")} coins`, go: buy };
+    if (trying) return { label: prizes.get(trying.id)?.how ?? "See how to win it", go: page };
+    if (walk) return { label: "Done, carry on", go: save };
+    if (first) return { label: "This is me", go: save };
+    // Pictures for leaderboards are taken on saving, so a look without one can always be saved.
+    return changed || !w.headPath ? { label: "Save look", go: save } : { label: "Done", go: leave };
+  })();
+
+  const swatches = tab.colour ? w.colours.filter((c) => c.kind === tab.colour) : [];
+  const wide = Math.min(104, (W - 60) / 3.5);
+  const tile = { w, width: wide };
 
   return (
-    <>
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 + bottom, gap: 14 }}>
-        <View style={s.stage}>
-          <Glow size={340} opacity={0.32} style={{ top: -10 }} />
-          <View ref={fullRef} collapsable={false} style={{ backgroundColor: "transparent" }}>
-            <Character wardrobe={w} look={look} width={170} />
-          </View>
-          <View style={s.headChip}>
-            <View ref={headRef} collapsable={false} style={s.headRing}>
-              <Character wardrobe={w} look={look} width={56} crop="head" />
-            </View>
-            <Txt v="small" style={{ fontSize: 11 }}>
-              Your icon
-            </Txt>
-          </View>
-          {walk ? null : (
-          <Pressable accessibilityRole="button" onPress={() => router.push("/shop")} style={s.shopLink} hitSlop={8}>
-            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: colors.orange }}>SHOP ›</Txt>
-          </Pressable>
-          )}
+    <View style={s.fill}>
+      {/* Drawn behind the light, only so the pictures friends see can be taken from them. */}
+      <View style={{ position: "absolute", left: 0, top: 60 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View ref={fullRef} collapsable={false} style={{ alignSelf: "flex-start" }}>
+          <Character wardrobe={w} look={look} width={240} />
         </View>
-        <Txt v="small" style={{ textAlign: "center", paddingHorizontal: 32 }}>
-          Draft drawings for now. The finished artwork will replace them.
-        </Txt>
-
-        {first && w.starters.length ? (
-          <Animated.View entering={Platform.OS === "web" ? undefined : rise(40)} style={{ gap: 8 }}>
-            <Kicker style={{ paddingHorizontal: 16 }}>Start from a look</Kicker>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
-              {startersFor(w).map((st) => (
+        <View ref={headRef} collapsable={false} style={{ width: 64, height: 64, borderRadius: 32, overflow: "hidden", backgroundColor: colors.panel2 }}>
+          <Character wardrobe={w} look={look} width={64} crop="head" />
+        </View>
+      </View>
+      <Blaze />
+      <Stage w={w} look={shown} near={Boolean(tab.near)}>
+        <View accessibilityRole="tablist">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 2 }}>
+            {tabs.map((t) => {
+              const on = t.key === tab.key;
+              return (
                 <Pressable
-                  key={st.name}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Start from ${st.name}`}
+                  key={t.key}
+                  accessibilityRole="tab"
+                  accessibilityLabel={t.label}
+                  accessibilityState={{ selected: on }}
                   onPress={() => {
                     tap();
-                    setLook(st.look);
+                    setTrying(null);
+                    setNote(null);
+                    setTab(t.key);
                   }}
-                  style={[s.tile, { width: 96, height: 150 }]}
+                  style={[s.tab, on && { backgroundColor: "rgba(255,255,255,0.15)" }]}
                 >
-                  <Character wardrobe={w} look={st.look} width={64} />
-                  <Txt v="small" numberOfLines={1} style={{ color: colors.white }}>
-                    {st.name}
-                  </Txt>
+                  <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16, color: on ? colors.white : "#D8CCC5" }}>{t.label}</Txt>
                 </Pressable>
-              ))}
-            </ScrollView>
-          </Animated.View>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        {swatches.length ? (
+          <ScrollView key={`c${tab.key}`} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10 }}>
+            {swatches.map((c) => {
+              const field = c.kind === "hair" ? "hair_colour" : c.kind === "eye" ? "eye_colour" : "skin";
+              const on = look[field] === c.code;
+              return (
+                <Pressable key={c.code} accessibilityRole="radio" accessibilityLabel={c.name} accessibilityState={{ checked: on }} onPress={() => change({ ...look, [field]: c.code })} style={[s.swatch, on && { borderColor: colors.white }]}>
+                  <View style={[s.dot, { backgroundColor: c.hex }]} />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         ) : null}
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-          {TABS.map((t) => (
-            <Chip key={t.key} label={t.label} active={t.key === tab} onPress={() => setTab(t.key)} />
-          ))}
+        <ScrollView key={tab.key} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, gap: 10 }}>
+          {tab.key === "looks"
+            ? startersFor(w).map((x) => (
+                <Tile {...tile} key={x.name} look={x.look} name={x.name} peek={PEEK.body} on={look.body === x.look.body && JSON.stringify(look.worn) === JSON.stringify(x.look.worn)} onPress={() => change(x.look)} />
+              ))
+            : null}
+          {tab.key === "mood"
+            ? EXPRESSIONS.map((e) => <Tile {...tile} key={e.key} look={{ ...look, expression: e.key }} name={e.label} peek={PEEK.face} on={look.expression === e.key} onPress={() => change({ ...look, expression: e.key })} />)
+            : null}
+          {tab.slots.map((slot, k) => {
+            const items = shelf(slot, look.body);
+            const maybe = OPTIONAL.includes(slot);
+            // One fixed choice needs no place on the shelf.
+            if (!items.length || (items.length === 1 && !maybe && look.worn[slot] === items[0]!.id)) return null;
+            const worn = slot === "body" ? shown.body : shown.worn[slot];
+            const bare = { ...look, worn: { ...look.worn } };
+            delete bare.worn[slot];
+            const peek = PEEK[slot] ?? PEEK.face;
+            return (
+              <Fragment key={slot}>
+                {k > 0 ? <View style={{ width: 8 }} /> : null}
+                {maybe ? <Tile {...tile} look={bare} name="None" peek={peek} on={worn == null} onPress={() => change(bare)} /> : null}
+                {items.map((i) => (
+                  <Tile
+                    {...tile}
+                    key={i.id}
+                    look={wearing(look, i, w)}
+                    name={i.name}
+                    peek={peek}
+                    on={worn === i.id}
+                    tag={owns(i) ? undefined : i.source === "prize" ? (prizes.get(i.id)?.tag ?? "Prize") : (shop?.items.find((x) => x.id === i.id)?.price ?? i.price ?? 0)}
+                    locked={!owns(i) && i.source === "shop" && !shop?.can_shop}
+                    onPress={() => pick(i)}
+                  />
+                ))}
+              </Fragment>
+            );
+          })}
         </ScrollView>
 
-        {tab === "body" ? <Swatches label="Skin" list={colours("skin")} value={look.skin} onPick={(c) => setLook({ ...look, skin: c })} /> : null}
-        {tab === "face" ? (
-          <View style={{ gap: 8 }}>
-            <Kicker style={{ paddingHorizontal: 16 }}>Expression</Kicker>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {EXPRESSIONS.map((e) => (
-                <Chip key={e.key} label={e.label} active={look.expression === e.key} onPress={() => { tap(); setLook({ ...look, expression: e.key }); }} />
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
-        {tab === "face" ? <Swatches label="Eye colour" list={colours("eye")} value={look.eye_colour} onPick={(c) => setLook({ ...look, eye_colour: c })} /> : null}
-        {tab === "hair" ? <Swatches label="Hair colour" list={colours("hair")} value={look.hair_colour} onPick={(c) => setLook({ ...look, hair_colour: c })} /> : null}
-
-        {tab === "body" ? <BodyPicker w={w} look={look} onPick={(b) => setLook(switchBody(w, look, b))} /> : null}
-
-        {current.slots.map((slot) => {
-          if (slot === "body") return null;
-          // Only items that fit this body's gender are offered; the rest come back on a switch.
-          const items = w.items.filter((i) => i.slot === slot && fits(w, i, look.body));
-          // A slot with one fixed choice (the mouth follows the expression) needs no row.
-          if (!items.length || (items.length === 1 && !OPTIONAL.includes(slot) && look.worn[slot] === items[0].id)) return null;
-          const worn = look.worn[slot];
-          return (
-            <View key={slot} style={{ gap: 8 }}>
-              <Kicker style={{ paddingHorizontal: 16 }}>{SLOT_LABEL[slot]}</Kicker>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
-                {OPTIONAL.includes(slot) ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: worn == null }}
-                    onPress={() => {
-                      tap();
-                      const next = { ...look.worn };
-                      delete next[slot];
-                      setLook({ ...look, worn: next });
-                    }}
-                    style={[s.tile, worn == null && s.tileOn, { justifyContent: "center" }]}
-                  >
-                    <Txt v="small">None</Txt>
-                  </Pressable>
-                ) : null}
-                {items.map((item) => (
-                  <ItemTile key={item.id} w={w} look={look} item={item} on={worn === item.id} owned={w.owned.has(item.id)} head={HEAD_SLOTS.includes(slot)} onPress={() => pick(item)} />
-                ))}
-              </ScrollView>
-            </View>
-          );
-        })}
-      </ScrollView>
-
-      <View style={[s.bar, { paddingBottom: bottom + 12 }]}>
         {note ? (
-          <Txt v="small" style={{ marginBottom: 6 }}>
+          <Txt accessibilityRole="alert" style={{ textAlign: "center", paddingHorizontal: 20, paddingTop: 10 }}>
             {note}
           </Txt>
         ) : null}
-        {walk ? (
-          <Txt v="small" style={{ textAlign: "center", marginBottom: 8 }}>
-            Clothes and kit can wait. You can change everything later in Me.
-          </Txt>
-        ) : null}
-        <Button label={walk ? "Done, carry on" : first ? "This is me" : "Save look"} busy={busy} disabled={!dirty} onPress={save} />
+        <Button label={main.label} busy={busy} onPress={main.go} style={{ marginHorizontal: 14, marginTop: 14, borderRadius: 30 }} />
+      </Stage>
+
+      <BackButton onPress={back} />
+      <View style={{ position: "absolute", top: insets.top + 8, right: 16 }}>
+        <GlassButton label="Surprise me" onPress={surprise}>
+          <ShuffleIcon color={colors.white} size={21} />
+        </GlassButton>
+      </View>
+
+      <Lift open={asking} onClose={() => setAsking(false)} title="Keep this look?" done="Keep it" onDone={save} busy={busy}>
+        <Button
+          kind="secondary"
+          label="Leave without saving"
+          onPress={() => {
+            setAsking(false);
+            leave();
+          }}
+          style={{ marginBottom: 6 }}
+        />
+      </Lift>
+    </View>
+  );
+}
+
+/** Where the drawing starts and stops on its canvas, as fractions of its width. */
+const HAIR_TOP = 0.08;
+const FEET = 1.72;
+
+/** The hunter over the tray. They glide closer for faces and hair, and step back to show an outfit. */
+function Stage({ w, look, near, children }: { w: Wardrobe; look: Look; near: boolean; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const { width: W, height: H } = useWindowDimensions();
+  const reduce = useReducedMotion();
+  // Drawn at its biggest and shrunk from there, so it's always sharp.
+  const big = W * 1.2;
+  const top = insets.top + 26;
+  const close = useSharedValue(near ? 1 : 0);
+  const floor = useSharedValue(H * 0.6);
+  const placed = useRef(false);
+  useEffect(() => {
+    close.set(withTiming(near ? 1 : 0, { duration: reduce ? 0 : 600, easing: EASE }));
+  }, [near, reduce, close]);
+  const hunter = useAnimatedStyle(() => {
+    const room = floor.value - top;
+    const face = Math.min(big, room / 0.72);
+    const whole = Math.min(W * 0.9, (room - 8) / (FEET - HAIR_TOP));
+    const width = whole + (face - whole) * close.value;
+    const y = top - HAIR_TOP * width + (width * CHAR_RATIO) / 2;
+    return { transform: [{ translateX: W / 2 - big / 2 }, { translateY: y - (big * CHAR_RATIO) / 2 }, { scale: width / big }] };
+  });
+  return (
+    <>
+      {/* Cut off behind the tray, so their feet never show under it. */}
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: insets.bottom + 90, overflow: "hidden" }}>
+        <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, hunter]} accessible accessibilityRole="image" accessibilityLabel="Your hunter">
+          <Character wardrobe={w} look={look} width={big} />
+        </Animated.View>
+      </View>
+      <View
+        style={[s.tray, { bottom: Math.max(10, insets.bottom) }]}
+        onLayout={(e) => {
+          const y = e.nativeEvent.layout.y;
+          floor.set(placed.current && !reduce ? withTiming(y, { duration: 600, easing: EASE }) : y);
+          placed.current = true;
+        }}
+      >
+        <Glass radius={44}>
+          <View style={{ paddingVertical: 14, borderRadius: 44, overflow: "hidden" }}>{children}</View>
+        </Glass>
       </View>
     </>
   );
 }
 
-const BUILDS = [
-  { key: "athletic", label: "Athletic" },
-  { key: "broad", label: "Broad" },
-];
+const LIT = { light: "#FFC08A", mid: "#F16001", deep: "#8F1503" };
 
-/** Female / Male switch over one tile per build (Sam, 17 Dec). A build not drawn yet for that gender shows as coming soon. */
-function BodyPicker({ w, look, onPick }: { w: Wardrobe; look: Look; onPick: (body: Item) => void }) {
-  const current = w.byId.get(look.body);
-  const bodies = w.items.filter((i) => i.slot === "body");
-  const gender = current?.gender ?? "female";
-  const pickGender = (g: "female" | "male") => {
-    if (g === gender) return;
-    const next = bodies.find((b) => b.gender === g && b.build === current?.build) ?? bodies.find((b) => b.gender === g);
-    if (next) {
-      tap();
-      onPick(next);
-    }
-  };
-  return (
-    <View style={{ gap: 8 }}>
-      <Kicker style={{ paddingHorizontal: 16 }}>Body</Kicker>
-      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16 }}>
-        <Chip label="Female" active={gender === "female"} onPress={() => pickGender("female")} />
-        <Chip label="Male" active={gender === "male"} onPress={() => pickGender("male")} />
-      </View>
-      <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 16 }}>
-        {BUILDS.map((b) => {
-          const body = bodies.find((i) => i.gender === gender && i.build === b.key);
-          const on = body?.id === look.body;
-          return (
-            <Pressable
-              key={b.key}
-              accessibilityRole="button"
-              accessibilityLabel={body ? `${b.label} build` : `${b.label} build, coming soon`}
-              accessibilityState={{ selected: on, disabled: !body }}
-              disabled={!body}
-              onPress={() => {
-                if (!body) return;
-                tap();
-                onPick(body);
-              }}
-              style={[s.tile, on && s.tileOn, !body && { opacity: 0.4 }]}
-            >
-              {body ? <Character wardrobe={w} look={switchBody(w, look, body)} width={40} /> : null}
-              <Txt v="small" style={{ color: colors.white, fontSize: 12 }}>
-                {b.label}
-              </Txt>
-              {!body ? <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: colors.grey }}>Coming soon</Txt> : null}
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
+type Spot = { cx: number; cy: number; size: number };
+/** What each kind of tile looks at: a part of the hunter, in fractions of the canvas width. */
+const PEEK: Record<string, Spot> = {
+  face: { cx: 0.53, cy: 0.31, size: 0.5 },
+  hair: { cx: 0.51, cy: 0.36, size: 0.66 },
+  eyes: { cx: 0.55, cy: 0.29, size: 0.36 },
+  brows: { cx: 0.55, cy: 0.27, size: 0.36 },
+  nose: { cx: 0.56, cy: 0.31, size: 0.32 },
+  mark: { cx: 0.55, cy: 0.32, size: 0.36 },
+  beard: { cx: 0.54, cy: 0.34, size: 0.42 },
+  body: { cx: 0.5, cy: 0.9, size: 1.62 },
+  top: { ...SLOT_BOX.top, size: 0.72 },
+  bottoms: { ...SLOT_BOX.bottoms, cy: 1.03, size: 0.62 },
+  shoes: { ...SLOT_BOX.shoes, cy: 1.56, size: 0.66 },
+  socks: { ...SLOT_BOX.socks, cy: 1.46, size: 0.6 },
+  headwear: { cx: 0.53, cy: 0.29, size: 0.54 },
+  glasses: { cx: 0.54, cy: 0.31, size: 0.46 },
+  wrist: { ...SLOT_BOX.wrist, size: 0.4 },
+  racket: SLOT_BOX.racket,
+};
 
-function ItemTile({ w, look, item, on, owned, head, onPress }: { w: Wardrobe; look: Look; item: Item; on: boolean; owned: boolean; head: boolean; onPress: () => void }) {
-  const tried = wearing(look, item, w);
+function Tile({
+  w,
+  look,
+  name,
+  peek,
+  on,
+  tag,
+  locked,
+  width,
+  onPress,
+}: {
+  w: Wardrobe;
+  look: Look;
+  name: string;
+  peek: Spot;
+  on: boolean;
+  /** Not theirs yet: what it costs in coins, or how it's won. */ tag?: number | string;
+  locked?: boolean;
+  width: number;
+  onPress: () => void;
+}) {
+  const height = width * 1.08;
+  const full = width / peek.size;
+  const art = useMemo(() => ({ position: "absolute" as const, left: width / 2 - peek.cx * full, top: height / 2 - peek.cy * full }), [width, height, peek, full]);
+  const cost = tag == null ? "" : locked ? ", needs Hunter Pro" : typeof tag === "number" ? `, ${tag} coins` : `, ${tag} prize`;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${item.name}${owned ? "" : item.source === "prize" ? ", prize item" : `, ${item.price} coins in the Shop`}`}
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={[s.tile, on && s.tileOn]}
-    >
-      <View style={{ opacity: owned ? 1 : 0.45 }}>
-        {head ? <Character wardrobe={w} look={tried} width={64} crop="head" /> : <Character wardrobe={w} look={tried} width={40} />}
+    <Pressable accessibilityRole="button" accessibilityLabel={name + cost} accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => ({ width, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      <View style={[s.tile, { height }]}>
+        {on ? <Rising fill={1} tint={LIT} stretch={1.15} /> : null}
+        <Character wardrobe={w} look={look} width={full} style={art} />
+        {locked ? (
+          <View style={[s.tag, { width: 28, paddingHorizontal: 0, justifyContent: "center" }]}>
+            <LockIcon size={14} color={colors.white} />
+          </View>
+        ) : tag != null ? (
+          <View style={s.tag}>{typeof tag === "number" ? <Price coins={tag} size={12.5} style={{ gap: 4 }} /> : <Txt style={s.tagText}>{tag}</Txt>}</View>
+        ) : null}
       </View>
-      <Txt v="small" numberOfLines={1} style={{ color: owned ? colors.white : colors.grey, fontSize: 12 }}>
-        {item.name}
+      <Txt numberOfLines={2} style={{ fontFamily: on ? fonts.bodySemi : fonts.bodyMedium, fontSize: 14, lineHeight: 17, minHeight: 34, textAlign: "center", marginTop: 7 }}>
+        {name}
       </Txt>
-      {!owned ? (
-        <View style={s.lock}>
-          <LockIcon size={12} color={colors.white} />
-          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 10, color: colors.white }}>{item.source === "prize" ? "Prize" : item.price}</Txt>
-        </View>
-      ) : null}
     </Pressable>
   );
 }
 
-function Swatches({ label, list, value, onPick }: { label: string; list: { code: string; name: string; hex: string }[]; value: string; onPick: (code: string) => void }) {
-  return (
-    <View style={{ gap: 8 }}>
-      <Kicker style={{ paddingHorizontal: 16 }}>{label}</Kicker>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
-        {list.map((c) => (
-          <Pressable
-            key={c.code}
-            accessibilityRole="button"
-            accessibilityLabel={c.name}
-            accessibilityState={{ selected: c.code === value }}
-            onPress={() => {
-              tap();
-              onPick(c.code);
-            }}
-            style={[s.swatch, { backgroundColor: c.hex }, c.code === value && s.swatchOn]}
-          />
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.black },
-  stage: { alignItems: "center", paddingTop: 8, overflow: "hidden" },
-  headChip: { position: "absolute", left: 16, bottom: 8, alignItems: "center", gap: 4 },
-  headRing: { width: 56, height: 56, borderRadius: 28, overflow: "hidden", backgroundColor: colors.panel2, borderWidth: 1, borderColor: colors.line },
-  shopLink: { position: "absolute", right: 16, top: 12, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 99, borderWidth: 1, borderColor: colors.orange },
-  tile: { width: 84, height: 112, borderRadius: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "flex-end", padding: 6, gap: 4, overflow: "hidden" },
-  tileOn: { borderColor: colors.orange, borderWidth: 2 },
-  lock: { position: "absolute", top: 6, right: 6, flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2 },
-  swatch: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: colors.greyDark },
-  swatchOn: { borderColor: colors.orange, borderWidth: 3 },
-  bar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: "rgba(0,0,0,0.92)", borderTopWidth: 1, borderTopColor: colors.line },
+  fill: { flex: 1, backgroundColor: "#070404", overflow: "hidden" },
+  tray: { position: "absolute", left: 10, right: 10 },
+  tab: { height: 44, paddingHorizontal: 15, borderRadius: 22, justifyContent: "center" },
+  swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  dot: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
+  tile: { borderRadius: 26, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.07)" },
+  tag: { position: "absolute", right: 6, top: 6, height: 28, borderRadius: 14, paddingHorizontal: 9, flexDirection: "row", alignItems: "center", backgroundColor: "rgba(0,0,0,0.72)" },
+  tagText: { fontFamily: fonts.bodySemi, fontSize: 12.5 },
 });
