@@ -14,16 +14,16 @@ import { supabase } from "./supabase";
 
 /**
  * Where a player goes once signed in. A new account has no username yet, so it carries on with the
- * walkthrough (About you, Make your hunter, Hunter Pro). A returning player goes back to where they were.
+ * welcome (Home town, Make your hunter, Free or Pro), which marks itself done at the end. A returning player goes back to where they were.
  */
-export async function afterSignIn(userId: string) {
-  await setPrefs({ introDone: true, guest: false });
+export async function afterSignIn(userId: string, fromWelcome = false) {
   const profile = await getProfile(userId).catch(() => null);
   const scan = pendingScan();
   if (!profile?.handle) {
     router.replace({ pathname: "/home-town", params: { first: "1" } });
     return;
   }
+  await setPrefs({ introDone: true, guest: false });
   if (scan) {
     clearPendingScan();
     await collect(scan.slug, scan.code);
@@ -31,15 +31,16 @@ export async function afterSignIn(userId: string) {
   }
   // A returning player has already been through the first map visit on some phone.
   await setPrefs({ tourDone: true, locAsked: true });
-  if (router.canGoBack()) router.back();
-  else router.replace("/map");
+  if (router.canGoBack() && !fromWelcome) return router.back();
+  if (router.canDismiss()) router.dismissAll();
+  router.replace("/map");
 }
 
 /**
  * Apple (iOS, native sheet) and Google (Supabase's hosted page in an in-app browser). Each shows only
  * once it's set up: EXPO_PUBLIC_AUTH_PROVIDERS="apple,google" and the provider turned on in Supabase.
  */
-export function useSocialSignIn(onUser: (userId: string) => Promise<void> = afterSignIn) {
+export function useSocialSignIn(onUser: (userId: string) => Promise<void> = (id) => afterSignIn(id)) {
   const [appleOk, setAppleOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

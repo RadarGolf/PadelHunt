@@ -1,37 +1,47 @@
-import * as AppleAuthentication from "expo-apple-authentication";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { useRef, useState, type ReactNode, type Ref } from "react";
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import Animated from "react-native-reanimated";
-import { Settle, Sheen, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authMessage } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { afterSignIn, useSocialSignIn } from "@/lib/social-auth";
 import { supabase } from "@/lib/supabase";
-import { QuestCoin } from "@/ui/coin";
-import { Field, type InputRef } from "@/ui/Field";
+import type { InputRef } from "@/ui/Field";
 import { Close } from "@/ui/icons";
-import { Button, Kicker, Panel, Txt } from "@/ui/kit";
-import { colors, fonts } from "@/theme";
+import { Button, Txt, tap } from "@/ui/kit";
+import { Glass } from "@/ui/light";
+import { fade, rise } from "@/ui/motion";
+import { noWidow } from "@/ui/quest";
+import { SocialButtons } from "@/ui/SocialButtons";
+import { Wordmark } from "@/ui/Wordmark";
+import { colors, fonts, radius } from "@/theme";
+
+/** hello: Google or Apple first. in and up: email, for coming back and for joining. */
+type Mode = "hello" | "in" | "up";
 
 /**
- * Email + password, plus Apple and Google once they're set up
- * (EXPO_PUBLIC_AUTH_PROVIDERS="apple,google" and each provider turned on in Supabase).
+ * Signing in, on glass over the same photo as the welcome. Apple and Google show once they're set up
+ * (EXPO_PUBLIC_AUTH_PROVIDERS="apple,google" and each provider turned on in Supabase); until then it opens on email.
  */
 export default function SignIn() {
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ mode?: string; reason?: string }>();
-  const [mode, setMode] = useState<"in" | "up">(params.mode === "up" ? "up" : "in");
+  const params = useLocalSearchParams<{ mode?: string; reason?: string; from?: string }>();
+  const scanned = params.reason === "scan";
+  const after = (id: string) => afterSignIn(id, params.from === "welcome");
+  const social = useSocialSignIn(after);
+  const hasSocial = social.appleOk || social.googleOk;
+  const [picked, setView] = useState<Mode | null>(params.mode === "up" ? "up" : null);
+  // Someone who scanned a stand before joining is most likely new.
+  const view = picked ?? (hasSocial ? "hello" : scanned ? "up" : "in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<null | "confirm" | "reset">(null);
   const pw = useRef<InputRef>(null);
-
-  const after = afterSignIn;
-  const social = useSocialSignIn();
 
   const submit = async () => {
     setError(null);
@@ -39,7 +49,7 @@ export default function SignIn() {
     if (password.length < 7) return setError("Use at least 7 characters for your password.");
     setBusy(true);
     try {
-      if (mode === "in") {
+      if (view === "in") {
         const { data, error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (e) return setError(authMessage(e));
         if (data.user) await after(data.user.id);
@@ -69,90 +79,141 @@ export default function SignIn() {
     else setSent("reset");
   };
 
-  const { appleOk, googleOk, apple, google } = social;
-  const shownError = error ?? social.error;
+  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const swap = (v: Mode) => {
+    tap();
+    setError(null);
+    setView(v);
+  };
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/map"));
+  const title = sent ? "Check your inbox" : scanned && view !== "in" ? "Keep this coin" : view === "hello" ? "Welcome back" : view === "in" ? "Sign in" : "Join the hunt";
+  const body = sent
+    ? sent === "confirm"
+      ? `We've sent a link to ${email.trim()}. Tap it, then come back here and sign in.`
+      : `We've sent a link to ${email.trim()} to pick a new password.`
+    : scanned && view !== "in"
+      ? "Join and this club is yours straight away."
+      : view === "hello"
+        ? "Your clubs and coins\nare where you left them."
+        : null;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: colors.black }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 18 }}>
-        <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={14} style={{ alignSelf: "flex-end" }}>
-          <Close color={colors.white} />
-        </Pressable>
-        <View style={{ alignItems: "center", gap: 12 }}>
-          <Settle>
-            {params.reason === "scan" ? (
-              <QuestCoin slug="first-club" size={96} />
-            ) : (
-              <View style={{ width: 88, height: 90, alignItems: "center", justifyContent: "center" }}>
-                <Image source={require("../../assets/logo-orange.png")} style={{ width: 88, height: 90 }} resizeMode="contain" accessibilityLabel="PadelHunt" />
-                <Sheen size={88} delay={500} />
-              </View>
-            )}
-          </Settle>
-          <Animated.View entering={rise(80)}>
-          <Txt v="display" style={{ textAlign: "center" }}>
-            {params.reason === "scan" ? "Keep this coin" : mode === "in" ? "Welcome back" : "Join the hunt"}
-          </Txt>
-          <Txt v="small" style={{ textAlign: "center" }}>
-            {params.reason === "scan"
-              ? "Sign in or make an account and we'll bag this club for you straight away."
-              : "Your clubs, coins and quests, saved to your account."}
-          </Txt>
-          </Animated.View>
-        </View>
-
-        {sent ? (
-          <Panel glow style={{ gap: 8 }}>
-            <Kicker>Check your inbox</Kicker>
-            <Txt>
-              {sent === "confirm"
-                ? `We've sent a link to ${email.trim()}. Tap it to confirm, then come back here and sign in.`
-                : `We've sent a password reset link to ${email.trim()}.`}
-            </Txt>
-            <Button kind="secondary" label="Back to sign in" onPress={() => { setSent(null); setMode("in"); }} />
-          </Panel>
-        ) : (
-          <Animated.View entering={rise(160)} style={{ gap: 18 }}>
-            {appleOk || googleOk ? (
-              <View style={{ gap: 10 }}>
-                {appleOk ? (
-                  <AppleAuthentication.AppleAuthenticationButton
-                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                    buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-                    cornerRadius={14}
-                    style={{ height: 52 }}
-                    onPress={apple}
-                  />
+    <View style={{ flex: 1, backgroundColor: colors.black }}>
+      <Animated.View entering={fade(0, 500)} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Image source={require("../../assets/welcome/court.jpg")} style={{ width: "100%", height: "100%" }} resizeMode="cover" alt="" />
+        <LinearGradient colors={["rgba(0,0,0,0.45)", "rgba(0,0,0,0)", "rgba(5,4,4,0.5)", colors.black]} locations={[0, 0.3, 0.7, 1]} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "space-between", paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 10), gap: 30 }}>
+          <View style={s.top}>
+            <Wordmark width={184} />
+            <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}>
+              <Glass radius={23} style={s.close}>
+                <Close color={colors.white} size={22} />
+              </Glass>
+            </Pressable>
+          </View>
+          <Animated.View entering={rise(80)} style={{ marginHorizontal: 10 }}>
+            <Glass radius={44} style={s.panel}>
+              <Animated.View key={sent ?? view} entering={fade(0, 300)}>
+                <Txt v="display" accessibilityRole="header" style={{ fontSize: 31 }}>
+                  {title}
+                </Txt>
+                {body ? (
+                  <Txt style={s.body} accessibilityLiveRegion="polite">
+                    {noWidow(body)}
+                  </Txt>
                 ) : null}
-                {googleOk ? <Button kind="secondary" label="Continue with Google" busy={busy || social.busy} onPress={google} /> : null}
-                <Txt v="small" style={{ textAlign: "center" }}>or use your email</Txt>
-              </View>
-            ) : null}
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              {(["in", "up"] as const).map((m) => (
-                <Pressable
-                  key={m}
-                  onPress={() => { setMode(m); setError(null); }}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: mode === m }}
-                  style={{ flex: 1, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: mode === m ? colors.panel2 : "transparent", borderWidth: 1, borderColor: mode === m ? colors.orange : colors.line }}
-                >
-                  <Txt style={{ fontFamily: fonts.bodySemi }}>{m === "in" ? "Sign in" : "New account"}</Txt>
-                </Pressable>
-              ))}
-            </View>
-            <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => pw.current?.focus()} placeholder="you@example.com" />
-            <Field inputRef={pw} label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === "in" ? "current-password" : "new-password"} textContentType={mode === "in" ? "password" : "newPassword"} returnKeyType="go" onSubmitEditing={submit} placeholder="7 or more characters" />
-            {shownError ? <Txt style={{ color: "#FF8A65" }} accessibilityLiveRegion="polite">{shownError}</Txt> : null}
-            <Button label={mode === "in" ? "Sign in" : "Create account"} busy={busy} onPress={submit} />
-            {mode === "in" ? <Button kind="ghost" label="Forgot password?" onPress={forgot} /> : (
-              <Txt v="small" style={{ textAlign: "center" }}>By joining you agree to the PadelHunt terms and privacy policy.</Txt>
-            )}
+                <View style={{ height: 24 }} />
+                {sent ? (
+                  <Button
+                    label="Back to sign in"
+                    onPress={() => {
+                      setSent(null);
+                      swap("in");
+                    }}
+                  />
+                ) : view === "hello" ? (
+                  <>
+                    <SocialButtons social={social} emailLabel="Use my email" onEmail={() => swap(scanned ? "up" : "in")} />
+                    {scanned ? null : <Alt label="I'm new here" onPress={() => swap("up")} />}
+                  </>
+                ) : (
+                  <>
+                    <Box label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => pw.current?.focus()} />
+                    <Box
+                      inputRef={pw}
+                      label="Password"
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!shown}
+                      autoComplete={view === "in" ? "current-password" : "new-password"}
+                      textContentType={view === "in" ? "password" : "newPassword"}
+                      returnKeyType="go"
+                      onSubmitEditing={submit}
+                      placeholder={view === "up" ? "7 or more characters" : undefined}
+                      end={
+                        <Pressable onPress={() => setShown((v) => !v)} accessibilityRole="button" accessibilityLabel={shown ? "Hide password" : "Show password"} style={s.show}>
+                          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }}>{shown ? "Hide" : "Show"}</Txt>
+                        </Pressable>
+                      }
+                    />
+                    {error ? (
+                      <Txt style={{ marginBottom: 12 }} accessibilityLiveRegion="polite">
+                        {error}
+                      </Txt>
+                    ) : null}
+                    <Button label={view === "in" ? "Sign in" : "Create my account"} busy={busy} onPress={submit} style={{ marginTop: 6 }} />
+                    {view === "in" ? (
+                      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                        <Alt label="I forgot my password" onPress={forgot} />
+                        <Alt label="I'm new here" onPress={() => swap("up")} />
+                      </View>
+                    ) : (
+                      <>
+                        <Alt label="I have an account" onPress={() => swap("in")} />
+                        <Txt v="small" style={{ textAlign: "center", color: "#CFC5BF" }}>{"By joining you agree to our terms\nand privacy policy."}</Txt>
+                      </>
+                    )}
+                  </>
+                )}
+              </Animated.View>
+            </Glass>
           </Animated.View>
-        )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
+
+function Alt({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={s.alt}>
+      <Txt style={{ fontFamily: fonts.bodySemi }}>{label}</Txt>
+    </Pressable>
+  );
+}
+
+/** A field with its name inside, above what you type. */
+function Box({ label, inputRef, end, ...rest }: TextInputProps & { label: string; inputRef?: Ref<InputRef>; end?: ReactNode }) {
+  return (
+    <View style={s.box}>
+      <View style={{ flex: 1 }}>
+        <Txt style={{ fontSize: 13, lineHeight: 17, color: "#CFC5BF", marginLeft: 18, marginTop: 9 }}>{label}</Txt>
+        <TextInput ref={inputRef} placeholderTextColor="#A79D97" accessibilityLabel={label} {...rest} style={s.input} />
+      </View>
+      {end}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 24, paddingRight: 16 },
+  close: { width: 46, height: 46, alignItems: "center", justifyContent: "center" },
+  panel: { paddingHorizontal: 22, paddingTop: 32, paddingBottom: 16 },
+  body: { fontSize: 17, lineHeight: 24, color: "#E3D8D1", marginTop: 10 },
+  alt: { height: 50, marginTop: 4, alignItems: "center", justifyContent: "center" },
+  box: { height: 66, borderRadius: radius.md, backgroundColor: "rgba(255,255,255,0.09)", marginBottom: 12, flexDirection: "row", alignItems: "center" },
+  input: { flex: 1, color: colors.white, fontFamily: fonts.bodyMedium, fontSize: 17, paddingHorizontal: 18, paddingVertical: 0 },
+  show: { height: 66, paddingHorizontal: 18, justifyContent: "center" },
+});

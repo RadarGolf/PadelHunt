@@ -62,7 +62,8 @@ export default function Settings() {
   const signOut = async () => {
     await disablePush().catch(() => {});
     await supabase.auth.signOut();
-    router.replace("/map");
+    await setPrefs({ introDone: false });
+    router.replace("/");
   };
 
   const del = async () => {
@@ -149,10 +150,7 @@ export default function Settings() {
           <Button
             kind="secondary"
             label="Replay the welcome"
-            onPress={async () => {
-              await setPrefs({ introDone: false, tourDone: false });
-              router.replace("/welcome");
-            }}
+            onPress={() => router.push("/welcome")}
           />
           <Button kind="ghost" label="Privacy policy" onPress={() => Linking.openURL(`${env.siteUrl}/privacy`).catch(() => {})} />
           <Button kind="ghost" label="Terms" onPress={() => Linking.openURL(`${env.siteUrl}/terms`).catch(() => {})} />

@@ -64,8 +64,8 @@ export default function CharacterStudio() {
 }
 
 /**
- * walk: opened from the walkthrough's Make your hunter ("More options"). Saving carries on to the
- * Free vs Hunter Pro page instead of going back (Sam, 21 Dec).
+ * walk: opened from the walkthrough's Make your hunter ("Fine-tune"). Saving goes back there to pick
+ * a username, then on to Free or Pro.
  */
 function Studio({ w, uid, first, walk, bottom }: { w: Wardrobe; uid: string; first: boolean; walk: boolean; bottom: number }) {
   const [look, setLook] = useState<Look | null>(() => defaultLook(w));
@@ -88,7 +88,7 @@ function Studio({ w, uid, first, walk, bottom }: { w: Wardrobe; uid: string; fir
       const n = await saveLookWithPictures(uid, look, fullRef, headRef);
       if (n) setNote(n);
       tap("success");
-      if (walk) router.replace("/pro-intro");
+      if (walk) router.dismissTo({ pathname: "/make-hunter", params: { name: "1" } });
       else if (first) router.replace("/me");
       else router.back();
     } catch (e) {
