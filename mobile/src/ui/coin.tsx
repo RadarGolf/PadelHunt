@@ -136,7 +136,7 @@ export function MetalCoin({ size = 72, tier, initials, blur }: { size?: number; 
         <Text
           style={{
             fontFamily: fonts.win,
-            fontSize: size * 0.26,
+            fontSize: size * (initials.length > 2 ? 0.17 : 0.26),
             letterSpacing: -size * 0.016,
             color: ink,
             opacity: 0.85,

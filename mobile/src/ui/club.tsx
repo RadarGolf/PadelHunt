@@ -1,19 +1,23 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Image, Linking, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, Easing } from "react-native-reanimated";
-import { useEffect } from "react";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import type { Club } from "@/lib/data";
+import type { Club, CrownBoard } from "@/lib/data";
+import { inWords, nth } from "@/lib/visit";
 import { initialsOf } from "@/ui/coin";
-import { ChevronLeft, Close, CrownIcon } from "@/ui/icons";
-import { Kicker, Txt, tap } from "@/ui/kit";
+import { ChevronLeft, Close } from "@/ui/icons";
+import { Txt, tap } from "@/ui/kit";
+import { Glass } from "@/ui/light";
+import { EASE } from "@/ui/motion";
 import { colors, fonts, radius } from "@/theme";
 
 /** The Gold plan colour (not the gold coin a player bags). */
 export const GOLD = colors.gold;
+/** Quiet words on a club page's warm ground. */
+export const SOFT = "#E3D8D1";
 
 /** Back to the club page this screen belongs to (or close, for sheets). */
 export function backToClub(slug: string) {
@@ -21,65 +25,46 @@ export function backToClub(slug: string) {
   else router.replace({ pathname: "/club/[slug]", params: { slug } });
 }
 
-/**
- * The slim header every page under a club uses: back (or close), and a chip with the club's logo and name,
- * gold for Gold clubs. Tapping the chip goes back to the same club.
- */
-export function ClubBar({
-  slug,
-  name,
-  logo,
-  gold,
-  close,
-  right,
-}: {
-  slug: string;
-  name: string;
-  logo?: string | null;
-  gold?: boolean;
-  close?: boolean;
-  right?: ReactNode;
-}) {
+/** Back (or close), floating over whatever the page is showing. */
+export function BackButton({ label = "Back", close, onPress }: { label?: string; close?: boolean; onPress: () => void }) {
   const insets = useSafeAreaInsets();
-  const ring = gold ? GOLD : colors.greyDim;
   return (
-    <View style={[s.bar, { paddingTop: insets.top + 8 }]}>
-      <Pressable
-        onPress={() => backToClub(slug)}
-        accessibilityRole="button"
-        accessibilityLabel={close ? `Close, back to ${name}` : `Back to ${name}`}
-        hitSlop={8}
-        style={s.round}
-      >
-        {close ? <Close color={colors.white} size={20} /> : <ChevronLeft color={colors.white} size={22} />}
-      </Pressable>
-      <Pressable
-        onPress={() => backToClub(slug)}
-        accessibilityRole="button"
-        accessibilityLabel={`${name} club page`}
-        style={[s.clubChip, { borderColor: gold ? "rgba(242,193,78,0.45)" : colors.greyDark }]}
-      >
-        <ClubLogo name={name} uri={logo} size={28} ring={ring} />
-        <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 14 }} numberOfLines={1}>
-          {name}
-        </Txt>
-      </Pressable>
-      {right ? <View style={{ marginLeft: "auto" }}>{right}</View> : null}
+    <View style={{ position: "absolute", top: insets.top + 8, left: 16, zIndex: 6 }}>
+      <GlassButton label={label} onPress={onPress}>
+        {close ? <Close color={colors.white} size={21} /> : <ChevronLeft color={colors.white} size={23} />}
+      </GlassButton>
     </View>
   );
 }
 
+/** A round button on dark glass. */
+export function GlassButton({ label, onPress, children, size = 48 }: { label: string; onPress: () => void; children: ReactNode; size?: number }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}
+    >
+      <Glass radius={size / 2} style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+        {children}
+      </Glass>
+    </Pressable>
+  );
+}
+
 /** The club's logo in a rounded square, or its initials when it has none. */
-export function ClubLogo({ name, uri, size = 28, ring }: { name: string; uri?: string | null; size?: number; ring: string }) {
+export function ClubLogo({ name, uri, size = 28 }: { name: string; uri?: string | null; size?: number }) {
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: size * 0.3,
-        borderWidth: size > 40 ? 2.5 : 1.5,
-        borderColor: ring,
-        backgroundColor: uri ? colors.white : "#1A1A1A",
+        backgroundColor: uri ? colors.white : colors.panel2,
         alignItems: "center",
         justifyContent: "center",
         overflow: "hidden",
@@ -88,32 +73,25 @@ export function ClubLogo({ name, uri, size = 28, ring }: { name: string; uri?: s
       {uri ? (
         <Image source={{ uri }} style={{ width: "100%", height: "100%" }} resizeMode="contain" accessibilityIgnoresInvertColors />
       ) : (
-        <Txt style={{ fontFamily: fonts.display, fontSize: size * 0.36, color: ring === colors.greyDim ? colors.grey : ring }}>
-          {initialsOf(name)}
-        </Txt>
+        <Txt style={{ fontFamily: fonts.display, fontSize: size * 0.36, color: colors.grey }}>{initialsOf(name)}</Txt>
       )}
     </View>
   );
 }
 
-/** A big page title under the ClubBar. */
-export const PageTitle = ({ children }: { children: string }) => (
-  <Txt accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 30, paddingHorizontal: 20, marginTop: 14 }}>
-    {children}
-  </Txt>
-);
-
-/** Small info chip on the club header ("Open until 22:00", "6 courts"). */
-export function InfoChip({ label, dot, gold, onPress, icon }: { label: string; dot?: string; gold?: boolean; onPress?: () => void; icon?: ReactNode }) {
-  const body = (
-    <View style={[s.chip, gold && { backgroundColor: "rgba(242,193,78,0.14)", borderColor: GOLD }]}>
-      {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} /> : null}
-      {icon}
-      <Txt style={{ fontFamily: gold ? fonts.bodyBold : fonts.bodyMedium, fontSize: 14, color: gold ? GOLD : colors.white }}>{label}</Txt>
-    </View>
-  );
+/** One short fact about the club. */
+export function Pill({ children, onPress, label }: { children: ReactNode; onPress?: () => void; label?: string }) {
+  const body = <View style={s.pill}>{typeof children === "string" ? <Txt style={s.pillText}>{children}</Txt> : children}</View>;
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); onPress(); }}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={{ top: 6, bottom: 6 }}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+    >
       {body}
     </Pressable>
   ) : (
@@ -121,147 +99,102 @@ export function InfoChip({ label, dot, gold, onPress, icon }: { label: string; d
   );
 }
 
-/** The Club Crown shortcut pill on a Gold club's header. */
-export const CrownPill = ({ label, onPress }: { label: string; onPress: () => void }) => (
-  <InfoChip label={label} gold onPress={onPress} icon={<CrownIcon size={15} color={GOLD} />} />
-);
-
-/** A section label like "ABOUT THE CLUB". */
-export const Section = ({ children, right, color }: { children: string; right?: ReactNode; color?: string }) => (
-  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: 6 }}>
-    <Kicker style={color ? { color } : undefined}>{children}</Kicker>
-    {right}
+/** A heading inside a club's pages. */
+export const Head = ({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) => (
+  <View style={[{ marginTop: 32, marginBottom: 12 }, style]}>
+    <Txt v="title" accessibilityRole="header" style={{ fontSize: 23 }}>
+      {children}
+    </Txt>
   </View>
 );
 
-const Chevron = ({ up, color }: { up?: boolean; color: string }) => (
-  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-    <Path d={up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
-  </Svg>
-);
 export const ChevronRight = ({ color = colors.grey, size = 18 }: { color?: string; size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M9 18l6-6-6-6" />
   </Svg>
 );
 
-/** One row of the Club info card: icon, title, a summary line, and either a dropdown body or an action on the right. */
-export function InfoRow({
-  icon,
-  title,
-  summary,
-  summaryColor,
-  children,
-  right,
-  first,
-  accent,
-}: {
-  icon: ReactNode;
-  title: string;
-  summary?: ReactNode;
-  summaryColor?: string;
-  children?: ReactNode;
-  right?: ReactNode;
-  first?: boolean;
-  accent: string;
-}) {
+/** One line about the club that opens to show the rest. */
+export function InfoRow({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
+  const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
-  const head = (
-    <View style={s.infoHead}>
-      <View style={[s.infoIcon, { backgroundColor: accent === GOLD ? "rgba(242,193,78,0.14)" : "rgba(232,80,2,0.14)" }]}>{icon}</View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16 }}>{title}</Txt>
-        {summary ? (
-          <Txt v="small" style={summaryColor ? { color: summaryColor } : undefined} numberOfLines={1}>
+  const [tall, setTall] = useState(0);
+  const v = useSharedValue(0);
+  useEffect(() => {
+    v.set(withTiming(open ? 1 : 0, { duration: reduce ? 0 : 340, easing: EASE }));
+  }, [open, reduce, v]);
+  const body = useAnimatedStyle(() => ({ height: v.value * tall, opacity: v.value }));
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${v.value * 180}deg` }] }));
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${title}. ${summary}`}
+        onPress={() => {
+          tap();
+          setOpen((o) => !o);
+        }}
+        style={s.infoHead}
+      >
+        <View style={{ flex: 1, gap: 1 }}>
+          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 18, letterSpacing: -0.3 }}>{title}</Txt>
+          <Txt style={{ fontSize: 16, color: SOFT }} numberOfLines={1}>
             {summary}
           </Txt>
-        ) : null}
-      </View>
-      {children ? <Chevron up={open} color={accent} /> : right}
-    </View>
-  );
-  return (
-    <View style={[!first && { borderTopWidth: 1, borderTopColor: colors.line }]}>
-      {children ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          accessibilityLabel={title}
-          onPress={() => {
-            tap();
-            setOpen((o) => !o);
-          }}
-        >
-          {head}
-        </Pressable>
-      ) : (
-        head
-      )}
-      {children && open ? <View style={{ paddingLeft: 68, paddingRight: 16, paddingBottom: 14, gap: 8 }}>{children}</View> : null}
+        </View>
+        <Animated.View style={turn}>
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.white} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M5 9l7 7 7-7" />
+          </Svg>
+        </Animated.View>
+      </Pressable>
+      <Animated.View
+        style={[{ overflow: "hidden" }, body]}
+        accessibilityElementsHidden={!open}
+        importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+        pointerEvents={open ? "auto" : "none"}
+      >
+        <View style={s.infoBody} onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))}>
+          {children}
+        </View>
+      </Animated.View>
     </View>
   );
 }
 
-/** A round icon button (contact links, directions). */
-export function RoundButton({ label, onPress, children, size = 44 }: { label: string; onPress: () => void; children: ReactNode; size?: number }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={({ pressed }) => [s.roundBtn, { width: size, height: size, borderRadius: size / 2, opacity: pressed ? 0.7 : 1 }]}
-    >
-      {children}
-    </Pressable>
-  );
-}
-
-/** A tappable card row that opens another page (perk, photos, coin). */
-export function LinkCard({ children, onPress, label, style, dashed }: { children: ReactNode; onPress: () => void; label: string; style?: StyleProp<ViewStyle>; dashed?: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={({ pressed }) => [s.card, dashed && { borderStyle: "dashed", borderColor: "rgba(232,80,2,0.5)" }, { opacity: pressed ? 0.85 : 1 }, style]}
-    >
-      {children}
-      <ChevronRight />
-    </Pressable>
-  );
-}
-
-/** The bar pinned to the bottom of the club page and its sub-pages. */
-export function PinnedBar({ children }: { children: ReactNode }) {
+/** The buttons resting at the bottom of a club's pages. `ground` is the page's own colour. */
+export function PinnedBar({ children, ground = colors.black }: { children: ReactNode; ground?: string }) {
   const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={[s.pinned, { paddingBottom: insets.bottom + 12 }]}>
-      <LinearGradient colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.92)", colors.black]} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+    <View pointerEvents="box-none" style={[s.pinned, { paddingBottom: insets.bottom + 14 }]}>
+      <LinearGradient colors={[`${ground}00`, ground]} locations={[0, 0.46]} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>{children}</View>
     </View>
   );
 }
 
-/** A hunter's face in a circle and their username in a pill (Crown ranks 4 and down). Yours is orange. */
-export function HunterPill({ handle, head, me }: { handle: string; head?: string | null; me?: boolean }) {
+/** A hunter's face in a circle, or the first letter of their name. */
+export function Face({
+  handle,
+  head,
+  size = 44,
+  ground = "#3A1C0E",
+  style,
+}: {
+  handle: string;
+  head?: string | null;
+  size?: number;
+  ground?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
   return (
-    <View style={[s.pill, me ? s.pillMe : s.pillOther]}>
-      <View style={[s.face, { borderColor: me ? colors.black : colors.greyDim }]}>
-        {head ? (
-          <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
-        ) : (
-          <Txt style={{ fontFamily: fonts.display, fontSize: 12, color: me ? colors.black : colors.white }}>{handle.slice(0, 1).toUpperCase()}</Txt>
-        )}
-      </View>
-      <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: me ? colors.black : colors.white }} numberOfLines={1}>
-        {me ? `you · ${handle}` : handle}
-      </Txt>
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: ground, alignItems: "center", justifyContent: "center", overflow: "hidden" }, style]}>
+      {head ? (
+        <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+      ) : (
+        <Txt style={{ fontFamily: fonts.display, fontSize: size * 0.4 }}>{handle.slice(0, 1).toUpperCase()}</Txt>
+      )}
     </View>
   );
 }
@@ -278,65 +211,36 @@ export function Bob({ children, style }: { children: ReactNode; style?: StylePro
   return <Animated.View style={[st, style]}>{children}</Animated.View>;
 }
 
+export const Star = ({ size = 16, color = colors.white }: { size?: number; color?: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path fill={color} d="m12 2 3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.6l-6.4 3.7 1.6-7.1L1.8 9.4 9 8.6Z" />
+  </Svg>
+);
+
 /** Five stars, filled up to n. */
-export const Stars = ({ n, size = 14 }: { n: number; size?: number }) => (
-  <Txt style={{ fontSize: size, color: GOLD, letterSpacing: 1 }} accessibilityLabel={`${n} of 5 stars`}>
-    {"★".repeat(Math.round(n))}
-    <Txt style={{ fontSize: size, color: colors.greyDark }}>{"★".repeat(5 - Math.round(n))}</Txt>
-  </Txt>
+export const Stars = ({ n, size = 16 }: { n: number; size?: number }) => (
+  <View style={{ flexDirection: "row", gap: 3 }} accessible accessibilityRole="image" accessibilityLabel={`${n} of 5 stars`}>
+    {[1, 2, 3, 4, 5].map((i) => (
+      <Star key={i} size={size} color={i <= Math.round(n) ? colors.white : "rgba(255,255,255,0.22)"} />
+    ))}
+  </View>
+);
+
+/** A row of small bars, one for each step, lit up to `on`. */
+export const Steps = ({ of, on, tall = 7 }: { of: number; on: number; tall?: number }) => (
+  <View style={{ flexDirection: "row", gap: of > 14 ? 3 : 5 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    {Array.from({ length: of }, (_, i) => (
+      <View key={i} style={{ flex: 1, height: tall, borderRadius: tall / 2, backgroundColor: i < on ? colors.white : "rgba(255,255,255,0.18)" }} />
+    ))}
+  </View>
 );
 
 const s = StyleSheet.create({
-  bar: { paddingHorizontal: 16, paddingBottom: 6, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.black },
-  round: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.greyDark,
-    backgroundColor: colors.panel2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  clubChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingLeft: 4,
-    paddingRight: 14,
-    height: 36,
-    borderRadius: radius.pill,
-    backgroundColor: colors.panel2,
-    borderWidth: 1,
-    maxWidth: 260,
-  },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    backgroundColor: colors.panel2,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  infoHead: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 13, minHeight: 64 },
-  infoIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  roundBtn: { borderWidth: 1, borderColor: colors.greyDark, backgroundColor: colors.panel2, alignItems: "center", justifyContent: "center" },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    padding: 16,
-    borderRadius: 20,
-    backgroundColor: colors.panel,
-  },
-  pinned: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 28 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 3, paddingRight: 14, height: 36, borderRadius: radius.pill, maxWidth: 220 },
-  pillMe: { backgroundColor: colors.orange, shadowColor: colors.orange, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
-  pillOther: { backgroundColor: colors.black, borderWidth: 1, borderColor: colors.greyDim },
-  face: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, overflow: "hidden", backgroundColor: "#1C1C1C", alignItems: "center", justifyContent: "center" },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 13, height: 34, borderRadius: radius.pill, backgroundColor: "rgba(0,0,0,0.36)" },
+  pillText: { fontFamily: fonts.bodyMedium, fontSize: 15 },
+  infoHead: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 70, paddingVertical: 10 },
+  infoBody: { position: "absolute", left: 0, right: 0, top: 0, paddingBottom: 18, paddingTop: 2, gap: 8 },
+  pinned: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 50 },
 });
 
 export function openDirections(c: Club) {
@@ -344,8 +248,19 @@ export function openDirections(c: Club) {
   Linking.openURL(Platform.OS === "ios" ? `maps://?daddr=${ll}` : `https://www.google.com/maps/dir/?api=1&destination=${ll}`).catch(() => {});
 }
 
-export const crownNudge = (me: { rank: number | null; to_top: number; to_crown: number; holds: boolean }) =>
-  me.holds ? "You hold the Crown. Stay ahead to keep it"
-    : me.rank && me.rank <= 10 ? `${me.to_crown} ${me.to_crown === 1 ? "scan" : "scans"} to take the Crown`
-      : `${me.to_top} ${me.to_top === 1 ? "scan" : "scans"} to the top 10`;
+const Cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
+const visits = (n: number) => `${inWords(n)} more ${n === 1 ? "visit" : "visits"}`;
 
+/** What stands between this player and the Crown: "Five more visits to lead". */
+export const crownChase = (me: NonNullable<CrownBoard["me"]>) =>
+  me.holds ? "You hold the Crown" : me.rank && me.rank <= 10 ? `${Cap(visits(me.to_crown))} to lead` : `${Cap(visits(me.to_top))} to reach the top ten`;
+
+/** The same with their place in front, for the card on the club page. */
+export const crownNudge = (me: NonNullable<CrownBoard["me"]>) =>
+  me.holds ? "You hold the Crown. Stay ahead to keep it." : `${me.rank ? `You're ${nth(me.rank)}. ` : ""}${crownChase(me)}.`;
+
+/** "nine days left", counting the last day as one. */
+export const daysLeftWords = (end: string, now = Date.now()) => {
+  const d = Math.ceil((new Date(end).getTime() - now) / 86_400_000);
+  return d <= 1 ? "last day" : `${inWords(d)} days left`;
+};

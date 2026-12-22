@@ -1,11 +1,22 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Image, Linking, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from "react-native";
+import { useCallback, useEffect, useId, useState } from "react";
+import { BackHandler, Image, Linking, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, {
+  interpolate,
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import {
@@ -17,56 +28,56 @@ import {
   getCrownBoard,
   getFigures,
   getReviewSummary,
+  monthName,
   useLoad,
+  type Boost,
   type Club,
   type ClubWants,
+  type CrownBoard,
+  type Figure,
 } from "@/lib/data";
-import { hoursRows, ordinal, pounds, todayStatus } from "@/lib/hours";
+import { hoursRows, pounds, todayStatus } from "@/lib/hours";
+import { coinNext, inWords } from "@/lib/visit";
+import { metres, miles, useFix } from "@/lib/where";
 import { WantClub } from "@/ui/WantClub";
 import { MetalCoin, initialsOf } from "@/ui/coin";
-import { ChevronLeft } from "@/ui/icons";
-import { Button, ErrorNote, Kicker, Loading, Txt, tap } from "@/ui/kit";
-import { HERO, HeroShade, PAGE_NAME, cameFromCard, cardPhoto, growClose, growForget, growReady, loadGrownClub, useOpening } from "@/ui/grow";
-import { Ribbed } from "@/ui/light";
-import { EASE, fade, rise } from "@/ui/motion";
-import {
-  ClubLogo,
-  CrownPill,
-  GOLD,
-  HunterPill,
-  InfoChip,
-  InfoRow,
-  LinkCard,
-  PinnedBar,
-  RoundButton,
-  Section,
-  Stars,
-  crownNudge,
-  openDirections,
-} from "@/ui/club";
-import { ArrowUpRight, ChatIcon, ClockIcon, CupIcon, FlagIcon, GiftIcon, GlobeIcon, InstaIcon, NavIcon, PhoneIcon, PinIcon, PlayIcon, ScanFrameIcon, ShareIcon } from "@/ui/club-icons";
-import { Podium } from "@/ui/podium";
-import { COIN_TIERS as TIERS } from "@/lib/visit";
-import { colors, fonts, radius, tierColor } from "@/theme";
+import { BackButton, ChevronRight, ClubLogo, Face, GlassButton, InfoRow, Pill, PinnedBar, SOFT, Star, Stars, Steps, crownNudge, daysLeftWords, openDirections } from "@/ui/club";
+import { NavIcon, PlayIcon, ScanFrameIcon, ShareIcon } from "@/ui/club-icons";
+import { HERO, HeroShade, PAGE_NAME, PAGE_NAME_TOP, cameFromCard, cardPhoto, growClose, growForget, growReady, loadGrownClub, useOpening } from "@/ui/grow";
+import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
+import { Grain, Ribbed } from "@/ui/light";
+import { EASE, fade } from "@/ui/motion";
+import { noWidow } from "@/ui/quest";
+import { ReportLift } from "@/ui/ReportLift";
+import { Ticket } from "@/ui/Ticket";
+import { colors, fonts } from "@/theme";
+
+const GROUND = colors.club;
 
 export default function ClubScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const club = useLoad(() => loadGrownClub(slug), [slug]);
-  const mine = useLoad(async () => (session ? (await getCollection()).find((c) => c.slug === slug) ?? null : null), [slug, session?.user.id]);
+  const mine = useLoad(async () => (session ? ((await getCollection()).find((c) => c.slug === slug) ?? null) : null), [slug, session?.user.id]);
   const gold = club.data?.plan === "gold";
   const crown = useLoad(async () => (gold ? getCrownBoard(slug, 3) : null), [slug, gold, session?.user.id]);
-  const figures = useLoad(async () => (session && crown.data ? getFigures(crown.data.rows.map((r) => r.handle).concat(crown.data.near.map((r) => r.handle))) : new Map()), [crown.data?.rows.map((r) => r.handle).join(","), session?.user.id]);
+  const figures = useLoad(
+    async () => (session && crown.data ? getFigures(crown.data.rows.map((r) => r.handle).concat(crown.data.near.map((r) => r.handle))) : new Map()),
+    [crown.data?.rows.map((r) => r.handle).join(","), session?.user.id],
+  );
   const wantsLoad = useLoad(() => getClubWants(slug), [slug, session?.user.id]);
   const boosts = useLoad(getBoosts, []);
   const summary = useLoad(async () => (gold && club.data ? getReviewSummary(club.data.id) : null), [club.data?.id, gold]);
-  const reviews = useLoad(async () => (gold && club.data ? getClubReviews(club.data.id, "recent", 2) : []), [club.data?.id, gold]);
+  const reviews = useLoad(async () => (gold && club.data ? getClubReviews(club.data.id, "highest", 12) : []), [club.data?.id, gold]);
   const [wantsTap, setWantsTap] = useState<{ key: string; value: ClubWants } | null>(null);
   const wantsKey = `${slug}:${session?.user.id ?? ""}`;
   const wants = wantsTap?.key === wantsKey ? wantsTap.value : wantsLoad.data;
-  const [reviewsY, setReviewsY] = useState(0);
-  const scroller = useRef<ScrollViewInstance>(null);
+  const [reporting, setReporting] = useState(false);
+  const here = useFix();
+  // The best review with something to say, and the face of whoever wrote it.
+  const quote = (reviews.data ?? []).find((r) => r.body) ?? null;
+  const writer = useLoad(async () => (quote?.handle ? ((await getFigures([quote.handle])).get(quote.handle)?.head ?? null) : null), [quote?.handle]);
 
   // The card that grew into this page fades away once there is a page to show.
   const settled = !club.loading;
@@ -108,6 +119,17 @@ export default function ClubScreen() {
         dy.set(withTiming(0, { duration: 260, easing: EASE }));
       }
     });
+  // The photo moves at half the speed of the page and dims as the words pass over it.
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.set(e.contentOffset.y);
+  });
+  useAnimatedReaction(
+    () => y.value < 4,
+    (now, before) => {
+      if (now !== before) runOnJS(setAtTop)(now);
+    },
+  );
   const dragged = useAnimatedStyle(() => ({
     transform: [{ translateX: dx.value }, { translateY: dy.value }],
     borderRadius: interpolate(dy.value, [0, 60], [0, 40], "clamp"),
@@ -116,314 +138,234 @@ export default function ClubScreen() {
   const c = club.data;
   if (!c)
     return (
-      <View style={{ flex: 1, backgroundColor: colors.black, paddingTop: insets.top + 60, padding: 16 }}>
-        <BackFloat />
+      <View style={{ flex: 1, backgroundColor: GROUND, paddingTop: insets.top + 76, padding: 16 }}>
         {club.error ? <ErrorNote message={club.error} onRetry={club.reload} /> : club.loading ? <Loading /> : <Txt style={{ padding: 20 }}>We couldn&apos;t find that club.</Txt>}
+        <BackButton onPress={() => growClose(slug)} />
       </View>
     );
 
-  const accent = gold ? GOLD : colors.orange;
   const visit = mine.data;
   const partner = c.partner_status === "active" && !!c.plan;
   const courts = (c.indoor_courts ?? 0) + (c.outdoor_courts ?? 0);
-  const facilities = (c.club_facilities ?? [])
-    .map((f) => (f as unknown as { facilities: { label: string } | null }).facilities?.label)
-    .filter(Boolean) as string[];
+  const facilities = (c.club_facilities ?? []).map((f) => (f as unknown as { facilities: { label: string } | null }).facilities?.label).filter(Boolean) as string[];
   const status = todayStatus(c.hours);
+  const kind = c.indoor_courts && !c.outdoor_courts ? ", indoor" : c.outdoor_courts && !c.indoor_courts ? ", outdoor" : "";
+  const courtsLine = courts ? `${courts} ${courts === 1 ? "court" : "courts"}${kind}` : null;
   const boost = gold ? boostNow(boosts.data, slug) : null;
   const go = (page: string) => router.push(`/club/${c.slug}/${page}` as never);
-  const myRank = crown.data?.me?.rank ?? null;
   const share = () => Share.share({ message: `${c.name} on PadelHunt: ${env.siteUrl}/clubs/${c.slug}` }).catch(() => {});
+  const away = here && c.pin?.lat != null && c.pin.lng != null ? miles(metres(here, { lat: c.pin.lat, lng: c.pin.lng })) : null;
+  const place = [c.town, away?.replace(/ mi$/, " miles")].filter(Boolean).join(", ");
+  const address = [c.address_line, c.town, c.postcode].filter(Boolean).join(", ");
+  const contacts = [
+    c.website_url ? { label: "Website", url: c.website_url } : null,
+    c.instagram_handle ? { label: "Instagram", url: `https://instagram.com/${c.instagram_handle.replace(/^@/, "")}` } : null,
+    c.public_phone ? { label: "Call", url: `tel:${c.public_phone.replace(/[^0-9+]/g, "")}` } : null,
+  ].filter((x) => x !== null);
+  const sm = summary.data;
+  /** How many facts already sit under the name. Three fit on one line; the courts join in when there's room. */
+  const facts = [sm?.count, status.chip, c.price_from_pence != null && c.plan].filter(Boolean).length;
 
   return (
-    <Animated.View style={[{ flex: 1, backgroundColor: colors.black, overflow: "hidden" }, dragged]}>
-      <ScrollView
-        ref={scroller}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
-        scrollEventThrottle={32}
-        onScroll={(e) => {
-          const top = e.nativeEvent.contentOffset.y < 4;
-          if (top !== atTop) setAtTop(top);
-        }}
-      >
+    <Animated.View style={[{ flex: 1, backgroundColor: GROUND, overflow: "hidden" }, dragged]}>
+      <Animated.ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 130 }} scrollEventThrottle={16} onScroll={onScroll}>
         <GestureDetector gesture={drag}>
-          <View collapsable={false}>
-            <Hero c={c} gold={gold} onShare={share} onVideo={() => go("video")} />
+          <View collapsable={false} style={{ height: HERO }}>
+            <Hero c={c} partner={partner} y={y} onVideo={() => go("video")} />
           </View>
         </GestureDetector>
 
-        {/* Header */}
-        <View style={{ paddingHorizontal: 20, marginTop: -104, gap: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
-            <View style={gold ? s.goldLogoGlow : undefined}>
-              <ClubLogo name={c.name} uri={c.logoUri} size={76} ring={gold ? GOLD : colors.white} />
+        <View style={{ paddingHorizontal: 20, marginTop: PAGE_NAME_TOP - HERO }}>
+          {c.logoUri ? (
+            <View style={{ position: "absolute", left: 20, top: -72 }}>
+              <ClubLogo name={c.name} uri={c.logoUri} size={58} />
             </View>
-            <View style={{ flex: 1, gap: 2, paddingBottom: 4 }}>
-              <Kicker style={{ color: gold ? GOLD : partner ? colors.orange : colors.grey }}>
-                {gold ? "★ Gold club" : partner ? "✓ Partner club" : "Not a partner yet"}
-              </Kicker>
-              {c.town ? <Txt v="small">{c.town}</Txt> : null}
-            </View>
-          </View>
-          <Txt accessibilityRole="header" style={PAGE_NAME}>{c.name}</Txt>
-
-          {gold && summary.data && summary.data.count > 0 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`${summary.data.average} stars from ${summary.data.count} reviews. Go to reviews`}
-              onPress={() => scroller.current?.scrollTo({ y: reviewsY - 80, animated: true })} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <Stars n={summary.data.average ?? 0} size={15} />
-              <Txt style={{ fontFamily: fonts.bodyBold }}>{Number(summary.data.average).toFixed(1)}</Txt>
-              <Txt v="small" style={{ fontSize: 15, color: colors.white }}>{summary.data.count} hunter {summary.data.count === 1 ? "review" : "reviews"}</Txt>
-            </Pressable>
           ) : null}
-
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {gold && crown.data ? (
-              <CrownPill label={myRank ? `Club Crown · you're ${ordinal(myRank)}` : "Club Crown"} onPress={() => go("crown")} />
+          <Txt accessibilityRole="header" style={PAGE_NAME}>
+            {c.name}
+          </Txt>
+          {place ? <Txt style={{ fontSize: 17, lineHeight: 23, color: "#EDE5E0", marginTop: 5 }}>{place}</Txt> : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 14 }}>
+            {sm && sm.count > 0 ? (
+              <Pill label={`${Number(sm.average).toFixed(1)} stars from ${sm.count} reviews. Read them`} onPress={() => go("reviews")}>
+                <Star size={14} />
+                <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }}>{Number(sm.average).toFixed(1)}</Txt>
+              </Pill>
             ) : null}
-            {status.chip ? <InfoChip label={status.chip} dot={status.open ? colors.success : colors.greyDim} /> : null}
-            {courts ? <InfoChip label={`${courts} courts`} /> : null}
-            {c.indoor_courts || c.outdoor_courts ? (
-              <InfoChip label={c.indoor_courts && c.outdoor_courts ? "Indoor and outdoor" : c.indoor_courts ? "Indoor" : "Outdoor"} />
-            ) : null}
-            {c.price_from_pence != null && c.plan ? <InfoChip label={`From ${pounds(c.price_from_pence)} / hour`} /> : null}
+            {status.chip ? <Pill>{status.chip}</Pill> : null}
+            {c.price_from_pence != null && c.plan ? <Pill>{`From ${pounds(c.price_from_pence)} an hour`}</Pill> : null}
+            {courtsLine && facts < 3 ? <Pill>{courtsLine}</Pill> : null}
           </View>
         </View>
 
         {/* Everything below waits until the card has finished growing, so the movement stays smooth. */}
-        {opening ? null : <Animated.View entering={fade(0, 240)} style={{ paddingHorizontal: 20, gap: 14, marginTop: 18 }}>
-          {boost ? (
-            <Animated.View entering={rise(40)}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Double XP week, every scan here pays double. Ends ${new Date(boost.endsAt).toLocaleDateString("en-GB")}`} onPress={() => go("double-xp")}>
-                <LinearGradient colors={[colors.red, colors.orangeHot]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.boost}>
-                  <Txt style={{ fontFamily: fonts.display, fontSize: 34, color: GOLD, textShadowColor: "rgba(0,0,0,0.55)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 }}>
-                    {boost.multiplier}×
-                  </Txt>
-                  <View style={{ flex: 1 }}>
-                    <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 16, color: colors.black }}>Double XP week</Txt>
-                    <Txt style={{ fontSize: 13, color: colors.black }}>Every scan here pays double</Txt>
-                  </View>
-                  <View style={s.boostTime}>
-                    <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 14 }}>{leftShort(boost.endsAt)}</Txt>
-                  </View>
-                </LinearGradient>
-              </Pressable>
-            </Animated.View>
-          ) : null}
+        {opening ? null : (
+          <Animated.View entering={fade(0, 240)} style={{ paddingHorizontal: 18, marginTop: 22, gap: 12 }}>
+            {boost ? <BoostCard boost={boost} onPress={() => go("double-xp")} /> : null}
 
-          {/* Your coin here */}
-          {partner ? (
-            <Animated.View entering={rise(60)}>
+            {partner ? (
               <CoinCard name={c.name} tier={visit?.tier ?? null} visits={visit?.visits ?? 0} onPress={visit ? () => go("coin") : undefined} />
-            </Animated.View>
-          ) : !visit && wants?.open ? (
-            <WantClub slug={c.slug} wants={wants} signedIn={!!session} onChange={(value) => setWantsTap({ key: wantsKey, value })} />
-          ) : !visit && !wantsLoad.loading ? (
-            <View style={s.card}>
-              <Txt v="small">This club isn&apos;t collectable yet. Ask them to join PadelHunt and put up a QR stand.</Txt>
-            </View>
-          ) : null}
+            ) : !visit && wants?.open ? (
+              <WantClub slug={c.slug} wants={wants} signedIn={!!session} onChange={(value) => setWantsTap({ key: wantsKey, value })} />
+            ) : !visit && !wantsLoad.loading ? (
+              <Txt style={s.about}>It&apos;s open to play, but there&apos;s no coin to collect here yet.</Txt>
+            ) : null}
 
-          {c.description ? (
-            <View style={{ gap: 8 }}>
-              <Section>About the club</Section>
-              <Txt style={{ lineHeight: 24 }}>{c.description}</Txt>
-            </View>
-          ) : null}
+            {c.description ? <Txt style={s.about}>{noWidow(c.description)}</Txt> : null}
 
-          {/* Club info: each row is a dropdown that still shows its key line when closed. */}
-          <View style={[s.card, { padding: 0, overflow: "hidden" }]}>
-            <InfoRow
-              first
-              accent={accent}
-              icon={<ClockIcon color={accent} />}
-              title="Opening hours"
-              summary={
-                status.open == null ? "Ask the club" : (
-                  <Txt v="small">
-                    <Txt v="small" style={{ color: status.open ? colors.success : colors.grey }}>{status.open ? "Open now" : "Closed now"}</Txt>
-                    {status.today ? ` · today ${status.today}` : ""}
-                  </Txt>
-                )
-              }
-            >
-              {c.hours.length
-                ? hoursRows(c.hours).map((r) => (
+            <View style={{ paddingHorizontal: 2 }}>
+              {c.hours.length ? (
+                <InfoRow title="Opening hours" summary={status.open ? `Open now, until ${closesAt(status.today)}` : (status.chip ?? "Closed now")}>
+                  {hoursRows(c.hours).map((r) => (
                     <View key={r.days} style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                      <Txt style={{ fontSize: 14, fontFamily: r.today ? fonts.bodyBold : fonts.body, color: r.today ? colors.white : colors.grey }}>
-                        {r.days}{r.today ? " · today" : ""}
+                      <Txt style={{ fontSize: 16, fontFamily: r.today ? fonts.bodySemi : fonts.body, color: r.today ? colors.white : SOFT }}>
+                        {r.today ? `${r.days}, today` : r.days}
                       </Txt>
-                      <Txt style={{ fontSize: 14, fontFamily: r.today ? fonts.bodyBold : fonts.body }}>{r.time}</Txt>
+                      <Txt style={{ fontSize: 16, fontFamily: r.today ? fonts.bodySemi : fonts.body, color: r.today ? colors.white : SOFT }}>{r.time}</Txt>
                     </View>
-                  ))
-                : undefined}
-            </InfoRow>
-            {facilities.length ? (
-              <InfoRow accent={accent} icon={<CupIcon color={accent} />} title="Facilities"
-                summary={facilities.length > 3 ? `${facilities.slice(0, 3).join(", ")} +${facilities.length - 3}` : facilities.join(", ")}>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  {facilities.map((f) => (
-                    <View key={f} style={s.tag}><Txt style={{ fontSize: 13 }}>{f}</Txt></View>
                   ))}
-                </View>
-              </InfoRow>
-            ) : null}
-            <InfoRow accent={accent} icon={<PinIcon color={accent} />} title="Getting there"
-              summary={[c.address_line, c.town, c.postcode].filter(Boolean).join(", ") || c.town || "Open in maps"}
-              right={<Pressable accessibilityRole="button" accessibilityLabel="Directions" onPress={() => { tap(); openDirections(c); }} style={s.goBtn}><Txt style={{ fontFamily: fonts.bodyBold, fontSize: 14 }}>Go</Txt></Pressable>} />
-            {c.website_url || c.instagram_handle || c.public_phone ? (
-              <InfoRow accent={accent} icon={<ChatIcon color={accent} />} title="Contact"
-                right={
-                  <View style={{ flexDirection: "row", gap: 8 }}>
-                    {c.website_url ? <RoundButton label="Club website" onPress={() => Linking.openURL(c.website_url!).catch(() => {})}><GlobeIcon color={colors.white} /></RoundButton> : null}
-                    {c.instagram_handle ? <RoundButton label="Instagram" onPress={() => Linking.openURL(`https://instagram.com/${c.instagram_handle!.replace(/^@/, "")}`).catch(() => {})}><InstaIcon color={colors.white} /></RoundButton> : null}
-                    {c.public_phone ? <RoundButton label={`Call ${c.public_phone}`} onPress={() => Linking.openURL(`tel:${c.public_phone!.replace(/[^0-9+]/g, "")}`).catch(() => {})}><PhoneIcon color={colors.white} /></RoundButton> : null}
-                  </View>
-                } />
-            ) : null}
-          </View>
-
-          {c.perk && partner ? (
-            <LinkCard dashed label={`Club perk: ${c.perk.title}`} onPress={() => go("perk")}>
-              <View style={[s.iconTile, { backgroundColor: gold ? "rgba(242,193,78,0.14)" : "rgba(232,80,2,0.14)" }]}><GiftIcon color={accent} /></View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 16 }}>Club perk: {c.perk.title}</Txt>
-                <Txt v="small">{visit ? "Tap to show your pass at the desk" : "Unlocks when you bag this club"}</Txt>
-              </View>
-            </LinkCard>
-          ) : null}
-
-          {c.photos.length || c.video ? (
-            <LinkCard label={c.video ? `Video and ${c.photos.length} photos` : `See all ${c.photos.length} photos`} onPress={() => go("gallery")}>
-              <View style={{ flexDirection: "row" }}>
-                {c.photos.slice(0, 3).map((p, i) => (
-                  <Image key={p.uri} source={{ uri: p.uri }} style={[s.thumb, { marginLeft: i ? -14 : 0, zIndex: 3 - i }]} accessibilityIgnoresInvertColors />
-                ))}
-              </View>
-              <Txt style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 16 }}>{c.video ? `Video and ${c.photos.length} photos` : `See all ${c.photos.length} photos`}</Txt>
-            </LinkCard>
-          ) : null}
-
-          {/* Club Crown preview (Gold) */}
-          {gold && crown.data ? (
-            <View style={{ gap: 10 }}>
-              <Section color={GOLD} right={<Txt v="mono">{daysLeft(crown.data.ends_at)}</Txt>}>{`Club Crown · ${monthLong(crown.data.month)}`}</Section>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open the Club Crown leaderboard" onPress={() => go("crown")} style={s.crownCard}>
-                <LinearGradient colors={["#2A1F05", "#0B0B0B"]} style={StyleSheet.absoluteFill} />
-                {crown.data.rows.length ? (
-                  <View style={{ paddingTop: 34 }}>
-                    <Podium rows={crown.data.rows} figures={figures.data ?? new Map()} size={0.62} min={crown.data.min_visits} />
-                  </View>
-                ) : (
-                  <Txt style={{ padding: 18 }}>Nobody has scanned here this month. The first hunter in takes the lead.</Txt>
-                )}
-                <View style={{ padding: 14, gap: 10, borderTopWidth: 1, borderTopColor: colors.line }}>
-                  <Txt style={{ fontSize: 14 }}>
-                    <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 14 }}>Prize: </Txt>
-                    {crown.data.prize ? `${crown.data.prize.title} and the Crown coin` : "The Crown coin"}
-                  </Txt>
-                  {crown.data.me ? (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                      <HunterPill handle={myRank ? `${ordinal(myRank)}` : "not on it yet"} head={figures.data?.get(crown.data.rows.find((r) => r.me)?.handle ?? "")?.head} me />
-                      <Txt v="small" style={{ flex: 1 }}>{crownNudge(crown.data.me)}</Txt>
-                    </View>
-                  ) : null}
-                </View>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {/* Reviews (Gold) */}
-          {gold ? (
-            <View onLayout={(e) => setReviewsY(e.nativeEvent.layout.y + HERO)} style={{ gap: 12 }}>
-              <Section color={GOLD}>Hunter reviews</Section>
-              {summary.data && summary.data.count ? (
-                <View style={{ flexDirection: "row", gap: 18, alignItems: "center" }}>
-                  <View style={{ alignItems: "center" }}>
-                    <Txt style={{ fontFamily: fonts.display, fontSize: 46, lineHeight: 50 }}>{Number(summary.data.average).toFixed(1)}</Txt>
-                    <Stars n={summary.data.average ?? 0} />
-                    <Txt v="small">{summary.data.count} reviews</Txt>
-                  </View>
-                  <View style={{ flex: 1, gap: 6 }}>
-                    {summary.data.stars.map((n, i) => (
-                      <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                        <Txt v="small" style={{ width: 10 }}>{5 - i}</Txt>
-                        <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.greyDark }}>
-                          <View style={{ width: `${summary.data!.count ? (n / summary.data!.count) * 100 : 0}%`, height: 6, borderRadius: 3, backgroundColor: GOLD }} />
-                        </View>
-                      </View>
+                </InfoRow>
+              ) : null}
+              {facilities.length ? (
+                <InfoRow title="Facilities" summary={listWords(facilities.length > 4 ? [...facilities.slice(0, 3), `${facilities.length - 3} more`] : facilities)}>
+                  <View style={s.pills}>
+                    {courtsLine && facts > 2 ? <Pill>{courtsLine}</Pill> : null}
+                    {facilities.map((f) => (
+                      <Pill key={f}>{f}</Pill>
                     ))}
                   </View>
-                </View>
-              ) : (
-                <Txt v="small">No reviews yet. Bag this club with a scan, then be the first to rate it.</Txt>
-              )}
-              {(reviews.data ?? []).map((rv) => (
-                <View key={rv.id} style={s.card}>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                    <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 14 }}>{rv.handle ?? rv.author ?? "A hunter"}</Txt>
-                    <Stars n={rv.overall} />
+                </InfoRow>
+              ) : null}
+              {address ? (
+                <InfoRow title="Getting there" summary={address}>
+                  <Txt style={{ fontSize: 16, lineHeight: 23, color: SOFT }}>{address}</Txt>
+                  <View style={s.pills}>
+                    <Pill label="Open directions" onPress={() => openDirections(c)}>
+                      Open in maps
+                    </Pill>
                   </View>
-                  {rv.body ? <Txt style={{ fontSize: 15, lineHeight: 22, marginTop: 8 }}>{rv.body}</Txt> : null}
-                  {rv.reply ? (
-                    <View style={s.reply}>
-                      <Txt style={{ fontSize: 13 }} numberOfLines={2}><Txt style={{ fontFamily: fonts.bodyBold, fontSize: 13 }}>{c.name} replied: </Txt>{rv.reply}</Txt>
-                    </View>
-                  ) : null}
-                </View>
-              ))}
-              <View style={{ flexDirection: "row", gap: 10 }}>
-                {summary.data && summary.data.count > 2 ? <Button kind="secondary" style={{ flex: 1 }} label={`Read all ${summary.data.count}`} onPress={() => go("reviews")} /> : null}
-                {visit ? (
-                  <Button kind="secondary" style={{ flex: 1, borderColor: GOLD }} label="Rate this club" onPress={() => router.push({ pathname: "/review/[slug]", params: { slug: c.slug } })} />
-                ) : null}
-              </View>
+                </InfoRow>
+              ) : null}
+              {contacts.length ? (
+                <InfoRow title="Contact" summary={listWords(contacts.map((x) => (x.label === "Call" ? "Phone" : x.label)))}>
+                  <View style={s.pills}>
+                    {contacts.map((x) => (
+                      <Pill key={x.label} label={`${x.label}, ${c.name}`} onPress={() => Linking.openURL(x.url).catch(() => {})}>
+                        {x.label}
+                      </Pill>
+                    ))}
+                  </View>
+                </InfoRow>
+              ) : null}
             </View>
-          ) : null}
 
-          {session ? (
-            <Pressable accessibilityRole="link" onPress={() => go("report")} style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, padding: 12 }}>
-              <FlagIcon color={colors.grey} />
-              <Txt v="small" style={{ fontFamily: fonts.bodySemi, fontSize: 14 }}>Something wrong on this page? Tell us</Txt>
+            {c.perk && partner ? (
+              <Ticket
+                title={c.perk.title}
+                from={c.perk.details || (c.perk.first_scan_only ? "On your first visit" : "On the day you scan")}
+                action={visit ? "Show pass" : "See pass"}
+                held={!visit}
+                ground={GROUND}
+                onPress={() => go("perk")}
+              />
+            ) : null}
+
+            {gold && crown.data ? <CrownCard b={crown.data} figures={figures.data ?? new Map()} onPress={() => go("crown")} /> : null}
+
+            {c.photos.length > 1 || c.video ? <Mosaic c={c} onPress={() => go("gallery")} /> : null}
+
+            {gold && sm ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={sm.count ? `${Number(sm.average).toFixed(1)} from ${sm.count} hunter reviews. Read them` : "No reviews yet"}
+                onPress={() => {
+                  tap();
+                  go("reviews");
+                }}
+                style={{ marginTop: 24, paddingHorizontal: 4 }}
+              >
+                {sm.count ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                    <Txt style={{ fontFamily: fonts.display, fontSize: 54, lineHeight: 58, letterSpacing: -2.6 }}>{Number(sm.average).toFixed(1)}</Txt>
+                    <View style={{ gap: 5 }}>
+                      <Stars n={sm.average ?? 0} />
+                      <Txt style={{ fontSize: 16, color: SOFT }}>{`${sm.count} hunter ${sm.count === 1 ? "review" : "reviews"}`}</Txt>
+                    </View>
+                  </View>
+                ) : (
+                  <View style={{ gap: 4 }}>
+                    <Txt v="title">No reviews yet</Txt>
+                    <Txt style={{ fontSize: 17, color: SOFT }}>Bag this club, then be the first to rate it.</Txt>
+                  </View>
+                )}
+                {quote ? (
+                  <>
+                    <Txt style={{ fontSize: 19, lineHeight: 27, marginTop: 14 }} numberOfLines={5}>{`“${noWidow(quote.body!)}”`}</Txt>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }}>
+                      <Face handle={quote.handle ?? quote.author ?? "H"} head={writer.data} size={40} />
+                      <Txt style={{ fontFamily: fonts.bodySemi }}>{quote.handle ?? quote.author ?? "A hunter"}</Txt>
+                    </View>
+                  </>
+                ) : null}
+              </Pressable>
+            ) : null}
+
+            <Pressable accessibilityRole="button" onPress={() => setReporting(true)} style={{ height: 48, justifyContent: "center", marginTop: 16 }}>
+              <Txt style={{ textAlign: "center", fontFamily: fonts.bodyMedium, color: "#D5C9C2" }}>Something wrong on this page?</Txt>
             </Pressable>
-          ) : null}
-        </Animated.View>}
-      </ScrollView>
-
-      <PinnedBar>
-        <RoundButton size={56} label="Directions" onPress={() => openDirections(c)}><NavIcon color={colors.white} /></RoundButton>
-        {partner ? <RoundButton size={56} label="Scan at this club" onPress={() => router.push("/scan")}><ScanFrameIcon color={colors.white} /></RoundButton> : null}
-        {c.booking_url ? (
-          <Button style={{ flex: 1 }} label="Book a court" icon={<ArrowUpRight color={colors.black} />} onPress={() => Linking.openURL(c.booking_url!).catch(() => {})} />
-        ) : (
-          <Button style={{ flex: 1 }} kind={partner ? "primary" : "secondary"} label="Directions" onPress={() => openDirections(c)} />
+          </Animated.View>
         )}
+      </Animated.ScrollView>
+
+      <TopShade y={y} />
+      <BackButton onPress={() => growClose(c.slug)} />
+      <View style={{ position: "absolute", top: insets.top + 8, right: 16, zIndex: 6 }}>
+        <GlassButton label={`Share ${c.name}`} onPress={share}>
+          <ShareIcon color={colors.white} />
+        </GlassButton>
+      </View>
+
+      <PinnedBar ground={GROUND}>
+        {c.booking_url ? (
+          <GlassButton size={56} label="Directions" onPress={() => openDirections(c)}>
+            <NavIcon color={colors.white} />
+          </GlassButton>
+        ) : null}
+        <Button
+          style={{ flex: 1, borderRadius: 28 }}
+          label={c.booking_url ? "Book a court" : "Directions"}
+          onPress={() => (c.booking_url ? Linking.openURL(c.booking_url).catch(() => {}) : openDirections(c))}
+        />
+        {partner ? (
+          <GlassButton size={56} label="Scan at this club" onPress={() => router.push("/scan")}>
+            <ScanFrameIcon color={colors.white} />
+          </GlassButton>
+        ) : null}
       </PinnedBar>
+      <ReportLift slug={c.slug} club={c.name} open={reporting} onClose={() => setReporting(false)} />
     </Animated.View>
   );
 }
 
-const monthLong = (m: string) => new Date(`${m}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long" });
-const daysLeft = (end: string) => {
-  const d = Math.ceil((new Date(end).getTime() - Date.now()) / 86_400_000);
-  return d <= 1 ? "last day" : `${d} days left`;
+const closesAt = (today: string | null) => today?.split(" to ")[1] ?? "late";
+const listWords = (all: string[]) => {
+  const t = all.map((w, i) => (i && w !== "Instagram" && /^[A-Z][a-z]+( |$)/.test(w) ? w[0]!.toLowerCase() + w.slice(1) : w));
+  return t.length < 2 ? t.join("") : `${t.slice(0, -1).join(", ")} and ${t[t.length - 1]}`;
 };
-const leftShort = (end: string) => {
-  const ms = Math.max(new Date(end).getTime() - Date.now(), 0);
-  const d = Math.floor(ms / 86_400_000);
-  const h = Math.floor((ms % 86_400_000) / 3_600_000);
-  return d ? `${d}d ${String(h).padStart(2, "0")}h` : `${h}h`;
-};
-function BackFloat() {
+
+/** Keeps the back and share buttons readable once the page has scrolled under them. */
+function TopShade({ y }: { y: SharedValue<number> }) {
   const insets = useSafeAreaInsets();
+  const st = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [PAGE_NAME_TOP - 160, PAGE_NAME_TOP - 60], [0, 1], "clamp") }));
   return (
-    <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/map"))} accessibilityRole="button" accessibilityLabel="Back" style={[s.float, { top: insets.top + 8, left: 16 }]}>
-      <ChevronLeft color={colors.white} size={24} />
-    </Pressable>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, height: insets.top + 92 }, st]}>
+      <LinearGradient colors={[GROUND, `${GROUND}E6`, `${GROUND}00`]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+    </Animated.View>
   );
 }
 
-/** The full-width photo hero. A Gold club's video is the first slide, playing muted. */
-function Hero({ c, gold, onShare, onVideo }: { c: Club; gold: boolean; onShare: () => void; onVideo: () => void }) {
+/** The full-width photo. A Gold club's video is the first slide, playing muted. */
+function Hero({ c, partner, y, onVideo }: { c: Club; partner: boolean; y: SharedValue<number>; onVideo: () => void }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Open on the photo that was showing on the card.
@@ -434,49 +376,53 @@ function Hero({ c, gold, onShare, onVideo }: { c: Club; gold: boolean; onShare: 
   });
   const [page, setPage] = useState(start);
   const slides = (c.video ? 1 : 0) + c.photos.length;
+  const drift = useAnimatedStyle(() => ({
+    opacity: interpolate(y.value, [60, HERO - 60], [1, 0.15], "clamp"),
+    transform: [{ translateY: Math.max(0, y.value) * 0.4 }],
+  }));
   return (
-    <View style={{ height: HERO, backgroundColor: colors.panel }}>
+    <Animated.View style={[{ height: HERO, backgroundColor: GROUND }, drift]}>
       {slides ? (
-        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: start * width, y: 0 }}
-          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}>
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          contentOffset={{ x: start * width, y: 0 }}
+          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+        >
           {c.video ? <VideoSlide uri={c.video.uri} name={c.name} width={width} onPress={onVideo} /> : null}
           {c.photos.map((p, i) => (
-            <Image key={p.uri} source={{ uri: p.uri }} style={{ width, height: HERO }} resizeMode="cover" fadeDuration={0}
-              accessibilityLabel={`${c.name}, photo ${i + 1} of ${c.photos.length}`} />
+            <Image
+              key={p.uri}
+              source={{ uri: p.uri }}
+              style={{ width, height: HERO }}
+              resizeMode="cover"
+              fadeDuration={0}
+              accessibilityLabel={`${c.name}, photo ${i + 1} of ${c.photos.length}`}
+            />
           ))}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <>
           <Ribbed />
-          <View style={s.bigLogo}>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 44, color: colors.black }}>{initialsOf(c.name)}</Txt>
+          <View style={{ alignItems: "center", paddingTop: insets.top + 74 }}>
+            <MetalCoin size={196} tier={partner ? "bronze" : null} initials={partner ? initialsOf(c.name) : undefined} />
           </View>
-          {c.plan ? <Txt v="small" style={{ marginTop: 14 }}>Photos coming soon from the club</Txt> : null}
-        </View>
+        </>
       )}
       <HeroShade />
-      <Pressable onPress={() => growClose(c.slug)} accessibilityRole="button" accessibilityLabel="Back" style={[s.float, { top: insets.top + 8, left: 16 }]}>
-        <ChevronLeft color={colors.white} size={24} />
-      </Pressable>
-      <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel={`Share ${c.name}`} style={[s.float, { top: insets.top + 8, right: 16 }]}>
-        <ShareIcon color={colors.white} />
-      </Pressable>
-      {gold ? (
-        <View style={[s.featured, { top: insets.top + 64 }]}>
-          <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: "#2A1C02" }}>★ Featured{c.town ? ` in ${c.town}` : ""}</Txt>
-        </View>
-      ) : null}
       {slides > 1 ? (
-        <View style={s.counter} accessibilityLabel={`${page + 1} of ${slides}`}>
-          {c.video && page === 0 ? <PlayIcon size={10} color={colors.white} /> : null}
-          <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 12 }}>{page + 1} / {slides}</Txt>
+        <View pointerEvents="none" style={s.dots} accessible accessibilityLabel={`${page + 1} of ${slides}`}>
+          {Array.from({ length: Math.min(slides, 6) }, (_, i) => (
+            <View key={i} style={[s.dot, i === Math.min(page, 5) && { width: 18, backgroundColor: colors.white }]} />
+          ))}
         </View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
-/** The tour video as the first hero slide: muted and looping (still when Reduce Motion is on). Tap for full screen. */
+/** The tour video as the first slide: muted and looping (still when Reduce Motion is on). Tap for full screen. */
 function VideoSlide({ uri, name, width, onPress }: { uri: string; name: string; width: number; onPress: () => void }) {
   const reduce = useReducedMotion();
   const player = useVideoPlayer(uri, (p) => {
@@ -487,66 +433,191 @@ function VideoSlide({ uri, name, width, onPress }: { uri: string; name: string; 
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Play the ${name} club tour with sound`} style={{ width, height: HERO }}>
       <VideoView player={player} style={{ width, height: HERO }} contentFit="cover" nativeControls={false} pointerEvents="none" />
-      <View style={[s.tourChip]}>
-        <PlayIcon size={12} color={colors.white} />
-        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 13 }}>Club tour</Txt>
+    </Pressable>
+  );
+}
+
+/** The one lit thing on a club's page in its Double XP week. */
+function BoostCard({ boost, onPress }: { boost: Boost; onPress: () => void }) {
+  const left = daysLeftWords(boost.endsAt);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Double XP week, ${left}`}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => [s.boost, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      <LinearGradient
+        colors={["#FFB070", colors.orangeHot, colors.orange]}
+        locations={[0, 0.42, 1]}
+        start={{ x: 0, y: 1 }}
+        end={{ x: 0.9, y: 0 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <Grain opacity={0.07} />
+      <Txt style={{ fontFamily: fonts.win, fontSize: 31, letterSpacing: -2.6, color: "#140500" }}>{`${boost.multiplier}×`}</Txt>
+      <View style={{ flex: 1 }}>
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 20, letterSpacing: -0.4, color: "#140500" }}>Double XP week</Txt>
+        <Txt style={{ fontSize: 16, color: "#140500" }}>{left[0]!.toUpperCase() + left.slice(1)}</Txt>
+      </View>
+      <ChevronRight color="#140500" size={20} />
+    </Pressable>
+  );
+}
+
+/** Your coin at this club, and how far it is from the next metal. */
+function CoinCard({ name, tier, visits, onPress }: { name: string; tier: "bronze" | "silver" | "gold" | null; visits: number; onPress?: () => void }) {
+  const { width } = useWindowDimensions();
+  const title = tier ? `Your coin is ${tier}` : "Bag your coin here";
+  const line = tier ? coinNext(visits) : "Scan the stand on the desk";
+  return (
+    <Pressable
+      disabled={!onPress}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={`${title}. ${line}. ${inWords(visits)} ${visits === 1 ? "visit" : "visits"} so far`}
+      onPress={() => {
+        tap();
+        onPress?.();
+      }}
+      style={({ pressed }) => [s.coin, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      <MetalCoin size={width < 380 ? 76 : 90} tier={tier} initials={initialsOf(name)} />
+      <View style={{ flex: 1 }}>
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 20, letterSpacing: -0.4 }}>{title}</Txt>
+        <Txt style={{ fontSize: 16, color: SOFT, marginTop: 1, marginBottom: 12 }} numberOfLines={1} adjustsFontSizeToFit>
+          {line}
+        </Txt>
+        <Steps of={5} on={Math.min(visits, 5)} />
       </View>
     </Pressable>
   );
 }
 
-/** Your coin at this club, with the bronze to gold track. */
-function CoinCard({ name, tier, visits, onPress }: { name: string; tier: "bronze" | "silver" | "gold" | null; visits: number; onPress?: () => void }) {
-  const next = TIERS.find((t) => visits < t.at);
-  const body = (
-    <View style={[s.card, { gap: 12 }]}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <MetalCoin size={64} tier={tier} initials={initialsOf(name)} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Kicker style={{ color: colors.grey }}>Your coin</Kicker>
-          <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 17, color: tier ? tierColor(tier) : colors.white }}>
-            {tier ? `${tier[0]!.toUpperCase()}${tier.slice(1)} · ${visits} ${visits === 1 ? "visit" : "visits"}` : "Not bagged yet"}
-          </Txt>
-          <Txt v="small">
-            {!tier ? "Scan the QR at the desk" : next ? `${next.at - visits} more ${next.at - visits === 1 ? "visit" : "visits"} for ${next.tier}` : "Top tier. Nice."}
-          </Txt>
+const PLACES = [
+  { at: 1, tall: 74 },
+  { at: 0, tall: 104 },
+  { at: 2, tall: 58 },
+];
+
+/** This month's race for the Club Crown, in gold light. */
+function CrownCard({ b, figures, onPress }: { b: CrownBoard; figures: Map<string, Figure>; onPress: () => void }) {
+  const id = `race${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const left = daysLeftWords(b.ends_at);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${monthName(b.month)} Crown, ${left}. ${b.me ? crownNudge(b.me) : ""}`}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => [s.crown, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+    >
+      <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={50} cy={74} fx={50} fy={74} r={80}>
+            <Stop offset="0" stopColor="#E0A93A" />
+            <Stop offset="0.46" stopColor="#7A4C11" />
+            <Stop offset="0.88" stopColor="#2B1804" />
+          </RadialGradient>
+        </Defs>
+        <Rect width={100} height={100} fill={`url(#${id})`} />
+      </Svg>
+      <Grain opacity={0.07} />
+      <View style={s.crownHead}>
+        <Txt v="title" style={{ fontSize: 23 }}>{`${monthName(b.month)} Crown`}</Txt>
+        <Txt style={{ fontSize: 15, color: "#F6E6C2" }}>{left[0]!.toUpperCase() + left.slice(1)}</Txt>
+      </View>
+      {b.rows.length ? (
+        <View style={s.stand}>
+          {PLACES.map(({ at, tall }) => {
+            const r = b.rows[at];
+            return (
+              <View key={at} style={{ flex: 1, alignItems: "center" }}>
+                {r ? <Face handle={r.handle} head={figures.get(r.handle)?.head} size={64} ground="rgba(40,20,0,0.6)" style={{ marginBottom: 8 }} /> : null}
+                <LinearGradient colors={["#FFE6A6", "#D79A2C"]} style={[s.block, { height: tall }]}>
+                  <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 21, color: "#2B1804" }}>{at + 1}</Txt>
+                </LinearGradient>
+              </View>
+            );
+          })}
         </View>
-        {!tier ? (
-          <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: "rgba(232,80,2,0.16)" }}>
-            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: colors.orange }}>+100 XP</Txt>
-          </View>
-        ) : null}
+      ) : (
+        <Txt style={{ position: "absolute", left: 22, right: 22, top: 104, fontSize: 18, lineHeight: 25, textAlign: "center" }}>
+          {"Nobody has scanned here this month.\nThe first one in takes the lead."}
+        </Txt>
+      )}
+      <View style={s.crownFoot}>
+        <Txt style={{ fontFamily: fonts.bodySemi, textAlign: "center" }} numberOfLines={1} adjustsFontSizeToFit>
+          {b.me ? crownNudge(b.me) : "Most visits this month wins"}
+        </Txt>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }} accessibilityElementsHidden>
-        {TIERS.map((t, i) => (
-          <View key={t.tier} style={{ flexDirection: "row", alignItems: "center", gap: 6, ...(i ? { flex: 1 } : null) }}>
-            {i ? <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: visits >= t.at ? tierColor(t.tier) : colors.greyDark }} /> : null}
-            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: visits >= t.at ? tierColor(t.tier) : "transparent", borderWidth: 1.5, borderColor: tierColor(t.tier) }} />
-            <Txt style={{ fontSize: 12, color: tierColor(t.tier), flexShrink: 0 }} numberOfLines={1}>{t.tier[0]!.toUpperCase() + t.tier.slice(1)} · {t.at}</Txt>
-          </View>
-        ))}
-      </View>
+    </Pressable>
+  );
+}
+
+/** A first look at the club's photos, with its video leading on Gold. */
+function Mosaic({ c, onPress }: { c: Club; onPress: () => void }) {
+  // The page opened on the first photo, so this starts with the next one.
+  const [a, b, d] = c.video ? c.photos : [...c.photos.slice(1), ...c.photos.slice(0, 1)];
+  const more = c.photos.length - (d ? 3 : 1);
+  const label = `${c.video ? "Video and " : ""}${c.photos.length} ${c.photos.length === 1 ? "photo" : "photos"}`;
+  const count = (t: string) => (
+    <View style={[StyleSheet.absoluteFill, s.middle, { backgroundColor: "rgba(0,0,0,0.45)" }]}>
+      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 21 }}>{t}</Txt>
     </View>
   );
-  return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel="Your coin at this club" onPress={onPress}>{body}</Pressable>
-  ) : body;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. See them all`}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={s.mosaic}
+    >
+      <View style={{ flex: d ? 2 : 1, backgroundColor: colors.panel2 }}>
+        {a ? <Image source={{ uri: a.uri }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors /> : null}
+        {c.video ? (
+          <View style={[StyleSheet.absoluteFill, s.middle]}>
+            <View style={s.play}>
+              <PlayIcon size={26} color="#000" />
+            </View>
+          </View>
+        ) : !d && c.photos.length > 1 ? (
+          count(label)
+        ) : null}
+      </View>
+      {b && d ? (
+        <View style={{ flex: 1, gap: 6 }}>
+          <Image source={{ uri: b.uri }} style={{ flex: 1 }} accessibilityIgnoresInvertColors />
+          <View style={{ flex: 1 }}>
+            <Image source={{ uri: d.uri }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+            {more > 0 ? count(`+${more}`) : null}
+          </View>
+        </View>
+      ) : null}
+    </Pressable>
+  );
 }
 
 const s = StyleSheet.create({
-  float: { position: "absolute", width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(20,14,12,0.62)", alignItems: "center", justifyContent: "center" },
-  featured: { position: "absolute", left: 16, backgroundColor: GOLD, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
-  counter: { position: "absolute", right: 16, bottom: 122, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
-  tourChip: { position: "absolute", left: 16, bottom: 122, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill },
-  bigLogo: { width: 130, height: 130, borderRadius: 34, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
-  goldLogoGlow: { borderRadius: 23, backgroundColor: colors.black, shadowColor: GOLD, shadowOpacity: 0.5, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } },
-  card: { padding: 18, borderRadius: radius.lg, backgroundColor: colors.panel },
-  boost: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 20 },
-  boostTime: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.75)" },
-  tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.panel2, borderWidth: 1, borderColor: colors.line },
-  goBtn: { paddingHorizontal: 14, height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.greyDark, alignItems: "center", justifyContent: "center" },
-  iconTile: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  thumb: { width: 48, height: 48, borderRadius: 10, borderWidth: 2, borderColor: colors.panel, backgroundColor: colors.greyDark },
-  crownCard: { borderRadius: 22, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(242,193,78,0.4)" },
-  reply: { marginTop: 10, paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: GOLD },
+  about: { fontSize: 18, lineHeight: 26, paddingHorizontal: 2, marginTop: 14, marginBottom: 4 },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  dots: { position: "absolute", right: 20, top: PAGE_NAME_TOP - 26, flexDirection: "row", gap: 5 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.5)" },
+  boost: { flexDirection: "row", alignItems: "center", gap: 16, height: 84, borderRadius: 28, paddingLeft: 20, paddingRight: 22, overflow: "hidden" },
+  coin: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 30, padding: 14, backgroundColor: "rgba(0,0,0,0.32)" },
+  crown: { height: 292, borderRadius: 34, overflow: "hidden", marginTop: 4 },
+  crownHead: { position: "absolute", left: 22, right: 22, top: 20, flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  stand: { position: "absolute", bottom: 62, width: 270, alignSelf: "center", flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  block: { width: "100%", borderTopLeftRadius: 18, borderTopRightRadius: 18, alignItems: "center", paddingTop: 8 },
+  crownFoot: { position: "absolute", left: 0, right: 0, bottom: 0, height: 62, paddingHorizontal: 18, justifyContent: "center", backgroundColor: "#1A0F03" },
+  mosaic: { flexDirection: "row", gap: 6, height: 242, borderRadius: 34, overflow: "hidden", marginTop: 4 },
+  middle: { alignItems: "center", justifyContent: "center" },
+  play: { width: 64, height: 64, borderRadius: 32, paddingLeft: 3, alignItems: "center", justifyContent: "center", backgroundColor: colors.white },
 });

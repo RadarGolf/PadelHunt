@@ -33,8 +33,23 @@ function Player({ uri }: { uri: string }) {
 function CloseButton({ slug }: { slug: string }) {
   const insets = useSafeAreaInsets();
   return (
-    <Pressable onPress={() => backToClub(slug)} accessibilityRole="button" accessibilityLabel="Close video" hitSlop={8}
-      style={{ position: "absolute", top: insets.top + 8, right: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center" }}>
+    <Pressable
+      onPress={() => backToClub(slug)}
+      accessibilityRole="button"
+      accessibilityLabel="Close video"
+      hitSlop={8}
+      style={{
+        position: "absolute",
+        top: insets.top + 8,
+        right: 16,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: "rgba(0,0,0,0.6)",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       <Close color={colors.white} size={22} />
     </Pressable>
   );

@@ -75,11 +75,9 @@ export default function RootLayout() {
               <Stack.Screen name="club/[slug]/crown" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="club/[slug]/reviews" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="club/[slug]/gallery" options={{ animation: "slide_from_right" }} />
-              <Stack.Screen name="club/[slug]/coin" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="club/[slug]/coin" options={{ animation: "fade" }} />
               <Stack.Screen name="club/[slug]/perk" options={{ animation: "slide_from_right" }} />
-              <Stack.Screen name="club/[slug]/double-xp" options={{ animation: "slide_from_bottom" }} />
-              <Stack.Screen name="club/[slug]/share" options={{ animation: "slide_from_bottom" }} />
-              <Stack.Screen name="club/[slug]/report" options={{ animation: "slide_from_bottom" }} />
+              <Stack.Screen name="club/[slug]/double-xp" options={{ animation: "fade" }} />
               <Stack.Screen name="club/[slug]/video" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="crown-win/[id]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="s/[slug]/[code]" options={{ presentation: "fullScreenModal" }} />
@@ -100,7 +98,6 @@ export default function RootLayout() {
               <Stack.Screen name="shop" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="brand/[slug]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="item/[id]" options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" }, gestureEnabled: false }} />
-              <Stack.Screen name="review/[slug]" options={{ animation: "slide_from_bottom" }} />
             </Stack>
             <GrowLayer />
           </AuthProvider>
