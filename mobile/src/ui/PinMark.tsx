@@ -1,23 +1,39 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors, fonts } from "@/theme";
+import type { PinKind } from "./clubmap-types";
+import { MetalCoin, initialsOf } from "./coin";
 
-/** Map pin. Partner clubs are dark coins with an orange ring; bagged ones are solid orange; others are small grey dots. */
-export function PinMark({ kind, selected }: { kind: "bagged" | "partner" | "other"; selected?: boolean }) {
-  if (kind === "other")
-    return <View style={[s.dot, selected && { transform: [{ scale: 1.6 }], borderColor: colors.white }]} />;
+/** How big each pin's box is, halo included. */
+export const PIN = { club: 40, other: 12, coin: 64 };
+
+/**
+ * Map pin. Clubs you can collect are small lights: orange, or gold for Gold clubs. Bagged ones carry
+ * a tick, everything else is a grey dot. The chosen club shows its coin.
+ */
+export function PinMark({ kind, selected, name, tier }: { kind: PinKind; selected?: boolean; name: string; tier: "bronze" | "silver" | "gold" | null }) {
+  if (selected) return <MetalCoin size={PIN.coin} tier={tier} initials={initialsOf(name)} />;
+  if (kind === "other") return <View style={s.dot} />;
+  const gold = kind === "gold";
   return (
-    <View style={[s.coin, kind === "bagged" ? s.bagged : s.partner, selected && s.sel]}>
-      {kind === "bagged" ? <Text style={s.tick}>✓</Text> : <View style={s.core} />}
+    <View style={s.box}>
+      <View style={[s.ring, { width: 40, height: 40, backgroundColor: gold ? "rgba(242,193,78,0.10)" : "rgba(241,96,1,0.12)" }]} />
+      <View style={[s.ring, { width: 28, height: 28, backgroundColor: gold ? "rgba(242,193,78,0.26)" : "rgba(241,96,1,0.30)" }]} />
+      {kind === "bagged" ? (
+        <View style={s.bagged}>
+          <Text style={s.tick}>✓</Text>
+        </View>
+      ) : (
+        <View style={[s.core, { backgroundColor: gold ? "#FFD877" : "#FF7A2B" }]} />
+      )}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.greyDim, borderWidth: 1.5, borderColor: "#1d1d1d" },
-  coin: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", borderWidth: 2.5 },
-  partner: { backgroundColor: colors.panel2, borderColor: colors.orange },
-  bagged: { backgroundColor: colors.orange, borderColor: colors.sand },
-  sel: { transform: [{ scale: 1.3 }], borderColor: colors.white },
-  core: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.orange },
-  tick: { color: colors.black, fontFamily: fonts.bodyBold, fontSize: 13, marginTop: -1 },
+  box: { width: PIN.club, height: PIN.club, alignItems: "center", justifyContent: "center" },
+  ring: { position: "absolute", borderRadius: 20 },
+  core: { width: 14, height: 14, borderRadius: 7 },
+  bagged: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.orangeHot, alignItems: "center", justifyContent: "center" },
+  tick: { color: colors.black, fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 17 },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#8C8480", borderWidth: 1.5, borderColor: "#1D1D1D" },
 });

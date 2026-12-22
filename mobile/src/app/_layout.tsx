@@ -89,6 +89,8 @@ export default function RootLayout() {
               <Stack.Screen name="collection" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="rewards" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="inbox" options={{ animation: "slide_from_right" }} />
+              {/* The poster grows out of its card, so it draws over Quests and moves itself. */}
+              <Stack.Screen name="quest/[slug]" options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" }, gestureEnabled: false }} />
               <Stack.Screen name="coin" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="pro" options={{ animation: "slide_from_bottom" }} />
               <Stack.Screen name="level-road" options={{ animation: "slide_from_right" }} />

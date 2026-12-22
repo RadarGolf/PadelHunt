@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
-import { dayLabel, type Board, type BoardMetric, type CrownBoard, type FeedItem } from "@/lib/data";
+import { LinearGradient } from "expo-linear-gradient";
+import { dayLabel, getFigures, useLoad, type Board, type BoardMetric, type BoardRow, type CrownBoard, type FeedItem, type Figure } from "@/lib/data";
 import { getHeads } from "@/lib/character";
 import { openHunter } from "@/lib/hunter";
 import { CrownIcon } from "@/ui/icons";
 import { Kicker, Panel, Txt } from "@/ui/kit";
-import { colors, fonts, radius } from "@/theme";
+import { colors, fonts } from "@/theme";
 
 const UNIT: Record<BoardMetric, [string, string]> = {
   clubs: ["club", "clubs"],
@@ -17,7 +18,7 @@ const UNIT: Record<BoardMetric, [string, string]> = {
 };
 export const unit = (metric: BoardMetric, n: number) => (n === 1 ? UNIT[metric][0] : UNIT[metric][1]);
 
-/** One rank row: position, avatar letter, handle, score. The player's own row is outlined. */
+/** One rank row: position, picture, name, score. The player's own row is lit. */
 export function RankRow({
   rank,
   handle,
@@ -40,31 +41,27 @@ export function RankRow({
 }) {
   return (
     <Pressable
-      style={[s.row, me && s.rowMe]}
+      style={s.row}
       onPress={() => openHunter(handle, me)}
       accessibilityRole="button"
       accessibilityLabel={`${rank}. ${me ? "You" : `@${handle}`}, ${score} ${suffix}${crown ? ", holds the crown" : ""}`}
       accessibilityHint={me ? "Opens Me" : "Opens their profile"}
     >
-      <Txt style={[s.rank, rank <= 3 && { color: colors.orange }]}>{rank}</Txt>
-      <View style={[s.avatar, me && { backgroundColor: colors.orange }]}>
+      {me ? <LinearGradient colors={["#C10801", "#CC4400"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} /> : null}
+      <Txt style={[s.rank, me && { color: colors.white }]}>{rank}</Txt>
+      <View style={s.avatar}>
         {head ? (
           <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
         ) : (
-          <Txt style={{ fontFamily: fonts.display, fontSize: 14, color: me ? colors.black : colors.white }}>
+          <Txt style={{ fontFamily: fonts.display, fontSize: 16 }}>
             {handle.slice(0, 1).toUpperCase()}
           </Txt>
         )}
       </View>
       <View style={{ flex: 1 }}>
-        <Txt v="h2" style={{ fontSize: 15 }} numberOfLines={1}>
-          {me ? "You" : name || `@${handle}`}
+        <Txt style={{ fontSize: 17 }} numberOfLines={1}>
+          {me ? "You" : name || handle}
         </Txt>
-        {!me && name ? (
-          <Txt v="small" numberOfLines={1}>
-            @{handle}
-          </Txt>
-        ) : null}
       </View>
       {crown ? <CrownIcon size={18} color={colors.gold} /> : null}
       <Txt style={s.score}>{score}</Txt>
@@ -89,48 +86,80 @@ export function useHeads(handles: string[]) {
   return heads;
 }
 
+/** Hunter pictures are 576 × 1024. */
+const ART = 576 / 1024;
+const STEPS = [
+  { at: 1, step: 78, tall: 172 },
+  { at: 0, step: 118, tall: 206 },
+  { at: 2, step: 62, tall: 162 },
+];
+
+/** The top three as their hunters, standing on lit steps. Only first place is fully lit. */
+function TopThree({ rows, metric }: { rows: BoardRow[]; metric: BoardMetric }) {
+  const key = rows
+    .slice(0, 3)
+    .map((r) => r.handle)
+    .join(",");
+  const figures = useLoad(() => getFigures(key.split(",")), [key]);
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, marginTop: 4, marginBottom: 6 }}>
+      {STEPS.map(({ at, step, tall }, i) => {
+        const r = rows[at]!;
+        const art = (figures.data ?? new Map<string, Figure>()).get(r.handle)?.full;
+        return (
+          <Animated.View key={r.handle} entering={rise(cascade(i, 60))} style={{ flex: 1 }}>
+            <Pressable
+              onPress={() => openHunter(r.handle, r.me)}
+              accessibilityRole="button"
+              accessibilityLabel={`${r.rank}. ${r.me ? "You" : r.handle}, ${r.score} ${unit(metric, r.score)}`}
+              style={{ alignItems: "center" }}
+            >
+              {art ? (
+                <Image source={{ uri: art }} style={{ height: tall, width: tall * ART, marginBottom: -8 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+              ) : (
+                <View style={s.initial}>
+                  <Txt v="title">{r.handle.slice(0, 1).toUpperCase()}</Txt>
+                </View>
+              )}
+              <LinearGradient colors={at === 0 ? ["#D94600", "#7D0E02"] : ["#4B1A0A", "#170C08"]} style={[s.step, { height: step }]}>
+                <Txt style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 27 }}>{r.score}</Txt>
+                <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 14 }} numberOfLines={1}>
+                  {r.me ? "You" : r.handle}
+                </Txt>
+              </LinearGradient>
+            </Pressable>
+          </Animated.View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The leaderboard: three hunters on steps, how far you are from the next place, then everyone else. */
 export function BoardList({ board }: { board: Board }) {
   const me = board.me;
-  const heads = useHeads(board.rows.map((r) => r.handle));
+  const top = board.rows.length >= 3;
+  const rest = top ? board.rows.slice(3) : board.rows;
+  const heads = useHeads(rest.map((r) => r.handle));
   const meShown = board.rows.some((r) => r.me);
+  const chase =
+    me && !me.ranked
+      ? "Only you can see your place. Turn on Public profile in Settings to join the race."
+      : me && me.rank === 1 && me.score > 0
+        ? "You're top of this board. Hold on to it."
+        : me && me.to_next && me.next_handle
+          ? `${me.to_next} more ${unit(board.metric, me.to_next)} ${me.to_next === 1 ? "takes" : "take"} you past ${me.next_handle}.`
+          : null;
   return (
-    <View style={{ gap: 8 }}>
-      {me && me.rank > 1 && me.to_next ? (
-        <Panel glow style={{ gap: 2 }}>
-          <Txt v="h2">
-            You&apos;re #{me.rank}
-            {board.area && board.scope === "town" ? ` in ${board.area}` : ""}
-          </Txt>
-          <Txt v="small" style={{ color: colors.white }}>
-            {me.to_next} {unit(board.metric, me.to_next)} takes you past @{me.next_handle}.
-          </Txt>
-        </Panel>
-      ) : me && me.rank === 1 && me.score > 0 ? (
-        <Panel glow>
-          <Txt v="h2">You&apos;re top of this board. Hold on to it.</Txt>
-        </Panel>
-      ) : null}
-      {me && !me.ranked ? (
-        <Txt v="small">
-          Your profile is private, so only you can see your place. Turn on Public profile in Settings to join
-          the race.
-        </Txt>
-      ) : null}
-      {board.rows.map((r, i) => (
-        <Animated.View key={`${r.handle}-${r.rank}`} entering={rise(cascade(i, 0, 10))}>
+    <View style={{ gap: 6 }}>
+      {top ? <TopThree rows={board.rows} metric={board.metric} /> : null}
+      {chase ? <Txt style={{ color: "#EBD9CD", marginVertical: 8 }}>{chase}</Txt> : null}
+      {rest.map((r, i) => (
+        <Animated.View key={`${r.handle}-${r.rank}`} entering={rise(cascade(i, top ? 160 : 0, 10))}>
           <RankRow {...r} head={heads.get(r.handle)} suffix={unit(board.metric, r.score)} />
         </Animated.View>
       ))}
-      {me && !meShown ? (
-        <RankRow
-          rank={me.rank}
-          handle="you"
-          name={null}
-          score={me.score}
-          me
-          suffix={unit(board.metric, me.score)}
-        />
-      ) : null}
+      {me && !meShown ? <RankRow rank={me.rank} handle="you" name={null} score={me.score} me suffix={unit(board.metric, me.score)} /> : null}
     </View>
   );
 }
@@ -197,7 +226,7 @@ export function FeedList({ items }: { items: FeedItem[] }) {
                 {heads.get(it.handle) ? (
                   <Image source={{ uri: heads.get(it.handle) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
                 ) : (
-                  <Txt style={{ fontFamily: fonts.display, fontSize: 14, color: colors.white }}>
+                  <Txt style={{ fontFamily: fonts.display, fontSize: 16 }}>
                     {it.handle.slice(0, 1).toUpperCase()}
                   </Txt>
                 )}
@@ -220,29 +249,12 @@ export function FeedList({ items }: { items: FeedItem[] }) {
 }
 
 const s = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: radius.md,
-    backgroundColor: colors.panel,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  rowMe: { borderColor: colors.orange },
-  rank: { fontFamily: fonts.bodySemi, fontSize: 14, width: 28, color: colors.grey },
-  score: { fontFamily: fonts.display, fontSize: 18, color: colors.white, minWidth: 28, textAlign: "right" },
-  avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: colors.greyDark,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 22, overflow: "hidden" },
+  rank: { fontSize: 17, width: 28, color: colors.grey },
+  score: { fontFamily: fonts.display, fontSize: 20, minWidth: 28, textAlign: "right" },
+  step: { alignSelf: "stretch", borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: 8, borderBottomRightRadius: 8, paddingTop: 9, paddingHorizontal: 6, alignItems: "center" },
+  initial: { width: 72, height: 72, borderRadius: 36, marginBottom: 10, backgroundColor: "#2C1A13", alignItems: "center", justifyContent: "center" },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#2C1A13", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   crownBadge: {
     width: 44,
     height: 44,

@@ -42,6 +42,15 @@ describe("parseQuestForm", () => {
     expect(parseQuestForm(form({ title: "Leeds", quest_list: "on", cadence: "permanent", target: "5" })).success).toBe(false);
     expect(parseQuestForm(form({ title: "Hunt", cadence: "monthly", target: "1", only_scans_in_window: "on" })).success).toBe(false);
   });
+  it("keeps a poster colour only for featured quests", () => {
+    const base = { title: "Winter Five", count: "clubs", cadence: "permanent", target: "5", featured_colour: "#167B77" };
+    const plain = parseQuestForm(form(base));
+    const featured = parseQuestForm(form({ ...base, featured_by: " Volley " }));
+    if (!plain.success || !featured.success) throw new Error("should parse");
+    expect(plain.data.quest).toMatchObject({ featured_by: null, featured_colour: null });
+    expect(featured.data.quest).toMatchObject({ featured_by: "Volley", featured_colour: "#167B77" });
+    expect(parseQuestForm(form({ ...base, featured_by: "Volley", featured_colour: "teal" })).success).toBe(false);
+  });
   it("reports rule mistakes", () => {
     const r = parseQuestForm(form({ title: "Night Owl", cadence: "permanent", target: "2", from_time: "20:00" }));
     expect(r.success).toBe(false);

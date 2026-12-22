@@ -24,11 +24,12 @@ import { EASE } from "./motion";
  * so it works the same on iPhone, Android and Expo Go.
  */
 type Box = { x: number; y: number; w: number; h: number };
-type Flight = { slug: string; name: string; sub: string | null; photo: string; box: Box };
+type Flight = { slug: string; name: string; sub: string | null; photo: string; box: Box; /** Opened from a small map card, where the photo sits on the left. */ mini?: boolean };
 
 /** The photo's place inside a card, and on the club page. */
 export const CARD_PHOTO = { inset: 6, height: 292, radius: 28 };
 export const CARD_RADIUS = 34;
+export const MINI = { inset: 12, w: 96, h: 104, radius: 19, corner: 28 };
 export const HERO = 500;
 
 let flight: Flight | null = null;
@@ -184,6 +185,7 @@ export function GrowLayer() {
   const f = flight;
   useEffect(() => () => clearTimeout(giveUp), []);
 
+  const mini = !!f?.mini;
   const box = f?.box ?? { x: 0, y: 0, w: width, h: height };
   const scrim = useAnimatedStyle(() => ({ opacity: seen.value * interpolate(grown.value, [0, 1], [0, 0.94]) }));
   const sheet = useAnimatedStyle(() => {
@@ -195,12 +197,20 @@ export function GrowLayer() {
       top: mix(box.y, 0) + pull.value.y * v,
       width: mix(box.w, width),
       height: mix(box.h, height),
-      borderRadius: mix(CARD_RADIUS, 0),
+      borderRadius: mix(mini ? MINI.corner : CARD_RADIUS, 0),
     };
   });
   const cardFace = useAnimatedStyle(() => ({ opacity: 1 - grown.value }));
   const photo = useAnimatedStyle(() => {
     const v = grown.value;
+    if (mini)
+      return {
+        left: MINI.inset * (1 - v),
+        right: (box.w - MINI.inset - MINI.w) * (1 - v),
+        top: MINI.inset * (1 - v),
+        height: MINI.h + (HERO - MINI.h) * v,
+        borderRadius: MINI.radius * (1 - v),
+      };
     const n = CARD_PHOTO.inset * (1 - v);
     return {
       left: n,
@@ -213,7 +223,8 @@ export function GrowLayer() {
   const shade = useAnimatedStyle(() => ({ opacity: grown.value }));
   const words = useAnimatedStyle(() => ({
     opacity: interpolate(grown.value, [0, 0.3], [1, 0], Extrapolation.CLAMP),
-    transform: [{ translateY: (HERO - CARD_PHOTO.height) * grown.value }],
+    // Under the photo on a big card, beside it on a map card: either way the words move with its edge.
+    transform: mini ? [{ translateX: (width - MINI.inset - MINI.w) * grown.value }] : [{ translateY: (HERO - CARD_PHOTO.height) * grown.value }],
   }));
 
   if (!f || !showing) return null;
@@ -228,11 +239,11 @@ export function GrowLayer() {
             <HeroShade />
           </Animated.View>
         </Animated.View>
-        <Animated.View style={[s.words, { width: f.box.w }, words]}>
-          <Txt style={s.name} numberOfLines={1}>
+        <Animated.View style={[mini ? s.miniWords : s.words, { width: mini ? f.box.w - MINI.inset * 3 - MINI.w : f.box.w }, words]}>
+          <Txt style={mini ? s.miniName : s.name} numberOfLines={mini ? 2 : 1}>
             {f.name}
           </Txt>
-          {f.sub ? <Txt style={s.sub}>{f.sub}</Txt> : null}
+          {f.sub && !mini ? <Txt style={s.sub}>{f.sub}</Txt> : null}
         </Animated.View>
       </Animated.View>
     </View>
@@ -256,6 +267,8 @@ const s = StyleSheet.create({
   sheet: { position: "absolute", overflow: "hidden", backgroundColor: colors.black },
   photo: { position: "absolute", overflow: "hidden", backgroundColor: colors.panel2 },
   words: { position: "absolute", left: 0, top: CARD_PHOTO.inset + CARD_PHOTO.height + 16, alignItems: "center", paddingHorizontal: 20 },
+  miniWords: { position: "absolute", left: MINI.inset * 2 + MINI.w, top: MINI.inset, height: MINI.h, justifyContent: "center" },
+  miniName: { fontFamily: fonts.display, fontSize: 19, lineHeight: 23, letterSpacing: -0.4 },
   name: { fontFamily: fonts.display, fontSize: 25, lineHeight: 29, letterSpacing: -0.8, textAlign: "center" },
   sub: { fontSize: 16, lineHeight: 22, color: "#DCD4CF", textAlign: "center", marginTop: 3 },
 });

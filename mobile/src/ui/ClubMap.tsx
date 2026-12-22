@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import { Platform, StyleSheet } from "react-native";
+import type { Pin } from "@/lib/data";
 import { cityCounts, visibleCities, type CityLabel } from "@/lib/cities";
 import { CityMark } from "./CityMark";
 import { darkMapStyle } from "./mapStyle";
 import { PinMark } from "./PinMark";
-import { UK, visiblePins, type ClubMapProps, type Region } from "./clubmap-types";
+import { pinKind, UK, visiblePins, type ClubMapProps, type PinKind, type Region } from "./clubmap-types";
 
-export function ClubMap({ pins, collected, selected, onSelect, focus, onRegion, bottomInset, showUser }: ClubMapProps) {
+export function ClubMap({ pins, collected, tiers, selected, onSelect, focus, onRegion, bottomInset, showUser }: ClubMapProps) {
   const ref = useRef<MapView>(null);
   const [region, setRegion] = useState<Region>(focus ?? UK);
   useEffect(() => {
@@ -51,18 +52,38 @@ export function ClubMap({ pins, collected, selected, onSelect, focus, onRegion, 
         />
       ))}
       {shown.map((p) => (
-        <Marker
-          key={`${p.id}-${p.id === selected ? "s" : ""}-${collected.has(p.id) ? "b" : ""}`}
-          coordinate={{ latitude: p.lat, longitude: p.lng }}
+        <ClubMarker
+          key={`${p.id}-${p.id === selected ? "s" : ""}-${pinKind(p, collected)}`}
+          pin={p}
+          kind={pinKind(p, collected)}
+          tier={tiers.get(p.id) ?? null}
+          selected={p.id === selected}
           onPress={() => onSelect(p)}
-          tracksViewChanges={false}
-          anchor={{ x: 0.5, y: 0.5 }}
-          accessibilityLabel={p.name}
-        >
-          <PinMark kind={collected.has(p.id) ? "bagged" : p.partner ? "partner" : "other"} selected={p.id === selected} />
-        </Marker>
+        />
       ))}
     </MapView>
+  );
+}
+
+/** A club's pin. The chosen one shows its coin, a picture, so Android gets a moment to load it before it's frozen. */
+function ClubMarker({ pin, kind, tier, selected, onPress }: { pin: Pin; kind: PinKind; tier: "bronze" | "silver" | "gold" | null; selected: boolean; onPress: () => void }) {
+  const [track, setTrack] = useState(selected);
+  useEffect(() => {
+    if (!selected) return;
+    const t = setTimeout(() => setTrack(false), 800);
+    return () => clearTimeout(t);
+  }, [selected]);
+  return (
+    <Marker
+      coordinate={{ latitude: pin.lat, longitude: pin.lng }}
+      onPress={onPress}
+      tracksViewChanges={track}
+      anchor={{ x: 0.5, y: 0.5 }}
+      zIndex={selected ? 2 : 1}
+      accessibilityLabel={pin.name}
+    >
+      <PinMark kind={kind} selected={selected} name={pin.name} tier={tier} />
+    </Marker>
   );
 }
 
