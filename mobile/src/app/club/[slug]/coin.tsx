@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 import * as Sharing from "expo-sharing";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { StyleSheet, View, useWindowDimensions, type HostInstance } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -17,6 +16,7 @@ import { Grain } from "@/ui/light";
 import { EASE, Settle, Sheen, rise } from "@/ui/motion";
 import { Crown } from "@/ui/podium";
 import { noWidow } from "@/ui/quest";
+import { Turn } from "@/ui/turn";
 import { Wordmark } from "@/ui/Wordmark";
 import { colors, fonts } from "@/theme";
 
@@ -202,27 +202,6 @@ function CoinLight({ tier }: { tier: Tier | null }) {
       </Svg>
       <Grain opacity={0.07} />
     </View>
-  );
-}
-
-/** Turns the coin with your finger, and lets it settle back. */
-function Turn({ size, children }: { size: number; children: ReactNode }) {
-  const x = useSharedValue(0);
-  const y = useSharedValue(0);
-  const pan = Gesture.Pan()
-    .onUpdate((e) => {
-      x.set(Math.max(-46, Math.min(46, e.translationX / 4)));
-      y.set(Math.max(-32, Math.min(32, -e.translationY / 5)));
-    })
-    .onFinalize(() => {
-      x.set(withTiming(0, { duration: 600, easing: EASE }));
-      y.set(withTiming(0, { duration: 600, easing: EASE }));
-    });
-  const st = useAnimatedStyle(() => ({ transform: [{ perspective: 700 }, { rotateY: `${x.value}deg` }, { rotateX: `${y.value}deg` }] }));
-  return (
-    <GestureDetector gesture={pan}>
-      <Animated.View style={[{ width: size, height: size, alignItems: "center", justifyContent: "center" }, st]}>{children}</Animated.View>
-    </GestureDetector>
   );
 }
 

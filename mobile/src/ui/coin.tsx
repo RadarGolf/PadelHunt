@@ -1,6 +1,8 @@
 import { router } from "expo-router";
+import { useRef, type ComponentRef } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { colors, fonts } from "@/theme";
+import { measureOnScreen } from "@/ui/grow";
 import { QUEST_COINS, QUEST_COINS_FULL } from "@/ui/questCoins";
 
 type Tier = "bronze" | "silver" | "gold" | null | undefined;
@@ -73,11 +75,11 @@ export function GlassCoin({
 /** What the full-screen coin viewer shows under the coin. */
 export type CoinView = { title: string; sub?: string | null; status?: string | null };
 
-/** Opens the full-screen coin viewer for a quest coin. */
-export function openCoin(slug: string, view: CoinView, locked?: boolean) {
+/** Opens the full-screen coin viewer for a quest coin. It grows from `from`, where the coin sits on screen. */
+export function openCoin(slug: string, view: CoinView, locked?: boolean, from?: { x: number; y: number; w: number } | null) {
   router.push({
     pathname: "/coin",
-    params: { slug, title: view.title, sub: view.sub ?? "", status: view.status ?? "", locked: locked ? "1" : "" },
+    params: { slug, title: view.title, sub: view.sub ?? "", status: view.status ?? "", locked: locked ? "1" : "", from: from ? [from.x, from.y, from.w].map(Math.round).join() : "" },
   });
 }
 
@@ -103,19 +105,28 @@ export function QuestCoin({
   label?: string;
   view?: CoinView;
 }) {
+  const spot = useRef<ComponentRef<typeof View>>(null);
   const art = (size >= BIG_COIN ? QUEST_COINS_FULL[slug] : undefined) ?? QUEST_COINS[slug];
   if (!art) return <GlassCoin size={size} locked={locked} label={label} />;
-  const img = <Image alt="" source={art} style={{ width: size, height: size, opacity: locked ? 0.35 : 1 }} resizeMode="contain" />;
+  const img = (
+    <View style={{ width: size, height: size, opacity: locked ? 0.35 : 1 }}>
+      {/* The small render is already in memory, so a coin growing out of a shelf is never blank while the big one loads. */}
+      {art !== QUEST_COINS[slug] ? <Image alt="" source={QUEST_COINS[slug]} style={{ position: "absolute", width: size, height: size }} resizeMode="contain" fadeDuration={0} /> : null}
+      <Image alt="" source={art} style={{ width: size, height: size }} resizeMode="contain" fadeDuration={0} />
+    </View>
+  );
   if (view) {
     return (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`View the ${view.title} coin`}
         hitSlop={6}
-        onPress={() => openCoin(slug, view, locked)}
-        style={({ pressed }) => [box(size), { opacity: pressed ? 0.8 : 1 }]}
+        onPress={() => measureOnScreen(spot, (at) => openCoin(slug, view, locked, at))}
+        style={({ pressed }) => [box(size), { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
       >
-        {img}
+        <View ref={spot} collapsable={false}>
+          {img}
+        </View>
       </Pressable>
     );
   }

@@ -192,7 +192,7 @@ export default function MeScreen() {
               </Pressable>
 
               {d.needsAddress ? (
-                <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/rewards", params: { tab: "prizes" } })} style={[s.row, { height: undefined, paddingVertical: 16, marginTop: 22, backgroundColor: colors.white }]}>
+                <Pressable accessibilityRole="button" onPress={() => router.push("/rewards")} style={[s.row, { height: undefined, paddingVertical: 16, marginTop: 22, backgroundColor: colors.white }]}>
                   <View style={{ flex: 1 }}>
                     <Txt v="h2" style={{ color: colors.black }}>
                       We have something to post you
@@ -212,7 +212,7 @@ export default function MeScreen() {
                 <View style={s.wall}>
                   {picked.map((b) => (
                     <View key={`b${b.id}`} style={s.coin}>
-                      <QuestCoin slug={b.slug} size={coin} label={initialsOf(b.name)} view={{ title: b.name, status: "In your showcase" }} />
+                      <QuestCoin slug={b.slug} size={coin} label={initialsOf(b.name)} view={{ title: b.name, status: "One of your favourites" }} />
                     </View>
                   ))}
                   {filler.map((c) => (
