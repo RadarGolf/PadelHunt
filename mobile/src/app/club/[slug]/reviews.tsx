@@ -75,7 +75,7 @@ function Reviews({ c }: { c: Club }) {
           )
         }
         renderItem={({ item: rv }) => (
-          <View style={{ padding: 16, borderRadius: 20, backgroundColor: "#111", borderWidth: 1, borderColor: "#262626", gap: 8 }}>
+          <View style={{ padding: 16, borderRadius: 20, backgroundColor: colors.panel, gap: 8 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 15, flex: 1 }} numberOfLines={1}>{rv.handle ?? rv.author ?? "A hunter"}</Txt>
               <Stars n={rv.overall} />

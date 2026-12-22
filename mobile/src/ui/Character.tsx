@@ -94,5 +94,5 @@ export function Balance({ coins }: { coins: number }) {
 
 const b = StyleSheet.create({
   pill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.panel2, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
-  text: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.white },
+  text: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
 });

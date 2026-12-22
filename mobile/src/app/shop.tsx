@@ -154,7 +154,7 @@ function Carousel({ items, w }: { items: { item: ShopItem; headline: string | nu
                 {item.name}
               </Txt>
               {item.brand ? <Txt style={{ color: colors.orange, fontFamily: fonts.bodyBold, fontSize: 13 }}>{item.brand}</Txt> : null}
-              <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 14 }}>{item.price} coins</Txt>
+              <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 14 }}>{item.price} coins</Txt>
               {ends_at ? <Txt v="small">{timeLeft(ends_at)} left</Txt> : null}
             </View>
           </Pressable>
@@ -190,15 +190,15 @@ function ItemCard({ item, w, owned, wished }: { item: ShopItem; w: Wardrobe; own
       ) : null}
       {item.brand || item.limited ? (
         <Txt style={s.tag} numberOfLines={1}>
-          {item.brand ?? "LIMITED"}
+          {item.brand ?? "Limited"}
           {item.limited && item.stock_left != null && !soldOut ? ` · ${item.stock_left} LEFT` : ""}
         </Txt>
       ) : null}
       <Txt numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 14 }}>
         {item.name}
       </Txt>
-      <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 12, color: owned ? colors.success : colors.grey }}>
-        {owned ? "OWNED" : soldOut ? "SOLD OUT" : `${item.price} COINS`}
+      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: owned ? colors.success : colors.grey }}>
+        {owned ? "Owned" : soldOut ? "Sold out" : `${item.price} coins`}
       </Txt>
     </Pressable>
   );
@@ -254,7 +254,7 @@ function CoinPacks({ products, per100, uid, coins, onBought }: { products: CoinP
             </View>
             {p.label ? <Txt style={s.packLabel}>{p.label.toUpperCase()}</Txt> : null}
             <View style={{ alignItems: "flex-end" }}>
-              <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 15 }}>{busy === p.product_id ? "…" : (live ?? pounds(price))}</Txt>
+              <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }}>{busy === p.product_id ? "…" : (live ?? pounds(price))}</Txt>
               {p.discount_pct && price < list ? <Txt style={s.strike}>{pounds(list)}</Txt> : null}
             </View>
           </Pressable>
@@ -277,8 +277,8 @@ const s = StyleSheet.create({
   card: { borderRadius: 16, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, padding: 10, gap: 3, overflow: "hidden" },
   rarity: { position: "absolute", left: 0, right: 0, top: 0, height: 3 },
   heart: { position: "absolute", top: 10, right: 10 },
-  tag: { fontFamily: fonts.monoMedium, fontSize: 10, color: colors.orange, letterSpacing: 1 },
+  tag: { fontFamily: fonts.bodySemi, fontSize: 10, color: colors.orange, letterSpacing: 0 },
   pack: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line },
-  packLabel: { fontFamily: fonts.monoMedium, fontSize: 10, color: colors.black, backgroundColor: colors.orange, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
-  strike: { fontFamily: fonts.mono, fontSize: 12, color: colors.grey, textDecorationLine: "line-through" },
+  packLabel: { fontFamily: fonts.bodySemi, fontSize: 10, color: colors.black, backgroundColor: colors.orange, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
+  strike: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.grey, textDecorationLine: "line-through" },
 });

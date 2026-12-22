@@ -54,7 +54,7 @@ function Sheet({ c }: { c: Club }) {
           ))}
         </View>
       </LinearGradient>
-      <View style={{ borderRadius: 20, backgroundColor: "#111", borderWidth: 1, borderColor: "#262626" }}>
+      <View style={{ borderRadius: 20, backgroundColor: colors.panel }}>
         {rows.map(([a, b], i) => (
           <View key={a} style={{ flexDirection: "row", alignItems: "center", padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
             <View style={{ flex: 1 }}>

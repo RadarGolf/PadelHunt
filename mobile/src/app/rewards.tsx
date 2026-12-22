@@ -148,7 +148,7 @@ export default function Rewards() {
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                   <Kicker style={{ color: colors.grey }}>{r.retailer}</Kicker>
                   <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 11, color: colors.grey, borderWidth: 1, borderColor: colors.grey, borderRadius: 6, paddingHorizontal: 6 }}>
-                    {r.state === "used" ? "USED" : "EXPIRED"}
+                    {r.state === "used" ? "Used" : "Expired"}
                   </Txt>
                 </View>
                 <Txt v="h2">{r.title}</Txt>

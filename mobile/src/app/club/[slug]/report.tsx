@@ -95,7 +95,7 @@ function Report({ c }: { c: Club }) {
           accessibilityLabel="Details"
           multiline
           maxLength={500}
-          style={{ minHeight: 110, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.greyDark, backgroundColor: "#111", color: colors.white, fontFamily: fonts.body, fontSize: 16, textAlignVertical: "top" }}
+          style={{ minHeight: 110, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.greyDark, backgroundColor: colors.panel2, color: colors.white, fontFamily: fonts.body, fontSize: 16, textAlignVertical: "top" }}
         />
         {msg ? <Txt style={{ color: colors.orange }}>{msg}</Txt> : null}
         <Button label="Send" busy={busy} disabled={!reason || (needsNote && note.trim().length < 3)} onPress={send} />

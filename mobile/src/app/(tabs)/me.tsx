@@ -13,6 +13,7 @@ import { CrownIcon } from "@/ui/icons";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { Glow } from "@/ui/fx";
 import { Bar, Button, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
+import { Ember } from "@/ui/light";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 
 export default function MeScreen() {
@@ -55,6 +56,7 @@ export default function MeScreen() {
   if (!session) {
     return (
       <View style={[s.fill, { paddingTop: insets.top + 12, paddingHorizontal: 16, gap: 16 }]}>
+        <Ember shift={0} />
         <Txt v="display">Me</Txt>
         <Panel style={{ gap: 12, alignItems: "center", paddingVertical: 28 }}>
           <QuestCoin slug="first-club" size={96} />
@@ -78,8 +80,10 @@ export default function MeScreen() {
   const towns = new Set((d?.collection ?? []).map((c) => c.town).filter(Boolean)).size;
 
   return (
+    <View style={s.fill}>
+    <Ember shift={0} />
     <ScrollView
-      style={s.fill}
+      style={{ flex: 1 }}
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_SPACE + insets.bottom + 24, paddingHorizontal: 16, gap: 14 }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
@@ -96,7 +100,7 @@ export default function MeScreen() {
           </View>
         )}
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt v="title" numberOfLines={1}>
+          <Txt v="title" style={{ fontSize: 23 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {name}
           </Txt>
           <Txt v="small">
@@ -118,7 +122,7 @@ export default function MeScreen() {
         </Pressable>
         {p && p.streak > 0 ? (
           <View style={s.streak}>
-            <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 11, color: colors.black }}>▲ WEEK {p.streak}</Txt>
+            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: colors.black }}>Week {p.streak}</Txt>
           </View>
         ) : null}
       </View>
@@ -222,10 +226,10 @@ export default function MeScreen() {
           </Animated.View>
 
           <Animated.View entering={rise(120)} style={{ flexDirection: "row", gap: 10 }}>
-            <Stat label="COINS" value={String(p.coins)} />
-            <Stat label="BADGES" value={String(d.showcase.length)} />
-            <Stat label="CROWNS" value={String(crownWins)} />
-            <Stat label="REWARDS" value={String(d.rewards.length)} onPress={() => router.push("/rewards")} />
+            <Stat label="Coins" value={String(p.coins)} />
+            <Stat label="Badges" value={String(d.showcase.length)} />
+            <Stat label="Crowns" value={String(crownWins)} />
+            <Stat label="Rewards" value={String(d.rewards.length)} onPress={() => router.push("/rewards")} />
           </Animated.View>
 
           {d.passes.length ? (
@@ -312,6 +316,7 @@ export default function MeScreen() {
         </>
       ) : null}
     </ScrollView>
+    </View>
   );
 }
 

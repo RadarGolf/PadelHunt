@@ -39,5 +39,5 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.orange,
   },
-  count: { color: colors.white, fontFamily: fonts.monoMedium, fontSize: 10, lineHeight: 14 },
+  count: { color: colors.white, fontFamily: fonts.bodySemi, fontSize: 10, lineHeight: 14 },
 });

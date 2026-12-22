@@ -225,7 +225,7 @@ export default function ItemScreen() {
           </View>
         )}
         {!owned && onSale && canShop ? (
-          <Txt style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.greyDim, textAlign: "center" }}>
+          <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.greyDim, textAlign: "center" }}>
             Coins can&apos;t be refunded once spent.
           </Txt>
         ) : null}

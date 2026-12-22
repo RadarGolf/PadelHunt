@@ -63,7 +63,7 @@ export default function ProIntro() {
             <Glow size={260} opacity={0.18} style={{ alignSelf: "center", top: 20 }} />
             <View style={[s.card, s.proCard]}>
               <View style={s.badge}>
-                <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 9, letterSpacing: 1.5, color: colors.black }}>UNLOCKS PRIZES</Txt>
+                <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: colors.black }}>Unlocks prizes</Txt>
               </View>
               <Kicker style={{ color: colors.gold }}>Hunter Pro</Kicker>
               <Txt style={[s.price, { color: colors.gold }]}>
@@ -114,7 +114,7 @@ function Line({ children, ok, gold, mark }: { children: ReactNode; ok?: boolean;
     <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
       <View style={{ width: 16, alignItems: "center", paddingTop: 1 }}>
         {mark ? (
-          <Txt style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.grey }}>{mark}</Txt>
+          <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.grey }}>{mark}</Txt>
         ) : ok ? (
           <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: gold ? colors.gold : colors.orange }}>✓</Txt>
         ) : (

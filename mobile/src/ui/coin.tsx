@@ -55,7 +55,7 @@ export function GlassCoin({
           numberOfLines={1}
           adjustsFontSizeToFit
           style={{
-            fontFamily: fonts.display,
+            fontFamily: fonts.heavy,
             fontSize: size * (label.length > 2 ? 0.2 : 0.3),
             color: locked ? colors.grey : colors.orangeHot,
             maxWidth: size * 0.56,
@@ -135,7 +135,7 @@ export function MetalCoin({ size = 72, tier, initials, blur }: { size?: number; 
       {initials && !blur ? (
         <Text
           style={{
-            fontFamily: fonts.display,
+            fontFamily: fonts.heavy,
             fontSize: size * 0.24,
             color: ink,
             opacity: 0.85,

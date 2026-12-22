@@ -18,15 +18,17 @@ import { colors, fonts, gradient, radius } from "@/theme";
 
 /* ---------- type ---------- */
 
-type Variant = "display" | "title" | "h2" | "body" | "small" | "kicker" | "mono";
+type Variant = "display" | "win" | "title" | "h2" | "body" | "small" | "kicker" | "mono";
 const T: Record<Variant, TextStyle> = {
-  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: colors.white },
-  title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: colors.white },
-  h2: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 23, color: colors.white },
+  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 37, letterSpacing: -1.2, color: colors.white },
+  /** Wins and passes only. */
+  win: { fontFamily: fonts.win, fontSize: 25, lineHeight: 32, letterSpacing: -1.2, textTransform: "uppercase", color: colors.white },
+  title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.8, color: colors.white },
+  h2: { fontFamily: fonts.bodySemi, fontSize: 18, lineHeight: 23, letterSpacing: -0.3, color: colors.white },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.white },
-  small: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.grey },
-  kicker: { fontFamily: fonts.monoMedium, fontSize: 11, letterSpacing: 1.6, color: colors.orange },
-  mono: { fontFamily: fonts.mono, fontSize: 13, color: colors.grey },
+  small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.grey },
+  kicker: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 19, color: colors.sand },
+  mono: { fontFamily: fonts.bodyMedium, fontSize: 14, fontVariant: ["tabular-nums"], color: colors.grey },
 };
 
 /**
@@ -37,16 +39,16 @@ export function Txt({ v = "body", style, ...rest }: TextProps & { v?: Variant })
   const own = StyleSheet.flatten(style) ?? {};
   const merged = { ...T[v], ...own };
   if (own.fontSize && own.lineHeight == null && merged.fontSize) {
-    const display = merged.fontFamily === fonts.display;
-    merged.lineHeight = Math.ceil(merged.fontSize * (display ? 1.22 : 1.35));
+    const display = v === "display" || v === "title" || (own.fontFamily === fonts.display && merged.fontSize >= 20);
+    merged.lineHeight = Math.ceil(merged.fontSize * (merged.fontFamily === fonts.win ? 1.3 : display ? 1.12 : 1.35));
   }
   return <Text {...rest} style={merged} />;
 }
 
-/** Small mono label above a section, spaced out like the wireframes. */
+/** Small label above a section. */
 export const Kicker = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => (
   <Txt v="kicker" style={style}>
-    {typeof children === "string" ? children.toUpperCase() : children}
+    {children}
   </Txt>
 );
 
@@ -68,11 +70,8 @@ export const tap = (kind: "light" | "medium" | "heavy" | "success" = "light") =>
 /* ---------- buttons ---------- */
 
 /**
- * Primary button face, option B "Soft glow" (Sam, 7 Dec): a smooth fade from a slightly brighter
- * top edge into brand orange, no hard highlight line. Pressed goes a shade darker.
+ * Main buttons are plain white (design overhaul, Sam 21 Dec), so the orange is kept for light and for Scan.
  */
-const BTN_FACE = ["#F26A12", colors.orange, "#D94A02"] as const;
-const BTN_PRESSED = ["#D94A02", "#C94500"] as const;
 
 export function Button({
   label,
@@ -126,24 +125,13 @@ export function Button({
       }}
       style={({ pressed }) => [
         s.btn,
-        kind === "primary" && (pressed ? s.btnGlowPressed : s.btnGlow),
+        kind === "primary" && { backgroundColor: pressed ? "#DCD6D2" : colors.white },
         kind === "secondary" && s.btnSecondary,
         { opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
         style,
       ]}
     >
-      {({ pressed }) => (
-        <>
-          {kind === "primary" ? (
-            <LinearGradient
-              colors={pressed ? BTN_PRESSED : BTN_FACE}
-              locations={pressed ? undefined : [0, 0.55, 1]}
-              style={[StyleSheet.absoluteFill, { borderRadius: radius.md }]}
-            />
-          ) : null}
-          {inner}
-        </>
-      )}
+      {inner}
     </Pressable>
   );
 }
@@ -204,7 +192,7 @@ export function Ring({ value, size = 40, stroke = 4, label }: { value: number; s
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      {label ? <Text style={{ fontFamily: fonts.monoMedium, fontSize: 10, color: colors.white }}>{label}</Text> : null}
+      {label ? <Text style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: colors.white }}>{label}</Text> : null}
     </View>
   );
 }
@@ -235,7 +223,7 @@ export function Loading() {
 
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <Panel style={{ gap: 10, borderColor: "rgba(193,8,1,0.5)" }}>
+    <Panel style={{ gap: 10, backgroundColor: "#2A0D0A" }}>
       <Txt v="h2">Couldn&apos;t load this</Txt>
       <Txt v="small">{message}</Txt>
       {onRetry ? <Button kind="secondary" label="Try again" onPress={onRetry} /> : null}
@@ -252,40 +240,22 @@ const s = StyleSheet.create({
     paddingHorizontal: 22,
     overflow: "visible",
   },
-  btnGlow: {
-    shadowColor: colors.orange,
-    shadowOpacity: 0.38,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
-  },
-  btnGlowPressed: {
-    shadowColor: colors.orange,
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
-  btnSecondary: { backgroundColor: colors.panel2, borderWidth: 1, borderColor: "rgba(249,249,249,0.14)" },
+  btnSecondary: { backgroundColor: "#2F2825" },
   btnInner: { flexDirection: "row", alignItems: "center", gap: 10 },
-  btnText: { fontFamily: fonts.bodyBold, fontSize: 17, letterSpacing: 0.2 },
+  btnText: { fontFamily: fonts.bodySemi, fontSize: 17, letterSpacing: -0.2 },
   panel: {
     backgroundColor: colors.panel,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 16,
+    padding: 18,
   },
-  panelGlow: { borderColor: "rgba(232,80,2,0.45)", shadowColor: colors.orange, shadowOpacity: 0.25, shadowRadius: 20 },
+  panelGlow: { backgroundColor: "#2A120A" },
   chip: {
     paddingHorizontal: 14,
-    height: 36,
+    height: 40,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: "rgba(249,249,249,0.16)",
-    backgroundColor: "rgba(14,14,14,0.92)",
+    backgroundColor: "rgba(38,31,28,0.94)",
     justifyContent: "center",
   },
-  chipOn: { backgroundColor: colors.orange, borderColor: colors.orange },
+  chipOn: { backgroundColor: colors.white },
   chipText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white },
 });

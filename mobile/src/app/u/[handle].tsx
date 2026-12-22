@@ -201,7 +201,7 @@ function Full({ p, myHead, top, bottom, onChange }: { p: PlayerPage; myHead: str
           </View>
         )}
         <View style={[s.levelRing, { borderColor: accent, top: top + 56 }]} accessibilityLabel={`Level ${p.level ?? 1}`}>
-          <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 9, letterSpacing: 1, color: colors.grey }}>LVL</Txt>
+          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 9, letterSpacing: 0, color: colors.grey }}>LVL</Txt>
           <Txt style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 22, color: colors.white }}>{p.level ?? 1}</Txt>
         </View>
       </View>
@@ -211,7 +211,7 @@ function Full({ p, myHead, top, bottom, onChange }: { p: PlayerPage; myHead: str
           <Txt v="display" style={{ textAlign: "center" }}>{nameOf(p)}</Txt>
           {p.pro ? (
             <View style={s.proTag}>
-              <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 1.5, color: colors.black }}>PRO</Txt>
+              <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 10, letterSpacing: 0, color: colors.black }}>PRO</Txt>
             </View>
           ) : null}
         </View>

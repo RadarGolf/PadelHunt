@@ -67,7 +67,7 @@ export function Podium({ rows, figures, size = 1, min }: { rows: CrownRow[]; fig
               {r && size >= 0.8 ? (
                 <>
                   <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: st.text }} numberOfLines={1}>{r.me ? "you" : r.handle}</Txt>
-                  <Txt style={{ fontFamily: fonts.mono, fontSize: 11, color: st.text }}>{r.visits} scans</Txt>
+                  <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 11, color: st.text }}>{r.visits} scans</Txt>
                 </>
               ) : null}
             </LinearGradient>

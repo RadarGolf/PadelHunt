@@ -5,7 +5,7 @@ import Animated, { FadeOutDown } from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getCollection, getNotifications, getPins, getRecentScans, getUnseenCrownWin, markNotificationsRead, timeLeft, useLoad, type Pin } from "@/lib/data";
+import { boostNow, getBoosts, getCollection, getNotifications, getPins, getRecentScans, getUnseenCrownWin, markNotificationsRead, timeLeft, useLoad, type Pin } from "@/lib/data";
 import { clubsInPlace, kmToMiles, placeHint, searchClubs, searchPlaces, type Place, type PlaceRow, type Ranked } from "@/lib/places";
 import UK_PLACES from "@/lib/uk-places.json";
 import { askLocation, metres, miles, sharePins, useFix } from "@/lib/where";
@@ -79,6 +79,8 @@ export default function MapScreen() {
   const [hunt, setHunt] = useState<Hunt | null>(null);
   const [view, setView] = useState<"list" | "map">("list");
   const scans = useLoad(() => getRecentScans().catch(() => new Map<number, number>()));
+  const boosts = useLoad(() => getBoosts().catch(() => []));
+  const boosted = useMemo(() => new Set((boosts.data ?? []).filter((b) => boostNow(boosts.data, b.slug)).map((b) => b.slug)), [boosts.data]);
   const tiers = useMemo(() => new Map((coll.data ?? []).filter((c) => c.tier).map((c) => [c.clubId, c.tier as Tier])), [coll.data]);
   const placeHits = useMemo(
     () => searchPlaces(q, PLACES).map((p) => ({ place: p, count: clubsInPlace(p, all).results.length })),
@@ -383,6 +385,7 @@ export default function MapScreen() {
           from={hunt.kind === "place" ? hunt.place.name : null}
           results={results}
           tiers={tiers}
+          boosted={boosted}
           filter={filter}
           onFilter={setFilter}
           onBack={endHunt}
@@ -392,7 +395,6 @@ export default function MapScreen() {
             if (hunt.kind === "text" && first) flyTo(first.lat, first.lng, 0.3);
             setView("map");
           }}
-          onOpen={(p) => router.push({ pathname: "/club/[slug]", params: { slug: p.slug } })}
         />
       ) : null}
     </View>

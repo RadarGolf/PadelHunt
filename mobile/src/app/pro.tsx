@@ -202,7 +202,7 @@ export default function ProScreen() {
                     borderColor: "rgba(249,249,249,0.14)",
                     color: colors.white,
                     paddingHorizontal: 14,
-                    fontFamily: fonts.mono,
+                    fontFamily: fonts.bodyMedium,
                     fontSize: 16,
                     letterSpacing: 2,
                   }}

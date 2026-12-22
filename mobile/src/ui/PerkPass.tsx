@@ -39,7 +39,7 @@ export function PerkPass({ title, details, club }: { title: string; details?: st
     <View style={s.ticket} accessible accessibilityLabel={`Club perk: ${title}. Live pass, ${now}. Show at the desk.`}>
       <View style={{ flex: 1, padding: 16, gap: 4 }}>
         <Kicker style={{ color: colors.black }}>{club ? `Club perk · ${club}` : "Club perk"}</Kicker>
-        <Txt style={{ fontFamily: fonts.display, fontSize: 20, color: colors.black }}>{title}</Txt>
+        <Txt v="win" style={{ fontSize: 17, letterSpacing: -0.6, color: colors.black }}>{title}</Txt>
         {details ? <Txt style={{ color: colors.black, fontSize: 13 }}>{details}</Txt> : null}
         <View style={s.live}>
           <View style={s.dot} />

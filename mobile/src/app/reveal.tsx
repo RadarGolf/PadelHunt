@@ -243,7 +243,7 @@ function WinReveal({ r, msg, slug, done }: { r: Win; msg: ScanMessage; slug: str
             {landed ? (
               <Animated.View entering={rise(50)} style={{ alignItems: "center", gap: 6 }}>
                 <Kicker>{first ? `Club ${r.collection_count}` : "Welcome back"}</Kicker>
-                <Txt v="display" style={{ textAlign: "center" }}>{r.club}</Txt>
+                <Txt v="win" style={{ textAlign: "center" }}>{r.club}</Txt>
                 {r.flagged ? <Txt v="small" style={{ textAlign: "center" }}>We&apos;ll double-check this one, as you got here very fast.</Txt> : null}
               </Animated.View>
             ) : null}
@@ -272,7 +272,7 @@ function Stamp({ label }: { label: string }) {
   const st = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ scale: 0.96 + v.value * 0.04 }, { rotate: "-6deg" }] }));
   return (
     <Animated.View style={[s.stamp, st]}>
-      <Txt style={{ fontFamily: fonts.display, fontSize: 18, color: colors.black }}>{label}</Txt>
+      <Txt v="win" style={{ fontSize: 15, letterSpacing: 0, color: colors.black }}>{label}</Txt>
     </Animated.View>
   );
 }
@@ -290,7 +290,7 @@ function BeatBody({ beat }: { beat: Exclude<RevealBeat, { kind: "club" | "summar
           </View>
           <View style={{ alignItems: "center", gap: 6 }}>
             <Kicker>{q.badge_tier ? `${q.badge_tier} quest` : "Quest done"}</Kicker>
-            <Txt v="display" style={{ textAlign: "center" }}>{q.title}</Txt>
+            <Txt v="win" style={{ textAlign: "center" }}>{q.title}</Txt>
             {q.badge ? <Txt style={{ textAlign: "center", color: colors.white }}>Badge: {q.badge}</Txt> : null}
           </View>
         </>
@@ -306,7 +306,7 @@ function BeatBody({ beat }: { beat: Exclude<RevealBeat, { kind: "club" | "summar
           </View>
           <View style={{ alignItems: "center", gap: 6 }}>
             <Kicker style={{ color: tierColor(q.tier) }}>Next step reached</Kicker>
-            <Txt v="display" style={{ textAlign: "center" }}>{q.title}</Txt>
+            <Txt v="win" style={{ textAlign: "center" }}>{q.title}</Txt>
           </View>
         </>
       );
@@ -341,7 +341,7 @@ function XpBeat({ xp, level }: { xp: number; level: number | null }) {
         <Animated.View entering={rise(700)} style={{ width: "100%" }}>
           <Panel glow style={{ alignItems: "center", gap: 4 }}>
             <Kicker>Level up</Kicker>
-            <Txt v="display">Level {level}</Txt>
+            <Txt v="win">Level {level}</Txt>
           </Panel>
         </Animated.View>
       ) : null}
