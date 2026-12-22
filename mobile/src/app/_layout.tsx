@@ -98,7 +98,8 @@ export default function RootLayout() {
               <Stack.Screen name="showcase" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="character" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="shop" options={{ animation: "slide_from_right" }} />
-              <Stack.Screen name="item/[id]" options={{ animation: "slide_from_bottom" }} />
+              <Stack.Screen name="brand/[slug]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="item/[id]" options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" }, gestureEnabled: false }} />
               <Stack.Screen name="review/[slug]" options={{ animation: "slide_from_bottom" }} />
             </Stack>
             <GrowLayer />

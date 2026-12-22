@@ -181,6 +181,41 @@ export async function removeFeatured(_: FormState, form: FormData): Promise<Form
   return { ok: true, message: "Removed from the carousel." };
 }
 
+/** Adds a brand store, or saves the one with this id. */
+export async function saveBrand(_: FormState, form: FormData): Promise<FormState> {
+  await requireStaff(["editor"]);
+  const id = text(form, "id") ? Number(form.get("id")) : null;
+  const name = text(form, "name");
+  const colour = text(form, "colour");
+  const headline = text(form, "headline");
+  const about = text(form, "about");
+  if (name.length < 2 || name.length > 60) return { error: "The brand name should be 2 to 60 characters." };
+  if (!/^#[0-9a-f]{6}$/i.test(colour)) return { error: "Pick the brand's colour." };
+  if (headline && (headline.length < 2 || headline.length > 40)) return { error: "Keep the headline to 40 characters." };
+  if (about && (about.length < 2 || about.length > 160)) return { error: "Keep the line about them to 160 characters." };
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  if (slug.length < 2) return { error: "The name needs at least two letters or numbers." };
+  const fields = {
+    name,
+    colour,
+    headline: headline || null,
+    about: about || null,
+    sort: whole(text(form, "sort")) || 0,
+    active: form.get("active") === "on",
+  };
+  const supabase = await createClient();
+  // The address stays put when a store is renamed, so links to it keep working.
+  const { error } = id
+    ? await supabase.from("shop_brands").update(fields).eq("id", id)
+    : await supabase.from("shop_brands").insert({ ...fields, slug });
+  if (error) return { error: friendlyError(error, "Couldn't save the store. Is there already one with that name?") };
+  refresh();
+  return { ok: true, message: `${name} saved.` };
+}
+
 /** Sets or clears the item prize for a quest or a level. */
 export async function setPrize(_: FormState, form: FormData): Promise<FormState> {
   await requireStaff(["editor"]);

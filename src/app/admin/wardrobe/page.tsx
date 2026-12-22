@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { SLOT_LABEL, type Slot } from "@/lib/wardrobe";
-import { addFeatured, addItem, removeFeatured, setPrize } from "./actions";
+import { addFeatured, addItem, removeFeatured, saveBrand, setPrize } from "./actions";
 import { ItemFields, input, select } from "./fields";
 
 const SOURCE_LABEL: Record<string, string> = { starter: "Starter", shop: "Shop", prize: "Prize" };
@@ -14,7 +14,7 @@ const day = (v: string | null) =>
 async function Wardrobe() {
   await requireStaff(["editor"]);
   const supabase = await createClient();
-  const [{ data: items }, { data: featured }, { data: quests }, { data: levelItems }, { data: art }] = await Promise.all([
+  const [{ data: items }, { data: featured }, { data: quests }, { data: levelItems }, { data: art }, { data: brands }] = await Promise.all([
     supabase
       .from("items")
       .select("id, name, slot, build, gender, source, rarity, price_coins, brand, limited, stock, active, available_until")
@@ -26,6 +26,7 @@ async function Wardrobe() {
     supabase.from("quests").select("id, title, prize_item_id").order("title"),
     supabase.from("level_items").select("level, item_id").order("level"),
     supabase.from("item_art").select("item_id, path"),
+    supabase.from("shop_brands").select("id, name, headline, about, colour, sort, active").order("sort").order("id"),
   ]);
   const all = items ?? [];
   const name = new Map(all.map((i) => [i.id, i.name]));
@@ -141,6 +142,28 @@ async function Wardrobe() {
       </section>
 
       <section className="flex max-w-3xl flex-col gap-3 rounded-lg border border-cream/10 p-4">
+        <h2 className="font-semibold">Brand stores</h2>
+        <p className="text-sm text-cream/60">
+          Each live brand gets a window at the front of the Shop and its own page, lit in its colour, with the
+          player&apos;s hunter wearing the look. A store appears once an item on sale carries the same brand name.
+        </p>
+        {(brands ?? []).map((b) => (
+          <details key={b.id} className="border-t border-cream/5 pt-2 text-sm">
+            <summary className="cursor-pointer">
+              <span className="font-medium">{b.name}</span>{" "}
+              <span className="text-cream/50">
+                {b.active ? "Live" : "Off"} · items switched on:{" "}
+                {shopItems.filter((i) => i.active && i.brand?.trim().toLowerCase() === b.name.trim().toLowerCase()).length}
+              </span>
+            </summary>
+            <BrandForm brand={b} />
+          </details>
+        ))}
+        <h3 className="mt-2 text-sm font-semibold">Add a brand</h3>
+        <BrandForm />
+      </section>
+
+      <section className="flex max-w-3xl flex-col gap-3 rounded-lg border border-cream/10 p-4">
         <h2 className="font-semibold">Item prizes</h2>
         <p className="text-sm text-cream/60">
           Hunter Pro players get these when they reach the level or finish the quest. Free players see them greyed out
@@ -180,6 +203,36 @@ async function Wardrobe() {
         </div>
       </section>
     </>
+  );
+}
+
+type Brand = {
+  id: number;
+  name: string;
+  headline: string | null;
+  about: string | null;
+  colour: string;
+  sort: number;
+  active: boolean;
+};
+
+function BrandForm({ brand }: { brand?: Brand }) {
+  return (
+    <ActionForm action={saveBrand} submit={brand ? "Save store" : "Add store"} className="mt-3 grid gap-3 md:grid-cols-2">
+      {brand && <input type="hidden" name="id" value={brand.id} />}
+      <input name="name" required minLength={2} maxLength={60} defaultValue={brand?.name} placeholder="Brand name" aria-label="Brand name" className={input} />
+      <input name="headline" maxLength={40} defaultValue={brand?.headline ?? ""} placeholder="Window headline, e.g. The Summer Drop" aria-label="Window headline" className={input} />
+      <input name="about" maxLength={160} defaultValue={brand?.about ?? ""} placeholder="One line about them" aria-label="One line about them" className={input} />
+      <input name="sort" type="number" defaultValue={brand?.sort} placeholder="Order (low first)" aria-label="Order" className={input} />
+      <label className="flex items-center gap-2 text-sm">
+        <input name="colour" type="color" defaultValue={brand?.colour ?? "#1f8f8a"} />
+        Brand colour
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input name="active" type="checkbox" defaultChecked={brand?.active} />
+        Live in the Shop
+      </label>
+    </ActionForm>
   );
 }
 

@@ -1639,6 +1639,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"shop_brands": {
+                  Row: {
+                    "about": string | null,"active": boolean,"colour": string,"created_at": string,"headline": string | null,"id": number,"name": string,"slug": string,"sort": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about"?: string | null,"active"?: boolean,"colour": string,"created_at"?: string,"headline"?: string | null,"id"?: never,"name": string,"slug": string,"sort"?: number
+                  }
+                  Update: {
+                    "about"?: string | null,"active"?: boolean,"colour"?: string,"created_at"?: string,"headline"?: string | null,"id"?: never,"name"?: string,"slug"?: string,"sort"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"shop_featured": {
                   Row: {
                     "ends_at": string | null,"headline": string | null,"id": number,"item_id": number,"sort": number,"starts_at": string | null

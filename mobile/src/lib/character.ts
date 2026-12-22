@@ -248,8 +248,8 @@ export const SLOT_BOX: Record<Slot, { cx: number; cy: number; size: number }> = 
   bottoms: { cx: 0.52, cy: 0.97, size: 0.5 },
   socks: { cx: 0.52, cy: 1.53, size: 0.86 },
   shoes: { cx: 0.53, cy: 1.64, size: 0.86 },
-  headwear: { cx: 0.56, cy: 0.15, size: 0.46 },
-  glasses: { cx: 0.52, cy: 0.26, size: 0.46 },
+  headwear: { cx: 0.56, cy: 0.23, size: 0.46 },
+  glasses: { cx: 0.52, cy: 0.33, size: 0.46 },
   wrist: { cx: 0.24, cy: 0.88, size: 0.22 },
   racket: { cx: 0.28, cy: 1.16, size: 0.62 },
 };
@@ -281,6 +281,13 @@ export function wearing(look: Look, item: Item, w?: Pick<Wardrobe, "byId" | "sta
   return { ...look, worn: { ...look.worn, [item.slot]: item.id } };
 }
 
+/** Puts several items on at once, such as a brand's whole look. */
+export const dressedIn = (w: Pick<Wardrobe, "byId" | "starters">, look: Look, ids: number[]): Look =>
+  ids.reduce((l, id) => {
+    const item = w.byId.get(id);
+    return item && fits(w, item, l.body) ? wearing(l, item, w) : l;
+  }, look);
+
 /** For trying on an item made for the other gender: the look on a body that fits it. */
 export function lookFor(w: Pick<Wardrobe, "byId" | "starters" | "items">, look: Look, item: Item): Look {
   if (item.slot === "body" || !item.gender || fits(w, item, look.body)) return look;
@@ -307,6 +314,8 @@ export type ShopItem = {
 
 export type CoinProduct = { product_id: string; kind: "pack" | "item"; coins: number; discount_pct: number | null; label: string | null };
 
+export type ShopBrand = { slug: string; name: string; headline: string | null; about: string | null; colour: string };
+
 export type ShopState = {
   can_shop: boolean;
   enabled: boolean;
@@ -314,12 +323,14 @@ export type ShopState = {
   items: ShopItem[];
   featured: { item_id: number; headline: string | null; ends_at: string | null }[];
   products: CoinProduct[];
+  brands: ShopBrand[];
 };
 
 export async function getShop(): Promise<ShopState> {
   const { data, error } = await supabase.rpc("shop_state");
   if (error) throw new Error("Couldn't open the Shop.");
-  return data as unknown as ShopState;
+  const shop = data as unknown as ShopState;
+  return { ...shop, brands: shop.brands ?? [] };
 }
 
 export type BuyStatus = "bought" | "already_owned" | "not_pro" | "not_enough_coins" | "sold_out" | "unavailable";
@@ -338,13 +349,6 @@ export const pounds = (pence: number) => {
 export const coinsToPence = (coins: number, per100: number) => Math.round((coins * per100) / 100);
 export const packPence = (coins: number, per100: number, pct: number | null) =>
   Math.round(coinsToPence(coins, per100) * (1 - Math.min(Math.max(pct ?? 0, 0), 90) / 100));
-
-export const RARITY_COLOUR: Record<Rarity, string> = {
-  common: "#A7A7A7",
-  rare: "#4DA3FF",
-  epic: "#B46CFF",
-  legendary: "#F6B10A",
-};
 
 export async function getCoins(userId: string): Promise<number> {
   const { data } = await supabase.from("player_progress").select("coins").eq("user_id", userId).maybeSingle();

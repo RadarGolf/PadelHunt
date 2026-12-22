@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useEffect } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, {
@@ -99,4 +100,9 @@ export function PulseRing({
       ]}
     />
   );
+}
+
+/** Fades whatever is behind it into a solid colour towards the bottom. Fills its parent unless told otherwise. */
+export function Fade({ colour, style }: { colour: string; style?: ViewStyle }) {
+  return <LinearGradient pointerEvents="none" colors={[`${colour}00`, colour]} locations={[0, 0.72]} style={[{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }, style]} />;
 }

@@ -3,6 +3,9 @@ export type Tint = { light: string; mid: string; deep: string };
 
 export const EMBER_TINT: Tint = { light: "#FF9347", mid: "#E85002", deep: "#8F0C02" };
 
+/** The quiet light behind Shop items that don't belong to a brand's store. */
+export const SHELF_TINT: Tint = { light: "#CDBFB4", mid: "#6D5F57", deep: "#2E2623" };
+
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
 const hex = (c: number[]) => `#${c.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("")}`;
 const mix = (a: number[], b: number[], t: number) => a.map((n, i) => n + (b[i]! - n) * t);
@@ -23,3 +26,6 @@ export function tintFrom(colour: string | null | undefined): Tint {
   for (let t = 0; whiteContrast(hex(mid)) < 4.5 && t < 1; t += 0.05) mid = mix(base, [0, 0, 0], t);
   return { light: hex(mix(base, [255, 255, 255], 0.45)), mid: hex(mid), deep: hex(mix(mid, [0, 0, 0], 0.55)) };
 }
+
+/** The near-black a colour falls away to, for the ground of a page lit in it. */
+export const floorOf = (t: Tint) => hex(mix(rgb(t.deep), [5, 4, 4], 0.72));

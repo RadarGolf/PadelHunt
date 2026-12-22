@@ -84,7 +84,7 @@ export function ItemFields({ item = {} }: { item?: ItemValues }) {
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Brand (shows a brand tag)
+        Brand (typed as in Brand stores, so it joins that store)
         <input name="brand" defaultValue={item.brand ?? ""} maxLength={60} className={input} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
