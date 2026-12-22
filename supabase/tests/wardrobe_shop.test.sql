@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(44);
 
 -- e1 = free player, e2 = Pro player, e3 = a stranger.
 insert into auth.users (id, email) values
@@ -78,6 +78,11 @@ select throws_ok($$ select public.save_look(jsonb_build_object(
 select throws_ok($$ select public.save_look(jsonb_build_object(
   'body', pg_temp.item('body-athletic-male'), 'skin', 'green', 'hair_colour', 'jet-black', 'eye_colour', 'blue')) $$,
   '22023', null, 'colours not on the list are refused');
+select throws_ok($$ select public.save_look(jsonb_build_object(
+  'body', pg_temp.item('body-athletic-male'), 'skin', 'caramel', 'hair_colour', 'jet-black', 'eye_colour', 'light-blue')) $$,
+  '22023', 'Pick a colour from the list', 'light blue eyes are retired');
+select results_eq($$ select code from public.character_colours where kind = 'eye' and active order by sort $$,
+  $$ values ('dark-brown'), ('green'), ('blue') $$, 'eyes come in brown, green and blue');
 select throws_ok($$ select public.set_look_pictures('00000000-0000-0000-0000-0000000000e1/a.png', '00000000-0000-0000-0000-0000000000e1/b.png') $$,
   '42501', null, 'pictures must be in your own folder');
 select lives_ok($$ select public.set_look_pictures('00000000-0000-0000-0000-0000000000e2/full.png', '00000000-0000-0000-0000-0000000000e2/head.png') $$,
