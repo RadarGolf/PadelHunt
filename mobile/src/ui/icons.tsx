@@ -122,3 +122,15 @@ export const CheckIcon = ({ size = 20, color }: P) => (
     <Path d="M5 12.5 10 17.5 19.5 7" />
   </Svg>
 );
+export const ShuffleIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M17 3l4 4-4 4M3 17h3.5c1.5 0 2.7-.8 3.5-2l4-6c.8-1.2 2-2 3.5-2H21M17 13l4 4-4 4M3 7h3.5c1.3 0 2.4.6 3.2 1.5M14 15.5c.8.9 2 1.5 3.3 1.5H21" />
+  </Svg>
+);
+export const MoreIcon = ({ size = 22, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle cx="5" cy="12" r="1.9" fill={color} />
+    <Circle cx="12" cy="12" r="1.9" fill={color} />
+    <Circle cx="19" cy="12" r="1.9" fill={color} />
+  </Svg>
+);

@@ -7,11 +7,11 @@ export { LAYERS, type Art } from "./layers";
 
 /** Expressions every face part and beard is drawn in (the mouth follows the expression). */
 export const EXPRESSIONS = [
-  { key: "neutral", label: "Neutral" },
+  { key: "neutral", label: "Calm" },
   { key: "happy", label: "Happy" },
   { key: "cheeky", label: "Cheeky" },
   { key: "focused", label: "Focused" },
-  { key: "celebrating", label: "Celebrating" },
+  { key: "celebrating", label: "Winning" },
   { key: "shocked", label: "Shocked" },
 ] as const;
 
@@ -32,13 +32,24 @@ export const SLOT_LABEL: Record<Slot, string> = {
   headwear: "Headwear", glasses: "Glasses", wrist: "Wrist", racket: "Rackets",
 };
 
-/** Studio tabs (wireframe board 1). */
-export const TABS: { key: string; label: string; slots: Slot[] }[] = [
-  { key: "body", label: "Body", slots: ["body"] },
-  { key: "face", label: "Face", slots: ["eyes", "brows", "nose", "mouth", "mark", "beard"] },
-  { key: "hair", label: "Hair", slots: ["hair"] },
-  { key: "clothes", label: "Clothes", slots: ["top", "bottoms", "socks", "shoes"] },
-  { key: "kit", label: "Kit", slots: ["headwear", "glasses", "wrist", "racket"] },
+/**
+ * Studio tabs. Each one is a single shelf; where it holds two kinds of thing, they follow on from each other.
+ * `near` brings the hunter up close, for faces and hair.
+ */
+export type StudioTab = { key: string; label: string; slots: Slot[]; near?: boolean; colour?: Colour["kind"] };
+export const TABS: StudioTab[] = [
+  { key: "hair", label: "Hair", slots: ["hair"], near: true, colour: "hair" },
+  { key: "mood", label: "Face", slots: [], near: true },
+  { key: "eyes", label: "Eyes", slots: ["eyes", "brows"], near: true, colour: "eye" },
+  { key: "nose", label: "Nose and freckles", slots: ["nose", "mark"], near: true },
+  { key: "beard", label: "Beard", slots: ["beard"], near: true },
+  { key: "body", label: "Body", slots: ["body"], colour: "skin" },
+  { key: "tops", label: "Tops", slots: ["top"] },
+  { key: "bottoms", label: "Bottoms", slots: ["bottoms"] },
+  { key: "shoes", label: "Shoes", slots: ["shoes", "socks"] },
+  { key: "hats", label: "Hats", slots: ["headwear"], near: true },
+  { key: "glasses", label: "Glasses", slots: ["glasses"], near: true },
+  { key: "kit", label: "Kit", slots: ["racket", "wrist"] },
 ];
 
 /** Slots a player can leave empty. Everything else always has something on. */
@@ -372,6 +383,18 @@ export async function getPrizeSources(itemId: number): Promise<string[]> {
     supabase.from("level_items").select("level").eq("item_id", itemId),
   ]);
   return [...(l.data ?? []).map((r) => `Reach Level ${r.level}`), ...(q.data ?? []).map((r) => `Finish ${r.title}`)];
+}
+
+/** Every prize item and how it's won, for the studio: a tag for its tile and words for the button. */
+export async function getPrizeTags(): Promise<Map<number, { tag: string; how: string }>> {
+  const [q, l] = await Promise.all([
+    supabase.from("quests").select("title, prize_item_id").not("prize_item_id", "is", null).eq("published", true),
+    supabase.from("level_items").select("level, item_id"),
+  ]);
+  const out = new Map<number, { tag: string; how: string }>();
+  for (const r of q.data ?? []) if (r.prize_item_id != null) out.set(r.prize_item_id, { tag: "Quest", how: `Finish ${r.title} to win it` });
+  for (const r of l.data ?? []) out.set(r.item_id, { tag: `Level ${r.level}`, how: `Win it at Level ${r.level}` });
+  return out;
 }
 
 /** Quest id -> its prize item (name), for the Quests tab. */

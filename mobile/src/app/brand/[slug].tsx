@@ -86,7 +86,7 @@ export default function BrandStore() {
     setBusy(true);
     try {
       await saveLook(dressed);
-      router.replace("/character");
+      router.dismissTo("/character");
     } catch {
       setNote("Couldn’t change your look. Check your signal and try again.");
     } finally {
