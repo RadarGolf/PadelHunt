@@ -40,6 +40,9 @@ select id, 'admin' from auth.users where email = 'you@example.com';
 - All imports go through one database function, `import_clubs`, which never duplicates a club
   and never overwrites details a club has claimed.
 
+- **Sample content for design checks:** the "Sample club content" Action fills one unclaimed club from
+  `supabase/data/sample-clubs/<club>.json` (plan, photos, logo, perk, Double XP) and can take it off again.
+
 ### Finding every UK club
 
 `npm run discover -- --google --osm` searches Google Places ("padel", grid over the UK, auto-splitting busy
