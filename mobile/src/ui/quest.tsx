@@ -1,0 +1,228 @@
+import { LinearGradient } from "expo-linear-gradient";
+import { useEffect, useId, useRef, type ComponentRef, type ReactNode } from "react";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
+import { questShare, type Quest } from "@/lib/data";
+import { tintFrom, type Tint } from "@/lib/tint";
+import { colors, fonts } from "@/theme";
+import { QuestCoin } from "./coin";
+import { LockIcon } from "./icons";
+import { Txt, tap } from "./kit";
+import { Grain } from "./light";
+import { EASE } from "./motion";
+import { openPoster, usePosterOut } from "./poster-store";
+
+export const goalOf = (q: Quest) => q.goal ?? q.target;
+
+/** What the full-screen coin viewer says about a quest. */
+export const coinView = (q: Quest) => ({
+  title: q.title,
+  sub: q.description,
+  status: q.completedAt ? "Earned" : q.progress > 0 ? `${q.progress} of ${goalOf(q)} done` : "Not started",
+});
+
+/** Keeps the last two words together, so a title never leaves one alone on its last line. */
+export const noWidow = (t: string) => (t.trim().split(/\s+/).length > 2 ? t.trim().replace(/\s+(\S+)$/, "\u00A0$1") : t);
+
+export const prizeOf = (q: Quest) => q.reward ?? (q.xp ? `${q.xp} XP` : q.coins ? `${q.coins} coins` : null);
+
+export function daysLeft(q: Quest) {
+  if (!q.endsAt || q.completedAt) return null;
+  const days = Math.ceil((new Date(q.endsAt).getTime() - Date.now()) / 86400000);
+  return days < 0 ? null : days <= 1 ? "Last day" : `${days} days left`;
+}
+
+/** Light rising from below the bottom edge. `fill` 0 to 1 is how far it has climbed. */
+export function Rising({ fill, tint, stretch = 1 }: { fill: number; tint: Tint; stretch?: number }) {
+  const id = `rise${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  // Drawn in a square and stretched to the card, so the glow becomes a wide, low ellipse.
+  const r = (30 + 66 * fill) * stretch;
+  return (
+    <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+      <Defs>
+        <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={50} cy={112} fx={50} fy={112} r={r}>
+          <Stop offset="0" stopColor={tint.light} />
+          <Stop offset="0.3" stopColor={tint.mid} />
+          <Stop offset="0.66" stopColor={tint.deep} />
+          <Stop offset="1" stopColor={tint.deep} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect width={100} height={100} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+const CARD_LIGHT: Tint = { light: "#FF8A3D", mid: "#D94600", deep: "#A30A01" };
+
+/**
+ * An everyday card lit from its bottom edge: the closer the quest is to done, the higher the light.
+ * The light climbs when progress changes.
+ */
+export function LitCard({ share, children, style }: { share: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const reduce = useReducedMotion();
+  const on = useSharedValue(reduce ? 1 : 0);
+  useEffect(() => {
+    on.set(reduce ? 1 : withTiming(1, { duration: 900, easing: EASE }));
+  }, [on, reduce, share]);
+  const light = useAnimatedStyle(() => ({ opacity: on.value, transform: [{ translateY: (1 - on.value) * 24 }] }));
+  return (
+    <View style={[s.lit, style]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, light]}>
+        <View style={[StyleSheet.absoluteFill, { opacity: 0.16 + 0.74 * share }]}>
+          <Rising fill={share} tint={CARD_LIGHT} />
+        </View>
+        {share > 0 ? (
+          <LinearGradient
+            colors={["rgba(255,190,130,0)", "rgba(255,200,150,0.95)", "rgba(255,190,130,0)"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[s.edge, { opacity: share }]}
+          />
+        ) : null}
+      </Animated.View>
+      <Grain opacity={0.06} />
+      {children}
+    </View>
+  );
+}
+
+/** Measures a card and its coin, then grows the card into the quest's poster. */
+function usePoster(q: Quest) {
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const coin = useRef<ComponentRef<typeof View>>(null);
+  const out = usePosterOut(q.slug);
+  const open = () => {
+    tap();
+    if (!box.current || !coin.current) return openPoster(q, null);
+    box.current.measureInWindow((x, y, w, h) => {
+      if (!coin.current || !w) return openPoster(q, null);
+      coin.current.measureInWindow((cx, cy, cw) => openPoster(q, { x, y, w, h, coin: { x: cx, y: cy, size: cw } }));
+    });
+  };
+  return { box, coin, open, hidden: { opacity: out ? 0 : 1 } };
+}
+
+const say = (q: Quest) =>
+  [q.title, q.description, q.completedAt ? "Finished" : `${Math.min(q.progress, goalOf(q))} of ${goalOf(q)}`, prizeOf(q), daysLeft(q)]
+    .filter(Boolean)
+    .join(". ");
+
+/** The everyday quest card. */
+export function QuestCard({ q, locked }: { q: Quest; locked?: boolean }) {
+  const { box, coin, open, hidden } = usePoster(q);
+  const left = daysLeft(q);
+  return (
+    <Pressable
+      onPress={open}
+      accessibilityRole="button"
+      accessibilityLabel={`${locked ? "Hunter Pro quest. " : ""}${say(q)}`}
+      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}
+    >
+      <View ref={box} collapsable={false} style={hidden}>
+        <LitCard share={locked ? 0 : questShare(q)} style={s.card}>
+          <View ref={coin} collapsable={false}>
+            <QuestCoin slug={q.slug} size={84} label={String(goalOf(q))} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt style={s.title} numberOfLines={2}>
+              {noWidow(q.title)}
+            </Txt>
+            {q.description ? (
+              <Txt style={s.desc} numberOfLines={2}>
+                {noWidow(q.description)}
+              </Txt>
+            ) : null}
+            <View style={s.foot}>
+              {locked ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <LockIcon size={15} color={colors.white} />
+                  <Txt style={s.fact}>Hunter Pro</Txt>
+                </View>
+              ) : (
+                <Txt style={s.fact}>{left ?? `${Math.min(q.progress, goalOf(q))} of ${goalOf(q)}`}</Txt>
+              )}
+              {prizeOf(q) ? (
+                <Txt style={[s.fact, { flexShrink: 1, textAlign: "right" }]} numberOfLines={1}>
+                  {prizeOf(q)}
+                </Txt>
+              ) : null}
+            </View>
+          </View>
+        </LitCard>
+      </View>
+    </Pressable>
+  );
+}
+
+/** A brand or influencer quest: a small poster in their colour. */
+export function FeaturedCard({ q }: { q: Quest }) {
+  const { box, coin, open, hidden } = usePoster(q);
+  const tint = tintFrom(q.colour);
+  return (
+    <Pressable
+      onPress={open}
+      accessibilityRole="button"
+      accessibilityLabel={`Featured by ${q.featuredBy}. ${say(q)}`}
+      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}
+    >
+      <View ref={box} collapsable={false} style={[s.feature, { backgroundColor: tint.deep }, hidden]}>
+        <Rising fill={1} tint={tint} />
+        <Grain opacity={0.12} />
+        <View ref={coin} collapsable={false} style={s.featureCoin}>
+          <QuestCoin slug={q.slug} size={132} label={String(goalOf(q))} />
+        </View>
+        <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 15 }} numberOfLines={1}>
+          Featured by {q.featuredBy}
+        </Txt>
+        <View style={{ flex: 1 }} />
+        <Txt v="title" style={{ maxWidth: "62%" }} numberOfLines={2}>
+          {noWidow(q.title)}
+        </Txt>
+        <Txt style={{ fontSize: 15, marginTop: 4 }} numberOfLines={1}>
+          {[`${Math.min(q.progress, goalOf(q))} of ${goalOf(q)}`, daysLeft(q)].filter(Boolean).join(", ")}
+        </Txt>
+      </View>
+    </Pressable>
+  );
+}
+
+/** A finished quest: a small poster you can open again to share. */
+export function FinishedCard({ q }: { q: Quest }) {
+  const { box, coin, open, hidden } = usePoster(q);
+  const tint = tintFrom(q.colour);
+  return (
+    <Pressable
+      onPress={open}
+      accessibilityRole="button"
+      accessibilityLabel={`${q.title}. Finished. Open the poster`}
+      style={({ pressed }) => ({ width: "48.4%", transform: [{ scale: pressed ? 0.97 : 1 }] })}
+    >
+      <View ref={box} collapsable={false} style={[s.done, hidden]}>
+        <Rising fill={1} tint={tint} stretch={0.9} />
+        <Grain opacity={0.12} />
+        <View ref={coin} collapsable={false}>
+          <QuestCoin slug={q.slug} size={104} label="✓" />
+        </View>
+        <View style={{ height: 44, justifyContent: "center", marginTop: 12 }}>
+          <Txt v="win" style={{ fontSize: 14, lineHeight: 20, letterSpacing: -0.6, textAlign: "center" }} numberOfLines={2} adjustsFontSizeToFit>
+            {noWidow(q.title)}
+          </Txt>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  lit: { borderRadius: 28, backgroundColor: "#0E0A09", overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)" },
+  edge: { position: "absolute", left: 0, right: 0, bottom: 0, height: 2 },
+  card: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, minHeight: 124 },
+  title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 24, letterSpacing: -0.5 },
+  desc: { fontSize: 15, lineHeight: 20, color: "#E9E1DC", marginTop: 3 },
+  foot: { flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 9 },
+  fact: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20 },
+  feature: { height: 172, borderRadius: 28, overflow: "hidden", paddingVertical: 18, paddingHorizontal: 20 },
+  featureCoin: { position: "absolute", right: 14, top: 20 },
+  done: { borderRadius: 28, overflow: "hidden", backgroundColor: "#0E0605", alignItems: "center", paddingTop: 20, paddingBottom: 14, paddingHorizontal: 10 },
+});

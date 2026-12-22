@@ -1319,14 +1319,14 @@ isOneToOne: false
                   ]
                 },"quests": {
                   Row: {
-                    "badge_id": number | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"created_at": string,"description": string | null,"ends_at": string | null,"id": number,"only_scans_in_window": boolean,"prize_item_id": number | null,"pro_only": boolean,"published": boolean,"reward_id": number | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier_targets": (number)[] | null,"title": string,"updated_at": string,"xp": number | null,"quest_is_live": boolean | null,"quest_xp": number | null
+                    "badge_id": number | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"created_at": string,"description": string | null,"ends_at": string | null,"featured_by": string | null,"featured_colour": string | null,"id": number,"only_scans_in_window": boolean,"prize_item_id": number | null,"pro_only": boolean,"published": boolean,"reward_id": number | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier_targets": (number)[] | null,"title": string,"updated_at": string,"xp": number | null,"quest_is_live": boolean | null,"quest_xp": number | null
                   }
                   ComputedFields: "quest_is_live" | "quest_xp"
                   Insert: {
-                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"prize_item_id"?: number | null,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug": string,"sort_order"?: number,"starts_at"?: string | null,"target": number,"tier_targets"?: (number)[] | null,"title": string,"updated_at"?: string,"xp"?: number | null
+                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"featured_by"?: string | null,"featured_colour"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"prize_item_id"?: number | null,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug": string,"sort_order"?: number,"starts_at"?: string | null,"target": number,"tier_targets"?: (number)[] | null,"title": string,"updated_at"?: string,"xp"?: number | null
                   }
                   Update: {
-                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"prize_item_id"?: number | null,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug"?: string,"sort_order"?: number,"starts_at"?: string | null,"target"?: number,"tier_targets"?: (number)[] | null,"title"?: string,"updated_at"?: string,"xp"?: number | null
+                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"featured_by"?: string | null,"featured_colour"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"prize_item_id"?: number | null,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug"?: string,"sort_order"?: number,"starts_at"?: string | null,"target"?: number,"tier_targets"?: (number)[] | null,"title"?: string,"updated_at"?: string,"xp"?: number | null
                   }
                   Relationships: [
                     {
@@ -1852,7 +1852,7 @@ isOneToOne: false
                   ]
                 },"my_quests": {
                   Row: {
-                    "badge_name": string | null,"badge_tier": Database["public"]['Enums']["badge_tier"] | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"completed_at": string | null,"description": string | null,"ends_at": string | null,"goal": number | null,"id": number,"pro_only": boolean,"progress": number | null,"reward_result": string | null,"reward_title": string | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier": Database["public"]['Enums']["badge_tier"] | null,"tier_targets": (number)[] | null,"title": string,"xp": number | null
+                    "badge_name": string | null,"badge_tier": Database["public"]['Enums']["badge_tier"] | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"completed_at": string | null,"description": string | null,"ends_at": string | null,"featured_by": string | null,"featured_colour": string | null,"goal": number | null,"id": number,"pro_only": boolean,"progress": number | null,"reward_result": string | null,"reward_title": string | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier": Database["public"]['Enums']["badge_tier"] | null,"tier_targets": (number)[] | null,"title": string,"xp": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2128,6 +2128,11 @@ isOneToOne: false
                            },
 "friend_ids":
 { Args: { "target_user": string }; Returns: (string)[]
+                           },
+"friends_bagged":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "club_id": number,"friends": number
+            }[]
                            },
 "give_level_reward":
 { Args: { "reached": number,"target_user": string }; Returns: string

@@ -5,6 +5,8 @@ export type Region = { latitude: number; longitude: number; latitudeDelta: numbe
 export type ClubMapProps = {
   pins: Pin[];
   collected: Set<number>;
+  /** The coin the player holds at each club. */
+  tiers: Map<number, "bronze" | "silver" | "gold">;
   selected: number | null;
   onSelect: (pin: Pin | null) => void;
   focus: Region | null; // when this changes, the map flies there
@@ -14,6 +16,10 @@ export type ClubMapProps = {
 };
 
 export const UK: Region = { latitude: 54.3, longitude: -2.5, latitudeDelta: 9.5, longitudeDelta: 9.5 };
+
+export type PinKind = "bagged" | "gold" | "partner" | "other";
+export const pinKind = (p: Pin, collected: Set<number>): PinKind =>
+  collected.has(p.id) ? "bagged" : !p.partner ? "other" : p.plan === "gold" ? "gold" : "partner";
 
 /** Pins worth drawing in view: partner and bagged clubs first, capped so the map stays smooth. */
 export function visiblePins(pins: Pin[], r: Region, collected: Set<number>, selected: number | null, cap = 140) {

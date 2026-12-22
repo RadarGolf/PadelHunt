@@ -43,6 +43,8 @@ export type QuestFormValues = {
   xp: string;
   coins: string;
   clubs: string;
+  featured_by: string;
+  featured_colour: string;
   rule: QuestRule;
 };
 
@@ -464,6 +466,18 @@ export function QuestForm({
                 </option>
               ))}
             </select>
+          </Field>
+        </div>
+      </fieldset>
+
+      <fieldset className={box}>
+        <legend className={legend}>Featured poster</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Featured by (optional)" note="A brand or influencer. The quest then gets its own poster in the app, near the top of Quests.">
+            <input name="featured_by" maxLength={40} defaultValue={values.featured_by} className={input} />
+          </Field>
+          <Field label="Poster colour" note="The brand's main colour. The app darkens it where needed so white text stays readable.">
+            <input name="featured_colour" type="color" defaultValue={values.featured_colour} className="h-10 w-20" />
           </Field>
         </div>
       </fieldset>

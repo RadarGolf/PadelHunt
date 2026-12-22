@@ -134,6 +134,12 @@ export async function getRecentScans(): Promise<Map<number, number>> {
   return new Map(rows.map((r) => [r.club_id, r.scans]));
 }
 
+/** How many of the player's friends have bagged each club, by club id. */
+export async function getFriendsBagged(): Promise<Map<number, number>> {
+  const rows = must(await supabase.rpc("friends_bagged")) ?? [];
+  return new Map(rows.map((r) => [r.club_id, r.friends]));
+}
+
 export type CollectedClub = {
   clubId: number;
   slug: string;
@@ -616,6 +622,9 @@ export type Quest = {
   coins: number | null;
   /** A Hunter Pro quest: free players see it locked. */
   proOnly: boolean;
+  /** The brand or influencer behind a featured quest, and its poster colour. */
+  featuredBy: string | null;
+  colour: string | null;
 };
 
 export async function getQuests(): Promise<Quest[]> {
@@ -623,7 +632,7 @@ export async function getQuests(): Promise<Quest[]> {
     await supabase
       .from("my_quests")
       .select(
-        "id, slug, title, description, category, cadence, target, goal, progress, completed_at, ends_at, starts_at, badge_name, badge_tier, tier, tier_targets, reward_title, xp, coins, sort_order, pro_only",
+        "id, slug, title, description, category, cadence, target, goal, progress, completed_at, ends_at, starts_at, badge_name, badge_tier, tier, tier_targets, reward_title, xp, coins, sort_order, pro_only, featured_by, featured_colour",
       )
       .order("sort_order")
       .order("title"),
@@ -652,6 +661,8 @@ export async function getQuests(): Promise<Quest[]> {
       xp: q.xp,
       coins: q.coins,
       proOnly: Boolean(q.pro_only),
+      featuredBy: q.featured_by,
+      colour: q.featured_colour,
     }));
 }
 

@@ -21,8 +21,10 @@ import {
 } from "@/lib/data";
 import { BoardList, FeedList, useHeads } from "@/ui/boards";
 import { QuestCoin } from "@/ui/coin";
-import { Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Txt } from "@/ui/kit";
-import { Ember } from "@/ui/light";
+import { FilterIcon } from "@/ui/icons";
+import { Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
+import { Lift, Segments } from "@/ui/Lift";
+import { Ember, Glass } from "@/ui/light";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
 
 export default function FriendsScreen() {
@@ -32,7 +34,7 @@ export default function FriendsScreen() {
   const [handle, setHandle] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"feed" | "boards" | "crew">("feed");
+  const [tab, setTab] = useState<"feed" | "boards" | "crew">("boards");
   const heads = useHeads((friends.data ?? []).map((f) => f.handle));
 
   if (!session) {
@@ -98,13 +100,11 @@ export default function FriendsScreen() {
         gap: 14,
       }}
     >
-      <Txt v="display">Friends</Txt>
-
-      <View style={{ flexDirection: "row", gap: 8 }} accessibilityRole="tablist">
-        <Chip label="Feed" active={tab === "feed"} onPress={() => setTab("feed")} />
-        <Chip label="Leaderboards" active={tab === "boards"} onPress={() => setTab("boards")} />
+      <View style={{ flexDirection: "row", gap: 8, marginBottom: 6 }} accessibilityRole="tablist">
+        <Chip label="Leaderboard" active={tab === "boards"} onPress={() => setTab("boards")} />
+        <Chip label="Latest" active={tab === "feed"} onPress={() => setTab("feed")} />
         <Chip
-          label={incoming.length ? `Crew · ${incoming.length} new` : "Crew"}
+          label={incoming.length ? `Crew, ${incoming.length} new` : "Crew"}
           active={tab === "crew"}
           onPress={() => setTab("crew")}
         />
@@ -115,6 +115,9 @@ export default function FriendsScreen() {
 
       {tab === "crew" ? (
         <>
+          <Txt v="display" accessibilityRole="header">
+            {mates.length ? `Your crew of ${mates.length + 1}` : "Your crew"}
+          </Txt>
           <Panel style={{ gap: 10 }}>
             <Kicker>Add a friend</Kicker>
             <View style={{ flexDirection: "row", gap: 8 }}>
@@ -175,7 +178,6 @@ export default function FriendsScreen() {
           ) : null}
 
           <View style={{ gap: 8 }}>
-            <Kicker>{mates.length ? `Your crew · ${mates.length}` : "Your crew"}</Kicker>
             {mates.map((f, i) => (
               <Animated.View key={f.userId} entering={rise(cascade(i, 0, 8))}>
                 <Pressable onPress={() => openHunter(f.handle)} accessibilityRole="button" accessibilityHint="Opens their profile">
@@ -185,7 +187,7 @@ export default function FriendsScreen() {
                       <Txt v="h2" style={{ fontSize: 16 }}>
                         {f.displayName || `@${f.handle}`}
                       </Txt>
-                      <Txt v="small">{[`@${f.handle}`, f.homeClub].filter(Boolean).join(" · ")}</Txt>
+                      <Txt v="small">{[f.displayName ? `@${f.handle}` : null, f.homeClub].filter(Boolean).join(", ") || "In your crew"}</Txt>
                     </View>
                     <Txt style={{ color: colors.grey, fontSize: 20 }}>›</Txt>
                   </Panel>
@@ -217,6 +219,9 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
   const me = race.data?.me;
   return (
     <View style={{ gap: 12 }}>
+      <Txt v="display" accessibilityRole="header" style={{ marginBottom: 4 }}>
+        {scope === "friends" ? "Latest from your crew" : feed.data?.area ? `Latest around ${feed.data.area}` : "Latest around your town"}
+      </Txt>
       {race.data && !race.data.needs_home && me ? (
         <Panel glow style={{ gap: 4 }}>
           <Kicker>{race.data.area ? `${race.data.area} this month` : "This month"}</Kicker>
@@ -227,18 +232,11 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
           </Txt>
           {me.to_next && me.next_handle ? (
             <Txt v="small" style={{ color: colors.white }}>
-              {me.to_next} {me.to_next === 1 ? "club" : "clubs"} takes you past @{me.next_handle}.
+              {me.to_next} {me.to_next === 1 ? "club takes" : "clubs take"} you past @{me.next_handle}.
             </Txt>
           ) : null}
         </Panel>
       ) : null}
-      <Kicker>
-        {scope === "friends"
-          ? "Your crew"
-          : feed.data?.area
-            ? `Around ${feed.data.area}`
-            : "Around your town"}
-      </Kicker>
       {feed.error ? <ErrorNote message={feed.error} onRetry={feed.reload} /> : null}
       {feed.loading && !feed.data ? <Loading /> : null}
       {feed.data?.needs_home ? (
@@ -270,50 +268,53 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
   );
 }
 
-const SCOPES: [BoardScope, string][] = [
-  ["town", "Town"],
-  ["friends", "Friends"],
-  ["uk", "UK"],
-];
-const METRICS: [BoardMetric, string][] = [
+const SCOPES = [
+  ["town", "My town"],
+  ["friends", "My crew"],
+  ["uk", "The UK"],
+] as const satisfies readonly (readonly [BoardScope, string])[];
+const METRICS = [
   ["clubs", "Clubs"],
   ["visits", "Visits"],
   ["crowns", "Crowns"],
-];
+] as const satisfies readonly (readonly [BoardMetric, string])[];
+const PERIODS = [
+  ["month", "This month"],
+  ["all", "All time"],
+] as const satisfies readonly (readonly [BoardPeriod, string])[];
+const COUNTED: Record<BoardMetric, string> = { clubs: "clubs bagged", visits: "visits made", crowns: "Crowns held" };
 
+/** One plain sentence says what the board shows. The round button changes it. */
 function BoardsTab() {
   const [scope, setScope] = useState<BoardScope>("town");
   const [metric, setMetric] = useState<BoardMetric>("clubs");
   const [period, setPeriod] = useState<BoardPeriod>("month");
-  const board = useLoad(
-    () => getLeaderboard(scope, metric, metric === "crowns" ? "all" : period),
-    [scope, metric, period],
-  );
-  const hint =
-    metric === "clubs"
-      ? "New clubs bagged. Rewards travel."
-      : metric === "visits"
-        ? "Every visit counts. Rewards regulars."
-        : "Club crowns held right now: most visits at a club in 90 days.";
+  const [lift, setLift] = useState(false);
+  const board = useLoad(() => getLeaderboard(scope, metric, metric === "crowns" ? "all" : period), [scope, metric, period]);
+  const where = scope === "uk" ? "the UK" : scope === "friends" ? "my crew" : (board.data?.area ?? "my town");
+  const when = metric === "crowns" ? "right now" : period === "month" ? "this month" : "of all time";
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-        {SCOPES.map(([k, l]) => (
-          <Chip key={k} label={l} active={scope === k} onPress={() => setScope(k)} />
-        ))}
+      <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+        <Txt v="display" style={{ flex: 1, fontSize: 31, lineHeight: 36 }} accessibilityRole="header">
+          Most {COUNTED[metric]} in {where} {when}
+        </Txt>
+        <Pressable
+          onPress={() => {
+            tap();
+            setLift(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Change the leaderboard"
+          style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}
+        >
+          <Glass radius={26} style={s.filter}>
+            <View>
+              <FilterIcon color={colors.white} />
+            </View>
+          </Glass>
+        </Pressable>
       </View>
-      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-        {METRICS.map(([k, l]) => (
-          <Chip key={k} label={l} active={metric === k} onPress={() => setMetric(k)} />
-        ))}
-        {metric !== "crowns" ? (
-          <Chip
-            label={period === "month" ? "This month" : "All time"}
-            onPress={() => setPeriod(period === "month" ? "all" : "month")}
-          />
-        ) : null}
-      </View>
-      <Txt v="small">{hint}</Txt>
       {board.error ? <ErrorNote message={board.error} onRetry={board.reload} /> : null}
       {board.loading && !board.data ? <Loading /> : null}
       {board.data?.needs_home ? (
@@ -328,6 +329,12 @@ function BoardsTab() {
       ) : board.data ? (
         <BoardList board={board.data} />
       ) : null}
+
+      <Lift open={lift} onClose={() => setLift(false)} title="Show me" done="Show the leaderboard">
+        <Segments label="Counting" options={METRICS} value={metric} onChange={setMetric} />
+        <Segments label="Where" options={SCOPES} value={scope} onChange={setScope} />
+        {metric === "crowns" ? null : <Segments label="When" options={PERIODS} value={period} onChange={setPeriod} />}
+      </Lift>
     </View>
   );
 }
@@ -338,7 +345,7 @@ function Avatar({ name, head }: { name: string; head?: string }) {
       {head ? (
         <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
       ) : (
-        <Txt style={{ fontFamily: fonts.display, fontSize: 16, color: colors.black }}>
+        <Txt style={{ fontFamily: fonts.display, fontSize: 16 }}>
           {name.slice(0, 1).toUpperCase()}
         </Txt>
       )}
@@ -353,19 +360,18 @@ const s = StyleSheet.create({
     height: 56,
     borderRadius: radius.md,
     backgroundColor: colors.panel2,
-    borderWidth: 1,
-    borderColor: "rgba(249,249,249,0.14)",
     color: colors.white,
     paddingHorizontal: 14,
     fontFamily: fonts.body,
     fontSize: 16,
   },
+  filter: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.orange,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#2C1A13",
     alignItems: "center",
     justifyContent: "center",
   },

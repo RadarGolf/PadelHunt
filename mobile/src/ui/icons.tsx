@@ -73,6 +73,13 @@ export const CrownIcon = ({ size = 20, color }: P) => (
     <Path d="M5 19h14" />
   </Svg>
 );
+export const FilterIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+    <Circle cx="16" cy="7" r="2.6" />
+    <Circle cx="8" cy="17" r="2.6" />
+  </Svg>
+);
 export const ListIcon = ({ size = 20, color }: P) => (
   <Svg {...base(size, color)}>
     <Path d="M9 6h11M9 12h11M9 18h11" />

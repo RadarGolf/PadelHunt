@@ -25,7 +25,7 @@ const FILTERS: { key: ListFilter; label: string }[] = [
   { key: "quest", label: "In a live quest" },
 ];
 
-const mi = (k: number) => {
+export const mi = (k: number) => {
   const m = kmToMiles(k);
   return m < 0.2 ? "In the centre" : `${m < 10 ? m.toFixed(1) : Math.round(m)} mi`;
 };
@@ -41,6 +41,7 @@ export function PlaceList({
   results,
   tiers,
   boosted,
+  friends,
   filter,
   onFilter,
   onBack,
@@ -54,6 +55,8 @@ export function PlaceList({
   tiers: Map<number, Tier>;
   /** Clubs with a Double XP week on now, by slug. */
   boosted: Set<string>;
+  /** How many friends have bagged each club. */
+  friends: Map<number, number>;
   filter: ListFilter;
   onFilter: (f: ListFilter) => void;
   onBack: () => void;
@@ -116,7 +119,7 @@ export function PlaceList({
         }
         renderItem={({ item }) =>
             item.club.partner ? (
-              <ClubCard r={item} tier={tiers.get(item.club.id) ?? null} from={from} boosted={boosted.has(item.club.slug)} />
+              <ClubCard r={item} tier={tiers.get(item.club.id) ?? null} from={from} boosted={boosted.has(item.club.slug)} friends={friends.get(item.club.id) ?? 0} />
             ) : (
               <WantedCard r={item} from={from} />
             )
@@ -138,13 +141,14 @@ const openClub = (slug: string) => router.push({ pathname: "/club/[slug]", param
  * a gold edge, the Featured label, their rating and up to 5 photos to swipe. Pressing it grows the
  * card into the club page.
  */
-export function ClubCard({ r, tier, from, boosted }: { r: Ranked<Pin>; tier: Tier | null; from: string | null; boosted?: boolean }) {
+export function ClubCard({ r, tier, from, boosted, friends = 0 }: { r: Ranked<Pin>; tier: Tier | null; from: string | null; boosted?: boolean; friends?: number }) {
   const c = r.club;
   const gold = c.plan === "gold";
   const photos = c.plan ? (gold ? c.photos : c.photos.slice(0, 1)) : [];
   const where = whereLine(c, r.km, from);
   const courts = courtsLine(c);
-  const facts = [courts, c.hasPerk ? "Club perk" : null, c.inQuest ? "Live quest" : null, c.chappers ? "Chappers Tour" : null]
+  const crew = friends ? `${friends} ${friends === 1 ? "friend" : "friends"} bagged it` : null;
+  const facts = [crew, courts, c.hasPerk ? "Club perk" : null, c.inQuest ? "Live quest" : null, c.chappers ? "Chappers Tour" : null]
     .filter(Boolean)
     .slice(0, c.score ? 2 : 3) as string[];
   const box = useRef<ComponentRef<typeof View>>(null);

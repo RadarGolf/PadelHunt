@@ -1,11 +1,11 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeOutDown } from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { boostNow, getBoosts, getCollection, getNotifications, getPins, getRecentScans, getUnseenCrownWin, markNotificationsRead, timeLeft, useLoad, type Pin } from "@/lib/data";
+import { boostNow, getBoosts, getCollection, getFriendsBagged, getNotifications, getPins, getRecentScans, getUnseenCrownWin, markNotificationsRead, timeLeft, useLoad, type Pin } from "@/lib/data";
 import { clubsInPlace, kmToMiles, placeHint, searchClubs, searchPlaces, type Place, type PlaceRow, type Ranked } from "@/lib/places";
 import UK_PLACES from "@/lib/uk-places.json";
 import { askLocation, metres, miles, sharePins, useFix } from "@/lib/where";
@@ -13,11 +13,14 @@ import { ClubMap } from "@/ui/ClubMap";
 import type { Region } from "@/ui/clubmap-types";
 import { Close, ListIcon, Locate, PlaceIcon, Search } from "@/ui/icons";
 import { Button, Chip, Kicker, Panel, Txt, tap } from "@/ui/kit";
+import { DECK_H, MapDeck } from "@/ui/MapDeck";
+import { Glass } from "@/ui/light";
 import { PlaceList, type Tier } from "@/ui/PlaceList";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
 
 type Filter = "all" | "partner" | "todo" | "quest";
 
+const NO_FRIENDS = new Map<number, number>();
 const PLACES = UK_PLACES as PlaceRow[];
 
 /** What the player searched for: a town or city, or (when no place matches) some text to match club names. */
@@ -64,6 +67,8 @@ export default function MapScreen() {
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<Pin | null>(null);
+  /** The pin the cards along the bottom are gathered around, once one has been tapped. */
+  const [anchor, setAnchor] = useState<Pin | null>(null);
   const [focus, setFocus] = useState<Region | null>(null);
 
   const all = useMemo(() => pins.data ?? [], [pins.data]);
@@ -79,6 +84,7 @@ export default function MapScreen() {
   const [hunt, setHunt] = useState<Hunt | null>(null);
   const [view, setView] = useState<"list" | "map">("list");
   const scans = useLoad(() => getRecentScans().catch(() => new Map<number, number>()));
+  const friends = useLoad(() => (session ? getFriendsBagged().catch(() => NO_FRIENDS) : Promise.resolve(NO_FRIENDS)), [session?.user.id]);
   const boosts = useLoad(() => getBoosts().catch(() => []));
   const boosted = useMemo(() => new Set((boosts.data ?? []).filter((b) => boostNow(boosts.data, b.slug)).map((b) => b.slug)), [boosts.data]);
   const tiers = useMemo(() => new Map((coll.data ?? []).filter((c) => c.tier).map((c) => [c.clubId, c.tier as Tier])), [coll.data]);
@@ -104,6 +110,7 @@ export default function MapScreen() {
     tap();
     setQ("");
     setSelected(null);
+    setAnchor(null);
     setHunt({ kind: "place", place });
     setView("list");
     const span = (clubsInPlace(place, all).reachKm / 111) * 2.4;
@@ -120,6 +127,7 @@ export default function MapScreen() {
   };
   const endHunt = () => {
     setHunt(null);
+    setAnchor(null);
     setView("list");
   };
 
@@ -132,17 +140,6 @@ export default function MapScreen() {
     });
     return () => sub.remove();
   }, [hunt]);
-
-  const nearest = useMemo(() => {
-    if (!fix) return null;
-    let best: { p: Pin; d: number } | null = null;
-    for (const p of all) {
-      if (!p.partner || collected.has(p.id)) continue;
-      const d = metres(fix, p);
-      if (!best || d < best.d) best = { p, d };
-    }
-    return best;
-  }, [fix, all, collected]);
 
   // First fix: centre on the player once. After that the map stays where they put it.
   const centred = useRef(false);
@@ -167,13 +164,36 @@ export default function MapScreen() {
     if (ok && fix) flyTo(fix.lat, fix.lng, 0.25);
   };
 
-  const card = selected ?? nearest?.p ?? null;
+  // The cards along the bottom: the closest partner clubs to the player (or to the last pin tapped, or
+  // the town searched for). Kept in the same order while swiping, so cards never jump about.
+  const start = anchor ?? (hunt?.kind === "place" ? hunt.place : fix);
+  const deck = useMemo(() => {
+    if (hunt?.kind === "text") return results.slice(0, 12).map((r) => r.club);
+    if (!start) return [];
+    const near = filtered
+      .filter((p) => p.partner && p.id !== anchor?.id)
+      .map((p) => ({ p, d: metres(start, p) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 12)
+      .map((x) => x.p);
+    return anchor ? [anchor, ...near] : near;
+  }, [anchor, filtered, hunt, results, start]);
+  const span = useRef(0.35);
+  const tapPin = (p: Pin | null) => {
+    pick(p);
+    if (p && !deck.some((c) => c.id === p.id)) setAnchor(p);
+  };
+  const swipeTo = (p: Pin) => {
+    pick(p);
+    // Keep the player's zoom, but come close enough to see the club among its neighbours.
+    flyTo(p.lat, p.lng, Math.min(span.current, 0.5));
+  };
+  const deckShown = deck.length > 0 && !(joined && !selected);
   // The bottom card's height, so the locate button and List pill always sit just above it.
-  const [cardH, setCardH] = useState(178);
-  const cardShown = !!(card || (joined && !selected) || (!fix && !pins.loading));
+  const [cardH, setCardH] = useState(DECK_H);
+  const cardShown = !!(deck.length || (joined && !selected) || (!fix && !pins.loading));
   const measure = (e: { nativeEvent: { layout: { height: number } } }) => setCardH(Math.round(e.nativeEvent.layout.height));
-  const dist = card && fix ? miles(metres(fix, card)) : null;
-  const partnerCount = all.filter((p) => p.partner).length;
+  const far = useCallback((p: Pin) => (fix ? miles(metres(fix, p)) : null), [fix]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
@@ -181,7 +201,11 @@ export default function MapScreen() {
         pins={filtered}
         collected={collected}
         selected={selected?.id ?? null}
-        onSelect={pick}
+        tiers={tiers}
+        onSelect={tapPin}
+        onRegion={(r) => {
+          span.current = r.latitudeDelta;
+        }}
         focus={focus}
         bottomInset={TAB_SPACE + 150}
         showUser={!!fix}
@@ -189,7 +213,8 @@ export default function MapScreen() {
 
       {/* search + filters */}
       <View style={[s.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
-        <View style={s.search}>
+        <Glass radius={20}>
+          <View style={s.search}>
           <Search color={colors.grey} />
           {hunt && !q ? (
             <Pressable style={{ flex: 1, height: 50, justifyContent: "center" }} onPress={() => setView("list")} accessibilityRole="button" accessibilityLabel="Show the list">
@@ -222,7 +247,8 @@ export default function MapScreen() {
               <Close size={20} color={colors.grey} />
             </Pressable>
           ) : null}
-        </View>
+          </View>
+        </Glass>
         {placeHits.length || matches.length ? (
           <Panel style={{ padding: 6, marginTop: 8 }}>
             {placeHits.map(({ place, count }) => (
@@ -255,7 +281,7 @@ export default function MapScreen() {
                 onPress={() => {
                   Keyboard.dismiss();
                   setQ("");
-                  setSelected(p);
+                  tapPin(p);
                   flyTo(p.lat, p.lng);
                 }}
                 style={s.match}
@@ -275,17 +301,15 @@ export default function MapScreen() {
             <Chip label="In a live quest" active={filter === "quest"} onPress={() => setFilter("quest")} />
           </ScrollView>
         )}
-        <Kicker style={{ marginTop: 10, color: colors.grey }}>
-          {pins.loading && !all.length
-            ? "Loading clubs…"
-            : pins.error
-              ? "Couldn't load clubs. Check your connection."
-              : `${collected.size} bagged · ${partnerCount} partner clubs · ${all.length} on the map`}
-        </Kicker>
+        {(pins.loading && !all.length) || pins.error ? (
+          <Txt v="small" style={{ marginTop: 10 }}>
+            {pins.error ? "Couldn't load clubs. Check your connection." : "Loading clubs…"}
+          </Txt>
+        ) : null}
       </View>
 
       {hunt && view === "map" && !q ? (
-        <View pointerEvents="box-none" style={[s.listWrap, { bottom: TAB_SPACE + insets.bottom + (cardShown ? cardH + 12 : 20) }]}>
+        <View pointerEvents="box-none" style={[s.listWrap, { bottom: TAB_SPACE + insets.bottom + (cardShown ? cardH + 18 : 20) }]}>
           <Pressable
             onPress={() => {
               tap();
@@ -301,8 +325,12 @@ export default function MapScreen() {
         </View>
       ) : null}
 
-      <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Show my location" style={[s.locate, { bottom: TAB_SPACE + insets.bottom + (cardShown ? cardH + 12 : 20) }]}>
-        <Locate color={fix ? colors.orange : colors.white} />
+      <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Show my location" style={[s.locateAt, { bottom: TAB_SPACE + insets.bottom + (cardShown ? cardH + 18 : 20) }]}>
+        <Glass radius={26} style={s.locate}>
+          <View>
+            <Locate color={fix ? colors.orangeHot : colors.white} />
+          </View>
+        </Glass>
       </Pressable>
 
       {joined && !selected ? (
@@ -335,36 +363,9 @@ export default function MapScreen() {
             </View>
           </Panel>
         </Animated.View>
-      ) : card ? (
-        <Animated.View key={card.id} onLayout={measure} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
-          <Panel style={{ gap: 10 }}>
-            <Kicker>{selected ? (collected.has(card.id) ? "Bagged" : card.partner ? "Partner club" : "Not a partner yet") : "Your nearest hunt"}</Kicker>
-            <View>
-              <Txt v="title" style={{ fontSize: 22, lineHeight: 26 }} numberOfLines={2}>
-                {card.name}
-              </Txt>
-              <Txt v="small">
-                {[dist, card.town, card.courts ? `${card.courts} courts` : null, card.score ? `★ ${card.score.toFixed(1)} (${card.reviews})` : null]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Txt>
-            </View>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <Button label="Open club" style={{ flex: 1 }} onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: card.slug } })} />
-              <Button
-                kind="secondary"
-                label="Directions"
-                onPress={() => {
-                  const ll = `${card.lat},${card.lng}`;
-                  Linking.openURL(
-                    Platform.OS === "ios"
-                      ? `maps://?daddr=${ll}&q=${encodeURIComponent(card.name)}`
-                      : `https://www.google.com/maps/dir/?api=1&destination=${ll}`,
-                  ).catch(() => {});
-                }}
-              />
-            </View>
-          </Panel>
+      ) : deckShown ? (
+        <Animated.View key="deck" onLayout={measure} entering={rise()} exiting={FadeOutDown} style={{ position: "absolute", left: 0, right: 0, bottom: TAB_SPACE + insets.bottom + 6 }}>
+          <MapDeck clubs={deck} current={selected?.id ?? null} onCurrent={swipeTo} far={far} tiers={tiers} boosted={boosted} friends={friends.data ?? NO_FRIENDS} />
         </Animated.View>
       ) : !fix && !pins.loading ? (
         <Animated.View onLayout={measure} entering={rise()} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
@@ -386,6 +387,7 @@ export default function MapScreen() {
           results={results}
           tiers={tiers}
           boosted={boosted}
+          friends={friends.data ?? NO_FRIENDS}
           filter={filter}
           onFilter={setFilter}
           onBack={endHunt}
@@ -404,11 +406,7 @@ export default function MapScreen() {
 const s = StyleSheet.create({
   top: { position: "absolute", left: 0, right: 0, paddingHorizontal: 16 },
   search: {
-    height: 50,
-    borderRadius: radius.md,
-    backgroundColor: "rgba(14,14,14,0.94)",
-    borderWidth: 1,
-    borderColor: "rgba(249,249,249,0.12)",
+    height: 58,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
@@ -416,18 +414,8 @@ const s = StyleSheet.create({
   },
   input: { flex: 1, color: colors.white, fontFamily: fonts.body, fontSize: 16, height: 50 },
   match: { paddingVertical: 10, paddingHorizontal: 10, borderRadius: 12 },
-  locate: {
-    position: "absolute",
-    right: 16,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "rgba(14,14,14,0.94)",
-    borderWidth: 1,
-    borderColor: "rgba(249,249,249,0.14)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  locateAt: { position: "absolute", right: 16 },
+  locate: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
   card: { position: "absolute", left: 12, right: 12 },
   placeIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(232,80,2,0.12)", alignItems: "center", justifyContent: "center" },
   listWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },

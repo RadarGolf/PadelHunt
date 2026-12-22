@@ -8,6 +8,9 @@ export const QUEST_CADENCES = {
   achievement: "Achievement (milestone badge)",
 } as const;
 
+/** A featured quest's poster colour until staff pick the brand's own. */
+export const DEFAULT_POSTER_COLOUR = "#E85002";
+
 export function slugify(s: string): string {
   return s
     .toLowerCase()
@@ -104,6 +107,13 @@ const schema = z
       .union([z.literal(""), z.coerce.number().int().min(0, "Coins can't be negative.").max(100000)])
       .transform((v) => (v === "" ? null : v)),
     clubs: z.string(),
+    featured_by: z
+      .string()
+      .trim()
+      .max(40, "Keep the featured name under 40 characters.")
+      .refine((s) => s.length !== 1, "Give the featured name at least 2 characters.")
+      .transform((s) => s || null),
+    featured_colour: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Pick a poster colour."),
   })
   .transform((v, ctx) => {
     const starts_at = v.starts ? ukDateToIso(v.starts) : null;
@@ -136,6 +146,8 @@ const schema = z
         sort_order: v.sort_order,
         xp: v.xp,
         coins: v.coins,
+        featured_by: v.featured_by,
+        featured_colour: v.featured_by ? v.featured_colour : null,
       },
       clubs: parseClubList(v.clubs),
     };
@@ -172,6 +184,8 @@ export function parseQuestForm(form: FormData): Parsed {
     xp: s("xp").trim(),
     coins: s("coins").trim(),
     clubs: s("clubs"),
+    featured_by: s("featured_by"),
+    featured_colour: s("featured_colour") || DEFAULT_POSTER_COLOUR,
   });
   if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
   const rule = parseRuleForm(form);

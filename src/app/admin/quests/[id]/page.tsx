@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { completionCounts, questFormOptions } from "@/lib/admin-quests";
 import { requireStaff } from "@/lib/auth";
-import { isoToUkDate } from "@/lib/quest-form";
+import { DEFAULT_POSTER_COLOUR, isoToUkDate } from "@/lib/quest-form";
 import { describeRule, ruleClubFacts, type QuestRule } from "@/lib/quest-rules";
 import { createClient } from "@/lib/supabase/server";
 import { deleteQuest } from "../actions";
@@ -28,6 +28,8 @@ const BLANK: QuestFormValues = {
   xp: "",
   coins: "",
   clubs: "",
+  featured_by: "",
+  featured_colour: DEFAULT_POSTER_COLOUR,
   rule: { count: "clubs" },
 };
 
@@ -75,6 +77,8 @@ async function Editor({ params }: { params: PageProps<"/admin/quests/[id]">["par
     sort_order: q.sort_order,
     xp: q.xp == null ? "" : String(q.xp),
     coins: q.coins == null ? "" : String(q.coins),
+    featured_by: q.featured_by ?? "",
+    featured_colour: q.featured_colour ?? DEFAULT_POSTER_COLOUR,
     rule,
     clubs: (clubs ?? [])
       .map((c) => c.clubs?.slug)
