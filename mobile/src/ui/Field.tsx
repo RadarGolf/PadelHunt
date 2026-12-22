@@ -1,6 +1,6 @@
 import type { ComponentRef, Ref } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
-import { colors, fonts, radius } from "@/theme";
+import { colors, fonts } from "@/theme";
 import { Kicker } from "./kit";
 
 export type InputRef = ComponentRef<typeof TextInput>;
@@ -8,22 +8,20 @@ export type InputRef = ComponentRef<typeof TextInput>;
 export function Field({ label, style, inputRef, ...rest }: TextInputProps & { label: string; inputRef?: Ref<InputRef> }) {
   return (
     <View style={{ gap: 6 }}>
-      <Kicker style={{ color: colors.grey }}>{label}</Kicker>
-      <TextInput ref={inputRef} placeholderTextColor={colors.greyDim} accessibilityLabel={label} {...rest} style={[s.input, style]} />
+      <Kicker style={{ color: "#CBBFB8" }}>{label}</Kicker>
+      <TextInput ref={inputRef} placeholderTextColor={colors.grey} accessibilityLabel={label} {...rest} style={[s.input, style]} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
   input: {
-    height: 56,
-    borderRadius: radius.md,
-    backgroundColor: colors.panel2,
-    borderWidth: 1,
-    borderColor: "rgba(249,249,249,0.14)",
+    height: 58,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.09)",
     color: colors.white,
     paddingHorizontal: 16,
-    fontFamily: fonts.body,
+    fontFamily: fonts.bodyMedium,
     fontSize: 17,
   },
 });

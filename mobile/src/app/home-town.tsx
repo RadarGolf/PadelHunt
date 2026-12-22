@@ -11,11 +11,13 @@ import { searchPlaces, type PlaceRow } from "@/lib/places";
 import { supabase } from "@/lib/supabase";
 import UK_PLACES from "@/lib/uk-places.json";
 import { UK_MAP, inUkBox, ukPoint } from "@/lib/ukmap";
+import { BackButton, PinnedBar } from "@/ui/club";
 import { MetalCoin } from "@/ui/coin";
 import { Field } from "@/ui/Field";
 import { Search } from "@/ui/icons";
-import { Button, Chip, Kicker, Panel, Txt, tap } from "@/ui/kit";
-import { Glass, Halo } from "@/ui/light";
+import { Button, Txt, tap } from "@/ui/kit";
+import { Segments } from "@/ui/Lift";
+import { Ember, Glass, Halo } from "@/ui/light";
 import { cascade, fade, rise } from "@/ui/motion";
 import { noWidow } from "@/ui/quest";
 import { MAP_AT, useGlide, useStage } from "@/ui/stage";
@@ -238,8 +240,9 @@ function AboutYou() {
   const uid = useUserId();
   const [handle, setHandle] = useState("");
   const [orig, setOrig] = useState<string | null>(null);
-  const [q, setQ] = useState("");
-  const results = useTowns(q);
+  /** What's being typed; null when the town already picked is showing. */
+  const [q, setQ] = useState<string | null>(null);
+  const results = useTowns(q ?? "");
   const [area, setArea] = useState<Area | null>(null);
   const [gender, setGender] = useState<"female" | "male" | "unsaid" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -287,62 +290,54 @@ function AboutYou() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: colors.black }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 18 }}>
-        <Kicker>About you</Kicker>
-        <Txt v="display">Pick a name and home town</Txt>
-
-        <Field label="Username" value={handle} onChangeText={setHandle} autoCapitalize="none" autoCorrect={false} placeholder="e.g. samhunts" />
-        <Field label="Home town" value={q} onChangeText={setQ} placeholder="Start typing a town or city" autoCorrect={false} />
-
-        {area ? (
-          <Panel glow style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <View>
-              <Kicker>Home town</Kicker>
-              <Txt v="h2">{area.name}</Txt>
-            </View>
-            <Txt v="small">✓</Txt>
-          </Panel>
-        ) : null}
-
-        <View style={{ gap: 8 }}>
-          {(q.trim() ? results : []).slice(0, 6).map((r, i) => (
-            <Animated.View key={r.id} entering={rise(cascade(i))}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  tap();
-                  setArea(r);
-                  setQ("");
-                }}
-              >
-                <Panel style={{ paddingVertical: 12 }}>
-                  <Txt v="h2" style={{ fontSize: 16 }}>
-                    {r.name}
-                  </Txt>
-                  <Txt v="small">{[r.parent, r.kind].filter(Boolean).join(" · ")}</Txt>
-                </Panel>
-              </Pressable>
-            </Animated.View>
-          ))}
-        </View>
-
-        <View style={{ gap: 8 }}>
-          <Txt v="small" style={{ color: colors.white }}>
-            Your hunter&apos;s body
-          </Txt>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <Chip label="Female" active={gender === "female"} onPress={() => setGender("female")} />
-            <Chip label="Male" active={gender === "male"} onPress={() => setGender("male")} />
-            <Chip label="Prefer not to say" active={gender === "unsaid"} onPress={() => setGender("unsaid")} />
-          </View>
-          <Txt v="small">Kept private. It picks your starting body, which you can change.</Txt>
-        </View>
-        {error ? <Txt style={{ color: "#FF8A65" }}>{error}</Txt> : null}
-        <Txt v="small" style={{ textAlign: "center" }}>
-          Your home town sets your local quests and leaderboards.
+      <Ember />
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 76, paddingBottom: insets.bottom + 130, paddingHorizontal: 16 }}>
+        <Txt v="display" accessibilityRole="header" style={{ marginBottom: 24 }}>
+          About you
         </Txt>
-        <Button label={"Save"} busy={busy} onPress={save} />
+        <View style={{ gap: 20 }}>
+          <Field label="Username" value={handle} onChangeText={setHandle} autoCapitalize="none" autoCorrect={false} placeholder="Pick a username" maxLength={24} />
+          <View style={{ gap: 10 }}>
+            <Field label="Home town" value={q ?? area?.name ?? ""} onFocus={() => setQ("")} onBlur={() => !q?.trim() && setQ(null)} onChangeText={setQ} placeholder={area?.name ?? "Your town or city"} autoCorrect={false} />
+            {q?.trim()
+              ? results.slice(0, 6).map((r, i) => (
+                  <Animated.View key={r.id} entering={rise(cascade(i))}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={[r.name, r.parent].filter(Boolean).join(", ")}
+                      onPress={() => {
+                        tap();
+                        Keyboard.dismiss();
+                        setArea(r);
+                        setQ(null);
+                      }}
+                      style={({ pressed }) => [s.town, { backgroundColor: pressed ? colors.panel2 : colors.panel }]}
+                    >
+                      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 18 }}>{r.name}</Txt>
+                      <Txt style={{ fontSize: 15, color: "#CFC5BF" }}>{r.parent}</Txt>
+                    </Pressable>
+                  </Animated.View>
+                ))
+              : null}
+            {q && q.trim().length > 1 && !results.length ? <Txt style={{ color: "#CFC5BF" }}>Try the nearest bigger town.</Txt> : <Txt style={{ color: "#CFC5BF" }}>It sets your local quests and leaderboards.</Txt>}
+          </View>
+          <View>
+            <Segments label="Your hunter's body" options={[["female", "Female"], ["male", "Male"], ["unsaid", "Not saying"]] as const} value={gender ?? "unsaid"} onChange={setGender} />
+            <Txt style={{ color: "#CFC5BF", marginTop: -8 }}>Only you can see this.</Txt>
+          </View>
+        </View>
       </ScrollView>
+      <PinnedBar>
+        <View style={{ flex: 1, gap: 10 }}>
+          {error ? (
+            <Txt accessibilityRole="alert" style={{ textAlign: "center" }}>
+              {noWidow(error)}
+            </Txt>
+          ) : null}
+          <Button label="Save" busy={busy} onPress={save} style={{ borderRadius: 28 }} />
+        </View>
+      </PinnedBar>
+      <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace("/settings"))} />
     </KeyboardAvoidingView>
   );
 }

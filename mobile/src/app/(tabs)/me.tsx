@@ -192,7 +192,7 @@ export default function MeScreen() {
               </Pressable>
 
               {d.needsAddress ? (
-                <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/rewards", params: { tab: "prizes" } })} style={[s.row, { height: undefined, paddingVertical: 16, marginTop: 22, backgroundColor: colors.white }]}>
+                <Pressable accessibilityRole="button" onPress={() => router.push("/rewards")} style={[s.row, { height: undefined, paddingVertical: 16, marginTop: 22, backgroundColor: colors.white }]}>
                   <View style={{ flex: 1 }}>
                     <Txt v="h2" style={{ color: colors.black }}>
                       We have something to post you
