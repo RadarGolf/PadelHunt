@@ -19,15 +19,15 @@ test("reads the UK weekday and time", () => {
 });
 
 test("says whether a club is open now", () => {
-  assert.deepEqual(todayStatus(hours, sat), { open: true, chip: "Open until 23:00", today: "08:00 – 23:00" });
-  assert.equal(todayStatus(hours, new Date("2026-12-19T07:00:00Z")).chip, "Opens at 08:00");
+  assert.deepEqual(todayStatus(hours, sat), { open: true, chip: "Open until 11pm", today: "8am to 11pm" });
+  assert.equal(todayStatus(hours, new Date("2026-12-19T07:00:00Z")).chip, "Opens at 8am");
   assert.equal(todayStatus(hours, new Date("2026-12-20T12:00:00Z")).chip, "Closed today");
   assert.equal(todayStatus([], sat).open, null);
 });
 
 test("groups days with the same hours, keeping today on its own row", () => {
   const rows = hoursRows(hours, new Date("2026-12-16T12:00:00Z")); // a Wednesday
-  assert.deepEqual(rows.map((r) => r.days), ["Mon – Tue", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
+  assert.deepEqual(rows.map((r) => r.days), ["Mon to Tue", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
   assert.equal(rows.find((r) => r.today)?.days, "Wednesday");
   assert.equal(rows.at(-1)?.time, "Closed");
 });

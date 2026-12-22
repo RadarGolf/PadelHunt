@@ -22,6 +22,8 @@ export const colors = {
   success: "#5BD38A",
   /** A Club Card, one step warmer than the page behind it. */
   card: "#191413",
+  /** What a club's photo fades into, and the page under it. */
+  club: "#1B0F0A",
 };
 
 export const gradient = [colors.red, colors.orangeHot] as const;

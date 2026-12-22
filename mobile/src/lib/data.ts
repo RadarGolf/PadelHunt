@@ -399,6 +399,16 @@ export async function getProMultiplier(): Promise<number> {
   return Number.isFinite(pct) && pct > 0 ? pct / 100 : 2;
 }
 
+/** What a first scan and a repeat visit pay before any boost, from their public settings. */
+export async function getScanXp(): Promise<{ first: number; again: number }> {
+  const { data } = await supabase.from("settings").select("key, value").in("key", ["xp.new_club", "xp.repeat_visit"]);
+  const of = (key: string, or: number) => {
+    const n = Number(data?.find((r) => r.key === key)?.value ?? NaN);
+    return Number.isFinite(n) ? n : or;
+  };
+  return { first: of("xp.new_club", 100), again: of("xp.repeat_visit", 10) };
+}
+
 /** "2x", "1.5x": a multiplier as players read it. */
 export const timesLabel = (m: number) => `${Number(m.toFixed(2))}x`;
 

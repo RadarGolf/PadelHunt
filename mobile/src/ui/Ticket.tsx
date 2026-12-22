@@ -7,7 +7,7 @@ import { noWidow } from "./quest";
 const STUB = 100;
 
 /** Something you've won and can use, torn from a roll: the prize, who it's from, and one thing to do with it. */
-export function Ticket({ title, from, action, onPress, held, ground = "#0B0706", children }: { title: string; from: string; action?: string; onPress?: () => void; /** Not yours to use yet, so it stays dark. */ held?: boolean; /** The colour behind it, for the two notches. */ ground?: string; children?: ReactNode }) {
+export function Ticket({ title, from, action, onPress, held, ground = "#0B0706", right, children }: { title: string; from: string; action?: string; onPress?: () => void; /** Not yours to use yet, so it stays dark. */ held?: boolean; /** The colour behind it, for the two notches. */ ground?: string; /** A picture at the end, in place of an action. */ right?: ReactNode; children?: ReactNode }) {
   const ink = held ? colors.white : "#1A0C04";
   return (
     <Pressable
@@ -25,6 +25,7 @@ export function Ticket({ title, from, action, onPress, held, ground = "#0B0706",
         <Txt style={{ fontSize: 15, lineHeight: 20, color: held ? "#D9CDC5" : ink }} numberOfLines={2}>{from}</Txt>
         {children}
       </View>
+      {right && !action ? <View style={{ paddingRight: 14, paddingLeft: 8 }}>{right}</View> : null}
       {action ? (
         <View style={[s.stub, { borderColor: held ? "rgba(255,255,255,0.3)" : "rgba(26,12,4,0.35)" }]}>
           <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: ink }} numberOfLines={1}>{action}</Txt>

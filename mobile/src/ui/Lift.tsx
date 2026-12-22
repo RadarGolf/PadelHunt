@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,7 +8,27 @@ import { Button, Txt, tap } from "./kit";
 import { EASE } from "./motion";
 
 /** A panel for a quick job. It lifts from the bottom; drag it down, tap outside or press the button to finish. */
-export function Lift({ open, onClose, onDone, title, done, quiet, children }: { open: boolean; onClose: () => void; /** What the main button does, when that isn't the same as closing. */ onDone?: () => void; title: string; done: string; /** The panel has its own main button, so this one steps back. */ quiet?: boolean; children: ReactNode }) {
+export function Lift({
+  open,
+  onClose,
+  onDone,
+  title,
+  done,
+  quiet,
+  busy,
+  off,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** What the main button does, when that isn't the same as closing. */ onDone?: () => void;
+  title: string;
+  done: string;
+  /** The panel has its own main button, so this one steps back. */ quiet?: boolean;
+  busy?: boolean;
+  /** Nothing to send yet. */ off?: boolean;
+  children: ReactNode;
+}) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -42,16 +62,18 @@ export function Lift({ open, onClose, onDone, title, done, quiet, children }: { 
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }, scrim]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         </Animated.View>
-        <GestureDetector gesture={pan}>
-          <Animated.View style={[s.panel, { marginBottom: Math.max(10, insets.bottom) }, panel]} accessibilityViewIsModal>
-            <View style={s.handle} />
-            <Txt v="title" style={{ marginBottom: 18 }} accessibilityRole="header">
-              {title}
-            </Txt>
-            {children}
-            <Button kind={quiet ? "ghost" : "primary"} label={done} onPress={onDone ?? onClose} style={{ marginTop: 6 }} />
-          </Animated.View>
-        </GestureDetector>
+        <KeyboardAvoidingView behavior="padding" pointerEvents="box-none">
+          <GestureDetector gesture={pan}>
+            <Animated.View style={[s.panel, { marginBottom: Math.max(10, insets.bottom) }, panel]} accessibilityViewIsModal>
+              <View style={s.handle} />
+              <Txt v="title" style={{ marginBottom: 18 }} accessibilityRole="header">
+                {title}
+              </Txt>
+              {children}
+              <Button kind={quiet ? "ghost" : "primary"} label={done} busy={busy} disabled={off} onPress={onDone ?? onClose} style={{ marginTop: 6 }} />
+            </Animated.View>
+          </GestureDetector>
+        </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
   );

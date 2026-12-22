@@ -46,9 +46,9 @@ export const CARD_PHOTO = { inset: 6, height: 292, radius: 28 };
 export const CARD_RADIUS = 34;
 export const MINI = { inset: 12, w: 96, h: 104, radius: 19, corner: 28 };
 export const HERO = 500;
-/** The club's name on its page, shared so the copy can show it early: under the 76px logo, 104px up the photo. */
-export const PAGE_NAME = { fontFamily: fonts.display, fontSize: 36, lineHeight: 39, letterSpacing: -1.3 };
-const PAGE_NAME_TOP = HERO - 104 + 76 + 12;
+/** Where the club's name starts, over the foot of its photo. The copy shows it early, in the same place. */
+export const PAGE_NAME_TOP = HERO - 148;
+export const PAGE_NAME = { fontFamily: fonts.display, fontSize: 38, lineHeight: 41, letterSpacing: -1.5 };
 
 let flight: Flight | null = null;
 /** Drawn above the screens right now. */
@@ -388,15 +388,15 @@ export const HeroShade = () => (
     <LinearGradient pointerEvents="none" colors={["rgba(5,4,4,0.6)", "rgba(5,4,4,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 130 }} />
     <LinearGradient
       pointerEvents="none"
-      colors={["rgba(5,4,4,0)", "rgba(5,4,4,0.72)", colors.black]}
-      locations={[0, 0.58, 1]}
-      style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 270 }}
+      colors={[`${colors.club}00`, `${colors.club}CC`, colors.club]}
+      locations={[0, 0.62, 1]}
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 290 }}
     />
   </>
 );
 
 const s = StyleSheet.create({
-  sheet: { position: "absolute", overflow: "hidden", backgroundColor: colors.black },
+  sheet: { position: "absolute", overflow: "hidden", backgroundColor: colors.club },
   photo: { position: "absolute", overflow: "hidden", backgroundColor: colors.panel2 },
   words: { position: "absolute", left: 0, top: CARD_PHOTO.inset + CARD_PHOTO.height + 16, alignItems: "center", paddingHorizontal: 20 },
   miniWords: { position: "absolute", left: MINI.inset * 2 + MINI.w, top: MINI.inset, height: MINI.h, justifyContent: "center" },

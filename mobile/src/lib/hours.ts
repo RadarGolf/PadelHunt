@@ -5,7 +5,14 @@ export type Hour = { weekday: number; opens: string | null; closes: string | nul
 export const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-const hhmm = (t: string | null) => (t ? t.slice(0, 5) : "");
+/** "23:00:00" as people say it: "11pm", "7:30am", "midnight". */
+const clock = (t: string | null) => {
+  if (!t) return "";
+  const h = Number(t.slice(0, 2)) % 24;
+  const m = t.slice(3, 5);
+  if (m === "00" && h === 0) return "midnight";
+  return `${h % 12 || 12}${m === "00" ? "" : `:${m}`}${h < 12 ? "am" : "pm"}`;
+};
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
 /** The UK weekday (0 = Monday) and minutes past midnight for a moment. */
@@ -19,9 +26,9 @@ export function ukNow(now: Date = new Date()): { weekday: number; minutes: numbe
 export type Today = {
   /** null when the club hasn't given its hours */
   open: boolean | null;
-  /** Short chip text: "Open until 22:00", "Opens at 08:00", "Closed today" */
+  /** Short chip text: "Open until 10pm", "Opens at 8am", "Closed today" */
   chip: string | null;
-  /** Today's hours: "08:00 – 22:00" or "Closed" */
+  /** Today's hours: "8am to 10pm" or "Closed" */
   today: string | null;
 };
 
@@ -33,16 +40,16 @@ export function todayStatus(hours: Hour[], now: Date = new Date()): Today {
   const opens = mins(h.opens);
   let closes = mins(h.closes);
   if (closes <= opens) closes += 24 * 60; // open past midnight
-  const today = `${hhmm(h.opens)} – ${hhmm(h.closes)}`;
-  if (minutes < opens) return { open: false, chip: `Opens at ${hhmm(h.opens)}`, today };
+  const today = `${clock(h.opens)} to ${clock(h.closes)}`;
+  if (minutes < opens) return { open: false, chip: `Opens at ${clock(h.opens)}`, today };
   if (minutes >= closes) return { open: false, chip: "Closed now", today };
-  return { open: true, chip: `Open until ${hhmm(h.closes)}`, today };
+  return { open: true, chip: `Open until ${clock(h.closes)}`, today };
 }
 
-/** Rows for the Opening hours dropdown, merging days with the same hours (e.g. "Mon – Thu"). */
+/** Rows for the Opening hours dropdown, merging days with the same hours (e.g. "Mon to Thu"). */
 export function hoursRows(hours: Hour[], now: Date = new Date()): { days: string; time: string; today: boolean }[] {
   const { weekday } = ukNow(now);
-  const label = (h: Hour | undefined) => (!h || h.closed || !h.opens || !h.closes ? "Closed" : `${hhmm(h.opens)} – ${hhmm(h.closes)}`);
+  const label = (h: Hour | undefined) => (!h || h.closed || !h.opens || !h.closes ? "Closed" : `${clock(h.opens)} to ${clock(h.closes)}`);
   const rows: { from: number; to: number; time: string }[] = [];
   for (let d = 0; d < 7; d++) {
     const time = label(hours.find((x) => x.weekday === d));
@@ -52,7 +59,7 @@ export function hoursRows(hours: Hour[], now: Date = new Date()): { days: string
     else rows.push({ from: d, to: d, time });
   }
   return rows.map((r) => ({
-    days: r.from === r.to ? DAY_NAMES[r.from]! : `${SHORT[r.from]} – ${SHORT[r.to]}`,
+    days: r.from === r.to ? DAY_NAMES[r.from]! : `${SHORT[r.from]} to ${SHORT[r.to]}`,
     time: r.time,
     today: r.from === weekday,
   }));

@@ -3,9 +3,13 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getClub, useLoad, type Club } from "@/lib/data";
-import { ClubBar } from "@/ui/club";
+import { BackButton, backToClub } from "@/ui/club";
 import { ErrorNote, Loading, Txt } from "@/ui/kit";
+import { Ember } from "@/ui/light";
 import { colors } from "@/theme";
+
+/** Room a page leaves at the top for its floating back button. */
+export const useTopRoom = () => useSafeAreaInsets().top + 76;
 
 /**
  * Every page under /club/<slug>/… loads its club by the slug in the address, so it always belongs to that one club.
@@ -15,7 +19,8 @@ export function ClubPage({
   gold,
   plan,
   close,
-  right,
+  ember,
+  ground = colors.black,
   children,
 }: {
   /** Only Gold clubs have this page. */
@@ -23,24 +28,27 @@ export function ClubPage({
   /** Only clubs on a plan (Basic or Gold) have this page. */
   plan?: boolean;
   close?: boolean;
-  right?: (c: Club) => ReactNode;
+  /** Lit from the top edge, for pages without a light of their own. */
+  ember?: boolean;
+  ground?: string;
   children: (c: Club) => ReactNode;
 }) {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const insets = useSafeAreaInsets();
+  const top = useTopRoom();
   const club = useLoad(() => getClub(slug), [slug]);
   const c = club.data;
   if (c && ((gold && c.plan !== "gold") || (plan && !c.plan))) return <Redirect href={{ pathname: "/club/[slug]", params: { slug } }} />;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.black }}>
-      <ClubBar slug={slug} name={c?.name ?? "Club"} logo={c?.logoUri} gold={c?.plan === "gold"} close={close} right={c && right ? right(c) : undefined} />
+    <View style={{ flex: 1, backgroundColor: ground }}>
+      {ember ? <Ember /> : null}
       {c ? (
         children(c)
       ) : (
-        <View style={{ padding: 16, paddingBottom: insets.bottom + 16 }}>
+        <View style={{ padding: 16, paddingTop: top }}>
           {club.error ? <ErrorNote message={club.error} onRetry={club.reload} /> : club.loading ? <Loading /> : <Txt>We couldn&apos;t find that club.</Txt>}
         </View>
       )}
+      <BackButton close={close} label={`${close ? "Close, back" : "Back"} to ${c?.name ?? "the club"}`} onPress={() => backToClub(slug)} />
     </View>
   );
 }
