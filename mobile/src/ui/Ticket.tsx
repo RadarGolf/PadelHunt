@@ -21,8 +21,8 @@ export function Ticket({ title, from, action, onPress, held, ground = "#0B0706",
       style={({ pressed }) => [s.ticket, { backgroundColor: held ? "#2A2320" : colors.sand, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
     >
       <View style={{ flex: 1, paddingVertical: 14, gap: 2 }}>
-        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, lineHeight: 23, letterSpacing: -0.4, color: ink }} numberOfLines={2}>{noWidow(title)}</Txt>
-        <Txt style={{ fontSize: 15, lineHeight: 20, color: held ? "#D9CDC5" : ink }} numberOfLines={2}>{from}</Txt>
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, lineHeight: 23, letterSpacing: -0.4, color: ink }} numberOfLines={3}>{noWidow(title)}</Txt>
+        <Txt style={{ fontSize: 15, lineHeight: 20, color: held ? "#D9CDC5" : ink }} numberOfLines={2}>{noWidow(from)}</Txt>
         {children}
       </View>
       {right && !action ? <View style={{ paddingRight: 14, paddingLeft: 8 }}>{right}</View> : null}

@@ -397,6 +397,14 @@ export async function getPrizeTags(): Promise<Map<number, { tag: string; how: st
   return out;
 }
 
+/** Level -> the items it gives, for the level road. */
+export async function getLevelItems(): Promise<Map<number, number[]>> {
+  const { data } = await supabase.from("level_items").select("level, item_id");
+  const out = new Map<number, number[]>();
+  for (const r of data ?? []) out.set(r.level, [...(out.get(r.level) ?? []), r.item_id]);
+  return out;
+}
+
 /** Quest id -> its prize item (name), for the Quests tab. */
 export async function getQuestPrizeItems(): Promise<Map<number, { id: number; name: string }>> {
   const { data } = await supabase.from("quests").select("id, prize_item_id, items:prize_item_id (id, name)").not("prize_item_id", "is", null);

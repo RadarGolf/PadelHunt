@@ -65,6 +65,25 @@ export function Halo({ width, height, style }: { width: number; height: number; 
   );
 }
 
+/** A soft pool of one colour behind a row of things: how a shelf of coins is lit in its own metal. */
+export function Pool({ colour, strength, width, height, style }: { colour: string; strength: number; width: number; height: number; style?: StyleProp<ViewStyle> }) {
+  const id = `pool${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <View pointerEvents="none" style={[{ position: "absolute", width, height }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={width} height={height} viewBox="0 0 100 100" preserveAspectRatio="none">
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={colour} stopOpacity={strength} />
+            <Stop offset="0.5" stopColor={colour} stopOpacity={strength * 0.42} />
+            <Stop offset="1" stopColor={colour} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width={100} height={100} fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
 /** A whole screen lit from behind one thing: your hunter in the welcome. `low` is the same light turned down, for typing over. */
 export function Blaze({ low }: { low?: boolean }) {
   const id = `blaze${useId().replace(/[^a-zA-Z0-9]/g, "")}`;

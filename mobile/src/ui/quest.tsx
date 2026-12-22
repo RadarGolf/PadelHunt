@@ -94,14 +94,15 @@ export function LitCard({ share, children, style }: { share: number; children: R
 }
 
 /** Measures a card and its coin, then grows the card into the quest's poster. */
-function usePoster(q: Quest) {
+function usePoster(q: Quest, coinOnly = false) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const coin = useRef<ComponentRef<typeof View>>(null);
   const out = usePosterOut(q.slug);
   const open = () => {
     tap();
-    if (!box.current || !coin.current) return openPoster(q, null);
-    measureOnScreen(box, (at) => {
+    const card = coinOnly ? coin : box;
+    if (!card.current || !coin.current) return openPoster(q, null);
+    measureOnScreen(card, (at) => {
       if (!at) return openPoster(q, null);
       measureOnScreen(coin, (c) => openPoster(q, c && { ...at, coin: { x: c.x, y: c.y, size: c.w } }));
     });
@@ -216,6 +217,26 @@ export function FinishedCard({ q }: { q: Quest }) {
           </Txt>
         </View>
       </View>
+    </Pressable>
+  );
+}
+
+/** A finished quest's coin on a shelf. Its poster grows out of it. */
+export function ShelfCoin({ q, size }: { q: Quest; size: number }) {
+  const { coin, open, hidden } = usePoster(q, true);
+  return (
+    <Pressable
+      onPress={open}
+      accessibilityRole="button"
+      accessibilityLabel={`${q.title}. Finished. Open the poster`}
+      style={({ pressed }) => ({ alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.96 : 1 }] })}
+    >
+      <View ref={coin} collapsable={false} style={hidden}>
+        <QuestCoin slug={q.slug} size={size} label="✓" />
+      </View>
+      <Txt numberOfLines={2} style={{ fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, textAlign: "center" }}>
+        {q.title}
+      </Txt>
     </Pressable>
   );
 }

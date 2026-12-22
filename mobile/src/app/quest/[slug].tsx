@@ -122,11 +122,13 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
   };
 
   /* ---------- movement ---------- */
+  // Opened from a coin on a shelf, not a card: the light starts as a disc hidden behind the coin.
+  const bare = box.coin.size === box.w;
   const scrim = useAnimatedStyle(() => ({ opacity: interpolate(v.value, [0, 1], [0, 0.9]) }));
   const sheet = useAnimatedStyle(() => {
     const g = v.value;
     const mix = (a: number, b: number) => a + (b - a) * g;
-    return { left: mix(box.x, 0), top: mix(box.y, 0), width: mix(box.w, W), height: mix(box.h, H), borderRadius: 28 * (1 - g), opacity: from ? 1 : g };
+    return { left: mix(box.x, 0), top: mix(box.y, 0), width: mix(box.w, W), height: mix(box.h, H), borderRadius: (bare ? box.w / 2 : 28) * (1 - g), opacity: from ? 1 : g };
   });
   // The poster itself is drawn once at full size and uncovered, so growing costs nothing to redraw.
   const ground = useAnimatedStyle(() => ({ opacity: interpolate(v.value, [0, 0.5], [done || q.featuredBy ? 1 : 0, 1], Extrapolation.CLAMP) }));
@@ -168,7 +170,7 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
         </Animated.View>
 
         <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: size, height: size }, coin]}>
-          <Pressable onPress={() => openCoin(q.slug, coinView(q))} accessibilityRole="button" accessibilityLabel={`Look at the ${q.title} coin`} disabled={sharing}>
+          <Pressable onPress={() => openCoin(q.slug, coinView(q), false, { x: (W - size) / 2, y: top, w: size })} accessibilityRole="button" accessibilityLabel={`Look at the ${q.title} coin`} disabled={sharing}>
             <QuestCoin slug={q.slug} size={size} label={done ? "✓" : String(goal)} />
           </Pressable>
         </Animated.View>

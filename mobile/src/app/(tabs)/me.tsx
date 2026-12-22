@@ -212,7 +212,7 @@ export default function MeScreen() {
                 <View style={s.wall}>
                   {picked.map((b) => (
                     <View key={`b${b.id}`} style={s.coin}>
-                      <QuestCoin slug={b.slug} size={coin} label={initialsOf(b.name)} view={{ title: b.name, status: "In your showcase" }} />
+                      <QuestCoin slug={b.slug} size={coin} label={initialsOf(b.name)} view={{ title: b.name, status: "One of your favourites" }} />
                     </View>
                   ))}
                   {filler.map((c) => (
