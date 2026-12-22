@@ -1,14 +1,14 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Dimensions, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import {
-  RARITY_COLOUR,
   SLOT_LABEL,
   coinsToPence,
   defaultLook,
+  dressedIn,
   getCoins,
   getShop,
   getWardrobe,
@@ -16,23 +16,35 @@ import {
   pounds,
   waitForCoins,
   type CoinProduct,
+  type ShopBrand,
   type ShopItem,
-  type ShopState,
   type Slot,
-  type Wardrobe,
 } from "@/lib/character";
 import { timeLeft, useLoad } from "@/lib/data";
 import { buyCoins, getCoinProducts, purchasesReady } from "@/lib/purchases";
-import { Balance, ItemArt } from "@/ui/Character";
+import { itemsOf, outfit } from "@/lib/shop";
+import { EMBER_TINT, floorOf, tintFrom, type Tint } from "@/lib/tint";
+import { Character, CHAR_RATIO, ItemArt } from "@/ui/Character";
 import { MetalCoin } from "@/ui/coin";
+import { Fade } from "@/ui/fx";
 import { BackHeader } from "@/ui/Header";
-import { HeartIcon, LockIcon } from "@/ui/icons";
-import { Button, Chip, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
-import { cascade, rise } from "@/ui/motion";
-import { colors, fonts } from "@/theme";
+import { FilterIcon, LockIcon } from "@/ui/icons";
+import { openItem } from "@/ui/item-store";
+import { Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
+import { Lift } from "@/ui/Lift";
+import { Ember, Glass } from "@/ui/light";
+import { rise } from "@/ui/motion";
+import { noWidow } from "@/ui/quest";
+import { Backdrop, LockBadge, Price, Purse, Shelves, type Shelf } from "@/ui/shop";
+import { colors, fonts, radius } from "@/theme";
 
-type Filter = "all" | "wishlist" | "limited" | Slot;
+type Filter = "all" | "saved" | "limited" | Slot;
+const GAP = 12;
 
+/**
+ * The Shop window (Sam, 21 Dec): big lit windows at the front, then everything on the shelves. Free
+ * players see it all in full colour with a lock on each thing; a tap opens Hunter Pro (Sam, 22 Dec).
+ */
 export default function ShopScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -44,165 +56,192 @@ export default function ShopScreen() {
   const d = data.data;
 
   return (
-    <View style={s.fill}>
-      <BackHeader title="Shop" right={d && uid ? <Balance coins={d.coins} /> : null} />
-      {data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : null}
-      {!d ? <Loading /> : <Shop shop={d.shop} w={d.w} coins={d.coins} uid={uid} bottom={insets.bottom} reload={data.reload} />}
+    <View style={{ flex: 1, backgroundColor: colors.black }}>
+      <Ember shift={-90} strength={0.7} />
+      <BackHeader title="Shop" clear right={d && uid ? <Purse coins={d.coins} /> : null} />
+      {data.error ? (
+        <View style={{ padding: 16 }}>
+          <ErrorNote message={data.error} onRetry={data.reload} />
+        </View>
+      ) : null}
+      {d ? <Front shelf={d} uid={uid} bottom={insets.bottom} reload={data.reload} /> : data.error ? null : <Loading />}
     </View>
   );
 }
 
-function Shop({ shop, w, coins, uid, bottom, reload }: { shop: ShopState; w: Wardrobe; coins: number; uid: string | null; bottom: number; reload: () => void }) {
+function Front({ shelf, uid, bottom, reload }: { shelf: Shelf; uid: string | null; bottom: number; reload: () => void }) {
+  const { shop, w, coins } = shelf;
+  const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>("all");
-  const look = useMemo(() => defaultLook(w), [w]);
+  const [open, setOpen] = useState(false);
   const locked = !shop.can_shop;
   const slots = [...new Set(shop.items.map((i) => i.slot))];
-  const byId = new Map(shop.items.map((i) => [i.id, i]));
-  const featured = shop.featured.map((f) => ({ ...f, item: byId.get(f.item_id) })).filter((f) => f.item);
   const list = shop.items.filter((i) =>
-    filter === "all" ? true : filter === "wishlist" ? w.wishlist.has(i.id) : filter === "limited" ? i.limited || !!i.brand : i.slot === filter,
+    filter === "all" ? true : filter === "saved" ? w.wishlist.has(i.id) : filter === "limited" ? i.limited : i.slot === filter,
   );
+  const names: Record<string, string> = { all: "On the shelves", saved: "Saved", limited: "Limited", ...SLOT_LABEL };
 
-  if (!shop.enabled) {
+  if (!shop.enabled || !shop.items.length) {
     return (
-      <Panel style={{ margin: 16, gap: 6 }}>
-        <Txt v="h2">The Shop is closed for now</Txt>
-        <Txt v="small">Keep earning coins. They&apos;ll be here when it opens.</Txt>
-      </Panel>
+      <View style={s.shut}>
+        <Txt v="title">{shop.enabled ? "The shelves are empty" : "The Shop is shut for now"}</Txt>
+        <Txt style={{ color: colors.sand }}>{noWidow("Keep earning coins. They’ll be here when new kit lands.")}</Txt>
+      </View>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: bottom + 32, gap: 16 }}>
+    <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: bottom + 32 }}>
+      <Windows shelf={shelf} />
+
       {locked ? (
-        <Animated.View entering={rise(20)} style={{ paddingHorizontal: 16 }}>
-          <Panel glow style={{ gap: 8 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <LockIcon size={18} color={colors.orange} />
-              <Kicker>Hunter Pro</Kicker>
-            </View>
-            <Txt v="h2">Upgrade to Hunter Pro to unlock the Shop</Txt>
-            <Txt v="small">
-              {uid
-                ? `Your ${coins.toLocaleString("en-GB")} coins are saved. Keep earning, and spend them on gear once you're Pro.`
-                : "Sign in to earn coins as you play. Spend them on gear with Hunter Pro."}
-            </Txt>
-            <Button label={uid ? "See Hunter Pro" : "Sign in or join"} onPress={() => router.push(uid ? "/pro" : "/sign-in")} />
-          </Panel>
+        <Animated.View entering={rise(80)} style={s.pro}>
+          <LockIcon size={22} color={colors.sand} />
+          <Txt style={{ flex: 1, fontSize: 15, lineHeight: 20, color: colors.sand }}>
+            {noWidow(uid && coins ? `Your ${coins.toLocaleString("en-GB")} coins are safe. Go Pro to spend them.` : "Earn coins as you play. Go Pro to spend them.")}
+          </Txt>
+          <Chip label="Go Pro" active onPress={() => router.push("/pro")} />
         </Animated.View>
       ) : null}
 
-      <View style={locked ? s.greyed : null} pointerEvents={locked ? "none" : "auto"}>
-        {featured.length && look ? <Carousel items={featured as { item: ShopItem; headline: string | null; ends_at: string | null }[]} w={w} /> : null}
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 14 }}>
-          <Chip label="All" active={filter === "all"} onPress={() => setFilter("all")} />
-          <Chip label="Wishlist" active={filter === "wishlist"} onPress={() => setFilter("wishlist")} />
-          <Chip label="Limited" active={filter === "limited"} onPress={() => setFilter("limited")} />
-          {slots.map((sl) => (
-            <Chip key={sl} label={SLOT_LABEL[sl]} active={filter === sl} onPress={() => setFilter(sl)} />
-          ))}
-        </ScrollView>
-
-        <View style={s.grid}>
-          {list.map((item, i) => (
-            <Animated.View key={item.id} entering={rise(cascade(i, 60))} style={s.cell}>
-              <ItemCard item={item} w={w} owned={w.owned.has(item.id)} wished={w.wishlist.has(item.id)} />
-            </Animated.View>
-          ))}
-          {!list.length ? (
-            <Txt v="small" style={{ paddingHorizontal: 16 }}>
-              {filter === "wishlist" ? "Tap the heart on any item to keep it here." : "Nothing here yet. New drops land every week."}
-            </Txt>
-          ) : null}
+      <View style={{ paddingHorizontal: 16 }}>
+        <View style={s.head}>
+          <Txt v="title" style={{ flex: 1 }} accessibilityRole="header">
+            {names[filter]}
+          </Txt>
+          <Pressable
+            onPress={() => {
+              tap();
+              setOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Choose what to see"
+            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          >
+            <Glass radius={24} style={{ width: 48, height: 48 }}>
+              <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+                <FilterIcon color={colors.white} />
+              </View>
+            </Glass>
+          </Pressable>
         </View>
-
-        <CoinPacks products={shop.products.filter((p) => p.kind === "pack")} per100={shop.pence_per_100} uid={uid} coins={coins} onBought={reload} />
+        {list.length ? (
+          <Shelves items={list} shelf={shelf} width={width - 32} />
+        ) : (
+          <Txt style={{ color: colors.sand }}>{noWidow(filter === "saved" ? "Tap the heart on anything you like and it waits for you here." : "Nothing here yet. New kit lands every week.")}</Txt>
+        )}
+        {locked ? null : <CoinPacks products={shop.products.filter((p) => p.kind === "pack")} per100={shop.pence_per_100} uid={uid} coins={coins} onBought={reload} />}
       </View>
+
+      <Lift open={open} onClose={() => setOpen(false)} title="Show me" done="Done">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 18 }}>
+          {(["all", ...(locked ? [] : ["saved" as const]), ...(shop.items.some((i) => i.limited) ? ["limited" as const] : []), ...slots] as Filter[]).map((f) => (
+            <Chip key={f} label={f === "all" ? "Everything" : names[f]!} active={f === filter} onPress={() => setFilter(f)} />
+          ))}
+        </View>
+      </Lift>
     </ScrollView>
   );
 }
 
-function Carousel({ items, w }: { items: { item: ShopItem; headline: string | null; ends_at: string | null }[]; w: Wardrobe }) {
-  const width = Dimensions.get("window").width - 32;
-  const look = defaultLook(w)!;
-  const [page, setPage] = useState(0);
+/* ---------- the windows ---------- */
+
+type Pane =
+  | { key: string; kind: "brand"; brand: ShopBrand; pieces: ShopItem[] }
+  | { key: string; kind: "item"; item: ShopItem; headline: string; ends: string | null };
+
+function Windows({ shelf }: { shelf: Shelf }) {
+  const { shop } = shelf;
+  const { width, height } = useWindowDimensions();
+  const W = Math.min(width - 52, 380);
+  const H = Math.min(440, Math.max(340, height * 0.5));
+  const x = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    x.set(e.contentOffset.x);
+  });
+  const panes = useMemo<Pane[]>(() => {
+    const brands: Pane[] = shop.brands.map((b) => ({ key: b.slug, kind: "brand", brand: b, pieces: outfit(itemsOf(shop.items, b.name)) }));
+    const picks = shop.featured.flatMap((f): Pane[] => {
+      const item = shop.items.find((i) => i.id === f.item_id);
+      return item ? [{ key: `i${item.id}`, kind: "item", item, headline: f.headline ?? "In the window", ends: f.ends_at }] : [];
+    });
+    // Nothing chosen in Admin: the priciest thing on the shelves takes the window, so the Shop never opens bare.
+    const best = [...shop.items].sort((a, b) => b.price - a.price)[0];
+    return brands.length + picks.length || !best ? [...brands, ...picks] : [{ key: "best", kind: "item", item: best, headline: "In the window", ends: null }];
+  }, [shop]);
+
   return (
-    <View style={{ gap: 8 }}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={width + 12}
-        decelerationRate="fast"
-        contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
-        onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / (width + 12)))}
-      >
-        {items.map(({ item, headline, ends_at }) => (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${headline ?? "Featured"}: ${item.name}, ${item.price} coins`}
-            onPress={() => router.push({ pathname: "/item/[id]", params: { id: String(item.id) } })}
-            style={[s.hero, { width }]}
-          >
-            <View style={s.heroArt}>
-              <ItemArt wardrobe={w} look={look} item={item} size={170} />
-            </View>
-            <View style={{ flex: 1, gap: 4, justifyContent: "center" }}>
-              <Kicker>{headline ?? "Featured"}</Kicker>
-              <Txt v="title" style={{ fontSize: 22 }}>
-                {item.name}
-              </Txt>
-              {item.brand ? <Txt style={{ color: colors.orange, fontFamily: fonts.bodyBold, fontSize: 13 }}>{item.brand}</Txt> : null}
-              <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 14 }}>{item.price} coins</Txt>
-              {ends_at ? <Txt v="small">{timeLeft(ends_at)} left</Txt> : null}
-            </View>
-          </Pressable>
-        ))}
-      </ScrollView>
-      {items.length > 1 ? (
-        <View style={{ flexDirection: "row", gap: 6, alignSelf: "center" }}>
-          {items.map((it, i) => (
-            <View key={it.item.id} style={[s.dot, i === page && s.dotOn]} />
-          ))}
-        </View>
-      ) : null}
-    </View>
+    <Animated.ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      snapToInterval={W + GAP}
+      decelerationRate="fast"
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      contentContainerStyle={{ paddingHorizontal: 16, gap: GAP }}
+    >
+      {panes.map((p, i) => (
+        <Window key={p.key} p={p} i={i} x={x} W={panes.length > 1 ? W : width - 32} H={H} step={W + GAP} shelf={shelf} />
+      ))}
+    </Animated.ScrollView>
   );
 }
 
-function ItemCard({ item, w, owned, wished }: { item: ShopItem; w: Wardrobe; owned: boolean; wished: boolean }) {
-  const look = defaultLook(w)!;
-  const soldOut = item.stock_left != null && item.stock_left <= 0;
+function Window({ p, i, x, W, H, step, shelf }: { p: Pane; i: number; x: SharedValue<number>; W: number; H: number; step: number; shelf: Shelf }) {
+  const { shop, w } = shelf;
+  // What's in the window drifts a little behind the glass as you swipe.
+  const drift = useAnimatedStyle(() => ({ transform: [{ translateX: (i - x.value / step) * 60 }] }));
+  const look = defaultLook(w);
+  if (!look) return null;
+  // A brand's store is open to everyone to look round; the lock is on each piece inside.
+  const locked = p.kind === "item" && !shop.can_shop && !w.owned.has(p.item.id);
+  const tint: Tint = p.kind === "brand" ? tintFrom(p.brand.colour) : itemTint(shelf, p.item);
+  const floor = floorOf(tint);
+  const small = p.kind === "brand" ? (p.brand.headline ? `${p.brand.name} for PadelHunt` : "New in the Shop") : p.headline;
+  const big = p.kind === "brand" ? (p.brand.headline ?? p.brand.name) : p.item.name;
+  const more = p.kind === "brand" ? `${p.pieces.length} ${p.pieces.length === 1 ? "piece" : "pieces"} for your hunter` : p.ends ? `${timeLeft(p.ends)} left` : null;
+  const wide = (H * 1.1) / CHAR_RATIO;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.name}, ${owned ? "owned" : soldOut ? "sold out" : `${item.price} coins`}`}
-      onPress={() => router.push({ pathname: "/item/[id]", params: { id: String(item.id) } })}
-      style={s.card}
+      accessibilityLabel={[small, big, more, p.kind === "item" ? `${p.item.price} coins` : null, locked ? "Locked, opens Hunter Pro" : null].filter(Boolean).join(", ")}
+      onPress={() => {
+        tap();
+        if (p.kind === "item") openItem({ item: p.item, ...shelf, from: null });
+        else router.push({ pathname: "/brand/[slug]", params: { slug: p.brand.slug } });
+      }}
+      style={({ pressed }) => [s.window, { width: W, height: H, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
-      <View style={[s.rarity, { backgroundColor: RARITY_COLOUR[item.rarity] }]} />
-      <ItemArt wardrobe={w} look={look} item={item} size={110} style={{ alignSelf: "center" }} />
-      {wished ? (
-        <View style={s.heart}>
-          <HeartIcon size={16} color={colors.orange} filled />
-        </View>
-      ) : null}
-      {item.brand || item.limited ? (
-        <Txt style={s.tag} numberOfLines={1}>
-          {item.brand ?? "Limited"}
-          {item.limited && item.stock_left != null && !soldOut ? ` · ${item.stock_left} LEFT` : ""}
+      <Backdrop tint={tint} y={0.36} />
+      <Animated.View style={[{ position: "absolute", left: 0, right: 0, top: p.kind === "brand" ? 22 : H * 0.07, alignItems: "center" }, drift]}>
+        {p.kind === "brand" ? (
+          <Character wardrobe={w} look={dressedIn(w, look, p.pieces.map((it) => it.id))} width={wide} />
+        ) : (
+          <ItemArt wardrobe={w} look={look} item={p.item} size={Math.min(W * 0.74, H * 0.58)} />
+        )}
+      </Animated.View>
+      <Fade colour={floor} style={{ top: "44%" }} />
+      {locked ? <LockBadge size={42} style={{ top: 16, right: 16 }} /> : null}
+      <View style={s.words}>
+        <Txt style={{ fontFamily: fonts.bodySemi }}>{small}</Txt>
+        <Txt v="display" style={{ fontSize: 38, letterSpacing: -1.5 }} numberOfLines={2} adjustsFontSizeToFit>
+          {noWidow(big)}
         </Txt>
-      ) : null}
-      <Txt numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 14 }}>
-        {item.name}
-      </Txt>
-      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: owned ? colors.success : colors.grey }}>
-        {owned ? "Owned" : soldOut ? "Sold out" : `${item.price} coins`}
-      </Txt>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginTop: 4 }}>
+          {p.kind === "item" ? <Price coins={p.item.price} /> : null}
+          {more ? <Txt>{more}</Txt> : null}
+        </View>
+      </View>
     </Pressable>
   );
 }
+
+const itemTint = (shelf: Shelf, item: ShopItem) => {
+  const b = shelf.shop.brands.find((x) => itemsOf([item], x.name).length);
+  return b ? tintFrom(b.colour) : EMBER_TINT;
+};
+
+/* ---------- coins for money ---------- */
 
 function CoinPacks({ products, per100, uid, coins, onBought }: { products: CoinProduct[]; per100: number; uid: string | null; coins: number; onBought: () => void }) {
   const [store, setStore] = useState<Map<string, { priceString: string }>>(new Map());
@@ -239,46 +278,46 @@ function CoinPacks({ products, per100, uid, coins, onBought }: { products: CoinP
   }
 
   return (
-    <View style={{ gap: 10, paddingHorizontal: 16, marginTop: 20 }}>
-      <Kicker>Coin packs</Kicker>
+    <View style={{ gap: 10, marginTop: 38 }}>
+      <Txt v="title" style={{ marginBottom: 4 }} accessibilityRole="header">
+        Top up your coins
+      </Txt>
       {products.map((p) => {
-        const list = coinsToPence(p.coins, per100);
-        const price = packPence(p.coins, per100, p.discount_pct);
-        const live = store.get(p.product_id)?.priceString;
+        const price = store.get(p.product_id)?.priceString ?? pounds(packPence(p.coins, per100, p.discount_pct));
+        const saves = p.discount_pct && packPence(p.coins, per100, p.discount_pct) < coinsToPence(p.coins, per100);
         return (
-          <Pressable key={p.product_id} accessibilityRole="button" onPress={() => buy(p)} disabled={busy != null} style={s.pack}>
-            <MetalCoin size={40} tier="gold" />
+          <Pressable
+            key={p.product_id}
+            accessibilityRole="button"
+            accessibilityLabel={`${p.coins.toLocaleString("en-GB")} coins for ${price}${saves ? `, save ${p.discount_pct}%` : ""}`}
+            onPress={() => buy(p)}
+            disabled={busy != null}
+            style={({ pressed }) => [s.pack, { transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy && busy !== p.product_id ? 0.5 : 1 }]}
+          >
+            <MetalCoin size={46} tier="gold" />
             <View style={{ flex: 1 }}>
-              <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 16 }}>{p.coins.toLocaleString("en-GB")} coins</Txt>
-              {p.discount_pct ? <Txt v="small">Save {p.discount_pct}% on buying single items</Txt> : null}
+              <Txt v="h2">{p.coins.toLocaleString("en-GB")}</Txt>
+              {p.label || saves ? <Txt v="small">{[p.label, saves ? `${p.label ? "save" : "Save"} ${p.discount_pct}%` : null].filter(Boolean).join(", ")}</Txt> : null}
             </View>
-            {p.label ? <Txt style={s.packLabel}>{p.label.toUpperCase()}</Txt> : null}
-            <View style={{ alignItems: "flex-end" }}>
-              <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }}>{busy === p.product_id ? "…" : (live ?? pounds(price))}</Txt>
-              {p.discount_pct && price < list ? <Txt style={s.strike}>{pounds(list)}</Txt> : null}
+            <View style={s.money}>
+              <Txt style={{ fontFamily: fonts.bodySemi, color: colors.black }}>{busy === p.product_id ? "…" : price}</Txt>
             </View>
           </Pressable>
         );
       })}
-      <Txt v="small">Coins are only for gear in the Shop. They can&apos;t be swapped back for money.</Txt>
+      <Txt v="small" style={{ marginTop: 4 }}>
+        {noWidow("Coins are only for kit in the Shop. They can’t be swapped back for money.")}
+      </Txt>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.black },
-  greyed: { opacity: 0.38 },
-  hero: { height: 200, borderRadius: 20, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.orange, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, overflow: "hidden" },
-  heroArt: { width: 170, height: 170, borderRadius: 16, backgroundColor: colors.panel2, alignItems: "center", justifyContent: "center" },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.greyDark },
-  dotOn: { backgroundColor: colors.orange, width: 18 },
-  grid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 12 },
-  cell: { width: "50%", padding: 4 },
-  card: { borderRadius: 16, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, padding: 10, gap: 3, overflow: "hidden" },
-  rarity: { position: "absolute", left: 0, right: 0, top: 0, height: 3 },
-  heart: { position: "absolute", top: 10, right: 10 },
-  tag: { fontFamily: fonts.bodySemi, fontSize: 10, color: colors.orange, letterSpacing: 0 },
-  pack: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line },
-  packLabel: { fontFamily: fonts.bodySemi, fontSize: 10, color: colors.black, backgroundColor: colors.orange, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" },
-  strike: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.grey, textDecorationLine: "line-through" },
+  shut: { margin: 16, padding: 24, gap: 8, borderRadius: radius.xl, backgroundColor: colors.card },
+  window: { borderRadius: radius.xl, overflow: "hidden" },
+  words: { position: "absolute", left: 22, right: 22, bottom: 20, gap: 4 },
+  pro: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: 16, marginTop: 14, paddingLeft: 20, paddingRight: 14, paddingVertical: 14, borderRadius: 26, backgroundColor: colors.card },
+  head: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 28, marginBottom: 16 },
+  pack: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, paddingLeft: 16, borderRadius: 26, backgroundColor: colors.card },
+  money: { minWidth: 78, height: 44, paddingHorizontal: 16, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.white },
 });

@@ -1,7 +1,5 @@
 import { memo } from "react";
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, fonts } from "@/theme";
-import { MetalCoin } from "./coin";
+import { Image, View, type StyleProp, type ViewStyle } from "react-native";
 import { SLOT_BOX, layersFor, type Look, type Slot, type Wardrobe } from "@/lib/character";
 
 /** Art canvas is 9:16 (576 x 1024 Flora kit); the finished kit is padded to the same shape. */
@@ -80,19 +78,4 @@ export const ItemArt = memo(function ItemArt({
       </View>
     </View>
   );
-});
-
-/** The coin balance pill in the Shop and item headers. */
-export function Balance({ coins }: { coins: number }) {
-  return (
-    <View style={b.pill} accessibilityLabel={`${coins} coins`}>
-      <MetalCoin size={20} tier="gold" />
-      <Text style={b.text}>{coins.toLocaleString("en-GB")}</Text>
-    </View>
-  );
-}
-
-const b = StyleSheet.create({
-  pill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.panel2, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
-  text: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
 });

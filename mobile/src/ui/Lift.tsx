@@ -8,7 +8,7 @@ import { Button, Txt, tap } from "./kit";
 import { EASE } from "./motion";
 
 /** A panel for a quick job. It lifts from the bottom; drag it down, tap outside or press the button to finish. */
-export function Lift({ open, onClose, title, done, children }: { open: boolean; onClose: () => void; title: string; done: string; children: ReactNode }) {
+export function Lift({ open, onClose, title, done, quiet, children }: { open: boolean; onClose: () => void; title: string; done: string; /** The panel has its own main button, so this one steps back. */ quiet?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -49,7 +49,7 @@ export function Lift({ open, onClose, title, done, children }: { open: boolean; 
               {title}
             </Txt>
             {children}
-            <Button label={done} onPress={onClose} style={{ marginTop: 6 }} />
+            <Button kind={quiet ? "ghost" : "primary"} label={done} onPress={onClose} style={{ marginTop: 6 }} />
           </Animated.View>
         </GestureDetector>
       </GestureHandlerRootView>
