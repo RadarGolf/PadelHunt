@@ -16,25 +16,45 @@ import { colors, fonts, radius } from "@/theme";
 const clock = () =>
   new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/London" });
 
-/**
- * A club perk as a live pass: a ticking clock and a moving sheen, like a transport ticket,
- * so staff can tell it's the real app and not a screenshot.
- */
-export function PerkPass({ title, details, club }: { title: string; details?: string | null; club?: string }) {
-  const reduce = useReducedMotion();
+/** The time in the UK, to the second. */
+export function useClock() {
   const [now, setNow] = useState(clock);
   useEffect(() => {
     const id = setInterval(() => setNow(clock()), 1000);
     return () => clearInterval(id);
   }, []);
+  return now;
+}
+
+/** A band of light that keeps crossing a live pass, so staff can see it isn't a screenshot. */
+export function Sweep({ width = 400 }: { width?: number }) {
+  const reduce = useReducedMotion();
   const sweep = useSharedValue(0);
   useEffect(() => {
     if (reduce) return;
     sweep.set(withRepeat(withTiming(1, { duration: 2200, easing: Easing.inOut(Easing.quad) }), -1, false));
     return () => cancelAnimation(sweep);
   }, [reduce, sweep]);
-  const sheen = useAnimatedStyle(() => ({ transform: [{ translateX: -160 + sweep.value * 560 }, { rotate: "18deg" }] }));
+  const sheen = useAnimatedStyle(() => ({ transform: [{ translateX: -160 + sweep.value * (width + 160) }, { rotate: "18deg" }] }));
+  if (reduce) return null;
+  return (
+    <Animated.View pointerEvents="none" style={[s.sheen, sheen]}>
+      <LinearGradient
+        colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.45)", "rgba(255,255,255,0)"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={{ flex: 1 }}
+      />
+    </Animated.View>
+  );
+}
 
+/**
+ * A club perk as a live pass: a ticking clock and a moving sheen, like a transport ticket,
+ * so staff can tell it's the real app and not a screenshot.
+ */
+export function PerkPass({ title, details, club }: { title: string; details?: string | null; club?: string }) {
+  const now = useClock();
   return (
     <View style={s.ticket} accessible accessibilityLabel={`Club perk: ${title}. Live pass, ${now}. Show at the desk.`}>
       <View style={{ flex: 1, padding: 16, gap: 4 }}>
@@ -49,16 +69,7 @@ export function PerkPass({ title, details, club }: { title: string; details?: st
       <View style={s.stub}>
         <Txt style={s.stubText}>SHOW AT DESK</Txt>
       </View>
-      {!reduce ? (
-        <Animated.View pointerEvents="none" style={[s.sheen, sheen]}>
-          <LinearGradient
-            colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.45)", "rgba(255,255,255,0)"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={{ flex: 1 }}
-          />
-        </Animated.View>
-      ) : null}
+      <Sweep />
     </View>
   );
 }

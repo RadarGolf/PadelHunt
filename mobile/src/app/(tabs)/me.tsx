@@ -1,23 +1,42 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
-import { rise } from "@/ui/motion";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { defaultLook, getWardrobe } from "@/lib/character";
-import { Character } from "@/ui/Character";
-import { getCollection, getMyCrowns, getPasses, getPlayer, getPro, getProfile, getRewards, getShipments, getShowcase, getUnreadCount, timesLabel, useLoad } from "@/lib/data";
-import { useCallback, useState } from "react";
+import {
+  getCollection,
+  getMyCrowns,
+  getPasses,
+  getPlayer,
+  getPro,
+  getProfile,
+  getRewards,
+  getShipments,
+  getShowcase,
+  getUnreadCount,
+  timesLabel,
+  useLoad,
+  type PlayerSummary,
+  type ProState,
+} from "@/lib/data";
+import { CHAR_RATIO, Character } from "@/ui/Character";
 import { BellIcon } from "@/ui/club-icons";
-import { CrownIcon } from "@/ui/icons";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
-import { Glow } from "@/ui/fx";
-import { Bar, Button, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
-import { Ember } from "@/ui/light";
+import { CrownIcon, GearIcon, HangerIcon } from "@/ui/icons";
+import { Button, Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
+import { Glass, Halo } from "@/ui/light";
+import { EASE, fade } from "@/ui/motion";
+import { noWidow } from "@/ui/quest";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 
+/** Me: your hunter first (Sam, 21 Dec). The only light on the screen is behind them. */
 export default function MeScreen() {
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const coin = Math.min(120, Math.floor((width - 32) / 3 - 14));
   const { session } = useAuth();
   const uid = session?.user.id;
   // The bell's dot: refreshed each time Me comes into view (the inbox marks everything read).
@@ -48,327 +67,309 @@ export default function MeScreen() {
       getWardrobe(uid).catch(() => null),
       getPasses().catch(() => ({ ready: [], later: [] })),
     ]);
-    const rewards = { length: codes.length + posted.filter((x) => x.status !== "cancelled").length };
+    // Only what's still waiting for you: unused codes, and anything we haven't posted yet.
+    const rewards = codes.filter((c) => c.state === "ready").length + posted.filter((x) => x.status === "needs_address" || x.status === "address_given").length;
     const needsAddress = posted.some((x) => x.status === "needs_address");
     return { player, profile, collection, showcase, rewards, needsAddress, crowns, pro, wardrobe, passes: passes.ready };
   }, [uid]);
 
+  const [pulled, setPulled] = useState(false);
+  if (pulled && !data.loading) setPulled(false);
+
   if (!session) {
     return (
-      <View style={[s.fill, { paddingTop: insets.top + 12, paddingHorizontal: 16, gap: 16 }]}>
-        <Ember shift={0} />
-        <Txt v="display">Me</Txt>
-        <Panel style={{ gap: 12, alignItems: "center", paddingVertical: 28 }}>
-          <QuestCoin slug="first-club" size={96} />
-          <Txt v="h2" style={{ textAlign: "center" }}>
-            Your coins live here
+      <View style={s.fill}>
+        <Halo width={520} height={520} style={{ alignSelf: "center", top: insets.top + 10 }} />
+        <View style={{ flex: 1, justifyContent: "flex-end", alignItems: "center", paddingHorizontal: 24, paddingBottom: TAB_SPACE + insets.bottom + 24, gap: 10 }}>
+          <View style={{ flex: 1, justifyContent: "center", paddingTop: insets.top + 40 }}>
+            <QuestCoin slug="first-club" size={230} />
+          </View>
+          <Txt v="display" style={{ textAlign: "center" }} accessibilityRole="header">
+            Every club you play, kept
           </Txt>
-          <Txt v="small" style={{ textAlign: "center" }}>
-            Make an account to keep every club you bag, level up and earn rewards.
-          </Txt>
+          <Txt style={{ textAlign: "center", color: colors.sand, marginBottom: 12 }}>{noWidow("Make a hunter, collect a coin at each club and win prizes as you level up.")}</Txt>
           <Button label="Sign in or join" style={{ alignSelf: "stretch" }} onPress={() => router.push("/sign-in")} />
-        </Panel>
-        <Button kind="ghost" label="Settings" onPress={() => router.push("/settings")} />
+          <Button kind="ghost" label="Settings" style={{ alignSelf: "stretch" }} onPress={() => router.push("/settings")} />
+        </View>
       </View>
     );
   }
 
   const d = data.data;
   const p = d?.player;
-  const crownWins = (d?.crowns ?? []).reduce((n, c) => n + c.wins, 0);
+  const w = d?.wardrobe;
+  const look = w?.look ?? null;
+  const shown = w ? (look ?? defaultLook(w)) : null;
   const name = d?.profile?.handle ? `@${d.profile.handle}` : (d?.profile?.displayName ?? "New hunter");
   const towns = new Set((d?.collection ?? []).map((c) => c.town).filter(Boolean)).size;
+  const clubs = d?.collection.length ?? 0;
+  const about = p
+    ? [d?.pro?.pro ? "Hunter Pro" : null, `Level ${p.level}`, d?.profile?.homeArea?.name, p.streak > 0 ? `on a ${p.streak} week streak` : null].filter(Boolean).join(", ")
+    : "";
+  const openStudio = () => {
+    tap();
+    router.push(look ? "/character" : { pathname: "/character", params: { first: "1" } });
+  };
+  // The wall leads with the coins you picked; club coins fill what's left of two rows.
+  const picked = (d?.showcase ?? []).slice(0, WALL);
+  const filler = (d?.collection ?? []).slice(0, WALL - picked.length);
+  const tall = Math.min(388, height * 0.46);
 
   return (
     <View style={s.fill}>
-    <Ember shift={0} />
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_SPACE + insets.bottom + 24, paddingHorizontal: 16, gap: 14 }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        {d?.wardrobe?.look ? (
-          <View style={s.head}>
-            <Character wardrobe={d.wardrobe} look={d.wardrobe.look} width={68} crop="head" />
-          </View>
-        ) : (
-          <View style={s.avatar}>
-            <Glow size={120} opacity={0.35} style={{ left: -24, top: -24 }} />
-            <Txt v="title" style={{ color: colors.black }}>
-              {name.replace("@", "").slice(0, 1).toUpperCase()}
-            </Txt>
-          </View>
-        )}
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt v="title" style={{ fontSize: 23 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-            {name}
-          </Txt>
-          <Txt v="small">
-            {[d?.pro?.pro ? "Hunter Pro" : null, p?.title, p ? `Level ${p.level}` : null, d?.profile?.homeArea?.name].filter(Boolean).join(" · ")}
-          </Txt>
-        </View>
-        <Pressable
-          onPress={() => {
-            tap();
-            router.push("/inbox");
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={unread ? `Notifications, ${unread} new` : "Notifications"}
-          hitSlop={8}
-          style={s.bell}
-        >
-          <BellIcon size={22} color={colors.white} />
-          {unread ? <View style={s.bellDot} /> : null}
-        </Pressable>
-        {p && p.streak > 0 ? (
-          <View style={s.streak}>
-            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: colors.black }}>Week {p.streak}</Txt>
-          </View>
-        ) : null}
-      </View>
-
-      {data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : null}
-      {!d && data.loading ? <Loading /> : null}
-
-      {d && p ? (
-        <>
-          <Animated.View entering={rise(40)}>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/collection")}>
-              <Panel glow style={{ gap: 6 }}>
-                <Kicker>Your hunt</Kicker>
-                <Txt v="title" style={{ fontSize: 24 }}>
-                  {d.collection.length} {d.collection.length === 1 ? "club" : "clubs"} · {towns} {towns === 1 ? "town" : "towns"}
-                </Txt>
-                <View style={{ flexDirection: "row", marginTop: 6 }}>
-                  {d.collection.slice(0, 6).map((c, i) => (
-                    <View key={c.clubId} style={{ marginLeft: i ? -12 : 0 }}>
-                      <MetalCoin size={44} tier={c.tier} initials={initialsOf(c.name)} />
-                    </View>
-                  ))}
-                </View>
-                <Txt v="small" style={{ color: colors.orange, marginTop: 4 }}>
-                  See all coins ›
-                </Txt>
-              </Panel>
-            </Pressable>
-          </Animated.View>
-
-          {d.wardrobe && defaultLook(d.wardrobe) ? (
-            <Animated.View entering={rise(60)}>
-              <Panel style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-                <Character wardrobe={d.wardrobe} look={defaultLook(d.wardrobe)!} width={78} style={{ opacity: d.wardrobe.look ? 1 : 0.5 }} />
-                <View style={{ flex: 1, gap: 8 }}>
-                  <Kicker>Your hunter</Kicker>
-                  <Txt v="small">
-                    {d.wardrobe.look ? "Change your look any time. New gear drops in the Shop every week." : "Pick a body, face, hair and kit. Friends see your hunter on the leaderboards."}
-                  </Txt>
-                  <Button
-                    label={d.wardrobe.look ? "Customise" : "Make your hunter"}
-                    onPress={() => router.push(d.wardrobe!.look ? "/character" : { pathname: "/character", params: { first: "1" } })}
-                  />
-                  <Button kind="secondary" label="Shop" onPress={() => router.push("/shop")} />
-                </View>
-              </Panel>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: TAB_SPACE + insets.bottom + 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={pulled}
+            onRefresh={() => {
+              setPulled(true);
+              data.reload();
+            }}
+            tintColor={colors.white}
+            progressViewOffset={insets.top}
+          />
+        }
+      >
+        <View style={{ height: insets.top + 8 + tall, alignItems: "center", justifyContent: "flex-end", overflow: "hidden" }}>
+          <Halo width={tall * 1.42} height={tall * 1.3} style={{ top: insets.top - tall * 0.08 }} />
+          {w && shown ? (
+            <Animated.View entering={fade(0, 700)}>
+              <Pressable onPress={openStudio} accessibilityRole="button" accessibilityLabel={look ? "Your hunter. Change your look" : "Make your hunter"}>
+                <Character wardrobe={w} look={shown} width={tall / CHAR_RATIO} style={{ opacity: look ? 1 : 0.35 }} />
+              </Pressable>
             </Animated.View>
           ) : null}
+          <LinearGradient pointerEvents="none" colors={["rgba(5,4,4,0)", colors.black]} style={s.ground} />
+          <View pointerEvents="box-none" style={[s.tools, { top: insets.top + 8 }]}>
+            <Tool label="Settings" onPress={() => router.push("/settings")}>
+              <GearIcon color={colors.white} />
+            </Tool>
+            <View style={{ flex: 1 }} />
+            {look ? (
+              <Tool label="Change your look" onPress={openStudio}>
+                <HangerIcon color={colors.white} />
+              </Tool>
+            ) : null}
+            <Tool label={unread ? `Notifications, ${unread} new` : "Notifications"} onPress={() => router.push("/inbox")}>
+              <BellIcon size={21} color={colors.white} />
+              {unread ? <View style={s.dot} /> : null}
+            </Tool>
+          </View>
+        </View>
 
-          <Animated.View entering={rise(80)}>
-            <Pressable accessibilityRole="button" accessibilityHint="Opens the level road" onPress={() => router.push("/level-road")}>
-            <Panel style={{ gap: 10 }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-                <Txt v="title" style={{ fontSize: 22 }}>
-                  {p.xp.toLocaleString("en-GB")} XP
-                </Txt>
-                <Txt v="small">
-                  {p.nextXp != null && p.nextLevel ? `${(p.nextXp - p.xp).toLocaleString("en-GB")} XP to Level ${p.nextLevel}` : "Top level"}
-                </Txt>
-              </View>
-              <Bar value={p.bar} height={10} />
-              <View style={{ flexDirection: "row", gap: 6, marginTop: 4 }}>
-                {p.weeks.map((w) => (
-                  <View key={w.week} style={[s.week, w.scanned && s.weekOn, w.current && s.weekNow]} accessibilityLabel={`Week of ${w.week}: ${w.scanned ? "scanned" : "no scan"}`} />
-                ))}
-              </View>
-              <Txt v="small">{p.streak > 0 ? `${p.streak}-week streak. Scan once a week to keep it.` : "Scan once a week to start a streak."}</Txt>
-              <Txt v="small" style={{ color: colors.orange }}>
-                Level road ›
-              </Txt>
-            </Panel>
-            </Pressable>
-          </Animated.View>
+        <View style={{ paddingHorizontal: 16, marginTop: -26 }}>
+          <Txt v="display" style={{ textAlign: "center" }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
+            {name}
+          </Txt>
+          {about ? <Txt style={{ textAlign: "center", color: colors.sand, marginTop: 5 }}>{noWidow(about)}</Txt> : null}
 
-          <Animated.View entering={rise(100)}>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/pro")}>
-              <Panel glow={!d.pro?.pro && (d.pro?.held ?? 0) > 0} style={{ gap: 4 }}>
-                <Kicker>Hunter Pro</Kicker>
-                {d.pro?.pro ? (
-                  <>
-                    <Txt v="h2">{timesLabel(d.pro.multiplier)} XP is on</Txt>
-                    <Txt v="small">
-                      {d.pro.saved_pence > 0 ? `Saved you £${(d.pro.saved_pence / 100).toFixed(2).replace(/\.00$/, "")} so far. ` : ""}Manage your membership ›
+          {data.error ? (
+            <View style={{ marginTop: 20 }}>
+              <ErrorNote message={data.error} onRetry={data.reload} />
+            </View>
+          ) : null}
+          {!d && data.loading ? <Loading /> : null}
+
+          {d && p ? (
+            <>
+              {w && !look && shown ? <Button label="Make your hunter" onPress={openStudio} style={{ marginTop: 20 }} /> : null}
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Level ${p.level}. ${p.xp.toLocaleString("en-GB")} XP. ${toNext(p)}. Opens the level road`}
+                onPress={() => {
+                  tap();
+                  router.push("/level-road");
+                }}
+                style={{ marginTop: 22, gap: 9 }}
+              >
+                <LevelBar value={p.bar} />
+                <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                  <Txt style={{ fontSize: 15 }}>{p.xp.toLocaleString("en-GB")} XP</Txt>
+                  <Txt style={{ fontSize: 15, color: colors.sand }}>{toNext(p)}</Txt>
+                </View>
+              </Pressable>
+
+              {d.needsAddress ? (
+                <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/rewards", params: { tab: "prizes" } })} style={[s.row, { height: undefined, paddingVertical: 16, marginTop: 22, backgroundColor: colors.white }]}>
+                  <View style={{ flex: 1 }}>
+                    <Txt v="h2" style={{ color: colors.black }}>
+                      We have something to post you
                     </Txt>
-                  </>
-                ) : (d.pro?.held ?? 0) > 0 ? (
-                  <>
-                    <Txt v="h2">
-                      {d.pro!.held} {d.pro!.held === 1 ? "prize is" : "prizes are"} held for you
-                    </Txt>
-                    <Txt v="small">Go Pro within 30 days to claim {d.pro!.held === 1 ? "it" : "them"} ›</Txt>
-                  </>
-                ) : (
-                  <>
-                    <Txt v="h2">{timesLabel(d?.pro?.multiplier ?? 2)} XP, Pro quests and shop prizes</Txt>
-                    <Txt v="small">See what Pro adds ›</Txt>
-                  </>
-                )}
-              </Panel>
-            </Pressable>
-          </Animated.View>
-
-          <Animated.View entering={rise(120)} style={{ flexDirection: "row", gap: 10 }}>
-            <Stat label="Coins" value={String(p.coins)} />
-            <Stat label="Badges" value={String(d.showcase.length)} />
-            <Stat label="Crowns" value={String(crownWins)} />
-            <Stat label="Rewards" value={String(d.rewards.length)} onPress={() => router.push("/rewards")} />
-          </Animated.View>
-
-          {d.passes.length ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={d.passes.length === 1 ? `Pass ready: ${d.passes[0]!.title} at ${d.passes[0]!.club}` : `${d.passes.length} passes ready`}
-              onPress={() => router.push({ pathname: "/rewards", params: { tab: "passes" } })}
-              style={s.passStrip}
-            >
-              <View style={s.passDot} />
-              <View style={{ flex: 1 }}>
-                <Txt style={{ fontFamily: fonts.bodyBold, color: colors.gold }}>
-                  {d.passes.length === 1 ? "Pass ready to show" : `${d.passes.length} passes ready to show`}
-                </Txt>
-                <Txt v="small" numberOfLines={1}>
-                  {d.passes.length === 1 ? `${d.passes[0]!.title} · ${d.passes[0]!.club}` : d.passes.map((x) => x.club).join(", ")}
-                </Txt>
-              </View>
-              <Txt style={{ fontFamily: fonts.bodyBold, color: colors.gold }}>Open</Txt>
-            </Pressable>
-          ) : null}
-
-          {d.needsAddress ? (
-            <Pressable accessibilityRole="button" onPress={() => router.push("/rewards")}>
-              <Panel glow style={{ gap: 4 }}>
-                <Kicker>Something to post to you</Kicker>
-                <Txt v="h2">Add your address to get your reward</Txt>
-              </Panel>
-            </Pressable>
-          ) : null}
-
-          {d.crowns.length ? (
-            <Panel style={{ gap: 8 }}>
-              <Kicker>Your crowns</Kicker>
-              {d.crowns.map((c) => (
-                <Pressable
-                  key={c.clubId}
-                  accessibilityRole="link"
-                  onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: c.slug } })}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
-                >
-                  <CrownIcon size={18} color={colors.gold} />
-                  <Txt style={{ flex: 1 }} numberOfLines={1}>
-                    {c.name}
-                  </Txt>
-                  <Txt v="small">
-                    {[c.wins ? `Won ${c.wins === 1 ? "once" : `${c.wins} times`}` : null, c.leadingNow ? "Leading now" : null].filter(Boolean).join(" · ")}
-                  </Txt>
+                    <Txt style={{ fontSize: 15, color: "#4A413C" }}>Add your address to get it</Txt>
+                  </View>
                 </Pressable>
-              ))}
-            </Panel>
-          ) : null}
+              ) : null}
 
-          <Animated.View entering={rise(160)}>
-            <Panel style={{ gap: 12 }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                <Kicker>Showcase</Kicker>
-                <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push("/showcase")}>
-                  <Txt v="small" style={{ color: colors.orange }}>
-                    Edit
-                  </Txt>
-                </Pressable>
+              <View style={s.head}>
+                <Txt v="title" style={{ flex: 1 }} accessibilityRole="header">
+                  {clubs === 0 ? "No clubs yet" : `${clubs} ${clubs === 1 ? "club" : "clubs"}, ${towns} ${towns === 1 ? "town" : "towns"}`}
+                </Txt>
+                {clubs ? <Chip label="See all" onPress={() => router.push("/collection")} /> : null}
               </View>
-              {d.showcase.length ? (
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-                  {d.showcase.map((b) => (
-                    <View key={b.id} style={{ width: 92, alignItems: "center", gap: 6 }}>
-                      <QuestCoin slug={b.slug} size={64} label={initialsOf(b.name)} view={{ title: b.name, status: "In your showcase" }} />
-                      <Txt v="small" style={{ textAlign: "center", color: colors.white }} numberOfLines={2}>
-                        {b.name}
-                      </Txt>
+              {picked.length + filler.length ? (
+                <View style={s.wall}>
+                  {picked.map((b) => (
+                    <View key={`b${b.id}`} style={s.coin}>
+                      <QuestCoin slug={b.slug} size={coin} label={initialsOf(b.name)} view={{ title: b.name, status: "In your showcase" }} />
                     </View>
+                  ))}
+                  {filler.map((c) => (
+                    <Pressable
+                      key={`c${c.clubId}`}
+                      style={s.coin}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${c.name}, ${c.visits} ${c.visits === 1 ? "visit" : "visits"}`}
+                      onPress={() => {
+                        tap();
+                        router.push({ pathname: "/club/[slug]", params: { slug: c.slug } });
+                      }}
+                    >
+                      <MetalCoin size={coin} tier={c.tier} initials={initialsOf(c.name)} />
+                    </Pressable>
                   ))}
                 </View>
               ) : (
-                <Txt v="small">Finish quests to earn badges. Your first one comes with your first club.</Txt>
+                <View style={{ gap: 14 }}>
+                  <Txt style={{ color: colors.sand }}>{noWidow("Scan the PadelHunt code at a partner club’s desk and its coin goes here.")}</Txt>
+                  <Button label="Find a club" onPress={() => router.navigate("/map")} />
+                </View>
               )}
-            </Panel>
-          </Animated.View>
+              {picked.length ? <Button kind="secondary" label="Choose your coins" onPress={() => router.push("/showcase")} style={{ marginTop: 18 }} /> : null}
 
-          <View style={{ gap: 10 }}>
-            <Button kind="secondary" label="Settings" onPress={() => router.push("/settings")} />
-          </View>
-        </>
-      ) : null}
-    </ScrollView>
+              <View style={{ marginTop: 30, gap: 10 }}>
+                <Row
+                  label="Passes"
+                  value={d.passes.length ? `${d.passes.length} ready to use` : "None live today"}
+                  onPress={() => router.push("/passes")}
+                  lit={d.passes.length > 0}
+                />
+                <Row label="Shop" value={`${p.coins.toLocaleString("en-GB")} coins`} onPress={() => router.push("/shop")} teal />
+                <Row label="Hunter Pro" value={proLine(d.pro)} onPress={() => router.push("/pro")} />
+                <Row label="Codes and prizes" value={d.rewards ? `${d.rewards} ready` : "None waiting"} onPress={() => router.push("/rewards")} />
+              </View>
+
+              <View style={s.panel}>
+                <Txt v="h2">{p.streak > 0 ? `${p.streak} week streak` : "Start a streak"}</Txt>
+                <Txt v="small" style={{ fontSize: 15 }}>
+                  {p.streak > 0 ? "Scan once a week to keep it going." : "Scan at a club once a week to build one."}
+                </Txt>
+                <View style={{ flexDirection: "row", gap: 6, marginTop: 14 }} accessible accessibilityLabel={`${p.weeks.filter((x) => x.scanned).length} of the last ${p.weeks.length} weeks scanned`}>
+                  {p.weeks.map((x) => (
+                    <View key={x.week} style={[s.week, x.scanned && s.weekOn, x.current && !x.scanned && s.weekNow]} />
+                  ))}
+                </View>
+              </View>
+
+              {d.crowns.length ? (
+                <View style={[s.panel, { gap: 4 }]}>
+                  <Txt v="h2" style={{ marginBottom: 6 }}>
+                    Your Crowns
+                  </Txt>
+                  {d.crowns.map((c) => (
+                    <Pressable
+                      key={c.clubId}
+                      accessibilityRole="link"
+                      onPress={() => router.push({ pathname: "/club/[slug]/crown", params: { slug: c.slug } })}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}
+                    >
+                      <CrownIcon size={20} color={colors.gold} />
+                      <Txt style={{ flex: 1 }} numberOfLines={1}>
+                        {c.name}
+                      </Txt>
+                      <Txt v="small">{[c.wins ? `Won ${c.wins === 1 ? "once" : `${c.wins} times`}` : null, c.leadingNow ? (c.wins ? "leading now" : "Leading now") : null].filter(Boolean).join(", ")}</Txt>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          ) : null}
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
-function Stat({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
+const WALL = 6;
+
+const toNext = (p: PlayerSummary) => (p.nextXp != null && p.nextLevel ? `${(p.nextXp - p.xp).toLocaleString("en-GB")} to Level ${p.nextLevel}` : "Top level");
+
+function proLine(pro: ProState | null) {
+  if (pro?.pro) return "You’re in";
+  if (pro?.held) return `${pro.held} ${pro.held === 1 ? "prize" : "prizes"} held for you`;
+  return pro && pro.multiplier !== 2 ? `${timesLabel(pro.multiplier)} XP and prizes` : "Double XP and prizes";
+}
+
+/** The thick, lit level bar. It fills when the screen opens. */
+function LevelBar({ value }: { value: number }) {
+  const reduce = useReducedMotion();
+  const v = useSharedValue(reduce ? value : 0);
+  useEffect(() => {
+    v.set(withTiming(value, { duration: reduce ? 0 : 1100, easing: EASE }));
+  }, [value, reduce, v]);
+  const fill = useAnimatedStyle(() => ({ width: `${Math.max(4, v.value * 100)}%` }));
+  return (
+    <View style={s.track}>
+      <Animated.View style={[s.fillBar, fill]}>
+        <LinearGradient colors={[colors.red, colors.orangeHot, "#FFC08A"]} locations={[0, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, borderRadius: 7 }} />
+      </Animated.View>
+    </View>
+  );
+}
+
+function Tool({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
   return (
     <Pressable
-      style={{ flex: 1 }}
-      disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={() => {
         tap();
-        onPress?.();
+        onPress();
       }}
-      accessibilityRole={onPress ? "button" : undefined}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
-      <Panel style={{ alignItems: "center", gap: 2, paddingVertical: 12 }}>
-        <Txt v="title" style={{ fontSize: 22 }}>
-          {value}
-        </Txt>
-        <Kicker style={{ color: colors.grey }}>{label}</Kicker>
-      </Panel>
+      <Glass radius={24} style={{ width: 48, height: 48 }}>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>{children}</View>
+      </Glass>
+    </Pressable>
+  );
+}
+
+function Row({ label, value, onPress, lit, teal }: { label: string; value: string; onPress: () => void; lit?: boolean; teal?: boolean }) {
+  const ink = lit ? colors.black : colors.white;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => [s.row, { backgroundColor: lit ? colors.orangeHot : colors.card, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      {teal ? <LinearGradient colors={["#0B3F40", "#115E5B", "#1B7A74"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.4 }} style={StyleSheet.absoluteFill} /> : null}
+      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, letterSpacing: -0.3, color: ink }}>{label}</Txt>
+      <Txt style={{ flex: 1, textAlign: "right", color: lit ? colors.black : teal ? colors.white : colors.sand }} numberOfLines={1}>
+        {value}
+      </Txt>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  bell: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  bellDot: { position: "absolute", top: 9, right: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.orange, borderWidth: 1.5, borderColor: colors.black },
-  passStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-    backgroundColor: "rgba(242,193,78,0.1)",
-  },
-  passDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.success },
   fill: { flex: 1, backgroundColor: colors.black },
-  head: { width: 72, height: 72, borderRadius: 36, overflow: "hidden", backgroundColor: colors.panel2, borderWidth: 2, borderColor: colors.orange, alignItems: "center", justifyContent: "center" },
-  avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 22,
-    backgroundColor: colors.orange,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: colors.sand,
-  },
-  streak: { backgroundColor: colors.orange, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  ground: { position: "absolute", left: 0, right: 0, bottom: 0, height: 96 },
+  tools: { position: "absolute", left: 16, right: 16, flexDirection: "row", gap: 8 },
+  dot: { position: "absolute", top: 12, right: 13, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.orangeHot },
+  track: { height: 14, borderRadius: 7, backgroundColor: "rgba(255,255,255,0.12)" },
+  fillBar: { height: 14, borderRadius: 7, boxShadow: "0 0 24px rgba(241,96,1,0.75)" },
+  head: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 34, marginBottom: 16 },
+  wall: { flexDirection: "row", flexWrap: "wrap", rowGap: 14 },
+  coin: { width: "33.33%", alignItems: "center" },
+  row: { height: 68, borderRadius: 24, paddingHorizontal: 22, flexDirection: "row", alignItems: "center", gap: 14, overflow: "hidden" },
+  panel: { backgroundColor: colors.panel, borderRadius: 24, padding: 22, marginTop: 10 },
   week: { flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.greyDark },
-  weekOn: { backgroundColor: colors.orange },
-  weekNow: { borderWidth: 1.5, borderColor: colors.white },
+  weekOn: { backgroundColor: colors.orangeHot },
+  weekNow: { backgroundColor: "#7A6E67" },
 });

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getPro, getProMultiplier, timesLabel, useLoad } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
+import { splitPrice } from "@/lib/price";
 import { Glow } from "@/ui/fx";
 import { LockIcon } from "@/ui/icons";
 import { Button, Kicker, Txt, tap } from "@/ui/kit";
@@ -101,12 +102,6 @@ export default function ProIntro() {
       </ScrollView>
     </View>
   );
-}
-
-/** "£4 a month" -> ["£4", "a month"]. */
-function splitPrice(label: string): [string, string] {
-  const i = label.indexOf(" ");
-  return i > 0 ? [label.slice(0, i), label.slice(i + 1)] : [label, ""];
 }
 
 function Line({ children, ok, gold, mark }: { children: ReactNode; ok?: boolean; gold?: boolean; mark?: string }) {
