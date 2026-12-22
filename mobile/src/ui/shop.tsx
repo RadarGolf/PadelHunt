@@ -7,6 +7,7 @@ import { floorOf, SHELF_TINT, tintFrom, type Tint } from "@/lib/tint";
 import { colors, fonts } from "@/theme";
 import { ItemArt } from "./Character";
 import { MetalCoin } from "./coin";
+import { measureOnScreen } from "./grow";
 import { HeartIcon, LockIcon } from "./icons";
 import { openItem, useItemOut } from "./item-store";
 import { Txt, tap } from "./kit";
@@ -109,7 +110,7 @@ export function Tile({ item, shelf, width }: { item: ShopItem; shelf: Shelf; wid
     tap();
     const held = { item, ...shelf };
     if (!pic.current) return openItem({ ...held, from: null });
-    pic.current.measureInWindow((x, y, pw, h) => openItem({ ...held, from: pw ? { x, y, w: pw, h } : null }));
+    measureOnScreen(pic, (from) => openItem({ ...held, from }));
   };
   const state = owned ? "Yours" : gone ? "Sold out" : null;
   return (

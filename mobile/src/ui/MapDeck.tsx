@@ -5,7 +5,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import type { Pin } from "@/lib/data";
 import { colors, fonts } from "@/theme";
 import { initialsOf, MetalCoin } from "./coin";
-import { growOpen, MINI, useGrows, useTaken } from "./grow";
+import { growOpen, growWarm, measureOnScreen, MINI, useGrows, useTaken } from "./grow";
 import { Txt, tap } from "./kit";
 import { Glass, Ribbed } from "./light";
 import type { Tier } from "./PlaceList";
@@ -106,24 +106,46 @@ function MapCard({ c, w, far, tier, boosted, friends }: { c: Pin; w: number; far
         .filter((t): t is string => !!t)
         .slice(0, 2)
     : ["Not a partner yet"];
+  // Shared by the card and by the copy that grows out of it.
+  const under = (
+    <>
+      {where ? (
+        <Txt style={s.where} numberOfLines={1}>
+          {where}
+        </Txt>
+      ) : null}
+      <View style={s.pills}>
+        {pills.map((t) => (
+          <View key={t} style={s.pill}>
+            <Txt style={s.pillText} numberOfLines={1}>
+              {t}
+            </Txt>
+          </View>
+        ))}
+      </View>
+    </>
+  );
   const open = () => {
     tap();
     const go = () => router.push({ pathname: "/club/[slug]", params: { slug: c.slug } });
     if (!grows || !photo || !box.current) return go();
-    box.current.measureInWindow((x, y, bw, h) => {
-      if (!bw || !h) return go();
-      growOpen({ slug: c.slug, name: c.name, sub: null, photo, box: { x, y, w: bw, h }, mini: true });
+    measureOnScreen(box, (at) => {
+      if (!at) return go();
+      growOpen({ slug: c.slug, id: c.id, name: c.name, sub: null, photo, box: at, mini: true, under });
     });
   };
   return (
     <Pressable
+      onPressIn={() => grows && photo && growWarm(c.slug, c.id)}
       onPress={open}
       accessibilityRole="button"
       accessibilityLabel={[c.name, where, ...pills].filter(Boolean).join(". ")}
       accessibilityHint="Opens the club"
-      style={({ pressed }) => ({ width: w, transform: [{ scale: pressed ? 0.98 : 1 }] })}
+      style={{ width: w }}
     >
+      {({ pressed }) => (
       <View ref={box} collapsable={false} style={{ opacity: out ? 0 : 1 }}>
+        <View style={{ transform: [{ scale: pressed ? 0.98 : 1 }] }}>
         <Glass radius={MINI.corner} style={s.card}>
           <View style={s.photo}>
             {photo ? (
@@ -139,23 +161,12 @@ function MapCard({ c, w, far, tier, boosted, friends }: { c: Pin; w: number; far
             <Txt style={s.name} numberOfLines={2}>
               {c.name}
             </Txt>
-            {where ? (
-              <Txt style={s.where} numberOfLines={1}>
-                {where}
-              </Txt>
-            ) : null}
-            <View style={s.pills}>
-              {pills.map((t) => (
-                <View key={t} style={s.pill}>
-                  <Txt style={s.pillText} numberOfLines={1}>
-                    {t}
-                  </Txt>
-                </View>
-              ))}
-            </View>
+            {under}
           </View>
         </Glass>
+        </View>
       </View>
+      )}
     </Pressable>
   );
 }
