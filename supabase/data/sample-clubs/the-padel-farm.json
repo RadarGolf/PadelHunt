@@ -1,0 +1,36 @@
+{
+  "googlePlaceId": "ChIJa6rkPLMzeUgRmhT6KH_AIOo",
+  "tier": "gold",
+  "facts": {
+    "address_line": "Well Lane, Sutton-on-the-Forest",
+    "town": "York",
+    "postcode": "YO61 1EE",
+    "website_url": "https://thepadelfarm.org/",
+    "booking_url": "https://playtomic.com/tenant/4752279d-c7c6-4e6e-ae90-addfc4f6a891",
+    "instagram_handle": "padelyork",
+    "public_phone": "07792 002225",
+    "indoor_courts": 6,
+    "outdoor_courts": 1,
+    "description": "Padel, fitness and recovery on a converted farm in Sutton-on-the-Forest, about 15 minutes from York. There are seven courts: four indoor doubles, two indoor singles and an outdoor showcase court. The Barn runs strength, conditioning and ride classes, and there is coaching for every level, from first-timers to juniors. Stay afterwards for food, a drink and one of the regular club events."
+  },
+  "hours": { "opens": "06:00", "closes": "23:00" },
+  "facilities": ["indoor", "outdoor", "doubles", "singles", "cafe", "gym", "recovery", "parking", "changing", "racket-hire", "junior-coaching"],
+  "perk": {
+    "title": "Free racket hire on your first visit",
+    "details": "Sample perk for testing the design. The club has not agreed this offer."
+  },
+  "doubleXpDays": 14,
+  "logo": "the-padel-farm-logo.png",
+  "photos": [
+    "https://cdn.sanity.io/images/7xxq2tny/production/0703df020190a6209c5b208775a3e9543c298e5e-1080x1350.jpg",
+    "https://cdn.sanity.io/images/7xxq2tny/production/c6c73612556b03f3fb4597ced0e1903b733d4530-3674x4593.jpg",
+    "https://cdn.sanity.io/images/7xxq2tny/production/0a27fc776d0a160bbb1e5879524528de6ff85eb3-3703x4629.jpg",
+    "https://cdn.sanity.io/images/7xxq2tny/production/e0a604c2df0797ad6f6038afce1d3bb5fab7ab01-932x1201.jpg",
+    "https://cdn.sanity.io/images/7xxq2tny/production/d39a1621940d5446ba006f7d30dfa0d65ca72842-900x1600.jpg",
+    "https://cdn.sanity.io/images/7xxq2tny/production/c289ae33df0b71607bbd8b8517ddedf7acd26ce7-3827x4784.jpg",
+    "https://cdn.sanity.io/images/7xxq2tny/production/ef06e465ae080bb12773a1bcdd5991e43c33f408-3226x4032.jpg",
+    "https://cdn.sanity.io/images/7xxq2tny/production/247a58a5a851e78b5a5466fbf36690d08245ef9e-1080x1350.jpg",
+    "https://cdn.sanity.io/images/7xxq2tny/production/42d16e0f65cc1cc5475d279acdfc8619e3209247-3901x4876.jpg",
+    "https://cdn.sanity.io/images/7xxq2tny/production/f08e638f72f84df49adaec48268be198a5877bd2-4032x5040.jpg"
+  ]
+}

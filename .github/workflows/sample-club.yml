@@ -1,0 +1,39 @@
+name: Sample club content
+
+# Run by hand from the Actions tab. Fills a listed club with sample content (photos, plan, perk, Double XP)
+# so its card and page can be checked in the app, or takes the sample content off again.
+# Content: supabase/data/sample-clubs/<club>.json
+on:
+  workflow_dispatch:
+    inputs:
+      club:
+        description: "Sample file name"
+        default: the-padel-farm
+        required: true
+      action:
+        description: "Load or remove the sample content"
+        type: choice
+        options: [load, remove]
+        default: load
+
+concurrency:
+  group: sample-club
+  cancel-in-progress: false
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          CLUB: ${{ inputs.club }}
+          ACTION: ${{ inputs.action }}
+        run: npx tsx scripts/sample-club.ts "$CLUB" "$ACTION"
