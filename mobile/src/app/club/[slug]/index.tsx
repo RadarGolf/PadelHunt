@@ -46,14 +46,8 @@ import {
 } from "@/ui/club";
 import { ArrowUpRight, ChatIcon, ClockIcon, CupIcon, FlagIcon, GiftIcon, GlobeIcon, InstaIcon, NavIcon, PhoneIcon, PinIcon, PlayIcon, ScanFrameIcon, ShareIcon } from "@/ui/club-icons";
 import { Podium } from "@/ui/podium";
+import { COIN_TIERS as TIERS } from "@/lib/visit";
 import { colors, fonts, radius, tierColor } from "@/theme";
-
-/** Club coin tiers (Sam, 3 Dec): Bronze on the 1st visit, Silver on the 3rd, Gold on the 5th. */
-const TIERS = [
-  { tier: "bronze", at: 1 },
-  { tier: "silver", at: 3 },
-  { tier: "gold", at: 5 },
-] as const;
 
 export default function ClubScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();

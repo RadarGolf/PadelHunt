@@ -1,182 +1,154 @@
+import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Image, Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
+  useAnimatedProps,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
-import { EASE, Sheen, cascade, fade, rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getCrownBoard, getQuests, questShare, timeLeft, useLoad, type Quest } from "@/lib/data";
-import { describeScan, revealBeats, type CompletedQuest, type RevealBeat, type ScanMessage, type ScanPrize, type ScanResult } from "@/lib/scan-result";
+import Svg, { Path } from "react-native-svg";
+import { useAuth } from "@/lib/auth";
+import { getCrownBoard, getPlayer, getQuests, monthName, questShare, timeLeft, useLoad, type PlayerSummary, type Quest } from "@/lib/data";
 import { enablePush } from "@/lib/push";
-import { takeReveal } from "@/lib/scanflow";
-import { CrownCard } from "@/ui/boards";
-import { GlassCoin, MetalCoin, QuestCoin, hasCoinArt, initialsOf } from "@/ui/coin";
-import { PerkPass } from "@/ui/PerkPass";
-import { Glow, PulseRing, Rays } from "@/ui/fx";
-import { Bar, Button, Kicker, Panel, Txt, tap } from "@/ui/kit";
-import { colors, fonts, radius, tierColor } from "@/theme";
+import { describeScan, revealBeats, type RevealBeat, type ScanMessage, type ScanPrize, type ScanResult } from "@/lib/scan-result";
+import { isWin, takeReveal } from "@/lib/scanflow";
+import { coinLine, nth, nthWord, tierAt } from "@/lib/visit";
+import { colors, fonts } from "@/theme";
+import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
+import { Fade } from "@/ui/fx";
+import { Flood, INK, type FloodLevel } from "@/ui/flood";
+import { ChevronLeft, CrownIcon } from "@/ui/icons";
+import { Button, Txt, tap } from "@/ui/kit";
+import { Ember } from "@/ui/light";
+import { EASE, Sheen, fade, rise } from "@/ui/motion";
+import { QuestCard, noWidow } from "@/ui/quest";
+import { ScanTrouble } from "@/ui/ScanTrouble";
+import { Ticket } from "@/ui/Ticket";
 
-/** Counts a number up, like an odometer. */
-function useCount(to: number, start: boolean, ms = 900) {
-  const [n, set] = useState(0);
-  useEffect(() => {
-    if (!start || to <= 0) return;
-    const t0 = Date.now();
-    const id = setInterval(() => {
-      const k = Math.min(1, (Date.now() - t0) / ms);
-      set(Math.round(to * (1 - Math.pow(1 - k, 3))));
-      if (k >= 1) clearInterval(id);
-    }, 30);
-    return () => clearInterval(id);
-  }, [to, start, ms]);
-  return start ? n : 0;
-}
-
-/** The live quest closest to done that this scan didn't finish: the "what's next" beat. */
+/** The live quest closest to done that this scan didn't finish: what to chase next. */
 export function nextUp(quests: Quest[]): Quest | null {
   const open = quests.filter((q) => !q.completedAt && (q.goal ?? q.target) > 0);
   if (!open.length) return null;
   return [...open].sort((a, b) => questShare(b) - questShare(a) || (a.goal ?? a.target) - (b.goal ?? b.target))[0]!;
 }
 
-function NextUp({ delay }: { delay: number }) {
-  const quests = useLoad(() => getQuests(), []);
-  const q = quests.data ? nextUp(quests.data) : null;
-  if (!q) return null;
-  const goal = q.goal ?? q.target;
-  const left = Math.max(0, goal - q.progress);
-  return (
-    <Animated.View entering={rise(delay)} style={{ width: "100%" }}>
-      <Panel style={{ gap: 8 }}>
-        <Kicker>Next up</Kicker>
-        <Txt v="h2">{q.title}</Txt>
-        <Txt v="small" style={{ color: colors.white }}>
-          {left === 1 ? "One more to go" : `${left} more to go`}
-          {q.xp ? ` · ${q.xp} XP` : ""}
-          {q.reward ? ` · ${q.reward}` : ""}
-        </Txt>
-        <Bar value={questShare(q)} />
-      </Panel>
-    </Animated.View>
-  );
-}
-
-function Crown({ slug, delay }: { slug: string; delay: number }) {
-  const board = useLoad(() => getCrownBoard(slug, 3), [slug]);
-  if (!board.data) return null;
-  return (
-    <Animated.View entering={rise(delay)} style={{ width: "100%" }}>
-      <CrownCard board={board.data} compact />
-    </Animated.View>
-  );
-}
+type Win = Extract<ScanResult, { result: "collected" | "visited" }>;
 
 export default function RevealScreen() {
-  const insets = useSafeAreaInsets();
   const [reveal] = useState(() => takeReveal());
   const r = reveal?.result;
   const msg = useMemo(() => (r ? describeScan(r) : null), [r]);
-  const win = r?.result === "collected" || r?.result === "visited";
-
   const done = () => router.replace("/map");
-
-  if (!r || !msg) {
-    return (
-      <View style={[s.fill, s.center]}>
-        <Txt v="h2">Nothing to show</Txt>
-        <Button label="Back to the map" onPress={done} style={{ marginTop: 16 }} />
-      </View>
-    );
-  }
-
-  if (r.result === "already_today" && reveal) {
-    return (
-      <View style={s.fill}>
-        <ScrollView contentContainerStyle={{ paddingTop: insets.top + 40, paddingBottom: insets.bottom + 120, paddingHorizontal: 20, alignItems: "center", gap: 16 }}>
-          <GlassCoin size={96} label="✓" />
-          <Kicker>Visit already logged today</Kicker>
-          <Txt v="title" style={{ textAlign: "center" }}>
-            Welcome back to {r.club}
-          </Txt>
-          <Txt style={{ textAlign: "center", color: colors.grey }}>One visit a day counts. Here&apos;s where you stand.</Txt>
-          <Crown slug={reveal.slug} delay={150} />
-          <NextUp delay={300} />
-        </ScrollView>
-        <View style={[s.actions, { paddingBottom: insets.bottom + 16 }]}>
-          <Button label="Back to the hunt" onPress={done} />
+  if (reveal && r && msg && isWin(r)) return <WinReveal r={r as Win} msg={msg} slug={reveal.slug} visits={reveal.visits} done={done} />;
+  // A stand opened from the phone's own camera, so there's no scanner behind the panel.
+  return (
+    <View style={s.fill}>
+      <Ember strength={0.6} />
+      {msg ? (
+        <ScanTrouble msg={msg} onRetry={() => router.replace("/scan")} onLeave={done} />
+      ) : (
+        <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
+          <Button label="Back to the map" onPress={done} />
         </View>
-      </View>
-    );
-  }
-
-  if (!win) {
-    return (
-      <View style={[s.fill, { paddingTop: insets.top + 60, paddingHorizontal: 20, paddingBottom: insets.bottom + 20 }]}>
-        <View style={{ flex: 1, alignItems: "center", gap: 16 }}>
-          {msg.tone === "desk" ? <Glow size={360} opacity={0.35} style={{ top: -40 }} /> : null}
-          <GlassCoin size={110} locked={msg.tone === "error"} label={msg.tone === "desk" ? "!" : msg.tone === "error" ? "×" : "✓"} />
-          <Txt v="title" style={{ textAlign: "center" }}>
-            {msg.title}
-          </Txt>
-          <Txt style={{ textAlign: "center", color: colors.grey }}>{msg.body}</Txt>
-          {msg.code ? (
-            <Animated.View entering={rise(120)} style={s.deskCode}>
-              <Kicker>Desk code</Kicker>
-              <Txt style={{ fontFamily: fonts.display, fontSize: 56, letterSpacing: 10, color: colors.black }}>{msg.code}</Txt>
-            </Animated.View>
-          ) : null}
-        </View>
-        <Button label={msg.tone === "error" ? "Try again" : "Done"} onPress={msg.tone === "error" ? () => router.replace("/scan") : done} />
-        {msg.tone === "error" ? <Button kind="ghost" label="Back to the map" onPress={done} /> : null}
-      </View>
-    );
-  }
-
-  return <WinReveal r={r} msg={msg} slug={reveal?.slug ?? null} done={done} />;
+      )}
+    </View>
+  );
 }
 
-type Win = Extract<ScanResult, { result: "collected" | "visited" }>;
+/* ---------- the coins you win: big, then up into the row at the top, then onto the last page ---------- */
+
+type Place = { x: number; y: number; scale: number; opacity: number };
+
+function WonCoin({ size, at, scroll, first, children }: { size: number; at: Place; scroll: SharedValue<number>; first: boolean; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const x = useSharedValue(at.x);
+  const y = useSharedValue(first && !reduce ? at.y + 90 : at.y);
+  const scale = useSharedValue(first && !reduce ? 0.5 : at.scale);
+  const opacity = useSharedValue(first && !reduce ? 0 : at.opacity);
+  useEffect(() => {
+    const t = { duration: reduce ? 0 : 800, easing: EASE };
+    x.set(withTiming(at.x, t));
+    y.set(withTiming(at.y, t));
+    scale.set(withTiming(at.scale, t));
+    opacity.set(withTiming(at.opacity, { duration: reduce ? 0 : 420 }));
+  }, [at.x, at.y, at.scale, at.opacity, reduce, x, y, scale, opacity]);
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateX: x.value - size / 2 }, { translateY: y.value - size / 2 - scroll.value }, { scale: scale.value }],
+  }));
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: size, height: size }, style]}>{children}</Animated.View>;
+}
+
+/* ---------- visits here, as five strokes around the coin ---------- */
+
+const RING = 290;
+const ARC = 134 * ((58 * Math.PI) / 180);
+const arc = (i: number) => {
+  const p = (deg: number) => `${(145 + 134 * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(145 + 134 * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
+  return `M${p(-90 + i * 72 + 7)}A134 134 0 0 1 ${p(-90 + (i + 1) * 72 - 7)}`;
+};
+const DrawnPath = Animated.createAnimatedComponent(Path);
+
+function VisitRing({ visits, size }: { visits: number; size: number }) {
+  const reduce = useReducedMotion();
+  const v = useSharedValue(reduce ? 1 : 0);
+  useEffect(() => {
+    if (!reduce) v.set(withDelay(500, withTiming(1, { duration: 1000, easing: EASE })));
+  }, [reduce, v]);
+  const props = useAnimatedProps(() => ({ strokeDashoffset: ARC * (1 - v.value) }));
+  const on = Math.min(visits, 5);
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${RING} ${RING}`} fill="none" strokeWidth={10} strokeLinecap="round">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Path key={i} d={arc(i)} stroke={i < on - 1 || (i < on && visits > 5) ? colors.white : "rgba(255,255,255,0.16)"} />
+      ))}
+      {visits <= 5 ? <DrawnPath d={arc(on - 1)} stroke="#FF9347" strokeDasharray={[ARC, ARC]} animatedProps={props} /> : null}
+    </Svg>
+  );
+}
+
+/* ---------- the win ---------- */
+
+/** The metal fills this much of a coin's picture; the rest is its shadow. */
+const COIN_FACE = 0.8;
+
+/** How high the light climbs for each kind of win. */
+const LEVEL: Record<RevealBeat["kind"], FloodLevel> = { club: 1, quest: 2, step: 2, xp: 3, prize: 3, summary: 0 };
 
 /**
- * The win reveal, one beat at a time (Sam approved 16 Dec): club coin, each quest coin,
- * XP and level up, coins, each prize, then a summary. Tap anywhere to go on; Skip jumps
- * to the summary. The rays and glow stay put while each beat slides up and fades in.
+ * A win, one page at a time (design overhaul, Sam 22 Dec): the club's coin, each quest coin, the level,
+ * each prize, then everything together. The light climbs with every win. Tap anywhere to go on.
  */
-function WinReveal({ r, msg, slug, done }: { r: Win; msg: ScanMessage; slug: string | null; done: () => void }) {
+function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; slug: string; visits: number | null; done: () => void }) {
   const insets = useSafeAreaInsets();
+  const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
+  const { session } = useAuth();
+  const uid = session?.user.id;
   const beats = useMemo(() => revealBeats(msg), [msg]);
   const [at, setAt] = useState(0);
   const beat = beats[at]!;
-  const last = at === beats.length - 1;
-  const first = r.result === "collected";
+  const back = r.result === "visited";
+  const only = beats.length === 1;
+  const player = useLoad(() => (uid ? getPlayer(uid) : Promise.resolve(null)), [uid]);
+  const crown = useLoad(() => getCrownBoard(slug, 3).catch(() => null), [slug]);
 
-  // The club coin comes into focus: a blurred copy fades up then away while the sharp coin settles from 96%.
-  const drop = useSharedValue(reduce ? 1 : 0);
+  // The coin arrives first; nothing can be tapped past until it has landed.
   const [landed, setLanded] = useState(!!reduce);
   useEffect(() => {
-    if (reduce) return;
-    drop.set(withDelay(150, withTiming(1, { duration: 800, easing: EASE })));
     const t = setTimeout(() => {
       setLanded(true);
       tap("success");
-    }, 650);
+    }, reduce ? 0 : 620);
     return () => clearTimeout(t);
-  }, [reduce, drop]);
-  const coinStyle = useAnimatedStyle(() => ({
-    opacity: Math.max(0, (drop.value - 0.15) / 0.85),
-    transform: [{ scale: 0.96 + drop.value * 0.04 }],
-  }));
-  const blurStyle = useAnimatedStyle(() => ({
-    opacity: drop.value < 0.3 ? drop.value / 0.3 : Math.max(0, (1 - drop.value) / 0.7),
-    transform: [{ scale: 0.96 + drop.value * 0.04 }],
-  }));
-
+  }, [reduce]);
   useEffect(() => {
     if (at > 0) tap(beat.kind === "summary" ? "light" : "medium");
     // A good moment to ask for notifications: they've just won something worth hearing about.
@@ -184,279 +156,295 @@ function WinReveal({ r, msg, slug, done }: { r: Win; msg: ScanMessage; slug: str
   }, [at, beat.kind]);
 
   const next = () => {
-    if (!landed && at === 0) return;
-    setAt((n) => Math.min(n + 1, beats.length - 1));
+    if (landed) setAt((n) => Math.min(n + 1, beats.length - 1));
   };
 
-  const share = () =>
-    Share.share({
-      message: first ? `Just bagged ${r.club} on PadelHunt. That's club ${r.collection_count}!` : `Back at ${r.club} on PadelHunt.`,
-    }).catch(() => {});
+  /* Where every coin sits on this page. */
+  const big = Math.min(270, H * 0.31);
+  const heroY = insets.top + Math.max(76, H * 0.12) + big / 2;
+  const coinBeats = beats.map((b, i) => ({ b, i })).filter(({ b }) => b.kind === "club" || b.kind === "quest" || b.kind === "step");
+  const past = coinBeats.filter(({ i }) => i < at).length;
+  const tray = Math.min(54, (W - 180) / Math.max(1, coinBeats.length));
+  const last = beat.kind === "summary";
+  const rowGap = Math.min(coinBeats.length > 2 ? 104 : 116, (W - 40) / coinBeats.length);
+  const rowSize = Math.min(104, rowGap - 8);
+  const rowY = insets.top + 74;
+  const place = (n: number, i: number): Place => {
+    if (last) return { x: W / 2 + (n - (coinBeats.length - 1) / 2) * rowGap, y: rowY, scale: rowSize / big, opacity: 1 };
+    if (i === at) return { x: W / 2, y: heroY, scale: 1, opacity: 1 };
+    if (i > at) return { x: W / 2, y: heroY + 60, scale: 0.7, opacity: 0 };
+    return { x: W / 2 + (n - (past - 1) / 2) * tray, y: insets.top + 30, scale: Math.min(46, tray - 6) / big, opacity: 1 };
+  };
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scroll.value = e.contentOffset.y;
+  });
 
-  if (beat.kind === "summary") {
-    return (
-      <View style={s.fill}>
-        <Summary r={r} msg={msg} slug={slug} />
-        <Animated.View entering={fade()} style={[s.actions, { paddingBottom: insets.bottom + 16 }]}>
-          <Button label={first ? "Share your bag" : "Share"} onPress={share} />
-          <Button kind="ghost" label="Back to the hunt" onPress={done} />
-        </Animated.View>
-      </View>
-    );
-  }
+  const words = heroY + big / 2 + Math.min(52, H * 0.06);
+  const clubSize = back ? big * 0.78 : big;
 
   return (
-    <Pressable
-      style={[s.fill, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
-      onPress={next}
-      accessibilityRole="button"
-      accessibilityLabel="Tap to continue"
-    >
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
-        {landed ? <Rays size={620} opacity={0.16} /> : null}
-        {landed ? <Glow size={380} opacity={beat.kind === "prize" ? 0.3 : 0.42} style={{ top: "22%" }} /> : null}
-      </View>
-
-      <View style={s.top}>
-        <Txt v="small">{`${at + 1} of ${beats.length - 1}`}</Txt>
-        {!last ? (
-          <Pressable onPress={() => setAt(beats.length - 1)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip to the summary">
-            <Txt v="small" style={{ color: colors.white }}>Skip</Txt>
-          </Pressable>
-        ) : null}
-      </View>
-
-      <View style={s.stage}>
-        {beat.kind === "club" ? (
-          <View style={{ alignItems: "center", gap: 18 }}>
-            <View style={{ width: 240, height: 240, alignItems: "center", justifyContent: "center" }}>
-              <Animated.View style={[{ position: "absolute" }, blurStyle]}>
-                <MetalCoin size={200} tier="bronze" initials={initialsOf(r.club)} blur={14} />
-              </Animated.View>
-              <Animated.View style={[{ alignItems: "center", justifyContent: "center" }, coinStyle]}>
-                {landed ? <PulseRing size={200} /> : null}
-                <MetalCoin size={200} tier="bronze" initials={initialsOf(r.club)} />
-                {landed ? <Sheen size={200} delay={100} duration={1100} /> : null}
-              </Animated.View>
-              {landed ? <Stamp label={first ? "BAGGED" : "VISIT LOGGED"} /> : null}
-            </View>
-            {landed ? (
-              <Animated.View entering={rise(50)} style={{ alignItems: "center", gap: 6 }}>
-                <Kicker>{first ? `Club ${r.collection_count}` : "Welcome back"}</Kicker>
-                <Txt v="win" style={{ textAlign: "center" }}>{r.club}</Txt>
-                {r.flagged ? <Txt v="small" style={{ textAlign: "center" }}>We&apos;ll double-check this one, as you got here very fast.</Txt> : null}
-              </Animated.View>
-            ) : null}
-          </View>
-        ) : (
-          <Animated.View key={at} entering={rise(0, 600)} style={{ alignItems: "center", gap: 18, width: "100%" }}>
-            <BeatBody beat={beat} />
-          </Animated.View>
-        )}
-      </View>
-
-      {landed ? (
-        <Animated.View entering={fade(400)} style={{ alignItems: "center", paddingBottom: 24 }}>
-          <Txt v="small">Tap to continue</Txt>
+    <View style={s.fill}>
+      <Flood level={only ? 0.5 : LEVEL[beat.kind]} />
+      {last ? (
+        <Animated.View entering={fade(0, 500)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.black }]} pointerEvents="none">
+          <Ember />
         </Animated.View>
       ) : null}
-    </Pressable>
+
+      {last ? (
+        <Animated.ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          contentContainerStyle={{ paddingTop: rowY + rowSize / 2 + 18, paddingBottom: insets.bottom + 120, paddingHorizontal: 16 }}
+        >
+          <Summary r={r} msg={msg} slug={slug} player={player.data ?? null} rank={crown.data?.me?.rank ?? null} />
+        </Animated.ScrollView>
+      ) : null}
+
+      {coinBeats.map(({ b, i }, n) => (
+        <WonCoin key={i} size={big} at={place(n, i)} scroll={scroll} first={i === 0}>
+          {b.kind === "club" ? (
+            <View style={{ width: big, height: big, alignItems: "center", justifyContent: "center" }}>
+              <MetalCoin size={clubSize} tier={back ? tierAt(visits ?? 1) : "bronze"} initials={initialsOf(r.club)} />
+              {landed ? <Sheen size={clubSize * COIN_FACE} delay={80} duration={1100} /> : null}
+            </View>
+          ) : b.kind === "quest" ? (
+            <QuestCoin slug={b.quest.slug ?? ""} size={big} label="✓" />
+          ) : b.kind === "step" ? (
+            <QuestCoin slug={b.step.slug ?? ""} size={big} label="✓" />
+          ) : null}
+        </WonCoin>
+      ))}
+
+      {back && visits && beat.kind === "club" ? (
+        <View pointerEvents="none" style={{ position: "absolute", left: W / 2 - (big * 1.08) / 2, top: heroY - (big * 1.08) / 2 }}>
+          <VisitRing visits={visits} size={big * 1.08} />
+        </View>
+      ) : null}
+
+      {last ? null : (
+        <Pressable style={StyleSheet.absoluteFill} disabled={only} onPress={next} accessible={!only} accessibilityRole="button" accessibilityLabel="Go on">
+          {beat.kind === "club" && landed ? (
+            <Animated.View entering={rise(120, 600)} style={[s.words, { top: words }]}>
+              {back ? (
+                <Visit visits={visits} club={r.club} xp={msg.xp ?? 0} rank={crown.data?.me?.rank ?? null} month={crown.data?.month ?? null} />
+              ) : (
+                <>
+                  <Txt v="win" style={s.win} accessibilityRole="header">Bagged</Txt>
+                  <Txt v="display" style={s.centre}>{noWidow(r.club)}</Txt>
+                  <Txt style={s.line}>{r.collection_count === 1 ? "Your first club" : `Your ${nthWord(r.collection_count).toLowerCase()} club`}</Txt>
+                </>
+              )}
+              {r.flagged ? <Txt style={[s.line, { fontSize: 15 }]}>{noWidow("You got here very fast, so we'll double-check this one.")}</Txt> : null}
+            </Animated.View>
+          ) : null}
+          {beat.kind === "quest" || beat.kind === "step" ? (
+            <Animated.View key={at} entering={rise(220, 700)} style={[s.words, { top: words }]}>
+              <Txt v="win" style={[s.win, { fontSize: 31, lineHeight: 40 }]} numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header">
+                {noWidow(beat.kind === "quest" ? beat.quest.title : beat.step.title)}
+              </Txt>
+              <Txt style={[s.line, { marginTop: 12 }]}>{beat.kind === "quest" ? "Quest complete" : `You've reached ${beat.step.tier}`}</Txt>
+            </Animated.View>
+          ) : null}
+          {beat.kind === "xp" ? <Level key={at} xp={beat.xp} level={beat.level} coins={beat.coins} player={player.data ?? null} top={insets.top + H * 0.14} /> : null}
+          {beat.kind === "prize" ? <Prize key={at} prize={beat.prize} top={insets.top + H * 0.17} /> : null}
+        </Pressable>
+      )}
+
+      {!last && !only && landed ? (
+        <>
+          <Animated.View entering={fade(400)} pointerEvents="none" style={[s.foot, { bottom: insets.bottom + 26 }]}>
+            <Txt style={{ fontFamily: fonts.bodySemi, color: INK }}>Tap to go on</Txt>
+          </Animated.View>
+          <Pressable onPress={() => setAt(beats.length - 1)} accessibilityRole="button" accessibilityLabel="Skip to the end" style={[s.skip, { top: insets.top + 8 }]}>
+            <Txt style={{ fontFamily: fonts.bodySemi }}>Skip</Txt>
+          </Pressable>
+        </>
+      ) : null}
+
+      {only && landed ? (
+        <Animated.View entering={fade(500)} style={[s.actions, { bottom: insets.bottom + 20, gap: 10 }]}>
+          <Button label="Done" onPress={done} />
+          <Button kind="secondary" label={`Open ${r.club}`} style={{ backgroundColor: "rgba(20,5,0,0.6)" }} onPress={() => router.replace({ pathname: "/club/[slug]", params: { slug } })} />
+        </Animated.View>
+      ) : null}
+      {last ? (
+        <Animated.View entering={fade(200)} style={[s.actions, s.pair, { left: 0, right: 0, bottom: 0, paddingTop: 34, paddingHorizontal: 16, paddingBottom: insets.bottom + 20 }]}>
+          <Fade colour={colors.black} />
+          <Button
+            label="Share it"
+            style={{ flex: 1 }}
+            onPress={() => Share.share({ message: back ? `Back at ${r.club} on PadelHunt.` : `Just bagged ${r.club} on PadelHunt. That's club ${r.collection_count}!` }).catch(() => {})}
+          />
+          <Button kind="secondary" label="Done" style={{ flex: 1 }} onPress={done} />
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 
-function Stamp({ label }: { label: string }) {
-  const v = useSharedValue(0);
-  useEffect(() => {
-    v.set(withTiming(1, { duration: 420, easing: EASE }));
-  }, [v]);
-  const st = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ scale: 0.96 + v.value * 0.04 }, { rotate: "-6deg" }] }));
+/** Going back: which visit this is and what it did. */
+function Visit({ visits, club, xp, rank, month }: { visits: number | null; club: string; xp: number; rank: number | null; month: string | null }) {
+  const line = visits ? coinLine(visits) : null;
+  const race = rank && month ? `you're ${nth(rank)} for the ${monthName(month)} Crown` : null;
   return (
-    <Animated.View style={[s.stamp, st]}>
-      <Txt v="win" style={{ fontSize: 15, letterSpacing: 0, color: colors.black }}>{label}</Txt>
+    <>
+      <Txt v="display" style={[s.centre, { fontSize: 38, lineHeight: 43 }]} accessibilityRole="header">{visits ? `${nthWord(visits)} visit` : "Welcome back"}</Txt>
+      <Txt style={s.line}>{line ?? noWidow(club)}</Txt>
+      {xp || race ? (
+        <Txt style={[s.line, { fontFamily: fonts.bodySemi, marginTop: 20 }]}>
+          {xp && race ? `+${xp} XP, and ${race.replace(" for ", "\nfor ")}` : xp ? `+${xp} XP` : race!.replace("you're", "You're")}
+        </Txt>
+      ) : null}
+    </>
+  );
+}
+
+/** Counts a number up. */
+function useCount(to: number, ms = 800) {
+  const reduce = useReducedMotion();
+  const [n, set] = useState(reduce ? to : 0);
+  useEffect(() => {
+    if (reduce) return;
+    const t0 = Date.now();
+    const id = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / ms);
+      set(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k >= 1) clearInterval(id);
+    }, 30);
+    return () => clearInterval(id);
+  }, [to, ms, reduce]);
+  return n;
+}
+
+/** A new level, or the XP on its own when there isn't one. */
+function Level({ xp, level, coins, player, top }: { xp: number; level: number | null; coins: number; player: PlayerSummary | null; top: number }) {
+  const { width: W, height: H } = useWindowDimensions();
+  const reduce = useReducedMotion();
+  const count = useCount(xp);
+  const text = level ? String(level) : `+${count}`;
+  const digits = level ? String(level).length : `+${xp}`.length;
+  // Michroma is very wide: a digit is nearly as wide as it is tall.
+  const size = Math.min(H * 0.3, (W - 56) / (digits * 0.86));
+  const bar = useSharedValue(0);
+  const share = player?.bar ?? 0;
+  useEffect(() => {
+    bar.set(reduce ? share : withDelay(500, withTiming(share, { duration: 1300, easing: EASE })));
+  }, [bar, reduce, share]);
+  const fill = useAnimatedStyle(() => ({ width: `${bar.value * 100}%` }));
+  const left = player?.nextXp != null && player.nextLevel ? `${(player.nextXp - player.xp).toLocaleString("en-GB")} XP to Level ${player.nextLevel}` : null;
+  return (
+    <Animated.View entering={rise(220, 700)} style={[s.words, { top }]} accessible accessibilityLabel={level ? `You're now Level ${level}. Plus ${xp} XP${coins ? `, plus ${coins} coins` : ""}` : `Plus ${xp} XP`}>
+      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, lineHeight: 25 }}>{level ? "You're now" : "You've earned"}</Txt>
+      {level ? <Txt v="win" style={[s.win, { marginTop: 8 }]}>Level</Txt> : null}
+      <Txt style={{ fontFamily: fonts.win, fontSize: size, lineHeight: size * 1.24, letterSpacing: -size * 0.05, color: "#FFEBD9", marginVertical: H * 0.012 }} allowFontScaling={false}>{text}</Txt>
+      {level ? null : <Txt v="win" style={[s.win, { marginBottom: 26 }]}>XP</Txt>}
+      <View style={s.track}>
+        <Animated.View style={[{ height: "100%", borderRadius: 8, backgroundColor: colors.white }, fill]} />
+      </View>
+      <View style={s.under}>
+        <Txt style={s.fact}>{level ? `+${xp} XP` : (left ?? "Top level")}</Txt>
+        {coins ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Image source={require("../../assets/coins/coin-circle-gold-blank.webp")} style={{ width: 26, height: 26 }} alt="" />
+            <Txt style={s.fact}>+{coins} coins</Txt>
+          </View>
+        ) : null}
+      </View>
     </Animated.View>
   );
 }
 
-function BeatBody({ beat }: { beat: Exclude<RevealBeat, { kind: "club" | "summary" }> }) {
-  switch (beat.kind) {
-    case "quest": {
-      const q = beat.quest;
-      return (
-        <>
-          <View style={{ width: 240, height: 240, alignItems: "center", justifyContent: "center" }}>
-            <QuestCoin slug={q.slug ?? ""} size={220} label="✓" view={{ title: q.title, sub: q.badge ? `Badge: ${q.badge}` : null, status: "Quest done" }} />
-            <Sheen size={220} delay={200} duration={1100} />
-            <Stamp label="QUEST DONE" />
-          </View>
-          <View style={{ alignItems: "center", gap: 6 }}>
-            <Kicker>{q.badge_tier ? `${q.badge_tier} quest` : "Quest done"}</Kicker>
-            <Txt v="win" style={{ textAlign: "center" }}>{q.title}</Txt>
-            {q.badge ? <Txt style={{ textAlign: "center", color: colors.white }}>Badge: {q.badge}</Txt> : null}
-          </View>
-        </>
-      );
-    }
-    case "step": {
-      const q = beat.step;
-      return (
-        <>
-          <View style={{ width: 240, height: 240, alignItems: "center", justifyContent: "center" }}>
-            <QuestCoin slug={q.slug ?? ""} size={200} label="✓" view={{ title: q.title, status: `${q.tier} reached` }} />
-            <Stamp label={`${q.tier.toUpperCase()} REACHED`} />
-          </View>
-          <View style={{ alignItems: "center", gap: 6 }}>
-            <Kicker style={{ color: tierColor(q.tier) }}>Next step reached</Kicker>
-            <Txt v="win" style={{ textAlign: "center" }}>{q.title}</Txt>
-          </View>
-        </>
-      );
-    }
-    case "xp":
-      return <XpBeat xp={beat.xp} level={beat.level} />;
-    case "coins":
-      return (
-        <>
-          <GlassCoin size={150} label="¢" />
-          <View style={{ alignItems: "center", gap: 6 }}>
-            <Kicker>Coins earned</Kicker>
-            <Txt v="display" style={{ color: colors.orange }}>+{beat.coins}</Txt>
-            <Txt style={{ textAlign: "center", color: colors.white }}>Spend them on gear for your character.</Txt>
-          </View>
-        </>
-      );
-    case "prize":
-      return <PrizeBeat prize={beat.prize} />;
-  }
-}
+const heldFor = (p: ScanPrize) => (p.hold_until ? timeLeft(p.hold_until) : "30 days");
 
-function XpBeat({ xp, level }: { xp: number; level: number | null }) {
-  const n = useCount(xp, true);
+function Prize({ prize, top }: { prize: ScanPrize; top: number }) {
+  const [copied, setCopied] = useState(false);
+  const ready = prize.state === "code";
   return (
-    <View style={{ alignItems: "center", gap: 14, width: "100%" }}>
-      <Kicker>Experience</Kicker>
-      <Txt style={{ fontFamily: fonts.display, fontSize: 64, lineHeight: 72, color: colors.orange }} accessibilityLabel={`Plus ${xp} XP`}>
-        +{n}&nbsp;XP
+    <Animated.View entering={rise(220, 700)} style={[s.words, { top }]}>
+      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, lineHeight: 25 }}>{prize.level ? `Level ${prize.level} prize` : "Your prize"}</Txt>
+      <Txt v="display" style={[s.centre, { fontSize: 40, lineHeight: 43, marginTop: 10, marginBottom: 26 }]} numberOfLines={3} adjustsFontSizeToFit accessibilityRole="header">
+        {noWidow(prize.title)}
       </Txt>
-      {level ? (
-        <Animated.View entering={rise(700)} style={{ width: "100%" }}>
-          <Panel glow style={{ alignItems: "center", gap: 4 }}>
-            <Kicker>Level up</Kicker>
-            <Txt v="win">Level {level}</Txt>
-          </Panel>
-        </Animated.View>
-      ) : null}
-    </View>
-  );
-}
-
-function PrizeBeat({ prize }: { prize: ScanPrize }) {
-  const from = prize.retailer ? `from ${prize.retailer}` : null;
-  if (prize.state === "code") {
-    return (
-      <View style={{ alignItems: "center", gap: 14, width: "100%" }}>
-        <Kicker>Prize unlocked</Kicker>
-        <Txt v="display" style={{ textAlign: "center" }}>{prize.title}</Txt>
-        {from ? <Txt style={{ color: colors.white }}>{from}</Txt> : null}
-        <View style={s.code}>
-          <Kicker style={{ color: colors.black }}>Your code</Kicker>
-          <Txt selectable style={{ fontFamily: fonts.display, fontSize: 32, letterSpacing: 4, color: colors.black }}>{prize.code}</Txt>
-        </View>
-        <Txt v="small" style={{ textAlign: "center" }}>Saved in Rewards, so you can use it later.</Txt>
-      </View>
-    );
-  }
-  return (
-    <View style={{ alignItems: "center", gap: 14, width: "100%" }}>
-      <GlassCoin size={120} locked label="★" />
-      <Kicker>Hunter Pro prize</Kicker>
-      <Txt v="display" style={{ textAlign: "center" }}>{prize.title}</Txt>
-      {from ? <Txt style={{ color: colors.white }}>{from}</Txt> : null}
-      <Txt style={{ textAlign: "center", color: colors.grey }}>
-        {`We'll hold it for you for ${prize.hold_until ? timeLeft(prize.hold_until) : "30 days"}. Go Pro to claim it.`}
-      </Txt>
-      <Button label="Claim with Hunter Pro" onPress={() => router.push("/pro")} style={{ alignSelf: "stretch" }} />
-    </View>
-  );
-}
-
-/** Everything this scan earned on one page: every coin (tap to see it big), XP, prizes, then what's next. */
-function Summary({ r, msg, slug }: { r: Win; msg: ScanMessage; slug: string | null }) {
-  const insets = useSafeAreaInsets();
-  const hero = pickHero(msg.completed);
-  const coins = [...(msg.completed ?? []).map((q) => ({ slug: q.slug ?? "", title: q.title, status: "Quest done" })),
-    ...(msg.steps ?? []).map((q) => ({ slug: q.slug ?? "", title: q.title, status: `${q.tier} reached` }))];
-  return (
-    <ScrollView contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 160, paddingHorizontal: 20, alignItems: "center", gap: 16 }}>
-      <Animated.View entering={rise()} style={{ alignItems: "center", gap: 10 }}>
-        {hero ? (
-          <QuestCoin slug={hero.slug!} size={140} view={{ title: hero.title, sub: hero.badge ? `Badge: ${hero.badge}` : null, status: "Quest done" }} />
+      <View style={s.box}>
+        {prize.retailer ? <Txt style={{ fontSize: 16 }}>{prize.retailer}</Txt> : null}
+        {ready ? (
+          <>
+            <Txt selectable style={{ fontFamily: fonts.display, fontSize: 34, letterSpacing: 1.4, marginBottom: 8 }} numberOfLines={1} adjustsFontSizeToFit>{prize.code}</Txt>
+            <Button
+              label={copied ? "Copied" : "Copy code"}
+              style={{ alignSelf: "stretch" }}
+              onPress={() => {
+                Clipboard.setStringAsync(prize.code ?? "").catch(() => {});
+                setCopied(true);
+              }}
+            />
+          </>
         ) : (
-          <MetalCoin size={120} tier="bronze" initials={initialsOf(r.club)} />
+          <>
+            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, lineHeight: 25, textAlign: "center", marginBottom: 10 }}>{`We'll hold it for you\nfor ${heldFor(prize)}`}</Txt>
+            <Button label="Claim with Hunter Pro" style={{ alignSelf: "stretch" }} onPress={() => router.push("/pro")} />
+          </>
         )}
-        <Kicker>{r.result === "collected" ? `Club ${r.collection_count} bagged` : "Visit logged"}</Kicker>
-        <Txt v="title" style={{ textAlign: "center" }}>{r.club}</Txt>
-        <Txt style={{ fontFamily: fonts.display, fontSize: 24, color: colors.orange }}>
-          {[msg.xp ? `+${msg.xp} XP` : null, msg.levelUp ? `Level ${msg.levelUp.level}` : null, msg.levelUp?.coins ? `+${msg.levelUp.coins} coins` : null]
-            .filter(Boolean)
-            .join(" · ")}
-        </Txt>
-      </Animated.View>
-
-      {coins.length ? (
-        <Animated.View entering={rise(80)} style={{ width: "100%" }}>
-          <Panel style={{ gap: 10 }}>
-            <Kicker>{coins.length === 1 ? "Coin earned" : `${coins.length} coins earned`}</Kicker>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-              {coins.map((c, i) => (
-                <QuestCoin key={i} slug={c.slug} size={56} label="✓" view={{ title: c.title, status: c.status }} />
-              ))}
-            </View>
-          </Panel>
-        </Animated.View>
-      ) : null}
-
-      {msg.prizes?.map((p, i) => (
-        <Animated.View key={i} entering={rise(cascade(i, 120))} style={{ width: "100%" }}>
-          <Pressable onPress={() => router.push(p.state === "code" ? "/rewards" : "/pro")} accessibilityRole="button">
-            <Panel glow={p.state === "code"} style={{ gap: 4 }}>
-              <Kicker>{p.state === "code" ? "Prize in Rewards" : "Held for Hunter Pro"}</Kicker>
-              <Txt v="h2">{p.title}</Txt>
-              <Txt v="small">
-                {p.state === "code" ? `Code ${p.code}` : `Goes in ${p.hold_until ? timeLeft(p.hold_until) : "30 days"}. Tap to claim with Pro.`}
-              </Txt>
-            </Panel>
-          </Pressable>
-        </Animated.View>
-      ))}
-
-      {slug ? <Crown slug={slug} delay={200} /> : null}
-      <NextUp delay={300} />
-      {msg.perk ? (
-        <Animated.View entering={rise(400)} style={{ width: "100%" }}>
-          <PerkPass title={msg.perk.title} details={msg.perk.details} club={r.club} />
-        </Animated.View>
-      ) : null}
-    </ScrollView>
+      </View>
+      <Txt style={[s.line, { marginTop: 16 }]}>{ready ? "It's saved in Rewards for later." : "Prizes are part of Hunter Pro."}</Txt>
+    </Animated.View>
   );
 }
 
-const TIER_RANK = { gold: 3, silver: 2, bronze: 1 } as const;
-
-/** The finished quest whose coin leads the reveal: only quests with their own coin art, best badge tier first. */
-export function pickHero(done: CompletedQuest[] | undefined): CompletedQuest | null {
-  const withArt = (done ?? []).filter((q) => hasCoinArt(q.slug));
-  if (!withArt.length) return null;
-  const rank = (q: CompletedQuest) => (q.badge_tier ? TIER_RANK[q.badge_tier] : 0);
-  return withArt.reduce((best, q) => (rank(q) > rank(best) ? q : best));
+/** Everything this scan won, together, and what to chase next. */
+function Summary({ r, msg, slug, player, rank }: { r: Win; msg: ScanMessage; slug: string; player: PlayerSummary | null; rank: number | null }) {
+  const quests = useLoad(() => getQuests().catch(() => []), []);
+  const q = quests.data ? nextUp(quests.data) : null;
+  const facts = [r.collection_count === 1 ? "1 club" : `${r.collection_count} clubs`, player ? `Level ${player.level}` : null, msg.xp ? `+${msg.xp} XP` : null].filter(Boolean).join(", ");
+  return (
+    <Animated.View entering={rise(180, 700)} style={{ gap: 10 }}>
+      <Txt v="display" style={s.centre} accessibilityRole="header">{noWidow(r.club)}</Txt>
+      <Txt style={[s.line, { marginTop: -4, marginBottom: 10, color: "#EBD9CD" }]}>{facts}</Txt>
+      {msg.prizes?.map((p, i) => (
+        <Ticket
+          key={i}
+          title={p.title}
+          from={p.state === "code" ? (p.retailer ?? "In your Rewards") : `Held for ${heldFor(p)}`}
+          action={p.state === "code" ? "Open" : "Go Pro"}
+          held={p.state !== "code"}
+          onPress={() => router.push(p.state === "code" ? "/rewards" : "/pro")}
+        />
+      ))}
+      {msg.perk ? <Ticket title={msg.perk.title} from={`Show it at ${r.club}`} action="Open" onPress={() => router.push("/passes")} /> : null}
+      {rank ? (
+        <Pressable onPress={() => router.push(`/club/${slug}/crown` as never)} accessibilityRole="button" style={({ pressed }) => [s.row, { opacity: pressed ? 0.8 : 1 }]}>
+          <CrownIcon size={24} color={colors.gold} />
+          <Txt style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 17 }}>{`You're ${nth(rank)} for the Club Crown`}</Txt>
+          <View style={{ transform: [{ rotate: "180deg" }] }}>
+            <ChevronLeft size={20} color={colors.white} />
+          </View>
+        </Pressable>
+      ) : null}
+      {q ? (
+        <Animated.View entering={fade(0, 400)} style={{ gap: 10, marginTop: 12 }}>
+          <Txt v="h2" style={{ marginLeft: 4 }}>Next up</Txt>
+          <QuestCard q={q} />
+        </Animated.View>
+      ) : null}
+    </Animated.View>
+  );
 }
 
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.black },
-  center: { alignItems: "center", justifyContent: "center" },
-  stamp: { position: "absolute", bottom: 14, backgroundColor: colors.orange, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8, borderWidth: 2, borderColor: colors.sand },
-  deskCode: { backgroundColor: colors.orange, borderRadius: radius.lg, paddingHorizontal: 28, paddingVertical: 16, alignItems: "center", marginTop: 8 },
-  top: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 12 },
-  stage: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
-  code: { backgroundColor: colors.orange, borderRadius: radius.lg, paddingHorizontal: 24, paddingVertical: 14, alignItems: "center", alignSelf: "stretch" },
-  actions: { position: "absolute", left: 20, right: 20, bottom: 0, gap: 4, backgroundColor: "rgba(0,0,0,0.85)", paddingTop: 12 },
+  words: { position: "absolute", left: 24, right: 24, alignItems: "center" },
+  win: { fontSize: 38, lineHeight: 48, letterSpacing: -2, textAlign: "center" },
+  centre: { textAlign: "center" },
+  line: { fontSize: 18, lineHeight: 25, textAlign: "center", marginTop: 6 },
+  fact: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 23 },
+  track: { alignSelf: "stretch", height: 16, borderRadius: 8, backgroundColor: "rgba(20,5,0,0.3)", overflow: "hidden" },
+  under: { alignSelf: "stretch", flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 12 },
+  box: { alignSelf: "stretch", alignItems: "center", gap: 4, padding: 20, borderRadius: 28, backgroundColor: INK },
+  foot: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  skip: { position: "absolute", right: 8, height: 44, paddingHorizontal: 14, justifyContent: "center" },
+  actions: { position: "absolute", left: 16, right: 16 },
+  pair: { flexDirection: "row", gap: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, borderRadius: 22, backgroundColor: "#1C1817", paddingHorizontal: 18 },
 });

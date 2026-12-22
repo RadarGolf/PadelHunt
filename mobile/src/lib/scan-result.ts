@@ -100,34 +100,34 @@ export function describeScan(r: ScanResult): ScanMessage {
     case "already_today":
       return {
         tone: "info",
-        title: "Already scanned today",
-        body: `You've already logged ${r.club} today. Come back tomorrow.`,
+        title: "Already bagged today",
+        body: `Each club counts once a day. Come back to ${r.club} tomorrow for your next visit.`,
       };
     case "needs_staff": {
       const why =
         r.reason === "no_location"
-          ? "We couldn't get your location."
+          ? "We can't see where you are"
           : r.reason === "inaccurate"
-            ? "Your phone's location isn't accurate enough right now."
-            : "Your phone says you're not at the club.";
+            ? "Your location isn't clear"
+            : "You look too far away";
       return {
         tone: "desk",
-        title: "Show this code at the desk",
-        body: `${why} Staff at ${r.club} can confirm your visit. The code lasts 2 hours.`,
+        title: why,
+        body: `Your phone can't place you at ${r.club}. Show this code at the desk and they'll log the visit. It lasts two hours.`,
         code: r.short_code,
       };
     }
     case "not_partner":
       return {
         tone: "error",
-        title: "Not a partner club yet",
-        body: `${r.club ?? "This club"} isn't collectable yet. Ask them to join PadelHunt.`,
+        title: "Not on PadelHunt yet",
+        body: `${r.club ?? "This club"} hasn't joined yet, so there's no coin to bag. Tell the desk you'd like one.`,
       };
     case "invalid_code":
       return {
         tone: "error",
-        title: "This code doesn't work",
-        body: "The stand may have been replaced. Ask the desk for the current one.",
+        title: "That code has been replaced",
+        body: "Ask the desk for the current stand, then scan that one.",
       };
     case "rate_limited":
       return {
@@ -147,15 +147,15 @@ export type RevealBeat =
   | { kind: "club" }
   | { kind: "quest"; quest: CompletedQuest }
   | { kind: "step"; step: QuestStep }
-  | { kind: "xp"; xp: number; level: number | null }
-  | { kind: "coins"; coins: number }
+  | { kind: "xp"; xp: number; level: number | null; coins: number }
   | { kind: "prize"; prize: ScanPrize }
   | { kind: "summary" };
 
 /**
  * The reveal's beats, in order, only the ones this scan earned:
  * the club coin, one beat per finished quest (best badge first) and quest step,
- * XP with any level up, coins, each prize, then the summary.
+ * XP with any level up and its coins, each prize, then the summary.
+ * Going back to a club shows its XP with the visit, and needs no summary when nothing else was won.
  */
 export function revealBeats(msg: ScanMessage): RevealBeat[] {
   const rank = (q: CompletedQuest) => (q.badge_tier ? TIER_RANK[q.badge_tier] : 0);
@@ -163,9 +163,10 @@ export function revealBeats(msg: ScanMessage): RevealBeat[] {
   const beats: RevealBeat[] = [{ kind: "club" }];
   for (const q of quests) beats.push({ kind: "quest", quest: q });
   for (const st of msg.steps ?? []) beats.push({ kind: "step", step: st });
-  if (msg.xp || msg.levelUp) beats.push({ kind: "xp", xp: msg.xp ?? 0, level: msg.levelUp?.level ?? null });
-  if (msg.levelUp?.coins) beats.push({ kind: "coins", coins: msg.levelUp.coins });
+  const back = msg.tone === "info";
+  if (msg.levelUp || (msg.xp && !back)) beats.push({ kind: "xp", xp: msg.xp ?? 0, level: msg.levelUp?.level ?? null, coins: msg.levelUp?.coins ?? 0 });
   for (const p of msg.prizes ?? []) beats.push({ kind: "prize", prize: p });
+  if (back && beats.length === 1) return beats;
   beats.push({ kind: "summary" });
   return beats;
 }

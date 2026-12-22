@@ -23,8 +23,13 @@ export const coinView = (q: Quest) => ({
   status: q.completedAt ? "Earned" : q.progress > 0 ? `${q.progress} of ${goalOf(q)} done` : "Not started",
 });
 
-/** Keeps the last two words together, so a title never leaves one alone on its last line. */
-export const noWidow = (t: string) => (t.trim().split(/\s+/).length > 2 ? t.trim().replace(/\s+(\S+)$/, "\u00A0$1") : t);
+/** Keeps the last two words together (three in a sentence), so a last line is never one word alone. */
+export const noWidow = (t: string) => {
+  const words = t.trim().split(/\s+/);
+  if (words.length < 3) return t;
+  const keep = words.length > 7 ? 3 : 2;
+  return `${words.slice(0, -keep).join(" ")} ${words.slice(-keep).join("\u00A0")}`;
+};
 
 export const prizeOf = (q: Quest) => q.reward ?? (q.xp ? `${q.xp} XP` : q.coins ? `${q.coins} coins` : null);
 

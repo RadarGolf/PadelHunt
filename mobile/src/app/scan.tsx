@@ -1,144 +1,134 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming, Easing, withRepeat } from "react-native-reanimated";
-import { EASE, fade } from "@/ui/motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { parseStandQr } from "@/lib/qr";
+import { describeScan, type ScanMessage } from "@/lib/scan-result";
 import { collect } from "@/lib/scanflow";
 import { askLocation, useAtClub } from "@/lib/where";
+import { colors } from "@/theme";
 import { Close } from "@/ui/icons";
-import { Button, Kicker, Panel, Txt, tap } from "@/ui/kit";
-import { colors, fonts } from "@/theme";
+import { Txt, tap } from "@/ui/kit";
+import { Lift } from "@/ui/Lift";
+import { Glass, Halo } from "@/ui/light";
+import { EASE, fade } from "@/ui/motion";
+import { noWidow } from "@/ui/quest";
+import { ScanTrouble } from "@/ui/ScanTrouble";
+import { VIEW_H, VIEW_W, Viewfinder } from "@/ui/Viewfinder";
 
-const FRAME = 250;
+const WRONG: ScanMessage = { tone: "error", title: "That's not our code", body: "Look for the stand with the PadelHunt logo. It's usually on the front desk." };
 
 export default function ScanScreen() {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [perm, ask] = useCameraPermissions();
   const atClub = useAtClub();
-  const [status, setStatus] = useState<"look" | "lock" | "busy" | "bad">("look");
-  const [help, setHelp] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [trouble, setTrouble] = useState<ScanMessage | null>(null);
   const locked = useRef(false);
   const snap = useSharedValue(0);
-  const laser = useSharedValue(0);
 
   useEffect(() => {
     askLocation();
-    laser.set(withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.quad) }), -1, true));
-  }, [laser]);
+  }, []);
 
-  const corners = useAnimatedStyle(() => ({ transform: [{ scale: 1 - snap.value * 0.12 }] }));
-  const beam = useAnimatedStyle(() => ({ transform: [{ translateY: laser.value * (FRAME - 4) }], opacity: 1 - snap.value }));
+  const close = useCallback(() => (router.canGoBack() ? router.back() : router.replace("/map")), []);
+
+  // The corners close in on the stand and it lights up behind them.
+  const corners = useAnimatedStyle(() => ({ transform: [{ scale: 1 - snap.value * 0.14 }] }));
+  const flare = useAnimatedStyle(() => ({ opacity: snap.value, transform: [{ scale: 0.8 + snap.value * 0.2 }] }));
+
+  const explain = (msg: ScanMessage) => {
+    snap.set(withTiming(0, { duration: 260, easing: EASE }));
+    setBusy(false);
+    setTrouble(msg);
+  };
+  const again = () => {
+    setTrouble(null);
+    // A moment to move the phone, so the same code isn't read again before the panel has gone.
+    setTimeout(() => {
+      locked.current = false;
+    }, 700);
+  };
 
   const onCode = async ({ data }: { data: string }) => {
     if (locked.current) return;
+    locked.current = true;
     const stand = parseStandQr(data);
     if (!stand) {
-      if (status !== "bad") {
-        setStatus("bad");
-        setTimeout(() => setStatus("look"), 2200);
-      }
+      tap("light");
+      explain(WRONG);
       return;
     }
-    locked.current = true;
-    setStatus("lock");
     tap("medium");
-    snap.set(withTiming(1, { duration: 260, easing: EASE }));
-    setTimeout(() => setStatus("busy"), 260);
+    setBusy(true);
+    snap.set(withTiming(1, { duration: 320, easing: EASE }));
     try {
-      await collect(stand.slug, stand.code);
+      const result = await collect(stand.slug, stand.code, true);
+      if (result) explain(describeScan(result));
     } catch {
-      locked.current = false;
-      setStatus("look");
-      snap.set(withTiming(0));
+      explain({ tone: "error", title: "That didn't go through", body: "Check your signal, then scan the stand again." });
     }
   };
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/map"));
-
   if (!perm) return <View style={s.fill} />;
+
+  const titleTop = insets.top + 60;
+  const frameTop = Math.min(titleTop + 114, height - insets.bottom - VIEW_H - 110);
 
   return (
     <View style={s.fill}>
       {perm.granted ? (
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-          onBarcodeScanned={status === "look" || status === "bad" ? onCode : undefined}
-        />
+        <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ["qr"] }} onBarcodeScanned={busy || trouble ? undefined : onCode} />
       ) : null}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: perm.granted ? "rgba(0,0,0,0.35)" : colors.black }]} pointerEvents="none" />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: perm.granted ? "rgba(5,4,4,0.42)" : colors.black }]} pointerEvents="none" />
 
-      <View style={[s.top, { paddingTop: insets.top + 8 }]}>
-        <Kicker style={{ color: colors.white }}>{atClub ? `You're at ${atClub.name}` : "Scanner"}</Kicker>
-        <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close scanner" hitSlop={14} style={s.close}>
-          <Close color={colors.white} />
-        </Pressable>
+      <View pointerEvents="none" style={[s.frame, { top: frameTop }]}>
+        <Animated.View style={[{ position: "absolute", left: -90, top: -70 }, flare]}>
+          <Halo width={VIEW_W + 180} height={VIEW_H + 140} />
+        </Animated.View>
+        <Animated.View style={corners}>
+          <Viewfinder opacity={perm.granted ? 1 : 0.5} />
+        </Animated.View>
       </View>
 
       {perm.granted ? (
-        <View style={s.center} pointerEvents="none">
-          <Animated.View style={[{ width: FRAME, height: FRAME }, corners]}>
-            {(["tl", "tr", "bl", "br"] as const).map((c) => (
-              <View key={c} style={[s.corner, s[c], status === "lock" || status === "busy" ? s.cornerOn : null]} />
-            ))}
-            <Animated.View style={[s.laser, beam]} />
-          </Animated.View>
-          <Animated.View key={status} entering={fade()} style={{ marginTop: 28, alignItems: "center", gap: 8 }}>
-            {status === "busy" ? <ActivityIndicator color={colors.orange} /> : null}
-            <Txt v="h2" style={{ textAlign: "center" }}>
-              {status === "busy" ? "Bagging it…" : status === "lock" ? "Got it" : status === "bad" ? "That's not a PadelHunt stand" : "Point at the club's QR stand"}
-            </Txt>
-            {status === "look" ? <Txt v="small" style={{ color: colors.white }}>It&apos;s on the desk or by the courts.</Txt> : null}
-          </Animated.View>
-        </View>
-      ) : (
-        <View style={[s.center, { paddingHorizontal: 24, gap: 14 }]}>
-          <Txt v="title" style={{ textAlign: "center" }}>
-            Let PadelHunt use the camera
+        <>
+          <Txt v="display" accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit style={[s.words, { top: titleTop, height: 80 }]}>
+            {atClub ? `You're at\n${atClub.name}` : "Scan the stand\nat the desk"}
           </Txt>
-          <Txt v="small" style={{ textAlign: "center" }}>
-            It&apos;s only used to read the club&apos;s QR stand. Nothing is recorded.
-          </Txt>
-          <Button label={perm.canAskAgain ? "Turn on camera" : "Open Settings"} style={{ alignSelf: "stretch" }} onPress={ask} />
-        </View>
-      )}
+          <Animated.View key={busy ? "busy" : "look"} entering={fade(0, 260)} style={[s.words, { top: frameTop + VIEW_H + 26 }]}>
+            <Txt accessibilityLiveRegion="polite" style={{ fontSize: 17, lineHeight: 24, textAlign: "center" }}>{busy ? "Bagging it…" : "Point at the stand on the desk"}</Txt>
+          </Animated.View>
+        </>
+      ) : null}
 
-      <View style={[s.bottom, { paddingBottom: insets.bottom + 16 }]}>
-        {help ? (
-          <Panel style={{ gap: 8 }}>
-            <Txt v="h2">Trouble scanning?</Txt>
-            <Txt v="small">Hold steady about a hand&apos;s length away and make sure the whole code is in the frame.</Txt>
-            <Txt v="small">
-              If your location is off, the app gives you a short code to show at the desk so staff can confirm your visit.
-            </Txt>
-            {Platform.OS !== "web" ? null : <Txt v="small">Scanning works best in the phone app.</Txt>}
-          </Panel>
-        ) : (
-          <Pressable onPress={() => setHelp(true)} accessibilityRole="button" style={{ alignSelf: "center", padding: 10 }}>
-            <Txt style={{ fontFamily: fonts.bodySemi, color: colors.white, textDecorationLine: "underline" }}>Trouble?</Txt>
-          </Pressable>
-        )}
-      </View>
+      <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close the scanner" hitSlop={8} style={[s.close, { top: insets.top + 8 }]}>
+        <Glass radius={23} style={s.closeIn}>
+          <Close color={colors.white} size={22} />
+        </Glass>
+      </Pressable>
+
+      <Lift
+        open={!perm.granted}
+        onClose={close}
+        onDone={() => (perm.canAskAgain ? ask() : Linking.openSettings().catch(() => {}))}
+        title={"PadelHunt needs\nyour camera"}
+        done={perm.canAskAgain ? "Turn on camera" : "Open Settings"}
+      >
+        <Txt style={{ fontSize: 17, lineHeight: 24, color: "#E3D8D1", marginTop: -8, marginBottom: 18 }}>{noWidow("It's only used to read the stand. Nothing is recorded.")}</Txt>
+      </Lift>
+      <ScanTrouble msg={trouble} onRetry={again} onLeave={close} />
     </View>
   );
 }
 
-const C = 46;
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.black },
-  top: { position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, zIndex: 2 },
-  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  corner: { position: "absolute", width: C, height: C, borderColor: "rgba(249,249,249,0.85)" },
-  cornerOn: { borderColor: colors.orange },
-  tl: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 18 },
-  tr: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 18 },
-  bl: { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 18 },
-  br: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 18 },
-  laser: { position: "absolute", left: 12, right: 12, top: 0, height: 3, borderRadius: 2, backgroundColor: colors.orange, shadowColor: colors.orange, shadowOpacity: 0.9, shadowRadius: 10 },
-  bottom: { position: "absolute", left: 16, right: 16, bottom: 0 },
+  frame: { position: "absolute", left: "50%", marginLeft: -VIEW_W / 2, width: VIEW_W, height: VIEW_H },
+  words: { position: "absolute", left: 24, right: 24, textAlign: "center", alignItems: "center" },
+  close: { position: "absolute", right: 16, zIndex: 3 },
+  closeIn: { width: 46, height: 46, alignItems: "center", justifyContent: "center" },
 });

@@ -11,13 +11,9 @@ import { MetalCoin, initialsOf } from "@/ui/coin";
 import { Button, Kicker, Loading, Txt } from "@/ui/kit";
 import { Settle } from "@/ui/motion";
 import { Crown } from "@/ui/podium";
+import { COIN_TIERS as TIERS } from "@/lib/visit";
 import { colors, fonts, tierColor } from "@/theme";
 
-const TIERS = [
-  { tier: "bronze", at: 1 },
-  { tier: "silver", at: 3 },
-  { tier: "gold", at: 5 },
-] as const;
 const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 
 /** Your coin at one club: the tier you've reached, the track to gold, and any Crowns you've won here. */

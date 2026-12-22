@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { describeScan, revealBeats } from "../scan-result.ts";
 
-test("a plain repeat visit is the club, XP, then the summary", () => {
+test("a plain repeat visit is one page, XP and all", () => {
   const msg = describeScan({ result: "visited", club: "Test Padel", collection_count: 3, perk: null, flagged: false, xp: 10 });
-  assert.deepEqual(revealBeats(msg).map((b) => b.kind), ["club", "xp", "summary"]);
+  assert.deepEqual(revealBeats(msg).map((b) => b.kind), ["club"]);
 });
 
 test("every earned beat shows once, best quest first, prizes last", () => {
@@ -25,6 +25,6 @@ test("every earned beat shows once, best quest first, prizes last", () => {
     prizes: [{ state: "held", title: "Free grips", retailer: "Shop", hold_until: "2027-01-15T00:00:00Z", level: 3 }],
   });
   const beats = revealBeats(msg);
-  assert.deepEqual(beats.map((b) => b.kind), ["club", "quest", "quest", "step", "xp", "coins", "prize", "summary"]);
+  assert.deepEqual(beats.map((b) => b.kind), ["club", "quest", "quest", "step", "xp", "prize", "summary"]);
   assert.equal(beats[1]!.kind === "quest" && beats[1]!.quest.title, "Gold one");
 });

@@ -18,9 +18,9 @@ const IMG = {
 
 /** Engraving colours: dark ink with a light lower edge, so text reads as stamped into the metal. */
 const ENGRAVE: Record<string, [string, string]> = {
-  bronze: ["#5A2E10", "#F3C49A"],
-  silver: ["#4A4F55", "#FFFFFF"],
-  gold: ["#6E4A00", "#FFF0B8"],
+  bronze: ["#4A2108", "#F3C49A"],
+  silver: ["#2C2F33", "#FFFFFF"],
+  gold: ["#4A3003", "#FFF0B8"],
   none: ["#1E1E1E", "#6A6A6A"],
 };
 
@@ -135,8 +135,9 @@ export function MetalCoin({ size = 72, tier, initials, blur }: { size?: number; 
       {initials && !blur ? (
         <Text
           style={{
-            fontFamily: fonts.heavy,
-            fontSize: size * 0.24,
+            fontFamily: fonts.win,
+            fontSize: size * 0.26,
+            letterSpacing: -size * 0.016,
             color: ink,
             opacity: 0.85,
             textShadowColor: light,
@@ -151,11 +152,14 @@ export function MetalCoin({ size = 72, tier, initials, blur }: { size?: number; 
   );
 }
 
-export const initialsOf = (name: string) =>
-  name
+/** Two letters for a coin: "Canal Street Padel" is CS, and a one-word club takes the P of Padel, so Ironworks Padel is IP. */
+export const initialsOf = (name: string) => {
+  const own = name
     .replace(/\b(padel|club|the|centre|center|and|&)\b/gi, "")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
-    .join("") || name.slice(0, 2).toUpperCase();
+    .join("");
+  return own.length > 1 ? own : own && /padel/i.test(name) ? `${own}P` : name.slice(0, 2).toUpperCase();
+};
