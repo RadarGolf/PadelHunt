@@ -1,11 +1,12 @@
-import { BowlbyOne_400Regular } from "@expo-google-fonts/bowlby-one";
 import { DMMono_400Regular, DMMono_500Medium } from "@expo-google-fonts/dm-mono";
 import {
-  FamiljenGrotesk_400Regular,
-  FamiljenGrotesk_500Medium,
-  FamiljenGrotesk_600SemiBold,
-  FamiljenGrotesk_700Bold,
-} from "@expo-google-fonts/familjen-grotesk";
+  HankenGrotesk_400Regular,
+  HankenGrotesk_500Medium,
+  HankenGrotesk_600SemiBold,
+  HankenGrotesk_700Bold,
+  HankenGrotesk_800ExtraBold,
+} from "@expo-google-fonts/hanken-grotesk";
+import { Michroma_400Regular } from "@expo-google-fonts/michroma";
 import { useFonts } from "expo-font";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -15,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { enablePush, listenForTaps } from "@/lib/push";
+import { GrowLayer } from "@/ui/grow";
 import { colors } from "@/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -36,11 +38,12 @@ function PushSetup() {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    BowlbyOne_400Regular,
-    FamiljenGrotesk_400Regular,
-    FamiljenGrotesk_500Medium,
-    FamiljenGrotesk_600SemiBold,
-    FamiljenGrotesk_700Bold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    HankenGrotesk_700Bold,
+    HankenGrotesk_800ExtraBold,
+    Michroma_400Regular,
     DMMono_400Regular,
     DMMono_500Medium,
   });
@@ -65,7 +68,10 @@ export default function RootLayout() {
               <Stack.Screen name="reveal" options={{ presentation: "fullScreenModal", animation: "fade", gestureEnabled: false }} />
               <Stack.Screen name="make-hunter" options={{ animation: "fade", gestureEnabled: false }} />
               <Stack.Screen name="pro-intro" options={{ animation: "fade", gestureEnabled: false }} />
-              <Stack.Screen name="club/[slug]/index" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="club/[slug]/index"
+                // From a Club Card the card itself has already grown into the page, so the screen just appears under it.
+                options={({ route }) => ({ animation: (route.params as { grow?: string } | undefined)?.grow ? "none" : "slide_from_right" })}
+              />
               <Stack.Screen name="club/[slug]/crown" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="club/[slug]/reviews" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="club/[slug]/gallery" options={{ animation: "slide_from_right" }} />
@@ -92,6 +98,7 @@ export default function RootLayout() {
               <Stack.Screen name="item/[id]" options={{ animation: "slide_from_bottom" }} />
               <Stack.Screen name="review/[slug]" options={{ animation: "slide_from_bottom" }} />
             </Stack>
+            <GrowLayer />
           </AuthProvider>
         </ThemeProvider>
       </SafeAreaProvider>

@@ -47,7 +47,7 @@ export default function CrownWinScreen() {
             </View>
           </Settle>
           <Kicker style={{ color: GOLD, marginTop: 8 }}>{`${monthName(w.month)} Club Crown`}</Kicker>
-          <Txt accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 40, textAlign: "center" }}>You took the Crown</Txt>
+          <Txt v="win" accessibilityRole="header" style={{ fontSize: 28, lineHeight: 36, textAlign: "center" }}>You took the Crown</Txt>
           <Txt style={{ textAlign: "center" }}>
             {w.visits} scans at {w.club}
             {w.runner_up ? `, ${w.margin} ahead of ${w.runner_up}` : ""}.

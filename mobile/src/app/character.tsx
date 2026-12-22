@@ -126,7 +126,7 @@ function Studio({ w, uid, first, walk, bottom }: { w: Wardrobe; uid: string; fir
           </View>
           {walk ? null : (
           <Pressable accessibilityRole="button" onPress={() => router.push("/shop")} style={s.shopLink} hitSlop={8}>
-            <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 11, color: colors.orange }}>SHOP ›</Txt>
+            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: colors.orange }}>SHOP ›</Txt>
           </Pressable>
           )}
         </View>
@@ -280,7 +280,7 @@ function BodyPicker({ w, look, onPick }: { w: Wardrobe; look: Look; onPick: (bod
               <Txt v="small" style={{ color: colors.white, fontSize: 12 }}>
                 {b.label}
               </Txt>
-              {!body ? <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 9, color: colors.grey }}>COMING SOON</Txt> : null}
+              {!body ? <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: colors.grey }}>Coming soon</Txt> : null}
             </Pressable>
           );
         })}
@@ -308,7 +308,7 @@ function ItemTile({ w, look, item, on, owned, head, onPress }: { w: Wardrobe; lo
       {!owned ? (
         <View style={s.lock}>
           <LockIcon size={12} color={colors.white} />
-          <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 10, color: colors.white }}>{item.source === "prize" ? "PRIZE" : item.price}</Txt>
+          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 10, color: colors.white }}>{item.source === "prize" ? "Prize" : item.price}</Txt>
         </View>
       ) : null}
     </Pressable>

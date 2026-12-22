@@ -232,7 +232,7 @@ const s = StyleSheet.create({
     borderColor: colors.line,
   },
   rowMe: { borderColor: colors.orange },
-  rank: { fontFamily: fonts.monoMedium, fontSize: 14, width: 28, color: colors.grey },
+  rank: { fontFamily: fonts.bodySemi, fontSize: 14, width: 28, color: colors.grey },
   score: { fontFamily: fonts.display, fontSize: 18, color: colors.white, minWidth: 28, textAlign: "right" },
   avatar: {
     width: 34,

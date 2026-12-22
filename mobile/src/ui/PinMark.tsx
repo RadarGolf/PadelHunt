@@ -15,7 +15,7 @@ export function PinMark({ kind, selected }: { kind: "bagged" | "partner" | "othe
 const s = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.greyDim, borderWidth: 1.5, borderColor: "#1d1d1d" },
   coin: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", borderWidth: 2.5 },
-  partner: { backgroundColor: "#111", borderColor: colors.orange },
+  partner: { backgroundColor: colors.panel2, borderColor: colors.orange },
   bagged: { backgroundColor: colors.orange, borderColor: colors.sand },
   sel: { transform: [{ scale: 1.3 }], borderColor: colors.white },
   core: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.orange },

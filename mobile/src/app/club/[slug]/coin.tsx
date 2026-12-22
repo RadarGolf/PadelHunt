@@ -103,5 +103,5 @@ function Coin({ c }: { c: Club }) {
 }
 
 const s = StyleSheet.create({
-  card: { padding: 16, borderRadius: 20, backgroundColor: "#111", borderWidth: 1, borderColor: "#262626" },
+  card: { padding: 16, borderRadius: 20, backgroundColor: colors.panel },
 });

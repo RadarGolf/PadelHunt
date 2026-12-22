@@ -248,27 +248,6 @@ export function PinnedBar({ children }: { children: ReactNode }) {
   );
 }
 
-/** Gold "Book a court" face, for Gold clubs (Basic uses the normal orange Button). */
-export function GoldButton({ label, onPress, style, icon }: { label: string; onPress: () => void; style?: StyleProp<ViewStyle>; icon?: ReactNode }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        tap("medium");
-        onPress();
-      }}
-      style={({ pressed }) => [{ height: 56, borderRadius: radius.md, overflow: "hidden", transform: [{ scale: pressed ? 0.97 : 1 }] }, s.goldGlow, style]}
-    >
-      <LinearGradient colors={["#FFE7A3", GOLD, "#C8901E"]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
-      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 18 }}>
-        {icon}
-        <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 17, color: "#1D1404" }}>{label}</Txt>
-      </View>
-    </Pressable>
-  );
-}
-
 /** A hunter's face in a circle and their username in a pill (Crown ranks 4 and down). Yours is orange. */
 export function HunterPill({ handle, head, me }: { handle: string; head?: string | null; me?: boolean }) {
   return (
@@ -315,7 +294,7 @@ const s = StyleSheet.create({
     borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.greyDark,
-    backgroundColor: "#111",
+    backgroundColor: colors.panel2,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -327,7 +306,7 @@ const s = StyleSheet.create({
     paddingRight: 14,
     height: 36,
     borderRadius: radius.pill,
-    backgroundColor: "#111",
+    backgroundColor: colors.panel2,
     borderWidth: 1,
     maxWidth: 260,
   },
@@ -344,19 +323,16 @@ const s = StyleSheet.create({
   },
   infoHead: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 13, minHeight: 64 },
   infoIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  roundBtn: { borderWidth: 1, borderColor: colors.greyDark, backgroundColor: "#111", alignItems: "center", justifyContent: "center" },
+  roundBtn: { borderWidth: 1, borderColor: colors.greyDark, backgroundColor: colors.panel2, alignItems: "center", justifyContent: "center" },
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
     padding: 16,
     borderRadius: 20,
-    backgroundColor: "#111",
-    borderWidth: 1,
-    borderColor: "#262626",
+    backgroundColor: colors.panel,
   },
   pinned: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 28 },
-  goldGlow: { shadowColor: GOLD, shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
   pill: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 3, paddingRight: 14, height: 36, borderRadius: radius.pill, maxWidth: 220 },
   pillMe: { backgroundColor: colors.orange, shadowColor: colors.orange, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
   pillOther: { backgroundColor: colors.black, borderWidth: 1, borderColor: colors.greyDim },

@@ -308,7 +308,7 @@ function Row({ icon, title, body, pro, i }: { icon: ReactNode; title: string; bo
           <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 16 }}>{title}</Txt>
           {pro ? (
             <View style={s.proTag}>
-              <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 1.5, color: colors.black }}>PRO</Txt>
+              <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 10, letterSpacing: 0, color: colors.black }}>PRO</Txt>
             </View>
           ) : null}
         </View>

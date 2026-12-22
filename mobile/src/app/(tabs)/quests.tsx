@@ -11,6 +11,7 @@ import { getPlayer, getPro, getQuests, questShare, useLoad, type Quest } from "@
 import { QuestCoin } from "@/ui/coin";
 import { Rays } from "@/ui/fx";
 import { Bar, Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Ring, Txt, tap } from "@/ui/kit";
+import { Ember } from "@/ui/light";
 import { colors, fonts, TAB_SPACE, tierColor } from "@/theme";
 
 type Tab = "you" | "monthly" | "done";
@@ -77,14 +78,16 @@ export default function QuestsScreen() {
   const p = player.data;
 
   return (
+    <View style={{ flex: 1, backgroundColor: colors.black }}>
+    <Ember shift={-40} />
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.black }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_SPACE + insets.bottom + 24, paddingHorizontal: 16, gap: 14 }}
     >
       <View style={{ gap: 4 }}>
         <Txt v="display">Quests</Txt>
         <Kicker style={{ color: colors.grey }}>
-          {p ? `${p.title ? `${p.title} · ` : ""}LV ${p.level} · ${p.coins} COINS` : `${live.length} LIVE HUNTS`}
+          {p ? `${p.title ? `${p.title} · ` : ""}Level ${p.level} · ${p.coins} coins` : `${live.length} live hunts`}
         </Kicker>
       </View>
 
@@ -297,6 +300,7 @@ export default function QuestsScreen() {
         })}
       </View>
     </ScrollView>
+    </View>
   );
 }
 
@@ -305,6 +309,6 @@ const s = StyleSheet.create({
   chapter: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   pip: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.greyDark },
   bookRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, marginLeft: 12 },
-  xp: { fontFamily: fonts.monoMedium, fontSize: 12, color: colors.orange },
+  xp: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.orange },
   tier: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 8, gap: 2, alignItems: "center" },
 });

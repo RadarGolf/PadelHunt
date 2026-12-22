@@ -1,16 +1,16 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useRef, useState } from "react";
-import { Image, Linking, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from "react-native";
-import Animated, { useReducedMotion } from "react-native-reanimated";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BackHandler, Image, Linking, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import {
   boostNow,
   getBoosts,
-  getClub,
   getClubReviews,
   getClubWants,
   getCollection,
@@ -26,12 +26,13 @@ import { WantClub } from "@/ui/WantClub";
 import { MetalCoin, initialsOf } from "@/ui/coin";
 import { ChevronLeft } from "@/ui/icons";
 import { Button, ErrorNote, Kicker, Loading, Txt, tap } from "@/ui/kit";
-import { rise } from "@/ui/motion";
+import { HERO, HeroShade, cameFromCard, cardPhoto, growClose, growForget, growReady, loadGrownClub } from "@/ui/grow";
+import { Ribbed } from "@/ui/light";
+import { EASE, rise } from "@/ui/motion";
 import {
   ClubLogo,
   CrownPill,
   GOLD,
-  GoldButton,
   HunterPill,
   InfoChip,
   InfoRow,
@@ -54,13 +55,11 @@ const TIERS = [
   { tier: "gold", at: 5 },
 ] as const;
 
-const HERO = 440;
-
 export default function ClubScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
-  const club = useLoad(() => getClub(slug), [slug]);
+  const club = useLoad(() => loadGrownClub(slug), [slug]);
   const mine = useLoad(async () => (session ? (await getCollection()).find((c) => c.slug === slug) ?? null : null), [slug, session?.user.id]);
   const gold = club.data?.plan === "gold";
   const crown = useLoad(async () => (gold ? getCrownBoard(slug, 3) : null), [slug, gold, session?.user.id]);
@@ -74,6 +73,50 @@ export default function ClubScreen() {
   const wants = wantsTap?.key === wantsKey ? wantsTap.value : wantsLoad.data;
   const [reviewsY, setReviewsY] = useState(0);
   const scroller = useRef<ScrollViewInstance>(null);
+
+  // The card that grew into this page fades away once there is a page to show.
+  const settled = !club.loading;
+  useEffect(() => {
+    if (!settled) return;
+    const id = requestAnimationFrame(() => growReady(slug));
+    return () => cancelAnimationFrame(id);
+  }, [settled, slug]);
+  useEffect(() => () => growForget(slug), [slug]);
+  // Android back goes the same way as the back button: into the card.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (!cameFromCard(slug)) return false;
+        growClose(slug);
+        return true;
+      });
+      return () => sub.remove();
+    }, [slug]),
+  );
+  // Dragging the photo down pulls the whole page away.
+  const [atTop, setAtTop] = useState(true);
+  const dx = useSharedValue(0);
+  const dy = useSharedValue(0);
+  const letGo = useCallback((x: number, y: number) => growClose(slug, { x, y }), [slug]);
+  const drag = Gesture.Pan()
+    .enabled(atTop && !!club.data)
+    .activeOffsetY([-10000, 10])
+    .failOffsetX([-14, 14])
+    .onUpdate((e) => {
+      dx.set(e.translationX * 0.4);
+      dy.set(Math.max(0, e.translationY) * 0.55);
+    })
+    .onEnd((e) => {
+      if (e.translationY > 110 || e.velocityY > 900) runOnJS(letGo)(dx.get(), dy.get());
+      else {
+        dx.set(withTiming(0, { duration: 260, easing: EASE }));
+        dy.set(withTiming(0, { duration: 260, easing: EASE }));
+      }
+    });
+  const dragged = useAnimatedStyle(() => ({
+    transform: [{ translateX: dx.value }, { translateY: dy.value }],
+    borderRadius: interpolate(dy.value, [0, 60], [0, 40], "clamp"),
+  }));
 
   const c = club.data;
   if (!c)
@@ -98,12 +141,24 @@ export default function ClubScreen() {
   const share = () => Share.share({ message: `${c.name} on PadelHunt: ${env.siteUrl}/clubs/${c.slug}` }).catch(() => {});
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.black }}>
-      <ScrollView ref={scroller} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
-        <Hero c={c} gold={gold} onShare={share} onVideo={() => go("video")} />
+    <Animated.View style={[{ flex: 1, backgroundColor: colors.black, overflow: "hidden" }, dragged]}>
+      <ScrollView
+        ref={scroller}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const top = e.nativeEvent.contentOffset.y < 4;
+          if (top !== atTop) setAtTop(top);
+        }}
+      >
+        <GestureDetector gesture={drag}>
+          <View collapsable={false}>
+            <Hero c={c} gold={gold} onShare={share} onVideo={() => go("video")} />
+          </View>
+        </GestureDetector>
 
         {/* Header */}
-        <View style={{ paddingHorizontal: 20, marginTop: -64, gap: 12 }}>
+        <View style={{ paddingHorizontal: 20, marginTop: -104, gap: 12 }}>
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
             <View style={gold ? s.goldLogoGlow : undefined}>
               <ClubLogo name={c.name} uri={c.logoUri} size={76} ring={gold ? GOLD : colors.white} />
@@ -115,14 +170,14 @@ export default function ClubScreen() {
               {c.town ? <Txt v="small">{c.town}</Txt> : null}
             </View>
           </View>
-          <Txt accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 32, lineHeight: 36 }}>{c.name}</Txt>
+          <Txt accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 36, lineHeight: 39, letterSpacing: -1.3 }}>{c.name}</Txt>
 
           {gold && summary.data && summary.data.count > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`${summary.data.average} stars from ${summary.data.count} reviews. Go to reviews`}
               onPress={() => scroller.current?.scrollTo({ y: reviewsY - 80, animated: true })} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Stars n={summary.data.average ?? 0} size={15} />
               <Txt style={{ fontFamily: fonts.bodyBold }}>{Number(summary.data.average).toFixed(1)}</Txt>
-              <Txt v="small" style={{ textDecorationLine: "underline", fontSize: 15 }}>{summary.data.count} hunter {summary.data.count === 1 ? "review" : "reviews"}</Txt>
+              <Txt v="small" style={{ fontSize: 15, color: colors.white }}>{summary.data.count} hunter {summary.data.count === 1 ? "review" : "reviews"}</Txt>
             </Pressable>
           ) : null}
 
@@ -152,7 +207,7 @@ export default function ClubScreen() {
                     <Txt style={{ fontSize: 13, color: colors.black }}>Every scan here pays double</Txt>
                   </View>
                   <View style={s.boostTime}>
-                    <Txt style={{ fontFamily: fonts.mono, fontSize: 14 }}>{leftShort(boost.endsAt)}</Txt>
+                    <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 14 }}>{leftShort(boost.endsAt)}</Txt>
                   </View>
                 </LinearGradient>
               </Pressable>
@@ -332,7 +387,7 @@ export default function ClubScreen() {
           {session ? (
             <Pressable accessibilityRole="link" onPress={() => go("report")} style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, padding: 12 }}>
               <FlagIcon color={colors.grey} />
-              <Txt v="small" style={{ textDecorationLine: "underline", fontSize: 14 }}>Something wrong on this page? Tell us</Txt>
+              <Txt v="small" style={{ fontFamily: fonts.bodySemi, fontSize: 14 }}>Something wrong on this page? Tell us</Txt>
             </Pressable>
           ) : null}
         </View>
@@ -342,16 +397,12 @@ export default function ClubScreen() {
         <RoundButton size={56} label="Directions" onPress={() => openDirections(c)}><NavIcon color={colors.white} /></RoundButton>
         {partner ? <RoundButton size={56} label="Scan at this club" onPress={() => router.push("/scan")}><ScanFrameIcon color={colors.white} /></RoundButton> : null}
         {c.booking_url ? (
-          gold ? (
-            <GoldButton style={{ flex: 1 }} label="Book a court" icon={undefined} onPress={() => Linking.openURL(c.booking_url!).catch(() => {})} />
-          ) : (
-            <Button style={{ flex: 1 }} label="Book a court" icon={<ArrowUpRight color={colors.black} />} onPress={() => Linking.openURL(c.booking_url!).catch(() => {})} />
-          )
+          <Button style={{ flex: 1 }} label="Book a court" icon={<ArrowUpRight color={colors.black} />} onPress={() => Linking.openURL(c.booking_url!).catch(() => {})} />
         ) : (
           <Button style={{ flex: 1 }} kind={partner ? "primary" : "secondary"} label="Directions" onPress={() => openDirections(c)} />
         )}
       </PinnedBar>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -379,12 +430,18 @@ function BackFloat() {
 function Hero({ c, gold, onShare, onVideo }: { c: Club; gold: boolean; onShare: () => void; onVideo: () => void }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [page, setPage] = useState(0);
+  // Open on the photo that was showing on the card.
+  const [start] = useState(() => {
+    const uri = cardPhoto(c.slug);
+    const i = uri ? c.photos.findIndex((p) => p.uri === uri) : -1;
+    return i < 0 ? 0 : i + (c.video ? 1 : 0);
+  });
+  const [page, setPage] = useState(start);
   const slides = (c.video ? 1 : 0) + c.photos.length;
   return (
     <View style={{ height: HERO, backgroundColor: colors.panel }}>
       {slides ? (
-        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: start * width, y: 0 }}
           onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}>
           {c.video ? <VideoSlide uri={c.video.uri} name={c.name} width={width} onPress={onVideo} /> : null}
           {c.photos.map((p, i) => (
@@ -393,16 +450,16 @@ function Hero({ c, gold, onShare, onVideo }: { c: Club; gold: boolean; onShare: 
           ))}
         </ScrollView>
       ) : (
-        <LinearGradient colors={[colors.black, colors.red, colors.black]} locations={[0, 0.55, 1]} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <Ribbed />
           <View style={s.bigLogo}>
             <Txt style={{ fontFamily: fonts.display, fontSize: 44, color: colors.black }}>{initialsOf(c.name)}</Txt>
           </View>
           {c.plan ? <Txt v="small" style={{ marginTop: 14 }}>Photos coming soon from the club</Txt> : null}
-        </LinearGradient>
+        </View>
       )}
-      <LinearGradient pointerEvents="none" colors={["rgba(0,0,0,0.55)", "rgba(0,0,0,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 120 }} />
-      <LinearGradient pointerEvents="none" colors={["rgba(0,0,0,0)", colors.black]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 170 }} />
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/map"))} accessibilityRole="button" accessibilityLabel="Back" style={[s.float, { top: insets.top + 8, left: 16 }]}>
+      <HeroShade />
+      <Pressable onPress={() => growClose(c.slug)} accessibilityRole="button" accessibilityLabel="Back" style={[s.float, { top: insets.top + 8, left: 16 }]}>
         <ChevronLeft color={colors.white} size={24} />
       </Pressable>
       <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel={`Share ${c.name}`} style={[s.float, { top: insets.top + 8, right: 16 }]}>
@@ -416,7 +473,7 @@ function Hero({ c, gold, onShare, onVideo }: { c: Club; gold: boolean; onShare: 
       {slides > 1 ? (
         <View style={s.counter} accessibilityLabel={`${page + 1} of ${slides}`}>
           {c.video && page === 0 ? <PlayIcon size={10} color={colors.white} /> : null}
-          <Txt style={{ fontFamily: fonts.mono, fontSize: 12 }}>{page + 1} / {slides}</Txt>
+          <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 12 }}>{page + 1} / {slides}</Txt>
         </View>
       ) : null}
     </View>
@@ -460,16 +517,16 @@ function CoinCard({ name, tier, visits, onPress }: { name: string; tier: "bronze
         </View>
         {!tier ? (
           <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: "rgba(232,80,2,0.16)" }}>
-            <Txt style={{ fontFamily: fonts.monoMedium, fontSize: 12, color: colors.orange }}>+100 XP</Txt>
+            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: colors.orange }}>+100 XP</Txt>
           </View>
         ) : null}
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }} accessibilityElementsHidden>
         {TIERS.map((t, i) => (
-          <View key={t.tier} style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: i ? 1 : 0 }}>
+          <View key={t.tier} style={{ flexDirection: "row", alignItems: "center", gap: 6, ...(i ? { flex: 1 } : null) }}>
             {i ? <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: visits >= t.at ? tierColor(t.tier) : colors.greyDark }} /> : null}
             <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: visits >= t.at ? tierColor(t.tier) : "transparent", borderWidth: 1.5, borderColor: tierColor(t.tier) }} />
-            <Txt style={{ fontSize: 12, color: tierColor(t.tier) }}>{t.tier[0]!.toUpperCase() + t.tier.slice(1)} · {t.at}</Txt>
+            <Txt style={{ fontSize: 12, color: tierColor(t.tier), flexShrink: 0 }} numberOfLines={1}>{t.tier[0]!.toUpperCase() + t.tier.slice(1)} · {t.at}</Txt>
           </View>
         ))}
       </View>
@@ -481,19 +538,19 @@ function CoinCard({ name, tier, visits, onPress }: { name: string; tier: "bronze
 }
 
 const s = StyleSheet.create({
-  float: { position: "absolute", width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.5)", borderWidth: 1, borderColor: "rgba(249,249,249,0.18)", alignItems: "center", justifyContent: "center" },
+  float: { position: "absolute", width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(20,14,12,0.62)", alignItems: "center", justifyContent: "center" },
   featured: { position: "absolute", left: 16, backgroundColor: GOLD, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
-  counter: { position: "absolute", right: 16, bottom: 76, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
-  tourChip: { position: "absolute", left: 16, bottom: 76, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill },
+  counter: { position: "absolute", right: 16, bottom: 122, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
+  tourChip: { position: "absolute", left: 16, bottom: 122, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill },
   bigLogo: { width: 130, height: 130, borderRadius: 34, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
-  goldLogoGlow: { shadowColor: GOLD, shadowOpacity: 0.5, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } },
-  card: { padding: 16, borderRadius: 20, backgroundColor: "#111", borderWidth: 1, borderColor: "#262626" },
+  goldLogoGlow: { borderRadius: 23, backgroundColor: colors.black, shadowColor: GOLD, shadowOpacity: 0.5, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } },
+  card: { padding: 18, borderRadius: radius.lg, backgroundColor: colors.panel },
   boost: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 20 },
   boostTime: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.75)" },
   tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.panel2, borderWidth: 1, borderColor: colors.line },
   goBtn: { paddingHorizontal: 14, height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.greyDark, alignItems: "center", justifyContent: "center" },
   iconTile: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  thumb: { width: 48, height: 48, borderRadius: 10, borderWidth: 2, borderColor: "#111", backgroundColor: colors.greyDark },
+  thumb: { width: 48, height: 48, borderRadius: 10, borderWidth: 2, borderColor: colors.panel, backgroundColor: colors.greyDark },
   crownCard: { borderRadius: 22, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(242,193,78,0.4)" },
   reply: { marginTop: 10, paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: GOLD },
 });

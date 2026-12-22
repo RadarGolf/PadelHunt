@@ -22,6 +22,7 @@ import {
 import { BoardList, FeedList, useHeads } from "@/ui/boards";
 import { QuestCoin } from "@/ui/coin";
 import { Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Txt } from "@/ui/kit";
+import { Ember } from "@/ui/light";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
 
 export default function FriendsScreen() {
@@ -37,6 +38,7 @@ export default function FriendsScreen() {
   if (!session) {
     return (
       <View style={[s.fill, { paddingTop: insets.top + 12, paddingHorizontal: 16, gap: 16 }]}>
+        <Ember shift={60} />
         <Txt v="display">Friends</Txt>
         <Panel style={{ gap: 12, alignItems: "center", paddingVertical: 28 }}>
           <QuestCoin slug="ooo-friends" size={88} />
@@ -84,8 +86,10 @@ export default function FriendsScreen() {
   };
 
   return (
+    <View style={s.fill}>
+    <Ember shift={60} />
     <ScrollView
-      style={s.fill}
+      style={{ flex: 1 }}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{
         paddingTop: insets.top + 12,
@@ -201,6 +205,7 @@ export default function FriendsScreen() {
         </>
       ) : null}
     </ScrollView>
+    </View>
   );
 }
 

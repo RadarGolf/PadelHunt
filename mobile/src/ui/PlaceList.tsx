@@ -1,17 +1,19 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useState } from "react";
-import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import { useRef, useState, type ComponentRef } from "react";
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Line, Rect } from "react-native-svg";
-import type { Photo, Pin } from "@/lib/data";
+import { useAuth } from "@/lib/auth";
+import { setClubWant, type Photo, type Pin } from "@/lib/data";
 import { kmToMiles, type Ranked } from "@/lib/places";
-import { colors, fonts, radius, TAB_SPACE, tierColor } from "@/theme";
+import { colors, fonts, TAB_SPACE } from "@/theme";
 import { MetalCoin, initialsOf } from "./coin";
-import { Glow } from "./fx";
-import { ChevronLeft, MapIcon } from "./icons";
-import { Button, Chip, Empty, Kicker, Txt, tap } from "./kit";
-import { cascade, fade, rise } from "./motion";
+import { CARD_PHOTO, CARD_RADIUS, growOpen, useGrows, useTaken } from "./grow";
+import { ChevronLeft } from "./icons";
+import { Chip, Empty, Kicker, Txt, tap } from "./kit";
+import { Ember, Glass, Ribbed } from "./light";
+import { fade } from "./motion";
 
 export type Tier = "bronze" | "silver" | "gold";
 export type ListFilter = "all" | "partner" | "todo" | "quest";
@@ -29,8 +31,8 @@ const mi = (k: number) => {
 };
 
 /**
- * Town and city results as a scrolling list of club cards (Airbnb's "Homes in York" was the model,
- * Sam 7 Dec). Sits over the map; the floating Map pill goes back to the map at the same place.
+ * Town and city results as a scrolling list of club cards (Sam's Framed cards, 21 Dec).
+ * Sits over the map; the Map button in the search bar goes back to the map at the same place.
  */
 export function PlaceList({
   title,
@@ -38,11 +40,11 @@ export function PlaceList({
   from,
   results,
   tiers,
+  boosted,
   filter,
   onFilter,
   onBack,
   onMap,
-  onOpen,
 }: {
   title: string;
   subtitle: string;
@@ -50,31 +52,44 @@ export function PlaceList({
   from: string | null;
   results: Ranked<Pin>[];
   tiers: Map<number, Tier>;
+  /** Clubs with a Double XP week on now, by slug. */
+  boosted: Set<string>;
   filter: ListFilter;
   onFilter: (f: ListFilter) => void;
   onBack: () => void;
   onMap: () => void;
-  onOpen: (p: Pin) => void;
 }) {
   const insets = useSafeAreaInsets();
   return (
     <Animated.View entering={fade(0, 280)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.black }]}>
-      <View style={[s.head, { paddingTop: insets.top + 8 }]}>
-        <View style={s.headRow}>
+      <Ember shift={-120} />
+      <View style={{ paddingTop: insets.top + 8 }}>
+        <Glass radius={20} style={s.search}>
           <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to search" hitSlop={8} style={s.round}>
-            <ChevronLeft color={colors.white} size={24} />
+            <ChevronLeft color={colors.white} size={22} />
           </Pressable>
-          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={`Change search. ${title}`} style={s.pill}>
-            <Txt v="h2" style={{ fontSize: 16, textAlign: "center" }} numberOfLines={1}>
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={`Change search. ${title}`} style={{ flex: 1 }}>
+            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 20 }} numberOfLines={1}>
               {title}
             </Txt>
-            <Txt v="small" style={{ textAlign: "center", fontSize: 12 }} numberOfLines={1}>
+            <Txt style={{ fontSize: 13, lineHeight: 17, color: SOFT }} numberOfLines={1}>
               {subtitle}
             </Txt>
           </Pressable>
-          <View style={{ width: 44 }} />
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 12 }}>
+          <Pressable
+            onPress={() => {
+              tap();
+              onMap();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Show these clubs on the map"
+            hitSlop={4}
+            style={({ pressed }) => [s.mapBtn, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+          >
+            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }}>Map</Txt>
+          </Pressable>
+        </Glass>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
           {FILTERS.map((f) => (
             <Chip key={f.key} label={f.label} active={filter === f.key} onPress={() => onFilter(f.key)} />
           ))}
@@ -84,11 +99,11 @@ export function PlaceList({
       <FlatList
         data={results}
         keyExtractor={(r) => String(r.club.id)}
-        contentContainerStyle={{ padding: 16, paddingBottom: TAB_SPACE + insets.bottom + 90, gap: 18 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: TAB_SPACE + insets.bottom + 24, gap: 16 }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           results.length ? (
-            <Kicker style={{ color: colors.grey, textAlign: "center", paddingBottom: 2 }}>
+            <Kicker style={{ color: SOFT }}>
               {`${results.length} ${results.length === 1 ? "club" : "clubs"}`}
             </Kicker>
           ) : undefined
@@ -99,165 +114,201 @@ export function PlaceList({
             body={filter === "all" ? "Try a bigger town nearby, or search a club by name." : "Nothing matches that filter. Try All clubs."}
           />
         }
-        renderItem={({ item, index }) => (
-          <Animated.View entering={rise(cascade(index, 60, 6))}>
-            <ClubCard r={item} tier={tiers.get(item.club.id) ?? null} from={from} onPress={() => onOpen(item.club)} />
-          </Animated.View>
-        )}
+        renderItem={({ item }) =>
+            item.club.partner ? (
+              <ClubCard r={item} tier={tiers.get(item.club.id) ?? null} from={from} boosted={boosted.has(item.club.slug)} />
+            ) : (
+              <WantedCard r={item} from={from} />
+            )
+        }
       />
-
-      <View pointerEvents="box-none" style={[s.mapWrap, { bottom: TAB_SPACE + insets.bottom + 14 }]}>
-        <Pressable
-          onPress={() => {
-            tap();
-            onMap();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Show these clubs on the map"
-          style={({ pressed }) => [s.mapPill, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
-        >
-          <Txt style={{ fontFamily: fonts.bodyBold, color: colors.black, fontSize: 16 }}>Map</Txt>
-          <MapIcon size={20} color={colors.black} />
-        </Pressable>
-      </View>
     </Animated.View>
   );
 }
 
-/** Gold frame colours (the club's Gold plan, not a player's gold bag). */
-const GOLD = ["#FBE29A", "#E0A93A", "#B9812A", "#F2C14E"] as const;
+const whereLine = (c: Pin, km: number, from: string | null) =>
+  from ? (mi(km) === "In the centre" ? `In ${from} centre` : `${mi(km)} from ${from} centre`) : c.town;
+const courtsLine = (c: Pin) =>
+  c.courts ? `${c.courts} ${c.courts === 1 ? "court" : "courts"}${c.indoor ? (c.indoor === c.courts ? ", indoor" : `, ${c.indoor} indoor`) : ""}` : null;
+
+const openClub = (slug: string) => router.push({ pathname: "/club/[slug]", params: { slug } });
 
 /**
- * One club. Clubs on a plan show their own photos (Gold: swipe through up to 5) with the coin in the
- * corner; free clubs show the coin on a court. Gold clubs get a gold frame, Featured badge, rating
- * and a Book a court button, and sit at the top of the list.
+ * A partner club, framed: photo on top, name underneath, the facts in one quiet bar. Gold clubs get
+ * a gold edge, the Featured label, their rating and up to 5 photos to swipe. Pressing it grows the
+ * card into the club page.
  */
-export function ClubCard({ r, tier, from, onPress }: { r: Ranked<Pin>; tier: Tier | null; from: string | null; onPress: () => void }) {
+export function ClubCard({ r, tier, from, boosted }: { r: Ranked<Pin>; tier: Tier | null; from: string | null; boosted?: boolean }) {
   const c = r.club;
   const gold = c.plan === "gold";
   const photos = c.plan ? (gold ? c.photos : c.photos.slice(0, 1)) : [];
-  const courts = c.courts ? `${c.courts} ${c.courts === 1 ? "court" : "courts"}${c.indoor ? ` · ${c.indoor === c.courts ? "all" : c.indoor} indoor` : ""}` : null;
-  const where = from ? (mi(r.km) === "In the centre" ? `In ${from} centre` : `${mi(r.km)} from ${from} centre`) : c.town;
-  const tags = [c.hasPerk ? "Club perk" : null, c.inQuest ? "Live quest" : null, c.chappers ? "Chappers Tour" : null].filter(Boolean) as string[];
+  const where = whereLine(c, r.km, from);
+  const courts = courtsLine(c);
+  const facts = [courts, c.hasPerk ? "Club perk" : null, c.inQuest ? "Live quest" : null, c.chappers ? "Chappers Tour" : null]
+    .filter(Boolean)
+    .slice(0, c.score ? 2 : 3) as string[];
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const page = useRef(0);
+  const grows = useGrows();
+  const out = useTaken(c.slug);
   const label = [
     c.name,
-    gold ? "Featured Gold club" : c.partner ? "Partner club" : "Not a partner yet",
-    tier ? `Bagged, ${tier}` : null,
+    gold ? "Featured Gold club" : "Partner club",
+    boosted ? "Double XP this week" : null,
+    tier ? `Bagged, ${tier}` : "Not bagged yet",
     where,
-    courts,
     c.score ? `Rated ${c.score.toFixed(1)} from ${c.reviews} reviews` : null,
-    r.scans ? `${r.scans} scans in the last 90 days` : null,
+    ...facts,
     photos.length > 1 ? `${photos.length} photos` : null,
-    ...tags,
   ]
     .filter(Boolean)
     .join(". ");
 
-  const body = (
-    <Pressable
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [gold ? s.goldInner : s.card, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
-    >
-      <View style={[s.hero, gold && { height: 214 }]}>
+  const open = () => {
+    tap();
+    const photo = photos[page.current]?.uri ?? photos[0]?.uri;
+    if (!grows || !photo || !box.current) return openClub(c.slug);
+    box.current.measureInWindow((x, y, w, h) => {
+      if (!w || !h) return openClub(c.slug);
+      growOpen({ slug: c.slug, name: c.name, sub: where ?? null, photo, box: { x, y, w, h } });
+    });
+  };
+
+  const face = (
+    <View style={s.face}>
+      <View style={s.photo}>
         {photos.length ? (
           <>
-            <PhotoStrip photos={photos} />
+            <PhotoStrip photos={photos} onPage={(i) => (page.current = i)} />
             <LinearGradient
-              colors={["rgba(0,0,0,0.45)", "rgba(0,0,0,0)", "rgba(0,0,0,0.55)"]}
-              locations={[0, 0.4, 1]}
+              colors={["rgba(0,0,0,0.3)", "rgba(0,0,0,0)", "rgba(0,0,0,0.4)"]}
+              locations={[0, 0.35, 1]}
               style={StyleSheet.absoluteFill}
               pointerEvents="none"
             />
-            <View style={s.coinCorner} pointerEvents="none">
-              <MetalCoin size={50} tier={tier} initials={initialsOf(c.name)} />
+            <View style={s.coin} pointerEvents="none">
+              <MetalCoin size={54} tier={tier} initials={initialsOf(c.name)} />
             </View>
           </>
         ) : (
           <>
-            <LinearGradient
-              colors={c.partner ? ["#1A0701", "#070302", colors.black] : [colors.panel2, colors.panel, colors.black]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <Court partner={c.partner} />
-            {c.partner ? <Glow size={240} opacity={tier ? 0.55 : 0.35} style={{ left: "50%", top: "50%", marginLeft: -120, marginTop: -120 }} /> : null}
-            <MetalCoin size={104} tier={tier} initials={initialsOf(c.name)} />
+            <Ribbed />
+            <MetalCoin size={138} tier={tier} initials={initialsOf(c.name)} />
           </>
         )}
-
         {gold ? (
-          <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.badge, { borderWidth: 0 }]} pointerEvents="none">
-            <Txt style={[s.badgeText, { color: colors.black, fontFamily: fonts.bodyBold }]}>★ Featured</Txt>
-          </LinearGradient>
-        ) : (
-          <View style={[s.badge, c.partner ? s.badgeOn : null]} pointerEvents="none">
-            <Txt style={[s.badgeText, c.partner ? { color: colors.black } : null]}>{c.partner ? "Partner club" : "Not a partner yet"}</Txt>
-          </View>
-        )}
-        {tier ? (
-          <View style={[s.badge, s.badgeRight, { borderColor: tierColor(tier) }]} pointerEvents="none">
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tierColor(tier) }} />
-            <Txt style={[s.badgeText, { color: colors.white }]}>Bagged</Txt>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={{ padding: 16, paddingTop: 14, gap: 3 }}>
-        {gold ? <Kicker style={{ color: GOLD[3] }}>Gold club</Kicker> : null}
-        <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
-          {c.logo ? <Image source={{ uri: c.logo }} style={s.logo} resizeMode="contain" accessibilityIgnoresInvertColors alt="" /> : null}
-          <Txt v="h2" style={{ flex: 1, fontSize: gold ? 20 : 18 }} numberOfLines={2}>
-            {c.name}
-          </Txt>
-          {c.score ? (
-            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.white }}>
-              ★ {c.score.toFixed(1)} <Txt style={{ fontSize: 14, color: colors.grey }}>({c.reviews})</Txt>
-            </Txt>
-          ) : null}
-        </View>
-        {where ? <Txt style={s.line}>{where}</Txt> : null}
-        {courts ? <Txt style={s.line}>{courts}</Txt> : null}
-        {r.scans ? (
-          <Txt style={[s.line, { color: colors.orange, fontFamily: fonts.bodySemi }]}>
-            {`${r.scans} ${r.scans === 1 ? "scan" : "scans"} in the last 90 days`}
-          </Txt>
-        ) : null}
-        {tags.length ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-            {tags.map((t) => (
-              <View key={t} style={s.tag}>
-                <Txt style={s.tagText}>{t}</Txt>
+          <View style={s.pills} pointerEvents="none">
+            {["Featured", boosted ? "Double XP" : null].filter(Boolean).map((t) => (
+              <View key={t} style={s.pill}>
+                <Txt style={[s.pillText, { color: "#FFE09A" }]}>{t}</Txt>
               </View>
             ))}
           </View>
         ) : null}
-        {gold && c.bookingUrl ? (
-          <Button label="Book a court" style={{ marginTop: 12 }} onPress={() => Linking.openURL(c.bookingUrl!).catch(() => {})} />
+      </View>
+      <View style={s.words}>
+        <Txt style={s.name} numberOfLines={1}>
+          {c.name}
+        </Txt>
+        {where ? (
+          <Txt style={s.where} numberOfLines={1}>
+            {where}
+          </Txt>
         ) : null}
+      </View>
+      {c.score || facts.length ? (
+        <View style={s.facts}>
+          {c.score ? <Txt style={s.fact}>★ {c.score.toFixed(1)}</Txt> : null}
+          {facts.map((f) => (
+            <Txt key={f} style={s.fact} numberOfLines={1}>
+              {f}
+            </Txt>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <View ref={box} collapsable={false} style={{ opacity: out ? 0 : 1 }}>
+        {gold ? (
+          <LinearGradient colors={EDGE} locations={[0, 0.26, 0.62, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.edge}>
+            {face}
+          </LinearGradient>
+        ) : (
+          face
+        )}
       </View>
     </Pressable>
   );
+}
 
-  if (!gold) return body;
+/** Gold clubs: light catching two corners of the card, not a full gold border. */
+const EDGE = ["#FFE9B0", "#4A3C1E", "#33291A", "#F2C14E"] as const;
+
+/** A club that isn't a partner yet: one short row, with a button to ask for it. */
+function WantedCard({ r, from }: { r: Ranked<Pin>; from: string | null }) {
+  const c = r.club;
+  const { session } = useAuth();
+  const [asked, setAsked] = useState<"no" | "busy" | "yes" | "failed">("no");
+  const where = from ? mi(r.km) : c.town;
+  const want = async () => {
+    tap();
+    if (!session) return router.push("/sign-in");
+    setAsked("busy");
+    try {
+      await setClubWant(c.slug, true);
+      setAsked("yes");
+    } catch {
+      setAsked("failed");
+    }
+  };
   return (
-    <View style={s.goldGlow}>
-      <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.goldFrame}>
-        {body}
-      </LinearGradient>
+    <View style={s.wanted}>
+      <Pressable
+        onPress={() => {
+          tap();
+          openClub(c.slug);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={[c.name, "Not a partner yet", where].filter(Boolean).join(". ")}
+        style={({ pressed }) => [s.wantedMain, { opacity: pressed ? 0.8 : 1 }]}
+      >
+        <View style={s.wantedCoin}>
+          <Ribbed />
+          <MetalCoin size={60} tier={null} initials={initialsOf(c.name)} />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Txt style={{ fontFamily: fonts.display, fontSize: 18, lineHeight: 22, letterSpacing: -0.4 }} numberOfLines={2}>
+            {c.name}
+          </Txt>
+          <Txt style={{ fontSize: 14, lineHeight: 18, color: SOFT }}>{["Not a partner yet", where].filter(Boolean).join(", ")}</Txt>
+        </View>
+      </Pressable>
+      <Pressable
+        onPress={want}
+        disabled={asked === "busy" || asked === "yes"}
+        accessibilityRole="button"
+        accessibilityLabel={asked === "yes" ? `You asked for ${c.name}` : `I want to collect ${c.name}`}
+        accessibilityState={{ disabled: asked === "busy" || asked === "yes", busy: asked === "busy" }}
+        style={({ pressed }) => [s.want, { opacity: pressed || asked === "busy" ? 0.6 : 1 }]}
+      >
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }}>{asked === "yes" ? "Asked" : asked === "failed" ? "Try again" : "I want it"}</Txt>
+      </Pressable>
     </View>
   );
 }
 
 /** The club's photos filling the card top. Swipe sideways when there is more than one. */
-function PhotoStrip({ photos }: { photos: Photo[] }) {
+function PhotoStrip({ photos, onPage }: { photos: Photo[]; onPage: (i: number) => void }) {
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
+  const turn = (x: number) => {
+    const i = Math.max(0, Math.min(photos.length - 1, Math.round(x / width)));
+    setPage(i);
+    onPage(i);
+  };
   return (
     <View style={StyleSheet.absoluteFill} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width ? (
@@ -266,8 +317,8 @@ function PhotoStrip({ photos }: { photos: Photo[] }) {
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           scrollEnabled={photos.length > 1}
-          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-          onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+          onMomentumScrollEnd={(e) => turn(e.nativeEvent.contentOffset.x)}
+          onScroll={(e) => turn(e.nativeEvent.contentOffset.x)}
           scrollEventThrottle={64}
         >
           {photos.map((p) => (
@@ -286,81 +337,49 @@ function PhotoStrip({ photos }: { photos: Photo[] }) {
   );
 }
 
-/** Faint padel court lines behind the coin. */
-function Court({ partner }: { partner: boolean }) {
-  const stroke = partner ? "rgba(232,80,2,0.22)" : "rgba(249,249,249,0.07)";
-  return (
-    <Svg style={StyleSheet.absoluteFill} viewBox="0 0 340 170" preserveAspectRatio="xMidYMid slice" pointerEvents="none">
-      <Rect x="40" y="22" width="260" height="126" rx="4" stroke={stroke} strokeWidth="1.5" fill="none" />
-      <Line x1="170" y1="16" x2="170" y2="154" stroke={stroke} strokeWidth="2.5" />
-      <Line x1="96" y1="22" x2="96" y2="148" stroke={stroke} strokeWidth="1.5" />
-      <Line x1="244" y1="22" x2="244" y2="148" stroke={stroke} strokeWidth="1.5" />
-      <Line x1="96" y1="85" x2="244" y2="85" stroke={stroke} strokeWidth="1.5" />
-    </Svg>
-  );
-}
+const SOFT = "#CFC5BF";
 
 const s = StyleSheet.create({
-  head: { backgroundColor: colors.black, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
-  headRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12 },
-  round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  pill: {
-    flex: 1,
-    minHeight: 58,
-    borderRadius: radius.pill,
-    backgroundColor: colors.panel2,
-    borderWidth: 1,
-    borderColor: "rgba(249,249,249,0.14)",
+  search: { height: 58, marginHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 8, paddingRight: 8 },
+  round: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
+  mapBtn: { height: 42, paddingHorizontal: 18, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
+  edge: { borderRadius: CARD_RADIUS + 1.5, padding: 1.5, margin: -1.5 },
+  face: { backgroundColor: colors.card, borderRadius: CARD_RADIUS, overflow: "hidden", paddingBottom: 16 },
+  photo: {
+    height: CARD_PHOTO.height,
+    margin: CARD_PHOTO.inset,
+    marginBottom: 0,
+    borderRadius: CARD_PHOTO.radius,
+    overflow: "hidden",
+    alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 18,
-    shadowColor: "#000",
-    shadowOpacity: 0.6,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
+    backgroundColor: colors.panel2,
   },
-  card: { backgroundColor: colors.panel, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.line, overflow: "hidden" },
-  hero: { height: 176, margin: 8, marginBottom: 0, borderRadius: radius.lg, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  badge: {
-    position: "absolute",
-    top: 12,
-    left: 12,
+  coin: { position: "absolute", top: 12, right: 12 },
+  pills: { position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 },
+  pill: { height: 34, paddingHorizontal: 14, borderRadius: 99, backgroundColor: "rgba(20,14,12,0.78)", justifyContent: "center" },
+  pillText: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 18 },
+  words: { alignItems: "center", paddingHorizontal: 20, paddingTop: 16, gap: 3 },
+  name: { fontFamily: fonts.display, fontSize: 25, lineHeight: 29, letterSpacing: -0.8, textAlign: "center" },
+  where: { fontSize: 16, lineHeight: 22, color: "#DCD4CF", textAlign: "center" },
+  facts: {
+    height: 46,
+    marginHorizontal: 16,
+    marginTop: 16,
+    paddingHorizontal: 12,
+    borderRadius: 99,
+    backgroundColor: "rgba(255,255,255,0.07)",
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    height: 30,
-    borderRadius: radius.pill,
-    backgroundColor: "rgba(14,14,14,0.85)",
-    borderWidth: 1,
-    borderColor: "rgba(249,249,249,0.16)",
+    justifyContent: "space-evenly",
+    gap: 10,
   },
-  badgeOn: { backgroundColor: colors.orange, borderColor: colors.orange },
-  badgeRight: { left: undefined, right: 12 },
-  badgeText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.grey },
-  line: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.grey },
-  tag: { paddingHorizontal: 10, height: 26, borderRadius: radius.pill, backgroundColor: colors.panel2, justifyContent: "center", borderWidth: 1, borderColor: colors.line },
-  tagText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.white },
-  logo: { width: 30, height: 30, borderRadius: 8, backgroundColor: colors.black, borderWidth: 1, borderColor: colors.line },
-  coinCorner: { position: "absolute", left: 12, bottom: 12 },
+  fact: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20 },
+  wanted: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 32, backgroundColor: "#15100E" },
+  wantedMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14 },
+  wantedCoin: { width: 78, height: 78, borderRadius: 22, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  want: { height: 44, paddingHorizontal: 16, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
   dots: { position: "absolute", bottom: 14, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(249,249,249,0.55)" },
   dotOn: { width: 16, backgroundColor: colors.white },
-  goldGlow: { borderRadius: radius.xl + 2, shadowColor: GOLD[3], shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
-  goldFrame: { borderRadius: radius.xl + 2, padding: 2 },
-  goldInner: { backgroundColor: colors.panel, borderRadius: radius.xl, overflow: "hidden" },
-  mapWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-  mapPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    height: 48,
-    paddingHorizontal: 22,
-    borderRadius: radius.pill,
-    backgroundColor: colors.white,
-    shadowColor: "#000",
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
-  },
 });

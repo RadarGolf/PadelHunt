@@ -187,7 +187,7 @@ const s = StyleSheet.create({
   },
   clockCell: { alignItems: "center", minWidth: 58, paddingVertical: 6, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.55)", borderWidth: 1, borderColor: "rgba(242,193,78,0.3)" },
   prize: { padding: 16, gap: 6, borderRadius: 20, borderWidth: 1.5, borderColor: GOLD, backgroundColor: "rgba(242,193,78,0.08)" },
-  card: { padding: 16, borderRadius: 20, backgroundColor: "#111", borderWidth: 1, borderColor: "#262626" },
+  card: { padding: 16, borderRadius: 20, backgroundColor: colors.panel },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
   rankRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4, paddingHorizontal: 4, borderRadius: radius.md },
 });
