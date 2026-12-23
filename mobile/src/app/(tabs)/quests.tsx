@@ -4,8 +4,9 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getPro, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
+import { getLeaderboard, getPro, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
 import { colors, TAB_SPACE } from "@/theme";
+import { BoardStrip } from "@/ui/boards";
 import { Button, Chip, Empty, ErrorNote, Loading, Panel, Txt, tap } from "@/ui/kit";
 import { Ember } from "@/ui/light";
 import { cascade, rise } from "@/ui/motion";
@@ -30,6 +31,7 @@ export default function QuestsScreen() {
   const { session } = useAuth();
   const quests = useLoad(getQuests, [session?.user.id]);
   const pro = useLoad(() => (session ? getPro() : Promise.resolve(null)), [session?.user.id]);
+  const board = useLoad(() => (session ? getLeaderboard("town", "clubs", "month") : Promise.resolve(null)), [session?.user.id]);
   const isPro = !!pro.data?.pro;
   const [tab, setTab] = useState<Tab>("you");
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -76,6 +78,8 @@ export default function QuestsScreen() {
           <Txt v="display">Quests</Txt>
           {session && quests.data ? <Txt style={{ color: SOFT }}>{headline(live, done.length)}</Txt> : null}
         </View>
+
+        {session && board.data ? <BoardStrip board={board.data} /> : null}
 
         <View style={{ flexDirection: "row", gap: 8, marginBottom: 4 }}>
           <Chip label="For you" active={tab === "you"} onPress={() => setTab("you")} />

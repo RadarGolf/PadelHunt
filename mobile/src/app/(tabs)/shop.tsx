@@ -20,14 +20,13 @@ import {
   type ShopItem,
   type Slot,
 } from "@/lib/character";
-import { timeLeft, useLoad } from "@/lib/data";
+import { getHeldPrizes, getRewards, getShipments, timeLeft, useLoad } from "@/lib/data";
 import { buyCoins, getCoinProducts, purchasesReady } from "@/lib/purchases";
 import { itemsOf, outfit } from "@/lib/shop";
 import { EMBER_TINT, floorOf, tintFrom, type Tint } from "@/lib/tint";
 import { Character, CHAR_RATIO, ItemArt } from "@/ui/Character";
 import { MetalCoin } from "@/ui/coin";
 import { Fade } from "@/ui/fx";
-import { BackHeader } from "@/ui/Header";
 import { FilterIcon, LockIcon } from "@/ui/icons";
 import { openItem } from "@/ui/item-store";
 import { Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
@@ -36,7 +35,7 @@ import { Ember, Glass } from "@/ui/light";
 import { rise } from "@/ui/motion";
 import { noWidow } from "@/ui/quest";
 import { Backdrop, LockBadge, Price, Purse, Shelves, type Shelf } from "@/ui/shop";
-import { colors, fonts, radius } from "@/theme";
+import { colors, fonts, radius, TAB_SPACE } from "@/theme";
 
 type Filter = "all" | "saved" | "limited" | Slot;
 const GAP = 12;
@@ -53,23 +52,59 @@ export default function ShopScreen() {
     const [shop, w, coins] = await Promise.all([getShop(), getWardrobe(uid), uid ? getCoins(uid) : Promise.resolve(0)]);
     return { shop, w, coins };
   }, [uid]);
+  // What's waiting on the codes page: codes to use, parcels still to come and prizes held for Pro.
+  const won = useLoad(async () => {
+    if (!uid) return null;
+    const [codes, posted, held] = await Promise.all([getRewards(), getShipments(), getHeldPrizes()]);
+    return {
+      ready: codes.filter((c) => c.state === "ready").length + posted.filter((x) => x.status === "needs_address" || x.status === "address_given").length,
+      held: held.length,
+    };
+  }, [uid]);
   const d = data.data;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
       <Ember shift={-90} strength={0.7} />
-      <BackHeader title="Shop" clear right={d && uid ? <Purse coins={d.coins} /> : null} />
+      <View style={[s.top, { paddingTop: insets.top + 12 }]}>
+        <Txt v="display" style={{ flex: 1 }} accessibilityRole="header">
+          Shop
+        </Txt>
+        {d && uid ? <Purse coins={d.coins} /> : null}
+      </View>
       {data.error ? (
         <View style={{ padding: 16 }}>
           <ErrorNote message={data.error} onRetry={data.reload} />
         </View>
       ) : null}
-      {d ? <Front shelf={d} uid={uid} bottom={insets.bottom} reload={data.reload} /> : data.error ? null : <Loading />}
+      {d ? <Front shelf={d} uid={uid} bottom={TAB_SPACE + insets.bottom} reload={data.reload} won={uid ? wonLine(won.data) : null} /> : data.error ? null : <Loading />}
     </View>
   );
 }
 
-function Front({ shelf, uid, bottom, reload }: { shelf: Shelf; uid: string | null; bottom: number; reload: () => void }) {
+const wonLine = (w: { ready: number; held: number } | null) => (!w ? "" : w.ready ? `${w.ready} ready` : w.held ? `${w.held} held for you` : "None waiting");
+
+/** Codes and prizes sit with the coins: everything you've won is spent from one place (Sam, 23 Dec). */
+function Codes({ line }: { line: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={["Codes and prizes", line].filter(Boolean).join(", ")}
+      onPress={() => {
+        tap();
+        router.push("/rewards");
+      }}
+      style={({ pressed }) => [s.codes, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, letterSpacing: -0.3 }}>Codes and prizes</Txt>
+      <Txt style={{ flex: 1, textAlign: "right", color: colors.sand }} numberOfLines={1}>
+        {line}
+      </Txt>
+    </Pressable>
+  );
+}
+
+function Front({ shelf, uid, bottom, reload, won }: { shelf: Shelf; uid: string | null; bottom: number; reload: () => void; /** Null when signed out. */ won: string | null }) {
   const { shop, w, coins } = shelf;
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>("all");
@@ -83,9 +118,12 @@ function Front({ shelf, uid, bottom, reload }: { shelf: Shelf; uid: string | nul
 
   if (!shop.enabled || !shop.items.length) {
     return (
-      <View style={s.shut}>
-        <Txt v="title">{shop.enabled ? "The shelves are empty" : "The Shop is shut for now"}</Txt>
-        <Txt style={{ color: colors.sand }}>{noWidow("Keep earning coins. They’ll be here when new kit lands.")}</Txt>
+      <View>
+        <View style={s.shut}>
+          <Txt v="title">{shop.enabled ? "The shelves are empty" : "The Shop is shut for now"}</Txt>
+          <Txt style={{ color: colors.sand }}>{noWidow("Keep earning coins. They’ll be here when new kit lands.")}</Txt>
+        </View>
+        {won != null ? <Codes line={won} /> : null}
       </View>
     );
   }
@@ -103,6 +141,7 @@ function Front({ shelf, uid, bottom, reload }: { shelf: Shelf; uid: string | nul
           <Chip label="Go Pro" active onPress={() => router.push("/pro")} />
         </Animated.View>
       ) : null}
+      {won != null ? <Codes line={won} /> : null}
 
       <View style={{ paddingHorizontal: 16 }}>
         <View style={s.head}>
@@ -313,6 +352,8 @@ function CoinPacks({ products, per100, uid, coins, onBought }: { products: CoinP
 }
 
 const s = StyleSheet.create({
+  top: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
+  codes: { height: 68, borderRadius: 26, marginHorizontal: 16, marginTop: 12, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.card },
   shut: { margin: 16, padding: 24, gap: 8, borderRadius: radius.xl, backgroundColor: colors.card },
   window: { borderRadius: radius.xl, overflow: "hidden" },
   words: { position: "absolute", left: 22, right: 22, bottom: 20, gap: 4 },

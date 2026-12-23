@@ -8,12 +8,13 @@ import { useAuth } from "@/lib/auth";
 import { defaultLook, getWardrobe } from "@/lib/character";
 import {
   getCollection,
+  getFeed,
+  getFriends,
   getMyCrowns,
   getPasses,
   getPlayer,
   getPro,
   getProfile,
-  getRewards,
   getShipments,
   getShowcase,
   getUnreadCount,
@@ -22,6 +23,8 @@ import {
   type PlayerSummary,
   type ProState,
 } from "@/lib/data";
+import { setRequests, useRequests } from "@/lib/requests";
+import { CrewRow } from "@/ui/boards";
 import { CHAR_RATIO, Character } from "@/ui/Character";
 import { BellIcon } from "@/ui/club-icons";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
@@ -55,23 +58,31 @@ export default function MeScreen() {
   );
   const data = useLoad(async () => {
     if (!uid) return null;
-    const [player, profile, collection, showcase, codes, posted, crowns, pro, wardrobe, passes] = await Promise.all([
+    const [player, profile, collection, showcase, posted, crowns, pro, wardrobe, passes] = await Promise.all([
       getPlayer(uid),
       getProfile(uid),
       getCollection(),
       getShowcase(),
-      getRewards().catch(() => []),
       getShipments().catch(() => []),
       getMyCrowns().catch(() => []),
       getPro().catch(() => null),
       getWardrobe(uid).catch(() => null),
       getPasses().catch(() => ({ ready: [], later: [] })),
     ]);
-    // Only what's still waiting for you: unused codes, and anything we haven't posted yet.
-    const rewards = codes.filter((c) => c.state === "ready").length + posted.filter((x) => x.status === "needs_address" || x.status === "address_given").length;
     const needsAddress = posted.some((x) => x.status === "needs_address");
-    return { player, profile, collection, showcase, rewards, needsAddress, crowns, pro, wardrobe, passes: passes.ready };
+    return { player, profile, collection, showcase, needsAddress, crowns, pro, wardrobe, passes: passes.ready };
   }, [uid]);
+
+  // Your crew, and the last thing one of them did.
+  const crew = useLoad(async () => {
+    if (!uid) return null;
+    const all = await getFriends();
+    setRequests(all.filter((f) => f.state === "incoming").length);
+    const mates = all.filter((f) => f.state === "friend");
+    const news = mates.length ? await getFeed("friends").catch(() => null) : null;
+    return { mates, latest: news?.items.find((x) => mates.some((m) => m.handle === x.handle)) ?? null };
+  }, [uid]);
+  const requests = useRequests();
 
   const [pulled, setPulled] = useState(false);
   if (pulled && !data.loading) setPulled(false);
@@ -125,6 +136,7 @@ export default function MeScreen() {
             onRefresh={() => {
               setPulled(true);
               data.reload();
+              crew.reload();
             }}
             tintColor={colors.white}
             progressViewOffset={insets.top}
@@ -191,6 +203,12 @@ export default function MeScreen() {
                 </View>
               </Pressable>
 
+              {crew.data ? (
+                <View style={{ marginTop: 22 }}>
+                  <CrewRow mates={crew.data.mates} waiting={requests} latest={crew.data.latest} />
+                </View>
+              ) : null}
+
               {d.needsAddress ? (
                 <Pressable accessibilityRole="button" onPress={() => router.push("/rewards")} style={[s.row, { height: undefined, paddingVertical: 16, marginTop: 22, backgroundColor: colors.white }]}>
                   <View style={{ flex: 1 }}>
@@ -245,9 +263,7 @@ export default function MeScreen() {
                   onPress={() => router.push("/passes")}
                   lit={d.passes.length > 0}
                 />
-                <Row label="Shop" value={`${p.coins.toLocaleString("en-GB")} coins`} onPress={() => router.push("/shop")} teal />
                 <Row label="Hunter Pro" value={proLine(d.pro)} onPress={() => router.push("/pro")} />
-                <Row label="Codes and prizes" value={d.rewards ? `${d.rewards} ready` : "None waiting"} onPress={() => router.push("/rewards")} />
               </View>
 
               <View style={s.panel}>
@@ -336,7 +352,7 @@ function Tool({ label, onPress, children }: { label: string; onPress: () => void
   );
 }
 
-function Row({ label, value, onPress, lit, teal }: { label: string; value: string; onPress: () => void; lit?: boolean; teal?: boolean }) {
+function Row({ label, value, onPress, lit }: { label: string; value: string; onPress: () => void; lit?: boolean }) {
   const ink = lit ? colors.black : colors.white;
   return (
     <Pressable
@@ -348,9 +364,8 @@ function Row({ label, value, onPress, lit, teal }: { label: string; value: strin
       }}
       style={({ pressed }) => [s.row, { backgroundColor: lit ? colors.orangeHot : colors.card, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
     >
-      {teal ? <LinearGradient colors={["#0B3F40", "#115E5B", "#1B7A74"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.4 }} style={StyleSheet.absoluteFill} /> : null}
       <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, letterSpacing: -0.3, color: ink }}>{label}</Txt>
-      <Txt style={{ flex: 1, textAlign: "right", color: lit ? colors.black : teal ? colors.white : colors.sand }} numberOfLines={1}>
+      <Txt style={{ flex: 1, textAlign: "right", color: lit ? colors.black : colors.sand }} numberOfLines={1}>
         {value}
       </Txt>
     </Pressable>
