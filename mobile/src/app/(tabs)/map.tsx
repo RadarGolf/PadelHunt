@@ -378,7 +378,7 @@ export default function MapScreen() {
         </Animated.View>
       ) : deckShown ? (
         <Animated.View key="deck" onLayout={measure} entering={rise()} exiting={FadeOutDown} style={{ position: "absolute", left: 0, right: 0, bottom: TAB_SPACE + insets.bottom + 6 }}>
-          <MapDeck clubs={deck} current={selected?.id ?? null} onCurrent={swipeTo} far={far} tiers={tiers} boosted={boosted} friends={friends.data ?? NO_FRIENDS} />
+          <MapDeck clubs={deck} current={selected?.id ?? null} onCurrent={swipeTo} far={far} tiers={tiers} />
         </Animated.View>
       ) : !fix && !pins.loading && !firstRun ? (
         <Animated.View onLayout={measure} entering={rise()} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
