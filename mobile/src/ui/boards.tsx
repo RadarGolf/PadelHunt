@@ -249,7 +249,9 @@ export function BoardStrip({ board }: { board: Board }) {
 export function CrewRow({ mates, waiting, latest }: { mates: Friend[]; waiting: number; latest: FeedItem | null }) {
   const faces = mates.slice(0, 3).map((f) => f.handle);
   const heads = useHeads(faces);
-  const line = latest
+  const line = waiting
+    ? `${waiting} friend ${waiting === 1 ? "request" : "requests"}`
+    : latest
     ? `${latest.handle} ${latest.kind === "bagged" ? "got a new coin" : "finished a quest"}`
     : mates.length
       ? `${mates.length} ${mates.length === 1 ? "friend" : "friends"} hunting with you`
@@ -257,7 +259,7 @@ export function CrewRow({ mates, waiting, latest }: { mates: Friend[]; waiting: 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={["Your crew", line, waiting ? `${waiting} friend ${waiting === 1 ? "request" : "requests"}` : null].filter(Boolean).join(". ")}
+      accessibilityLabel={`Your crew. ${line}`}
       accessibilityHint="Opens your friends"
       onPress={() => {
         tap();
@@ -290,7 +292,7 @@ export function CrewRow({ mates, waiting, latest }: { mates: Friend[]; waiting: 
       </View>
       {waiting ? (
         <View style={[s.pill, { backgroundColor: colors.orangeHot }]}>
-          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.black }}>{`${waiting} new`}</Txt>
+          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.black }}>Answer</Txt>
         </View>
       ) : null}
     </Pressable>
