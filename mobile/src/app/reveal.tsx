@@ -210,9 +210,9 @@ function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; s
               {landed ? <Sheen size={clubSize * COIN_FACE} delay={80} duration={1100} /> : null}
             </View>
           ) : b.kind === "quest" ? (
-            <QuestCoin slug={b.quest.slug ?? ""} size={big} label="✓" />
+            <QuestCoin slug={b.quest.slug ?? ""} size={big} label="✓" metal="gold" />
           ) : b.kind === "step" ? (
-            <QuestCoin slug={b.step.slug ?? ""} size={big} label="✓" />
+            <QuestCoin slug={b.step.slug ?? ""} size={big} label="✓" metal={b.step.tier} />
           ) : null}
         </WonCoin>
       ))}

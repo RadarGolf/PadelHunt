@@ -6,7 +6,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { questShare, type Quest } from "@/lib/data";
 import { tintFrom, type Tint } from "@/lib/tint";
 import { colors, fonts } from "@/theme";
-import { QuestCoin } from "./coin";
+import { QuestCoin, questMetal } from "./coin";
 import { measureOnScreen } from "./grow";
 import { LockIcon } from "./icons";
 import { Txt, tap } from "./kit";
@@ -129,7 +129,7 @@ export function QuestCard({ q, locked }: { q: Quest; locked?: boolean }) {
       <View ref={box} collapsable={false} style={hidden}>
         <LitCard share={locked ? 0 : questShare(q)} style={s.card}>
           <View ref={coin} collapsable={false}>
-            <QuestCoin slug={q.slug} size={84} label={String(goalOf(q))} />
+            <QuestCoin slug={q.slug} metal={questMetal(q)} size={84} label={String(goalOf(q))} />
           </View>
           <View style={{ flex: 1 }}>
             <Txt style={s.title} numberOfLines={2}>
@@ -177,7 +177,7 @@ export function FeaturedCard({ q }: { q: Quest }) {
         <Rising fill={1} tint={tint} />
         <Grain opacity={0.12} />
         <View ref={coin} collapsable={false} style={s.featureCoin}>
-          <QuestCoin slug={q.slug} size={132} label={String(goalOf(q))} />
+          <QuestCoin slug={q.slug} metal={questMetal(q)} size={132} label={String(goalOf(q))} />
         </View>
         <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 15 }} numberOfLines={1}>
           Featured by {q.featuredBy}
@@ -209,7 +209,7 @@ export function FinishedCard({ q }: { q: Quest }) {
         <Rising fill={1} tint={tint} stretch={0.9} />
         <Grain opacity={0.12} />
         <View ref={coin} collapsable={false}>
-          <QuestCoin slug={q.slug} size={104} label="✓" />
+          <QuestCoin slug={q.slug} metal={questMetal(q)} size={104} label="✓" />
         </View>
         <View style={{ height: 44, justifyContent: "center", marginTop: 12 }}>
           <Txt v="win" style={{ fontSize: 14, lineHeight: 20, letterSpacing: -0.6, textAlign: "center" }} numberOfLines={2} adjustsFontSizeToFit>
@@ -232,7 +232,7 @@ export function ShelfCoin({ q, size }: { q: Quest; size: number }) {
       style={({ pressed }) => ({ alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.96 : 1 }] })}
     >
       <View ref={coin} collapsable={false} style={hidden}>
-        <QuestCoin slug={q.slug} size={size} label="✓" />
+        <QuestCoin slug={q.slug} metal={questMetal(q)} size={size} label="✓" />
       </View>
       <Txt numberOfLines={2} style={{ fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, textAlign: "center" }}>
         {q.title}
