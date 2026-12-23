@@ -6,18 +6,20 @@ import { useEffect, useId, useState } from "react";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { EASE, fade } from "@/ui/motion";
+import { useAuth } from "@/lib/auth";
+import { checkRequests, useRequests } from "@/lib/requests";
 import { useAtClub } from "@/lib/where";
 import { colors, fonts } from "@/theme";
 import { PulseRing } from "./fx";
 import { endFirstRun, LocationSheet, ScanHint, useFirstRun } from "./FirstRun";
-import { FriendsIcon, MapIcon, MeIcon, QuestsIcon, ScanIcon } from "./icons";
+import { MapIcon, MeIcon, QuestsIcon, ScanIcon, ShopIcon } from "./icons";
 import { tap } from "./kit";
 import { Glass } from "./light";
 
-const ICON = { map: MapIcon, quests: QuestsIcon, friends: FriendsIcon, me: MeIcon } as const;
-const LABEL = { map: "Map", quests: "Quests", friends: "Friends", me: "Me" } as const;
+const ICON = { map: MapIcon, quests: QuestsIcon, shop: ShopIcon, me: MeIcon } as const;
+const LABEL = { map: "Map", quests: "Quests", shop: "Shop", me: "Me" } as const;
 type Name = keyof typeof ICON;
-const ORDER: Name[] = ["map", "quests", "friends", "me"];
+const ORDER: Name[] = ["map", "quests", "shop", "me"];
 const SCAN = 70;
 const LIT = 62;
 
@@ -54,6 +56,10 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const current = state.routes[state.index]?.name;
   const onMap = current === "map";
   const [width, setWidth] = useState(0);
+  // The dot on Me: friend requests waiting. Asked again each time you change tab.
+  const signedIn = !!useAuth().session;
+  const requests = useRequests();
+  useEffect(() => checkRequests(signedIn), [signedIn, current]);
 
   const open = (name: Name) => {
     const route = state.routes.find((r) => r.name === name);
@@ -70,16 +76,20 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const item = (name: Name) => {
     const Icon = ICON[name];
     const active = current === name;
+    const dot = name === "me" && requests > 0;
     return (
       <Pressable
         key={name}
         onPress={() => open(name)}
         accessibilityRole="tab"
-        accessibilityLabel={LABEL[name]}
+        accessibilityLabel={dot ? `${LABEL[name]}, ${requests} friend ${requests === 1 ? "request" : "requests"}` : LABEL[name]}
         accessibilityState={{ selected: active }}
         style={s.item}
       >
-        <Icon color={active ? colors.white : INK} size={23} />
+        <View>
+          <Icon color={active ? colors.white : INK} size={23} />
+          {dot ? <View style={s.dot} /> : null}
+        </View>
         <Text style={[s.label, { color: active ? colors.white : INK }]}>{LABEL[name]}</Text>
       </Pressable>
     );
@@ -102,7 +112,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
               <ScanIcon color={colors.black} size={30} />
             </LinearGradient>
           </Pressable>
-          {item("friends")}
+          {item("shop")}
           {item("me")}
         </View>
         {atClub ? (
@@ -125,6 +135,7 @@ const s = StyleSheet.create({
   light: { position: "absolute", left: 0, top: 7, width: LIT, height: 56, borderRadius: 28, overflow: "hidden" },
   item: { flex: 1, height: 70, alignItems: "center", justifyContent: "center", gap: 3 },
   label: { fontFamily: fonts.bodyMedium, fontSize: 12 },
+  dot: { position: "absolute", top: -3, right: -5, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.orangeHot },
   scanBtn: {
     width: SCAN,
     height: SCAN,

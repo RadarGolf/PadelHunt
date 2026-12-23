@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { openHunter } from "@/lib/hunter";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
+import { setRequests } from "@/lib/requests";
 import {
   getFeed,
   getFriends,
@@ -21,27 +22,39 @@ import {
 } from "@/lib/data";
 import { BoardList, FeedList, useHeads } from "@/ui/boards";
 import { QuestCoin } from "@/ui/coin";
+import { BackHeader } from "@/ui/Header";
 import { FilterIcon } from "@/ui/icons";
 import { Button, Chip, Empty, ErrorNote, Kicker, Loading, Panel, Txt, tap } from "@/ui/kit";
 import { Lift, Segments } from "@/ui/Lift";
 import { Ember, Glass } from "@/ui/light";
-import { colors, fonts, radius, TAB_SPACE } from "@/theme";
+import { colors, fonts, radius } from "@/theme";
 
+type Tab = "feed" | "boards" | "crew";
+
+/** Opened from the crew row on Me and the leaderboard strip on Quests, each on its own part (Sam, 23 Dec). */
 export default function FriendsScreen() {
+  const { tab: from } = useLocalSearchParams<{ tab?: string }>();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const friends = useLoad(() => (session ? getFriends() : Promise.resolve([])), [session?.user.id]);
   const [handle, setHandle] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"feed" | "boards" | "crew">("boards");
+  const [tab, setTab] = useState<Tab>(from === "crew" || from === "feed" ? from : "boards");
   const heads = useHeads((friends.data ?? []).map((f) => f.handle));
+
+  const all = friends.data ?? [];
+  const asks = friends.data ? friends.data.filter((f) => f.state === "incoming").length : null;
+  useEffect(() => {
+    if (asks != null) setRequests(asks);
+  }, [asks]);
 
   if (!session) {
     return (
-      <View style={[s.fill, { paddingTop: insets.top + 12, paddingHorizontal: 16, gap: 16 }]}>
+      <View style={s.fill}>
         <Ember shift={60} />
-        <Txt v="display">Friends</Txt>
+        <BackHeader title="Friends" clear />
+        <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
         <Panel style={{ gap: 12, alignItems: "center", paddingVertical: 28 }}>
           <QuestCoin slug="ooo-friends" size={88} />
           <Txt v="h2" style={{ textAlign: "center" }}>
@@ -56,11 +69,11 @@ export default function FriendsScreen() {
             onPress={() => router.push("/sign-in")}
           />
         </Panel>
+        </View>
       </View>
     );
   }
 
-  const all = friends.data ?? [];
   const incoming = all.filter((f) => f.state === "incoming");
   const outgoing = all.filter((f) => f.state === "outgoing");
   const mates = all.filter((f) => f.state === "friend");
@@ -90,12 +103,13 @@ export default function FriendsScreen() {
   return (
     <View style={s.fill}>
     <Ember shift={60} />
+    <BackHeader title="Friends" clear />
     <ScrollView
       style={{ flex: 1 }}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{
-        paddingTop: insets.top + 12,
-        paddingBottom: TAB_SPACE + insets.bottom + 24,
+        paddingTop: 6,
+        paddingBottom: insets.bottom + 32,
         paddingHorizontal: 16,
         gap: 14,
       }}

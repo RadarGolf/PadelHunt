@@ -4,11 +4,12 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { cascade, rise } from "@/ui/motion";
 import { LinearGradient } from "expo-linear-gradient";
-import { dayLabel, getFigures, useLoad, type Board, type BoardMetric, type BoardRow, type CrownBoard, type FeedItem, type Figure } from "@/lib/data";
+import { dayLabel, getFigures, useLoad, type Board, type BoardMetric, type BoardRow, type CrownBoard, type FeedItem, type Figure, type Friend } from "@/lib/data";
 import { getHeads } from "@/lib/character";
+import { stripWords } from "@/lib/board-words";
 import { openHunter } from "@/lib/hunter";
-import { CrownIcon } from "@/ui/icons";
-import { Kicker, Panel, Txt } from "@/ui/kit";
+import { CrownIcon, FriendsIcon } from "@/ui/icons";
+import { Kicker, Panel, Txt, tap } from "@/ui/kit";
 import { colors, fonts } from "@/theme";
 
 const UNIT: Record<BoardMetric, [string, string]> = {
@@ -206,6 +207,98 @@ export function CrownCard({ board, compact }: { board: CrownBoard; compact?: boo
   );
 }
 
+/** Your place in your town, at the top of Quests. Opens the leaderboard (Sam, 23 Dec). */
+export function BoardStrip({ board }: { board: Board }) {
+  const mine = board.rows.find((r) => r.me)?.handle;
+  const heads = useHeads(mine ? [mine] : []);
+  const head = mine ? heads.get(mine) : undefined;
+  const [title, line] = stripWords(board);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${line}`}
+      accessibilityHint={board.needs_home ? "Opens the town list" : "Opens the leaderboard"}
+      onPress={() => {
+        tap();
+        router.push(board.needs_home ? "/home-town" : "/friends");
+      }}
+      style={({ pressed }) => [s.strip, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      <LinearGradient colors={["#C10801", "#CC4400"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+      {head ? (
+        <View style={s.avatar}>
+          <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+        </View>
+      ) : null}
+      <View style={{ flex: 1 }}>
+        <Txt v="h2" numberOfLines={1}>
+          {title}
+        </Txt>
+        <Txt style={{ fontSize: 15 }} numberOfLines={1}>
+          {line}
+        </Txt>
+      </View>
+      <View style={s.pill}>
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.black }}>{board.needs_home ? "Pick" : "See board"}</Txt>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Your crew, on Me. Opens the Friends page on the crew list, or on Latest when there's news. */
+export function CrewRow({ mates, waiting, latest }: { mates: Friend[]; waiting: number; latest: FeedItem | null }) {
+  const faces = mates.slice(0, 3).map((f) => f.handle);
+  const heads = useHeads(faces);
+  const line = waiting
+    ? `${waiting} friend ${waiting === 1 ? "request" : "requests"}`
+    : latest
+    ? `${latest.handle} ${latest.kind === "bagged" ? "got a new coin" : "finished a quest"}`
+    : mates.length
+      ? `${mates.length} ${mates.length === 1 ? "friend" : "friends"} hunting with you`
+      : "Add the people you play with";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Your crew. ${line}`}
+      accessibilityHint="Opens your friends"
+      onPress={() => {
+        tap();
+        router.push({ pathname: "/friends", params: { tab: !waiting && latest ? "feed" : "crew" } });
+      }}
+      style={({ pressed }) => [s.strip, { backgroundColor: colors.card, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      {faces.length ? (
+        <View style={{ flexDirection: "row" }}>
+          {faces.map((h, i) => (
+            <View key={h} style={[s.avatar, s.face, i > 0 && { marginLeft: -16 }]}>
+              {heads.get(h) ? (
+                <Image source={{ uri: heads.get(h) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+              ) : (
+                <Txt style={{ fontFamily: fonts.display, fontSize: 16 }}>{h.slice(0, 1).toUpperCase()}</Txt>
+              )}
+            </View>
+          ))}
+        </View>
+      ) : (
+        <FriendsIcon color={colors.sand} size={26} />
+      )}
+      <View style={{ flex: 1 }}>
+        <Txt v="h2" numberOfLines={1}>
+          Your crew
+        </Txt>
+        <Txt style={{ fontSize: 15, color: colors.sand }} numberOfLines={1}>
+          {line}
+        </Txt>
+      </View>
+      {waiting ? (
+        <View style={[s.pill, { backgroundColor: colors.orangeHot }]}>
+          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.black }}>Answer</Txt>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 /** Friend or home-town activity. Days only, never times. */
 export function FeedList({ items }: { items: FeedItem[] }) {
   const heads = useHeads(items.map((it) => it.handle));
@@ -249,6 +342,9 @@ export function FeedList({ items }: { items: FeedItem[] }) {
 }
 
 const s = StyleSheet.create({
+  strip: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 74, paddingVertical: 12, paddingLeft: 18, paddingRight: 14, borderRadius: 26, overflow: "hidden" },
+  pill: { height: 38, borderRadius: 19, paddingHorizontal: 14, justifyContent: "center", backgroundColor: colors.white },
+  face: { borderWidth: 2, borderColor: colors.card },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 22, overflow: "hidden" },
   rank: { fontSize: 17, width: 28, color: colors.grey },
   score: { fontFamily: fonts.display, fontSize: 20, minWidth: 28, textAlign: "right" },

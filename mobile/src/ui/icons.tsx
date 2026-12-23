@@ -32,6 +32,12 @@ export const FriendsIcon = ({ size = 24, color }: P) => (
     <Path d="M16.5 14.2c2.6.2 4.4 1.9 5 4.8" />
   </Svg>
 );
+export const ShopIcon = ({ size = 24, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M5.5 8h13l1.2 11.2a1.6 1.6 0 0 1-1.6 1.8H5.9a1.6 1.6 0 0 1-1.6-1.8L5.5 8Z" />
+    <Path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4" />
+  </Svg>
+);
 export const MeIcon = ({ size = 24, color }: P) => (
   <Svg {...base(size, color)}>
     <Circle cx="12" cy="8" r="4" />
