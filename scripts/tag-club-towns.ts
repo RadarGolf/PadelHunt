@@ -199,15 +199,21 @@ async function main() {
 
   const fromSite = checks.filter((c) => c.source === "website").length;
   console.log(`Found: ${fromSite} from websites, ${checks.length - fromSite} from the map`);
-  const byCity = new Map<string, number>();
-  checks.forEach((c) => byCity.set(c.city, (byCity.get(c.city) ?? 0) + 1));
-  console.log(
-    "Clubs per city (this run):",
-    [...byCity.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([k, v]) => `${k} ${v}`)
-      .join(", "),
-  );
+  const tally = (label: string, key: (c: Check) => string | null) => {
+    const counts = new Map<string, number>();
+    checks.forEach((c) => {
+      const k = key(c);
+      if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
+    });
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    console.log(
+      `${label} (this run): ${counts.size} in all, ${sorted.filter(([, v]) => v >= 3).length} with 3+ clubs`,
+    );
+    console.log("  " + sorted.map(([k, v]) => `${k} ${v}`).join(", "));
+  };
+  tally("Clubs per city", (c) => c.city);
+  tally("Clubs per county", (c) => c.county);
+  tally("Clubs per country", (c) => c.country);
   writeFileSync("club-towns.json", JSON.stringify(checks, null, 1));
   if (dryRun) return;
 
