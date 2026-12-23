@@ -24,7 +24,6 @@ export function MapDeck({
   far,
   tiers,
   boosted,
-  friends,
 }: {
   clubs: Pin[];
   /** The club the map is on, or null before the player has picked one. */
@@ -33,8 +32,8 @@ export function MapDeck({
   /** "2.1 mi" for a club, when the player's location is known. */
   far: (p: Pin) => string | null;
   tiers: Map<number, Tier>;
+  /** Clubs with a Double XP week on now, by slug. */
   boosted: Set<string>;
-  friends: Map<number, number>;
 }) {
   const { width } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -84,28 +83,27 @@ export function MapDeck({
       onScroll={(e) => settle(e.nativeEvent.contentOffset.x)}
       scrollEventThrottle={32}
       renderItem={({ item }) => (
-        <MapCard c={item} w={w} far={far(item)} tier={tiers.get(item.id) ?? null} boosted={boosted.has(item.slug)} friends={friends.get(item.id) ?? 0} />
+        <MapCard c={item} w={w} far={far(item)} tier={tiers.get(item.id) ?? null} boosted={boosted.has(item.slug)} />
       )}
     />
   );
 }
 
-function MapCard({ c, w, far, tier, boosted, friends }: { c: Pin; w: number; far: string | null; tier: Tier | null; boosted: boolean; friends: number }) {
+/** The one label on a card: which of the club's coins the player holds. */
+const BAGGED: Record<Tier, string> = { bronze: "Bronze Coin", silver: "Silver Coin", gold: "Gold Coin" };
+
+function MapCard({ c, w, far, tier, boosted }: { c: Pin; w: number; far: string | null; tier: Tier | null; boosted: boolean }) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const grows = useGrows();
   const out = useTaken(c.slug);
   const photo = c.plan ? c.photos[0]?.uri : undefined;
   const where = [far, c.town].filter(Boolean).join(", ");
-  const pills = c.partner
-    ? [
-        c.score ? `★ ${c.score.toFixed(1)}` : null,
-        boosted ? "Double XP" : null,
-        friends ? `${friends} ${friends === 1 ? "friend" : "friends"}` : null,
-        tier ? "Bagged" : "Not bagged yet",
-      ]
-        .filter((t): t is string => !!t)
-        .slice(0, 2)
-    : ["Not a partner yet"];
+  const status = tier ? BAGGED[tier] : c.partner ? "Not Bagged Yet" : "Not a Partner Yet";
+  const badge = boosted ? (
+    <View style={s.badge}>
+      <Txt style={s.badgeText}>2× XP</Txt>
+    </View>
+  ) : null;
   // Shared by the card and by the copy that grows out of it.
   const under = (
     <>
@@ -115,13 +113,11 @@ function MapCard({ c, w, far, tier, boosted, friends }: { c: Pin; w: number; far
         </Txt>
       ) : null}
       <View style={s.pills}>
-        {pills.map((t) => (
-          <View key={t} style={s.pill}>
-            <Txt style={s.pillText} numberOfLines={1}>
-              {t}
-            </Txt>
-          </View>
-        ))}
+        <View style={s.pill}>
+          <Txt style={s.pillText} numberOfLines={1}>
+            {status}
+          </Txt>
+        </View>
       </View>
     </>
   );
@@ -131,7 +127,7 @@ function MapCard({ c, w, far, tier, boosted, friends }: { c: Pin; w: number; far
     if (!grows || !photo || !box.current) return go();
     measureOnScreen(box, (at) => {
       if (!at) return go();
-      growOpen({ slug: c.slug, id: c.id, name: c.name, sub: null, photo, box: at, mini: true, under });
+      growOpen({ slug: c.slug, id: c.id, name: c.name, sub: null, photo, box: at, mini: true, under, dress: badge ? <View style={s.dress}>{badge}</View> : undefined });
     });
   };
   return (
@@ -139,7 +135,7 @@ function MapCard({ c, w, far, tier, boosted, friends }: { c: Pin; w: number; far
       onPressIn={() => grows && photo && growWarm(c.slug, c.id)}
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={[c.name, where, ...pills].filter(Boolean).join(". ")}
+      accessibilityLabel={[c.name, where, status, boosted ? "Double XP week" : null].filter(Boolean).join(". ")}
       accessibilityHint="Opens the club"
       style={{ width: w }}
     >
@@ -156,6 +152,7 @@ function MapCard({ c, w, far, tier, boosted, friends }: { c: Pin; w: number; far
                 <MetalCoin size={72} tier={tier} initials={initialsOf(c.name)} />
               </>
             )}
+            {badge}
           </View>
           <View style={{ flex: 1 }}>
             <Txt style={s.name} numberOfLines={2}>
@@ -174,9 +171,13 @@ function MapCard({ c, w, far, tier, boosted, friends }: { c: Pin; w: number; far
 const s = StyleSheet.create({
   card: { height: DECK_H, padding: MINI.inset, flexDirection: "row", alignItems: "center", gap: MINI.inset },
   photo: { width: MINI.w, height: MINI.h, borderRadius: MINI.radius, overflow: "hidden", backgroundColor: colors.panel2, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", left: 6, top: 6, height: 24, paddingHorizontal: 8, borderRadius: 99, backgroundColor: colors.orangeHot, justifyContent: "center" },
+  badgeText: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 17, color: "#140500" },
+  /** The photo's spot on the card, so the badge fades from the same place as the card grows. */
+  dress: { position: "absolute", left: MINI.inset, top: MINI.inset, width: MINI.w, height: MINI.h },
   name: { fontFamily: fonts.display, fontSize: 19, lineHeight: 23, letterSpacing: -0.4 },
   where: { fontSize: 15, lineHeight: 20, color: "#DDD3CD", marginTop: 2 },
-  pills: { flexDirection: "row", gap: 6, marginTop: 8 },
+  pills: { flexDirection: "row", marginTop: 8 },
   pill: { height: 28, paddingHorizontal: 11, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.12)", justifyContent: "center", flexShrink: 1 },
   pillText: { fontFamily: fonts.bodySemi, fontSize: 13, lineHeight: 17 },
 });
