@@ -2373,6 +2373,9 @@ isOneToOne: false
 "owns_item":
 { Args: { "player": string,"target_item": number }; Returns: boolean
                            },
+"place_quest_steps":
+{ Args: { "partners": number }; Returns: (number)[]
+                           },
 "place_slug":
 { Args: { "name": string }; Returns: string
                            },
@@ -2596,6 +2599,9 @@ isOneToOne: false
                            },
 "sync_partner_from_plan":
 { Args: { "target_club": number }; Returns: undefined
+                           },
+"sync_place_quests":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "sync_player_progress":
 { Args: { "target_user": string }; Returns: undefined
