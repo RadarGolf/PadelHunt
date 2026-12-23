@@ -10,7 +10,7 @@ import { getQuestPrizeItems } from "@/lib/character";
 import { getPro, getProfile, getQuests, useLoad, type Quest } from "@/lib/data";
 import { tintFrom, type Tint } from "@/lib/tint";
 import { colors, fonts, tierColor } from "@/theme";
-import { openCoin, QuestCoin } from "@/ui/coin";
+import { openCoin, QuestCoin, questMetal } from "@/ui/coin";
 import { Close, LockIcon } from "@/ui/icons";
 import { Button, Empty, Loading, Txt, tap } from "@/ui/kit";
 import { Glass, Grain } from "@/ui/light";
@@ -170,8 +170,8 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
         </Animated.View>
 
         <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: size, height: size }, coin]}>
-          <Pressable onPress={() => openCoin(q.slug, coinView(q), false, { x: (W - size) / 2, y: top, w: size })} accessibilityRole="button" accessibilityLabel={`Look at the ${q.title} coin`} disabled={sharing}>
-            <QuestCoin slug={q.slug} size={size} label={done ? "✓" : String(goal)} />
+          <Pressable onPress={() => openCoin(q.slug, coinView(q), false, { x: (W - size) / 2, y: top, w: size }, questMetal(q))} accessibilityRole="button" accessibilityLabel={`Look at the ${q.title} coin`} disabled={sharing}>
+            <QuestCoin slug={q.slug} metal={questMetal(q)} size={size} label={done ? "✓" : String(goal)} />
           </Pressable>
         </Animated.View>
 
@@ -270,7 +270,7 @@ function SharePicture({ q, tint, w, handle }: { q: Quest; tint: Tint; w: number;
         {q.featuredBy ? `Quest complete, with ${q.featuredBy}` : "Quest complete"}
       </Txt>
       <View style={{ marginTop: 32 * u }}>
-        <QuestCoin slug={q.slug} size={62 * u} label="✓" />
+        <QuestCoin slug={q.slug} metal={questMetal(q)} size={62 * u} label="✓" />
       </View>
       <Txt v="win" style={{ fontSize: 9 * u, lineHeight: 11.6 * u, letterSpacing: -0.4 * u, textAlign: "center", marginTop: 8 * u, paddingHorizontal: 6 * u }} numberOfLines={3} adjustsFontSizeToFit>
         {noWidow(q.title)}

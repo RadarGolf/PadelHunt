@@ -1,11 +1,28 @@
 import { router } from "expo-router";
 import { useRef, type ComponentRef } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, PixelRatio, Pressable, Text, View } from "react-native";
+import { env } from "@/lib/env";
+import { type Metal } from "@/lib/questMetal";
 import { colors, fonts } from "@/theme";
 import { measureOnScreen } from "@/ui/grow";
+import { PLACE_COINS } from "@/ui/placeCoins";
 import { QUEST_COINS, QUEST_COINS_FULL } from "@/ui/questCoins";
 
+export { questMetal } from "@/lib/questMetal";
+
 type Tier = "bronze" | "silver" | "gold" | null | undefined;
+
+/**
+ * City quests ("hunt-city-x") have their own coin in bronze, silver and gold. There are hundreds of them,
+ * so they live on the website, not in the app, and the phone keeps each one after its first load.
+ */
+const placeOf = (slug: string) =>
+  slug.startsWith("hunt-") && PLACE_COINS.has(slug.slice(5)) ? slug.slice(5) : null;
+function placeCoinUri(place: string, metal: Metal, size: number) {
+  const need = size * PixelRatio.get();
+  const px = need <= 256 ? 256 : need <= 384 ? 384 : 768;
+  return `${env.siteUrl}/coins/places/${place}-${metal}-${px}.webp`;
+}
 
 /* Blender renders from the badges thread (circle set, 128 pt box with @2x/@3x picked automatically). */
 const IMG = {
@@ -26,7 +43,12 @@ const ENGRAVE: Record<string, [string, string]> = {
   none: ["#1E1E1E", "#6A6A6A"],
 };
 
-const box = (size: number) => ({ width: size, height: size, alignItems: "center" as const, justifyContent: "center" as const });
+const box = (size: number) => ({
+  width: size,
+  height: size,
+  alignItems: "center" as const,
+  justifyContent: "center" as const,
+});
 
 /**
  * Quest coin: smoky glass with an orange neon rim; the centre holds a number or short label.
@@ -76,16 +98,31 @@ export function GlassCoin({
 export type CoinView = { title: string; sub?: string | null; status?: string | null };
 
 /** Opens the full-screen coin viewer for a quest coin. It grows from `from`, where the coin sits on screen. */
-export function openCoin(slug: string, view: CoinView, locked?: boolean, from?: { x: number; y: number; w: number } | null) {
+export function openCoin(
+  slug: string,
+  view: CoinView,
+  locked?: boolean,
+  from?: { x: number; y: number; w: number } | null,
+  metal?: Metal,
+) {
   router.push({
     pathname: "/coin",
-    params: { slug, title: view.title, sub: view.sub ?? "", status: view.status ?? "", locked: locked ? "1" : "", from: from ? [from.x, from.y, from.w].map(Math.round).join() : "" },
+    params: {
+      slug,
+      title: view.title,
+      sub: view.sub ?? "",
+      status: view.status ?? "",
+      locked: locked ? "1" : "",
+      from: from ? [from.x, from.y, from.w].map(Math.round).join() : "",
+      metal: metal ?? "",
+    },
   });
 }
 
 /** Big views use the 1024 px renders so the coin stays sharp on 3x screens; small ones use the 128 pt set. */
 export const BIG_COIN = 120;
-export const hasCoinArt = (slug: string | null | undefined) => !!slug && !!QUEST_COINS[slug];
+export const hasCoinArt = (slug: string | null | undefined) =>
+  !!slug && (!!QUEST_COINS[slug] || !!placeOf(slug));
 
 /**
  * A quest's own metal coin (by quest slug), dimmed until the player has started it.
@@ -98,21 +135,59 @@ export function QuestCoin({
   locked,
   label,
   view,
+  metal,
 }: {
   slug: string;
   size?: number;
   locked?: boolean;
   label?: string;
   view?: CoinView;
+  /** For city quests: which metal to show (see questMetal). Bronze when left out. */
+  metal?: Metal;
 }) {
   const spot = useRef<ComponentRef<typeof View>>(null);
+  const place = placeOf(slug);
   const art = (size >= BIG_COIN ? QUEST_COINS_FULL[slug] : undefined) ?? QUEST_COINS[slug];
-  if (!art) return <GlassCoin size={size} locked={locked} label={label} />;
-  const img = (
+  if (!art && !place) return <GlassCoin size={size} locked={locked} label={label} />;
+  const img = place ? (
+    <View style={{ width: size, height: size, opacity: locked ? 0.35 : 1 }}>
+      {/* The medium size loads first for big views, so a coin growing out of a list is never blank. */}
+      {size * PixelRatio.get() > 384 ? (
+        <Image
+          alt=""
+          source={{ uri: placeCoinUri(place, metal ?? "bronze", 128), cache: "force-cache" }}
+          style={{ position: "absolute", width: size, height: size }}
+          resizeMode="contain"
+          fadeDuration={0}
+        />
+      ) : null}
+      <Image
+        alt=""
+        source={{ uri: placeCoinUri(place, metal ?? "bronze", size), cache: "force-cache" }}
+        style={{ width: size, height: size }}
+        resizeMode="contain"
+        fadeDuration={0}
+      />
+    </View>
+  ) : (
     <View style={{ width: size, height: size, opacity: locked ? 0.35 : 1 }}>
       {/* The small render is already in memory, so a coin growing out of a shelf is never blank while the big one loads. */}
-      {art !== QUEST_COINS[slug] ? <Image alt="" source={QUEST_COINS[slug]} style={{ position: "absolute", width: size, height: size }} resizeMode="contain" fadeDuration={0} /> : null}
-      <Image alt="" source={art} style={{ width: size, height: size }} resizeMode="contain" fadeDuration={0} />
+      {art !== QUEST_COINS[slug] ? (
+        <Image
+          alt=""
+          source={QUEST_COINS[slug]}
+          style={{ position: "absolute", width: size, height: size }}
+          resizeMode="contain"
+          fadeDuration={0}
+        />
+      ) : null}
+      <Image
+        alt=""
+        source={art}
+        style={{ width: size, height: size }}
+        resizeMode="contain"
+        fadeDuration={0}
+      />
     </View>
   );
   if (view) {
@@ -121,7 +196,7 @@ export function QuestCoin({
         accessibilityRole="button"
         accessibilityLabel={`View the ${view.title} coin`}
         hitSlop={6}
-        onPress={() => measureOnScreen(spot, (at) => openCoin(slug, view, locked, at))}
+        onPress={() => measureOnScreen(spot, (at) => openCoin(slug, view, locked, at, metal))}
         style={({ pressed }) => [box(size), { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
       >
         <View ref={spot} collapsable={false}>
@@ -138,11 +213,27 @@ export function QuestCoin({
 }
 
 /** Club coin: bronze, silver or gold metal with the club's initials stamped in (grey when not bagged). */
-export function MetalCoin({ size = 72, tier, initials, blur }: { size?: number; tier: Tier; initials?: string; blur?: number }) {
+export function MetalCoin({
+  size = 72,
+  tier,
+  initials,
+  blur,
+}: {
+  size?: number;
+  tier: Tier;
+  initials?: string;
+  blur?: number;
+}) {
   const [ink, light] = ENGRAVE[tier ?? "none"]!;
   return (
     <View style={box(size)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Image alt="" source={tier ? IMG[tier] : IMG.metalLocked} style={{ position: "absolute", width: size, height: size }} resizeMode="contain" blurRadius={blur} />
+      <Image
+        alt=""
+        source={tier ? IMG[tier] : IMG.metalLocked}
+        style={{ position: "absolute", width: size, height: size }}
+        resizeMode="contain"
+        blurRadius={blur}
+      />
       {initials && !blur ? (
         <Text
           style={{
