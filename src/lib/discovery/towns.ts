@@ -3,10 +3,13 @@
  * Used by scripts/tag-club-towns.ts. No "server-only" here: the script runs under plain Node.
  *
  * Town = the place named next to the postcode on the website, else the nearest place to it.
- * City = the place a club counts towards for city quests: London for any London postcode, else
+ * City = the place a club counts towards for city quests: North, South, East, West or Central London
+ * for a London postcode, else
  * the town or city the council area is named after (Bradford for Shipley, Edinburgh for Barnton),
  * else a city of 100,000+ people within 8 km (Brighton for Hove), else the club's own town.
  */
+
+import COUNTIES from "./counties.json";
 
 /** [name, lat, lng, population in thousands, nation, near] from mobile/src/lib/uk-places.json. */
 export type Place = [string, number, number, number, string, string];
@@ -133,8 +136,39 @@ export function nearestPlace(places: Place[], lat: number, lng: number, minPopK 
   return best;
 }
 
+/**
+ * London is split into five by postcode area (Sam, 23 Dec 2026). Outer London areas go to the
+ * side of London they sit on.
+ */
+const LONDON_PARTS: Record<string, string> = {
+  EC: "Central",
+  WC: "Central",
+  N: "North",
+  NW: "North",
+  EN: "North",
+  E: "East",
+  IG: "East",
+  RM: "East",
+  DA: "East",
+  SE: "South",
+  SW: "South",
+  BR: "South",
+  CR: "South",
+  SM: "South",
+  KT: "South",
+  W: "West",
+  HA: "West",
+  UB: "West",
+  TW: "West",
+};
+
+export function londonPart(postcode: string) {
+  const area = postcode.toUpperCase().match(/^[A-Z]+/)?.[0] ?? "";
+  return `${LONDON_PARTS[area] ?? "Central"} London`;
+}
+
 export function cityFor(facts: PostcodeFacts, town: string | null, places: Place[]) {
-  if (facts.region === "London") return "London";
+  if (facts.region === "London") return londonPart(facts.postcode);
   if (facts.district) {
     const district = ` ${norm(facts.district)} `;
     const named = places
@@ -152,8 +186,17 @@ export function cityFor(facts: PostcodeFacts, town: string | null, places: Place
   return town ?? nearestPlace(places, facts.lat, facts.lng)?.[0] ?? null;
 }
 
-/** The county a club counts towards (matches the Admin "refine locations" tool). */
-export const countyOf = (f: PostcodeFacts) => f.county ?? f.district;
+/**
+ * The traditional county a club counts towards (Sam, 23 Dec 2026): Greater London, West Yorkshire,
+ * Berkshire and so on, not council areas. Two-tier areas already name their county; cities and
+ * unitary councils are looked up in counties.json (Wales: preserved counties; Scotland: traditional
+ * counties; Northern Ireland: the six counties).
+ */
+export function countyOf(f: PostcodeFacts) {
+  if (f.region === "London") return "Greater London";
+  if (f.county) return f.county;
+  return f.district ? ((COUNTIES as Record<string, string>)[f.district] ?? f.district) : null;
+}
 
 function toFacts(r: Record<string, unknown>): PostcodeFacts {
   return {

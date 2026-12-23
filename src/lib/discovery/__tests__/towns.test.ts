@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   addressLinks,
   cityFor,
+  countyOf,
   findPostcodes,
   lookupPostcodes,
   pageText,
@@ -51,10 +52,16 @@ describe("reading a club website", () => {
 });
 
 describe("which city a club counts towards", () => {
-  it("puts every London postcode in London", () => {
-    expect(
-      cityFor(at({ lat: 51.46, lng: -0.22, region: "London", district: "Wandsworth" }), "Putney", places),
-    ).toBe("London");
+  it("splits London into five by postcode", () => {
+    const london = (postcode: string) =>
+      cityFor(at({ postcode, lat: 51.5, lng: -0.1, region: "London" }), null, places);
+    expect(london("SW15 1AA")).toBe("South London");
+    expect(london("EC1A 1BB")).toBe("Central London");
+    expect(london("N1 9GU")).toBe("North London");
+    expect(london("E14 5AB")).toBe("East London");
+    expect(london("W4 2AA")).toBe("West London");
+    expect(london("HA9 0WS")).toBe("West London");
+    expect(london("BR1 1AA")).toBe("South London");
   });
 
   it("uses the city the council area is named after", () => {
@@ -77,6 +84,26 @@ describe("which city a club counts towards", () => {
     );
     expect(cityFor(at({ lat: 53.33, lng: -2.23, district: "Cheshire East" }), "Wilmslow", places)).toBe(
       "Wilmslow",
+    );
+  });
+});
+
+describe("which county a club counts towards", () => {
+  it("uses traditional counties, not council areas", () => {
+    expect(countyOf(at({ lat: 51.46, lng: -0.22, region: "London", district: "Wandsworth" }))).toBe(
+      "Greater London",
+    );
+    expect(countyOf(at({ lat: 53.8, lng: -1.75, district: "Bradford" }))).toBe("West Yorkshire");
+    expect(countyOf(at({ lat: 51.45, lng: -0.97, district: "Reading" }))).toBe("Berkshire");
+    expect(countyOf(at({ lat: 51.7, lng: 0.47, county: "Essex", district: "Chelmsford" }))).toBe("Essex");
+    expect(countyOf(at({ lat: 51.48, lng: -3.18, district: "Cardiff", country: "Wales" }))).toBe(
+      "South Glamorgan",
+    );
+    expect(countyOf(at({ lat: 55.86, lng: -4.25, district: "Glasgow City", country: "Scotland" }))).toBe(
+      "Lanarkshire",
+    );
+    expect(countyOf(at({ lat: 54.6, lng: -5.93, district: "Belfast", country: "Northern Ireland" }))).toBe(
+      "County Antrim",
     );
   });
 });
