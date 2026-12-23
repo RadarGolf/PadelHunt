@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
+import MapView, { Marker, PROVIDER_DEFAULT, type MapMarker } from "react-native-maps";
 import { Platform, StyleSheet } from "react-native";
 import type { Pin } from "@/lib/data";
 import { cityCounts, visibleCities, type CityLabel } from "@/lib/cities";
@@ -65,19 +65,33 @@ export function ClubMap({ pins, collected, tiers, selected, onSelect, focus, onR
   );
 }
 
-/** A club's pin. The chosen one shows its coin, a picture, so Android gets a moment to load it before it's frozen. */
-function ClubMarker({ pin, kind, tier, selected, onPress }: { pin: Pin; kind: PinKind; tier: "bronze" | "silver" | "gold" | null; selected: boolean; onPress: () => void }) {
-  const [track, setTrack] = useState(selected);
+/**
+ * Android shows a picture of each custom marker, and takes it as soon as the marker's first layer is laid
+ * out: a club pin frozen then is only its faint outer halo. So keep the picture live while everything
+ * lays out and loads, take a last one, then freeze it so panning stays smooth.
+ */
+function useSettled(live = true) {
+  const ref = useRef<MapMarker>(null);
+  const [track, setTrack] = useState(live);
   useEffect(() => {
-    if (!selected) return;
-    const t = setTimeout(() => setTrack(false), 800);
+    if (!live) return;
+    const t = setTimeout(() => {
+      ref.current?.redraw();
+      setTrack(false);
+    }, 800);
     return () => clearTimeout(t);
-  }, [selected]);
+  }, [live]);
+  return { ref, tracksViewChanges: track };
+}
+
+/** A club's pin. The chosen one shows its coin. Plain grey dots are a single layer, so they can freeze at once. */
+function ClubMarker({ pin, kind, tier, selected, onPress }: { pin: Pin; kind: PinKind; tier: "bronze" | "silver" | "gold" | null; selected: boolean; onPress: () => void }) {
+  const settled = useSettled(selected || kind !== "other");
   return (
     <Marker
+      {...settled}
       coordinate={{ latitude: pin.lat, longitude: pin.lng }}
       onPress={onPress}
-      tracksViewChanges={track}
       anchor={{ x: 0.5, y: 0.5 }}
       zIndex={selected ? 2 : 1}
       accessibilityLabel={pin.name}
@@ -87,18 +101,13 @@ function ClubMarker({ pin, kind, tier, selected, onPress }: { pin: Pin; kind: Pi
   );
 }
 
-/** Android snapshots custom markers; let the text lay out first, then freeze it so panning stays smooth. */
 function CityMarker({ city, clubs, onPress }: { city: CityLabel; clubs: number; onPress: () => void }) {
-  const [track, setTrack] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setTrack(false), 800);
-    return () => clearTimeout(t);
-  }, []);
+  const settled = useSettled();
   return (
     <Marker
+      {...settled}
       coordinate={{ latitude: city.lat, longitude: city.lng }}
       onPress={onPress}
-      tracksViewChanges={track}
       anchor={{ x: 0.5, y: city.above ? 1 : 0 }}
       zIndex={-1}
       accessibilityLabel={`${city.name}, ${clubs} clubs. Zoom in`}
