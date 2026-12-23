@@ -39,7 +39,7 @@ import { noWidow } from "@/ui/quest";
 import { Backdrop, Price, Purse, Round, soldOut, tintOf } from "@/ui/shop";
 import { colors, fonts } from "@/theme";
 
-const leave = () => (router.canGoBack() ? router.back() : router.replace("/shop"));
+const leave = () => (router.canGoBack() ? router.back() : router.dismissTo("/shop"));
 
 /** One item. It grows out of its tile, then your hunter puts it on. */
 export default function ItemScreen() {
@@ -63,7 +63,7 @@ export default function ItemScreen() {
           <ErrorNote message={data.error} onRetry={data.reload} />
         ) : d ? (
           <Empty title="This item isn’t available" body="There’s plenty more on the shelves.">
-            <Button label="Back to the Shop" onPress={() => router.replace("/shop")} />
+            <Button label="Back to the Shop" onPress={() => router.dismissTo("/shop")} />
           </Empty>
         ) : (
           <Loading />
@@ -318,7 +318,7 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
           <Sum label={short ? "You’re short by" : "Leaves you with"} coins={short || purse - onSale.price} />
           <View style={{ marginTop: 14, gap: 10 }}>
             {short ? (
-              <Button label="Get more coins" onPress={() => { setAsk(false); router.replace("/shop"); }} />
+              <Button label="Get more coins" onPress={() => { setAsk(false); router.dismissTo("/shop"); }} />
             ) : (
               <Button label="Buy it" onPress={() => { setAsk(false); spend(); }} />
             )}

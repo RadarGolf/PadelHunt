@@ -47,7 +47,7 @@ export default function BrandStore() {
           </View>
         ) : d ? (
           <Empty title="This store has closed" body="There’s plenty more on the shelves.">
-            <Button label="Back to the Shop" onPress={() => router.replace("/shop")} />
+            <Button label="Back to the Shop" onPress={() => router.dismissTo("/shop")} />
           </Empty>
         ) : (
           <Loading />
@@ -130,7 +130,7 @@ export default function BrandStore() {
       </ScrollView>
 
       <View pointerEvents="box-none" style={[s.bar, { top: insets.top + 8 }]}>
-        <Round label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/shop"))}>
+        <Round label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo("/shop"))}>
           <ChevronLeft color={colors.white} size={26} />
         </Round>
         {uid ? <Purse coins={coins} /> : null}
@@ -146,7 +146,7 @@ export default function BrandStore() {
           <Price coins={Math.abs(short)} />
         </View>
         {short > 0 ? (
-          <Button label="Get more coins" onPress={() => { setAsk(false); router.replace("/shop"); }} />
+          <Button label="Get more coins" onPress={() => { setAsk(false); router.dismissTo("/shop"); }} />
         ) : (
           <Button label="Buy them" onPress={buyAll} />
         )}
