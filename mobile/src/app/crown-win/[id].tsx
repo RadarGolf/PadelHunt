@@ -81,7 +81,7 @@ function Won({ w }: { w: CrownWin }) {
         <View style={{ height: hunterH, marginTop: -hunterH * 0.03, flexShrink: 1, overflow: "hidden" }}>
           {wardrobe.data && look ? (
             <Settle delay={120} duration={700}>
-              <Character wardrobe={wardrobe.data} look={{ ...look, expression: "celebrating" }} width={hunterH / CHAR_RATIO} />
+              <Character wardrobe={wardrobe.data} look={{ ...look, expression: "neutral" }} width={hunterH / CHAR_RATIO} />
             </Settle>
           ) : null}
         </View>

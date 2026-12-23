@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { SLOT_LABEL, type Slot } from "@/lib/wardrobe";
+import { HAT_LABEL, SLOT_LABEL, type HatType, type Slot } from "@/lib/wardrobe";
 import { addFeatured, addItem, removeFeatured, saveBrand, setPrize } from "./actions";
 import { ItemFields, input, select } from "./fields";
 
@@ -14,10 +14,10 @@ const day = (v: string | null) =>
 async function Wardrobe() {
   await requireStaff(["editor"]);
   const supabase = await createClient();
-  const [{ data: items }, { data: featured }, { data: quests }, { data: levelItems }, { data: art }, { data: brands }] = await Promise.all([
+  const [{ data: items }, { data: featured }, { data: quests }, { data: levelItems }, { data: brands }] = await Promise.all([
     supabase
       .from("items")
-      .select("id, name, slot, build, gender, source, rarity, price_coins, brand, limited, stock, active, available_until")
+      .select("id, name, slot, gender, hat_type, long_sleeves, covers_hair, source, rarity, price_coins, brand, limited, stock, active, available_until, item_art(count)")
       .order("source")
       .order("slot")
       .order("sort")
@@ -25,28 +25,20 @@ async function Wardrobe() {
     supabase.from("shop_featured").select("id, item_id, headline, sort, starts_at, ends_at").order("sort"),
     supabase.from("quests").select("id, title, prize_item_id").order("title"),
     supabase.from("level_items").select("level, item_id").order("level"),
-    supabase.from("item_art").select("item_id, path"),
     supabase.from("shop_brands").select("id, name, headline, about, colour, sort, active").order("sort").order("id"),
   ]);
   const all = items ?? [];
   const name = new Map(all.map((i) => [i.id, i.name]));
   const shopItems = all.filter((i) => i.source === "shop");
   const prizeItems = all.filter((i) => i.source === "prize");
-  const artCount = new Map<number, { total: number; standIn: number }>();
-  for (const a of art ?? []) {
-    const c = artCount.get(a.item_id) ?? { total: 0, standIn: 0 };
-    c.total += 1;
-    if (a.path.startsWith("app:")) c.standIn += 1;
-    artCount.set(a.item_id, c);
-  }
   const questPrizes = (quests ?? []).filter((q) => q.prize_item_id);
 
   return (
     <>
       <p className="max-w-2xl text-sm text-cream/60">
         Every piece a hunter can wear. Starter items are free for everyone, Shop items cost coins (Hunter Pro only), and
-        Prize items come from levels and quests (Hunter Pro only). Art marked &ldquo;stand-in&rdquo; is the Flora test
-        art that ships in the app: upload the finished file on the item&apos;s page and it replaces the stand-in.
+        Prize items come from levels and quests (Hunter Pro only). Heads and skins never show a name in the app:
+        players see plain buttons, and the names here are for staff.
       </p>
 
       <section className="flex flex-col gap-2">
@@ -65,7 +57,7 @@ async function Wardrobe() {
             </thead>
             <tbody>
               {all.map((i) => {
-                const c = artCount.get(i.id);
+                const files = i.item_art[0]?.count ?? 0;
                 return (
                   <tr key={i.id} className="border-t border-cream/5">
                     <td className="py-2 pr-4">
@@ -77,15 +69,17 @@ async function Wardrobe() {
                     </td>
                     <td className="py-2 pr-4 text-cream/70">
                       {SLOT_LABEL[i.slot as Slot] ?? i.slot}
-                      {i.build ? ` · ${i.build}` : ""}
                       {i.gender ? ` · ${i.gender} only` : ""}
+                      {i.hat_type ? ` · ${HAT_LABEL[i.hat_type as HatType].toLowerCase()}` : ""}
+                      {i.long_sleeves ? " · long sleeves" : ""}
+                      {i.covers_hair ? " · covers hair" : ""}
                     </td>
                     <td className="py-2 pr-4 text-cream/70">
                       {SOURCE_LABEL[i.source]} · {i.rarity}
                     </td>
                     <td className="py-2 pr-4">{i.price_coins ? `${i.price_coins} coins` : ""}</td>
                     <td className="py-2 pr-4 text-cream/70">
-                      {!c ? <span className="text-red-400">None</span> : c.standIn === c.total ? "Stand-in" : c.standIn ? "Mixed" : "Final"}
+                      {files ? `${files} ${files === 1 ? "file" : "files"}` : <span className="text-red-400">None</span>}
                     </td>
                     <td className="py-2 pr-4">{i.active ? (i.available_until ? `Until ${day(i.available_until)}` : "Yes") : "Off"}</td>
                   </tr>

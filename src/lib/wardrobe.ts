@@ -5,11 +5,6 @@
 
 export const SLOTS = [
   "body",
-  "eyes",
-  "brows",
-  "nose",
-  "mouth",
-  "mark",
   "beard",
   "hair",
   "top",
@@ -24,12 +19,7 @@ export const SLOTS = [
 export type Slot = (typeof SLOTS)[number];
 
 export const SLOT_LABEL: Record<Slot, string> = {
-  body: "Body",
-  eyes: "Eyes",
-  brows: "Brows",
-  nose: "Nose",
-  mouth: "Mouth",
-  mark: "Face mark",
+  body: "Head",
   beard: "Facial hair",
   hair: "Hair",
   top: "Top",
@@ -42,10 +32,16 @@ export const SLOT_LABEL: Record<Slot, string> = {
   racket: "Racket",
 };
 
-/** The 18 drawing layers, back to front (Sam, 18 Dec): the top sits over the racket hand and wristband, the nose is the top face layer, glasses sit under hats. */
+/**
+ * The drawing layers, back to front. `headb` is the underside of a wide brim, `topb` a hood behind the neck and
+ * `hairs` the hair that shows over a cap's edge by the ears.
+ */
 export const LAYERS = [
+  "headb",
   "hairb",
+  "topb",
   "body",
+  "eye",
   "sock",
   "shoe",
   "btm",
@@ -53,15 +49,12 @@ export const LAYERS = [
   "hand",
   "wrist",
   "top",
-  "mark",
-  "mouth",
-  "eye",
   "brow",
   "beard",
-  "nose",
   "hairf",
   "glas",
   "head",
+  "hairs",
 ] as const;
 export type Layer = (typeof LAYERS)[number];
 
@@ -118,102 +111,142 @@ export function pounds(pence: number): string {
   return `£${Number.isInteger(v) ? v : v.toFixed(2)}`;
 }
 
-/** "app:<name>" art ships in the phone app (stand-ins live in /character for admin previews); anything else is in the wardrobe bucket. */
-export function artUrl(path: string, supabaseUrl: string): string {
-  if (path.startsWith("app:")) return `/character/${path.slice(4)}.webp`;
-  return `${supabaseUrl}/storage/v1/object/public/wardrobe/${path.split("/").map(encodeURIComponent).join("/")}`;
+/** The canvas every layer is drawn on, in pixels. */
+export const CANVAS = { w: 1530, h: 2720 };
+export const ART_SIZES = ["s", "m", "l"] as const;
+/** How much each size shrinks the canvas: 17 canvas pixels are exactly 5, 10 or 17 file pixels, so layers always line up. */
+export const ART_SCALE = { s: 5 / 17, m: 10 / 17, l: 1 } as const;
+
+/** "site:<name>" art is a file on this website; anything else is in the wardrobe bucket. Both come in three sizes. */
+export function artUrl(path: string, supabaseUrl: string, size: (typeof ART_SIZES)[number] = "s"): string {
+  const name = path.replace(/^site:/, "").split("/").map(encodeURIComponent).join("/");
+  const root = path.startsWith("site:") ? "/character/v2" : `${supabaseUrl}/storage/v1/object/public/wardrobe`;
+  return `${root}/${size}/${name}.webp`;
 }
 
+export const HAT_TYPES = ["cap", "beanie", "brim"] as const;
+export type HatType = (typeof HAT_TYPES)[number];
+export const HAT_LABEL: Record<HatType, string> = { cap: "Cap", beanie: "Beanie", brim: "Wide brim" };
+export const EXPRESSIONS = ["neutral", "focused", "sad"] as const;
+
+/** One picture. Each list says what it goes with; an empty list goes with everything. */
 export type ArtRow = {
-  item_id: number;
-  build: string;
-  gender: string;
+  /** Null = drawn on every hunter it fits (brows, the racket hand, women's hair under hats). */
+  item_id: number | null;
   layer: string;
-  variant: string;
-  part: string;
-  tone: string;
+  gender: string;
+  heads: string[];
+  skins: string[];
+  expressions: string[];
+  hair_colours: string[];
+  eye_colours: string[];
+  /** Worn with: "none", "cap", "beanie", "brim". */
+  hats: string[];
   path: string;
-  opacity: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 };
 
-/**
- * Picks the art to draw for a set of items, back to front: the file made for the body's build and gender when
- * there is one (then build only, then gender only, then one-size), the skin tone's coloured version when one
- * exists, the expression's variant when there is one, tucked hair under a hat.
- */
-export function pickLayers(
-  art: ArtRow[],
-  opts: { build: string; gender?: string; tone: string; expression?: string; hat?: boolean },
-): ArtRow[] {
-  const expression = opts.expression ?? "neutral";
-  const gender = opts.gender ?? "any";
-  const byKey = new Map<string, ArtRow[]>();
-  for (const a of art) {
-    if (a.build !== "any" && a.build !== opts.build) continue;
-    const g = a.gender ?? "any";
-    if (g !== "any" && g !== gender) continue;
-    const k = `${a.item_id}:${a.layer}`;
-    byKey.set(k, [...(byKey.get(k) ?? []), a]);
-  }
-  const out: ArtRow[] = [];
-  for (const rows of byKey.values()) {
-    const wantVariant =
-      rows[0].layer === "hairf" || rows[0].layer === "hairb"
-        ? opts.hat && rows.some((r) => r.variant === "under_hat")
-          ? "under_hat"
-          : ""
-        : rows.some((r) => r.variant === expression)
-          ? expression
-          : rows.some((r) => r.variant === "neutral")
-            ? "neutral"
-            : "";
-    const v = rows.filter((r) => r.variant === wantVariant);
-    if (!v.length) continue;
-    const score = (r: ArtRow) => (r.build === opts.build ? 2 : 0) + ((r.gender ?? "any") === gender ? 1 : 0);
-    const best = Math.max(...v.map(score));
-    const fit = v.filter((r) => score(r) === best);
-    const toned = fit.filter((r) => r.tone === opts.tone);
-    const pick = toned.length ? toned : fit.filter((r) => r.tone === "");
-    out.push(...(pick.length ? pick : fit.slice(0, 1)));
-  }
-  const partOrder = ["fill", "flat", "shade", "line"];
-  return out.sort(
-    (a, b) =>
-      LAYERS.indexOf(a.layer as Layer) - LAYERS.indexOf(b.layer as Layer) ||
-      partOrder.indexOf(a.part) - partOrder.indexOf(b.part),
+/** The lists on a picture, in the order staff see them. */
+export const ART_TAGS = ["heads", "skins", "expressions", "hair_colours", "eye_colours", "hats"] as const;
+export type ArtTag = (typeof ART_TAGS)[number];
+export const TAG_LABEL: Record<ArtTag, string> = {
+  heads: "Heads",
+  skins: "Skins",
+  expressions: "Faces",
+  hair_colours: "Hair colours",
+  eye_colours: "Eye colours",
+  hats: "Worn with",
+};
+
+export type Traits = {
+  gender: string;
+  head: string;
+  skin: string;
+  expression: string;
+  hair_colour: string;
+  eye_colour: string;
+  hat: HatType | null;
+  long_sleeves: boolean;
+};
+
+const goes = (list: string[], value: string) => !list.length || list.includes(value);
+
+function matches(a: Omit<ArtRow, "path" | "x" | "y" | "w" | "h">, t: Traits): boolean {
+  return (
+    (a.gender === "any" || a.gender === t.gender) &&
+    goes(a.heads, t.head) &&
+    goes(a.skins, t.skin) &&
+    goes(a.expressions, t.expression) &&
+    goes(a.hair_colours, t.hair_colour) &&
+    goes(a.eye_colours, t.eye_colour) &&
+    goes(a.hats, t.hat ?? "none") &&
+    !(a.layer === "wrist" && t.long_sleeves)
   );
 }
 
-/** The four bodies (Sam, 18 Dec): every item needs art for each body its gender fits (unisex = all four). */
-export const BODIES = [
-  { build: "athletic", gender: "female" },
-  { build: "broad", gender: "female" },
-  { build: "athletic", gender: "male" },
-  { build: "broad", gender: "male" },
-] as const;
-
-/** Bodies an item fits that have no art for it yet, e.g. ["broad male"]. Empty = ready to go live. */
-export function missingBodies(
-  item: { slot: string; gender: string | null },
-  art: Pick<ArtRow, "build" | "gender">[],
-): string[] {
-  if (item.slot === "body") return art.length ? [] : ["its body"];
-  return BODIES.filter((b) => !item.gender || item.gender === b.gender)
-    .filter(
-      (b) =>
-        !art.some(
-          (a) =>
-            (a.build === "any" || a.build === b.build) &&
-            ((a.gender ?? "any") === "any" || a.gender === b.gender),
-        ),
-    )
-    .map((b) => `${b.build} ${b.gender}`);
+/** The pictures for a look, back to front: everything belonging to what's worn that matches the hunter. */
+export function pickLayers<T extends ArtRow>(art: T[], ids: Set<number>, t: Traits): T[] {
+  return art
+    .filter((a) => (a.item_id == null || ids.has(a.item_id)) && matches(a, t))
+    .sort((a, b) => LAYERS.indexOf(a.layer as Layer) - LAYERS.indexOf(b.layer as Layer));
 }
 
-/** Which colour tints a white "fill" file on this layer. */
-export function tintFor(layer: string): "skin" | "hair" | "eye" | null {
-  if (["body", "hand", "nose"].includes(layer)) return "skin";
-  if (["hairf", "hairb", "beard", "brow"].includes(layer)) return "hair";
-  if (layer === "eye") return "eye";
-  return null;
+/** The layer every item in a slot must have a picture on, whoever wears it. */
+const MAIN_LAYER: Record<Slot, Layer> = {
+  body: "body",
+  beard: "beard",
+  hair: "hairf",
+  top: "top",
+  bottoms: "btm",
+  socks: "sock",
+  shoes: "shoe",
+  headwear: "head",
+  glasses: "glas",
+  wrist: "wrist",
+  racket: "rack",
+};
+
+/** Everything a hunter can be, from the live heads and colours. */
+export type Choices = { heads: string[]; skins: string[]; hair_colours: string[]; eye_colours: string[] };
+
+/**
+ * What an item can't be drawn for yet, in words. Empty = ready to go live. It tries the item on every kind of
+ * hunter that can wear it. Women's hair is only checked without a hat, because they share one style under hats.
+ */
+export function missingArt(
+  item: { slot: string; gender: string | null; head?: string | null; covers_hair?: boolean },
+  art: Omit<ArtRow, "path" | "x" | "y" | "w" | "h">[],
+  all: Choices,
+): string[] {
+  const main = MAIN_LAYER[item.slot as Slot];
+  const rows = art.filter((a) => a.layer === main);
+  if (!rows.length) return [`the ${main} layer`];
+  const out: string[] = [];
+  // Only lists the pictures use can leave a gap, so the rest need no checking.
+  const values = (tag: ArtTag, list: readonly string[]) => (rows.some((r) => r[tag].length) ? list : list.slice(0, 1));
+  for (const gender of item.gender ? [item.gender] : ["female", "male"]) {
+    const hats = item.slot !== "hair" || item.covers_hair || gender === "female" ? ["none"] : ["none", ...HAT_TYPES];
+    for (const head of item.slot === "body" ? [item.head ?? ""] : values("heads", all.heads))
+      for (const skin of values("skins", all.skins))
+        for (const expression of values("expressions", EXPRESSIONS))
+          for (const hair_colour of values("hair_colours", all.hair_colours))
+            for (const eye_colour of values("eye_colours", all.eye_colours))
+              for (const hat of values("hats", hats)) {
+                const t: Traits = { gender, head, skin, expression, hair_colour, eye_colour, hat: hat === "none" ? null : (hat as HatType), long_sleeves: false };
+                if (rows.some((r) => matches(r, t))) continue;
+                const what = [
+                  gender,
+                  rows.some((r) => r.heads.length) && `${head} head`,
+                  rows.some((r) => r.skins.length) && `${skin} skin`,
+                  rows.some((r) => r.expressions.length) && `${expression} face`,
+                  rows.some((r) => r.hair_colours.length) && `${hair_colour} hair`,
+                  hat !== "none" && `under a ${hat}`,
+                ];
+                out.push(what.filter(Boolean).join(", "));
+              }
+  }
+  return out;
 }

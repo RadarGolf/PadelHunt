@@ -1,19 +1,18 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import type { HostInstance } from "react-native";
 import { BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useAuth } from "@/lib/auth";
 import { defaultLook, getWardrobe, saveLook, startersFor, type Look, type Wardrobe } from "@/lib/character";
 import { getProfile, useLoad } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
-import { saveLookWithPictures } from "@/lib/save-look";
 import { clearPendingScan, collect, pendingScan } from "@/lib/scanflow";
 import { supabase } from "@/lib/supabase";
-import { CHAR_RATIO, Character } from "@/ui/Character";
+import { CHAR_RATIO, Character, CharacterHead } from "@/ui/Character";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Blaze, Glass } from "@/ui/light";
 import { fade, rise } from "@/ui/motion";
+import { Portraits, type PortraitsHandle } from "@/ui/Portraits";
 import { noWidow } from "@/ui/quest";
 import { useStage } from "@/ui/stage";
 import { Steps } from "@/ui/Steps";
@@ -53,8 +52,7 @@ function Maker({ w, uid, named }: { w: Wardrobe; uid: string; named: boolean }) 
   const [naming, setNaming] = useState(named);
   const [busy, setBusy] = useState<"save" | "more" | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const fullRef = useRef<HostInstance>(null);
-  const headRef = useRef<HostInstance>(null);
+  const pictures = useRef<PortraitsHandle>(null);
   useEffect(() => {
     if (!naming) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -78,7 +76,8 @@ function Maker({ w, uid, named }: { w: Wardrobe; uid: string; named: boolean }) 
         await saveLook(look);
         router.push({ pathname: "/character", params: { walk: "1" } });
       } else {
-        await saveLookWithPictures(uid, look, fullRef, headRef);
+        await saveLook(look);
+        await pictures.current?.save(uid);
         tap("success");
         setNaming(true);
       }
@@ -91,15 +90,10 @@ function Maker({ w, uid, named }: { w: Wardrobe; uid: string; named: boolean }) 
 
   return (
     <View style={{ flex: 1 }}>
-      {/* Drawn behind the light, only so the head picture friends see can be taken from it. */}
-      <View ref={headRef} collapsable={false} style={s.icon}>
-        <Character wardrobe={w} look={look} width={64} crop="head" />
-      </View>
+      <Portraits ref={pictures} wardrobe={w} look={look} />
       <Blaze />
       <Animated.View entering={fade(0, 600)} style={{ position: "absolute", top: st.y(100), left: st.W / 2 - width / 2 }}>
-        <View ref={fullRef} collapsable={false}>
-          <Character wardrobe={w} look={look} width={width} />
-        </View>
+        <Character wardrobe={w} look={look} width={width} />
       </Animated.View>
       <View style={[s.foot, { bottom: st.base }]}>
         <Animated.View entering={rise(120)} style={{ alignItems: "center", marginBottom: 22 }}>
@@ -126,7 +120,7 @@ function Maker({ w, uid, named }: { w: Wardrobe; uid: string; named: boolean }) 
                 style={[s.ring, on && { borderColor: colors.white }]}
               >
                 <View style={[s.head, !on && { opacity: 0.7 }]}>
-                  <Character wardrobe={w} look={x.look} width={54} crop="head" />
+                  <CharacterHead wardrobe={w} look={x.look} width={54} />
                 </View>
               </Pressable>
             );
@@ -191,7 +185,7 @@ function PickName({ w, look, uid }: { w: Wardrobe; look: Look; uid: string }) {
       <Blaze low />
       <View style={{ flex: 1, paddingTop: st.top + 66, paddingHorizontal: 18, alignItems: "center" }}>
         <Animated.View entering={fade(0, 500)} style={{ width: size, height: size, borderRadius: size / 2, overflow: "hidden", backgroundColor: "#3A190C" }}>
-          <Character wardrobe={w} look={look} width={size} crop="head" />
+          <CharacterHead wardrobe={w} look={look} width={size} />
         </Animated.View>
         <Animated.View entering={rise(80)} style={{ alignSelf: "stretch", marginTop: 18 }}>
           <Txt v="display" accessibilityRole="header" style={{ textAlign: "center" }}>
@@ -226,7 +220,6 @@ function PickName({ w, look, uid }: { w: Wardrobe; look: Look; uid: string }) {
 }
 
 const s = StyleSheet.create({
-  icon: { position: "absolute", left: 0, top: 120, width: 64, height: 64, borderRadius: 32, overflow: "hidden", backgroundColor: colors.panel2 },
   foot: { position: "absolute", left: 18, right: 18 },
   looks: { flexDirection: "row", justifyContent: "center", gap: 10, marginBottom: 24 },
   ring: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: "transparent", alignItems: "center", justifyContent: "center" },

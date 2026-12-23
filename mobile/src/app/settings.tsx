@@ -9,7 +9,7 @@ import { getCrownPushes, getPro, getProfile, setCrownPushes, useLoad, type ProSt
 import { setPrefs } from "@/lib/prefs";
 import { disablePush, enablePush, pushStatus } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
-import { Character } from "@/ui/Character";
+import { CharacterHead } from "@/ui/Character";
 import { BackButton, ChevronRight } from "@/ui/club";
 import { useTopRoom } from "@/ui/club-page";
 import { Button, Txt, tap } from "@/ui/kit";
@@ -99,7 +99,7 @@ export default function Settings() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }}>
         {session ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 24 }}>
-            <View style={s.face}>{w && look ? <Character wardrobe={w} look={look} width={76} crop="head" /> : null}</View>
+            <View style={s.face}>{w && look ? <CharacterHead wardrobe={w} look={look} width={76} /> : null}</View>
             <View style={{ flex: 1 }}>
               <Txt v="title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
                 {p?.handle ? `@${p.handle}` : p ? "No username yet" : " "}

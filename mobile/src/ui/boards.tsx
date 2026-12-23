@@ -6,6 +6,7 @@ import { cascade, rise } from "@/ui/motion";
 import { LinearGradient } from "expo-linear-gradient";
 import { dayLabel, getFigures, useLoad, type Board, type BoardMetric, type BoardRow, type CrownBoard, type FeedItem, type Figure, type Friend } from "@/lib/data";
 import { getHeads } from "@/lib/character";
+import { iconPath } from "@/lib/pictures";
 import { stripWords } from "@/lib/board-words";
 import { openHunter } from "@/lib/hunter";
 import { CrownIcon, FriendsIcon } from "@/ui/icons";
@@ -52,7 +53,7 @@ export function RankRow({
       <Txt style={[s.rank, me && { color: colors.white }]}>{rank}</Txt>
       <View style={s.avatar}>
         {head ? (
-          <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+          <Image source={{ uri: iconPath(head) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
         ) : (
           <Txt style={{ fontFamily: fonts.display, fontSize: 16 }}>
             {handle.slice(0, 1).toUpperCase()}
@@ -87,8 +88,8 @@ export function useHeads(handles: string[]) {
   return heads;
 }
 
-/** Hunter pictures are 576 × 1024. */
-const ART = 576 / 1024;
+/** The shape of a hunter's picture. */
+const ART = 1530 / 2720;
 const STEPS = [
   { at: 1, step: 78, tall: 172 },
   { at: 0, step: 118, tall: 206 },
@@ -227,7 +228,7 @@ export function BoardStrip({ board }: { board: Board }) {
       <LinearGradient colors={["#C10801", "#CC4400"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
       {head ? (
         <View style={s.avatar}>
-          <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+          <Image source={{ uri: iconPath(head) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
         </View>
       ) : null}
       <View style={{ flex: 1 }}>
@@ -272,7 +273,7 @@ export function CrewRow({ mates, waiting, latest }: { mates: Friend[]; waiting: 
           {faces.map((h, i) => (
             <View key={h} style={[s.avatar, s.face, i > 0 && { marginLeft: -16 }]}>
               {heads.get(h) ? (
-                <Image source={{ uri: heads.get(h) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+                <Image source={{ uri: iconPath(heads.get(h)!) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
               ) : (
                 <Txt style={{ fontFamily: fonts.display, fontSize: 16 }}>{h.slice(0, 1).toUpperCase()}</Txt>
               )}
@@ -317,7 +318,7 @@ export function FeedList({ items }: { items: FeedItem[] }) {
             <Panel style={s.feedRow}>
               <Pressable style={s.avatar} onPress={() => openHunter(it.handle)} accessibilityRole="button" accessibilityLabel={`@${it.handle}'s profile`} hitSlop={6}>
                 {heads.get(it.handle) ? (
-                  <Image source={{ uri: heads.get(it.handle) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+                  <Image source={{ uri: iconPath(heads.get(it.handle)!) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
                 ) : (
                   <Txt style={{ fontFamily: fonts.display, fontSize: 16 }}>
                     {it.handle.slice(0, 1).toUpperCase()}

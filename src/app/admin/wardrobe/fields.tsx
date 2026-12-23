@@ -1,4 +1,4 @@
-import { RARITIES, SLOTS, SLOT_LABEL } from "@/lib/wardrobe";
+import { HAT_LABEL, HAT_TYPES, RARITIES, SLOTS, SLOT_LABEL } from "@/lib/wardrobe";
 
 export const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2 text-sm";
 export const select = `${input} bg-ink-900`;
@@ -10,8 +10,11 @@ export type ItemValues = {
   name?: string;
   description?: string | null;
   slot?: string;
-  build?: string | null;
   gender?: string | null;
+  head?: string | null;
+  hat_type?: string | null;
+  long_sleeves?: boolean;
+  covers_hair?: boolean;
   source?: string;
   rarity?: string;
   price_coins?: number | null;
@@ -69,14 +72,22 @@ export function ItemFields({ item = {} }: { item?: ItemValues }) {
         <input name="price_coins" type="number" min={1} defaultValue={item.price_coins ?? ""} className={input} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Body build (body items only)
-        <select name="build" defaultValue={item.build ?? "athletic"} className={select}>
-          <option value="athletic">Athletic</option>
-          <option value="broad">Broad</option>
+        Head code (heads only, for staff: players never see it)
+        <input name="head" defaultValue={item.head ?? ""} maxLength={30} pattern="[a-z0-9\-]{2,30}" className={input} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Kind of hat (headwear only: picks the hair under it)
+        <select name="hat_type" defaultValue={item.hat_type ?? ""} className={select}>
+          <option value="">Not a hat</option>
+          {HAT_TYPES.map((h) => (
+            <option key={h} value={h}>
+              {HAT_LABEL[h]}
+            </option>
+          ))}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Gender (only if it&apos;s made for one; bodies must pick)
+        Gender (only if it&apos;s made for one; heads must pick)
         <select name="gender" defaultValue={item.gender ?? ""} className={select}>
           <option value="">Fits everyone</option>
           <option value="female">Female only</option>
@@ -106,6 +117,14 @@ export function ItemFields({ item = {} }: { item?: ItemValues }) {
       <label className="flex items-center gap-2 self-end text-sm">
         <input name="limited" type="checkbox" defaultChecked={item.limited} />
         Limited edition (shows in the Limited tab)
+      </label>
+      <label className="flex items-center gap-2 self-end text-sm">
+        <input name="long_sleeves" type="checkbox" defaultChecked={item.long_sleeves} />
+        Long sleeves (tops: hides whatever is on the wrist)
+      </label>
+      <label className="flex items-center gap-2 self-end text-sm">
+        <input name="covers_hair" type="checkbox" defaultChecked={item.covers_hair} />
+        Covers the hair (a hijab: no hat goes with it)
       </label>
     </div>
   );

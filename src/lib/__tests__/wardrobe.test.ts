@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coinsToPence, itemSlug, missingBodies, packPence, pickLayers, pounds, titleCase, type ArtRow } from "../wardrobe";
+import { artUrl, coinsToPence, itemSlug, missingArt, packPence, pickLayers, pounds, titleCase, type ArtRow, type Traits } from "../wardrobe";
 
 describe("titleCase", () => {
   it("capitalises every word", () => {
@@ -29,47 +29,49 @@ describe("coin prices", () => {
   });
 });
 
+const row = (r: Partial<ArtRow>): ArtRow => ({
+  item_id: 1, layer: "top", gender: "any", heads: [], skins: [], expressions: [], hair_colours: [], eye_colours: [], hats: [],
+  path: "x", x: 0, y: 0, w: 1, h: 1, ...r,
+});
+const her: Traits = { gender: "female", head: "round", skin: "brown", expression: "neutral", hair_colour: "black", eye_colour: "blue", hat: null, long_sleeves: false };
+
 describe("pickLayers", () => {
-  const row = (r: Partial<ArtRow>): ArtRow => ({ item_id: 1, build: "any", gender: "any", layer: "top", variant: "", part: "flat", tone: "", path: "x", opacity: 1, ...r });
-  it("orders back to front and picks the skin tone", () => {
-    const art = [
-      row({ item_id: 2, layer: "glas", path: "glas" }),
-      row({ item_id: 1, layer: "body", build: "athletic", tone: "sand", path: "body-sand" }),
-      row({ item_id: 1, layer: "body", build: "athletic", tone: "ebony", path: "body-ebony" }),
-      row({ item_id: 3, layer: "hairb", path: "back" }),
-    ];
-    expect(pickLayers(art, { build: "athletic", tone: "ebony" }).map((a) => a.path)).toEqual(["back", "body-ebony", "glas"]);
+  const paths = (art: ArtRow[], ids: number[], t: Partial<Traits> = {}) => pickLayers(art, new Set(ids), { ...her, ...t }).map((a) => a.path);
+  it("orders back to front, with what belongs to everyone", () => {
+    const art = [row({ path: "top" }), row({ item_id: null, layer: "hand", path: "hand" }), row({ item_id: 2, layer: "headb", path: "brim" }), row({ item_id: 9, path: "not worn" })];
+    expect(paths(art, [1, 2])).toEqual(["brim", "hand", "top"]);
   });
-  it("skips the other build and uses tucked hair under a hat", () => {
-    const art = [
-      row({ item_id: 4, layer: "top", build: "broad", path: "broad-top" }),
-      row({ item_id: 5, layer: "hairf", path: "hair" }),
-      row({ item_id: 5, layer: "hairf", variant: "under_hat", path: "tucked" }),
-    ];
-    expect(pickLayers(art, { build: "athletic", tone: "", hat: true }).map((a) => a.path)).toEqual(["tucked"]);
-    expect(pickLayers(art, { build: "athletic", tone: "" }).map((a) => a.path)).toEqual(["hair"]);
+  it("matches every list on a picture", () => {
+    const art = [row({ skins: ["brown"], path: "a" }), row({ skins: ["white"], path: "b" }), row({ heads: ["thin", "round"], path: "c" }), row({ gender: "male", path: "d" })];
+    expect(paths(art, [1])).toEqual(["a", "c"]);
   });
-  it("uses the expression's face part when there is one", () => {
-    const art = [row({ layer: "mouth", variant: "neutral", path: "n" }), row({ layer: "mouth", variant: "happy", path: "h" })];
-    expect(pickLayers(art, { build: "athletic", tone: "", expression: "happy" }).map((a) => a.path)).toEqual(["h"]);
-    expect(pickLayers(art, { build: "athletic", tone: "", expression: "shocked" }).map((a) => a.path)).toEqual(["n"]);
+  it("swaps hair under a hat and hides the wrist under long sleeves", () => {
+    const art = [row({ layer: "hairf", hats: ["none"], path: "loose" }), row({ layer: "hairf", hats: ["cap"], path: "flat" }), row({ layer: "wrist", path: "band" })];
+    expect(paths(art, [1])).toEqual(["band", "loose"]);
+    expect(paths(art, [1], { hat: "cap", long_sleeves: true })).toEqual(["flat"]);
+  });
+  it("finds the right address for each size", () => {
+    expect(artUrl("site:top_tee.ab12", "https://db")).toBe("/character/v2/s/top_tee.ab12.webp");
+    expect(artUrl("top-tee/top-1", "https://db", "m")).toBe("https://db/storage/v1/object/public/wardrobe/m/top-tee/top-1.webp");
   });
 });
 
-describe("build and gender", () => {
-  const row = (r: Partial<ArtRow>): ArtRow => ({ item_id: 1, build: "any", gender: "any", layer: "top", variant: "", part: "flat", tone: "", path: "x", opacity: 1, ...r });
-  it("picks the file for the body's build and gender", () => {
-    const art = [row({ build: "broad", gender: "male", path: "bm" }), row({ build: "broad", gender: "female", path: "bf" }), row({ path: "one" })];
-    expect(pickLayers(art, { build: "broad", gender: "female", tone: "" }).map((a) => a.path)).toEqual(["bf"]);
-    expect(pickLayers(art, { build: "athletic", gender: "male", tone: "" }).map((a) => a.path)).toEqual(["one"]);
+describe("missingArt", () => {
+  const all = { heads: ["round", "thin"], skins: ["white", "black"], hair_colours: ["brown", "grey"], eye_colours: ["blue"] };
+  it("asks for both genders unless it's made for one", () => {
+    const tee = { slot: "top", gender: null };
+    expect(missingArt(tee, [], all)).toEqual(["the top layer"]);
+    expect(missingArt(tee, [row({ gender: "female" })], all)).toEqual(["male"]);
+    expect(missingArt({ slot: "top", gender: "female" }, [row({ gender: "female" })], all)).toEqual([]);
+    expect(missingArt({ slot: "glasses", gender: null }, [row({ layer: "glas" })], all)).toEqual([]);
   });
-  it("puts the top over the hand and the nose over the beard", () => {
-    const art = [row({ item_id: 1, layer: "top" }), row({ item_id: 2, layer: "hand" }), row({ item_id: 3, layer: "nose" }), row({ item_id: 4, layer: "beard" })];
-    expect(pickLayers(art, { build: "athletic", tone: "" }).map((a) => a.layer)).toEqual(["hand", "top", "beard", "nose"]);
+  it("finds the gaps in lists the pictures use", () => {
+    const beard = [row({ layer: "beard", heads: ["round"], hair_colours: ["brown", "grey"] }), row({ layer: "beard", heads: ["thin"], hair_colours: ["grey"] })];
+    expect(missingArt({ slot: "beard", gender: "male" }, beard, all)).toEqual(["male, thin head, brown hair"]);
   });
-  it("says which bodies still need art", () => {
-    expect(missingBodies({ slot: "top", gender: null }, [{ build: "athletic", gender: "any" }])).toEqual(["broad female", "broad male"]);
-    expect(missingBodies({ slot: "hair", gender: "male" }, [{ build: "any", gender: "male" }])).toEqual([]);
-    expect(missingBodies({ slot: "glasses", gender: null }, [{ build: "any", gender: "any" }])).toEqual([]);
+  it("needs men's hair under every kind of hat, and women's only without one", () => {
+    const hair = [row({ layer: "hairf", hats: ["none"] })];
+    expect(missingArt({ slot: "hair", gender: "male" }, hair, all)).toHaveLength(3);
+    expect(missingArt({ slot: "hair", gender: "female" }, hair, all)).toEqual([]);
   });
 });

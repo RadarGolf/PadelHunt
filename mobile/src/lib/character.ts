@@ -1,34 +1,29 @@
 import { env } from "./env";
 import { supabase } from "./supabase";
-import { STAND_IN_ART } from "./character-art";
-import { pickLayers, type Art } from "./layers";
+import { iconPath } from "./pictures";
+import { CANVAS, pickLayers, sizeFor, type Art, type HatType } from "./layers";
 
-export { LAYERS, type Art } from "./layers";
+export { CANVAS, LAYERS, type Art } from "./layers";
 
-/** Expressions every face part and beard is drawn in (the mouth follows the expression). */
+/** The three faces every head is drawn with. */
 export const EXPRESSIONS = [
   { key: "neutral", label: "Calm" },
-  { key: "happy", label: "Happy" },
-  { key: "cheeky", label: "Cheeky" },
   { key: "focused", label: "Focused" },
-  { key: "celebrating", label: "Winning" },
-  { key: "shocked", label: "Shocked" },
+  { key: "sad", label: "Gutted" },
 ] as const;
 
 /**
  * The hunter's character: items, art layers, looks and the coin Shop.
  * The drawing rules match src/lib/wardrobe.ts on the web (Admin previews); keep the two in step.
- * Today's art is the approved Flora kit bundled in the app ("app:" paths). Finished art is uploaded in
- * Admin > Wardrobe and loads from the wardrobe bucket with no app update.
+ * The art loads from the website ("site:" paths) or, for pieces uploaded in Admin > Wardrobe, from the
+ * wardrobe bucket, so new pieces need no app update.
  */
 
 export type Slot =
-  | "body" | "eyes" | "brows" | "nose" | "mouth" | "mark" | "beard" | "hair"
-  | "top" | "bottoms" | "socks" | "shoes" | "headwear" | "glasses" | "wrist" | "racket";
+  | "body" | "beard" | "hair" | "top" | "bottoms" | "socks" | "shoes" | "headwear" | "glasses" | "wrist" | "racket";
 
 export const SLOT_LABEL: Record<Slot, string> = {
-  body: "Body", eyes: "Eyes", brows: "Brows", nose: "Nose", mouth: "Mouth", mark: "Face Mark",
-  beard: "Facial Hair", hair: "Hair", top: "Tops", bottoms: "Bottoms", socks: "Socks", shoes: "Shoes",
+  body: "Head", beard: "Facial Hair", hair: "Hair", top: "Tops", bottoms: "Bottoms", socks: "Socks", shoes: "Shoes",
   headwear: "Headwear", glasses: "Glasses", wrist: "Wrist", racket: "Rackets",
 };
 
@@ -38,12 +33,10 @@ export const SLOT_LABEL: Record<Slot, string> = {
  */
 export type StudioTab = { key: string; label: string; slots: Slot[]; near?: boolean; colour?: Colour["kind"] };
 export const TABS: StudioTab[] = [
+  { key: "head", label: "Head", slots: ["body"], near: true, colour: "skin" },
   { key: "hair", label: "Hair", slots: ["hair"], near: true, colour: "hair" },
-  { key: "mood", label: "Face", slots: [], near: true },
-  { key: "eyes", label: "Eyes", slots: ["eyes", "brows"], near: true, colour: "eye" },
-  { key: "nose", label: "Nose and freckles", slots: ["nose", "mark"], near: true },
+  { key: "mood", label: "Face", slots: [], near: true, colour: "eye" },
   { key: "beard", label: "Beard", slots: ["beard"], near: true },
-  { key: "body", label: "Body", slots: ["body"], colour: "skin" },
   { key: "tops", label: "Tops", slots: ["top"] },
   { key: "bottoms", label: "Bottoms", slots: ["bottoms"] },
   { key: "shoes", label: "Shoes", slots: ["shoes", "socks"] },
@@ -53,7 +46,7 @@ export const TABS: StudioTab[] = [
 ];
 
 /** Slots a player can leave empty. Everything else always has something on. */
-export const OPTIONAL: Slot[] = ["mark", "beard", "headwear", "glasses", "wrist"];
+export const OPTIONAL: Slot[] = ["beard", "headwear", "glasses", "wrist"];
 
 export type Rarity = "common" | "rare" | "epic" | "legendary";
 
@@ -63,9 +56,16 @@ export type Item = {
   name: string;
   description: string | null;
   slot: Slot;
-  build: string | null;
-  /** Set only on items made for one gender (and on bodies). */
+  /** Set only on items made for one gender (and on heads). */
   gender: "female" | "male" | null;
+  /** Which face art a head uses. Never shown to players: heads have no names (Sam, 23 Dec). */
+  head: string | null;
+  /** Which hair goes under a hat. */
+  hat: HatType | null;
+  /** Hides whatever is on the wrist. */
+  longSleeves: boolean;
+  /** Covers all the hair, so no hat goes with it. */
+  coversHair: boolean;
   source: "starter" | "shop" | "prize";
   rarity: Rarity;
   price: number | null;
@@ -109,8 +109,11 @@ const toItem = (r: Record<string, unknown>): Item => ({
   name: r.name as string,
   description: (r.description as string | null) ?? null,
   slot: r.slot as Slot,
-  build: (r.build as string | null) ?? null,
   gender: (r.gender as Item["gender"]) ?? null,
+  head: (r.head as string | null) ?? null,
+  hat: (r.hat_type as HatType | null) ?? null,
+  longSleeves: Boolean(r.long_sleeves),
+  coversHair: Boolean(r.covers_hair),
   source: r.source as Item["source"],
   rarity: r.rarity as Rarity,
   price: (r.price_coins as number | null) ?? null,
@@ -130,8 +133,8 @@ const toLook = (j: Record<string, unknown>): Look => ({
 /** Everything the studio needs in one go. A signed-out visitor gets the free kit and no look. */
 export async function getWardrobe(userId: string | null): Promise<Wardrobe> {
   const [items, art, colours, starters, mine, look, wish, details] = await Promise.all([
-    supabase.from("items").select("id, slug, name, description, slot, build, gender, source, rarity, price_coins, brand, limited").eq("active", true).order("sort"),
-    supabase.from("item_art").select("item_id, build, gender, layer, variant, part, tone, path, opacity"),
+    supabase.from("items").select("id, slug, name, description, slot, gender, head, hat_type, long_sleeves, covers_hair, source, rarity, price_coins, brand, limited").eq("active", true).order("sort"),
+    supabase.rpc("character_art"),
     supabase.from("character_colours").select("kind, code, name, hex").eq("active", true).order("sort"),
     supabase.from("starter_looks").select("name, look").eq("active", true).order("sort"),
     userId ? supabase.from("player_items").select("item_id").eq("user_id", userId) : Promise.resolve({ data: [], error: null }),
@@ -150,7 +153,7 @@ export async function getWardrobe(userId: string | null): Promise<Wardrobe> {
   return {
     items: list,
     byId: new Map(list.map((i) => [i.id, i])),
-    art: (must(art) ?? []) as Art[],
+    art: (must(art) ?? []) as unknown as Art[],
     colours: (must(colours) ?? []) as Colour[],
     owned,
     wishlist: new Set(((must(wish) ?? []) as { item_id: number }[]).map((r) => r.item_id)),
@@ -184,15 +187,18 @@ export async function saveLook(look: Look): Promise<void> {
   if (error) throw new Error(error.message.includes("own") ? "You don't own one of those items yet." : "Couldn't save your look. Try again.");
 }
 
-/** Uploads the full-body and head pictures (PNG data from view-shot) into the player's own folder. */
-export async function saveLookPictures(userId: string, full: ArrayBuffer, head: ArrayBuffer): Promise<void> {
+/** The pictures friends see, as WebP: the whole hunter, their face, and the same face small for lists. */
+export type LookPictures = { full: ArrayBuffer; face: ArrayBuffer; icon: ArrayBuffer };
+
+/** Uploads them into the player's own folder. */
+export async function saveLookPictures(userId: string, p: LookPictures): Promise<void> {
   const stamp = Date.now();
-  const fullPath = `${userId}/look-${stamp}.png`;
-  const headPath = `${userId}/head-${stamp}.png`;
-  const a = await supabase.storage.from("avatars").upload(fullPath, full, { contentType: "image/png" });
-  const b = await supabase.storage.from("avatars").upload(headPath, head, { contentType: "image/png" });
-  if (a.error || b.error) throw new Error("Couldn't save your picture.");
-  const { error } = await supabase.rpc("set_look_pictures", { full_path: fullPath, head: headPath });
+  const full = `${userId}/look-${stamp}.webp`;
+  const face = `${userId}/head-${stamp}.webp`;
+  const files: [string, ArrayBuffer][] = [[full, p.full], [face, p.face], [iconPath(face), p.icon]];
+  const up = await Promise.all(files.map(([path, body]) => supabase.storage.from("avatars").upload(path, body, { contentType: "image/webp", cacheControl: "31536000" })));
+  if (up.some((r) => r.error)) throw new Error("Couldn't save your picture.");
+  const { error } = await supabase.rpc("set_look_pictures", { full_path: full, head: face });
   if (error) throw new Error("Couldn't save your picture.");
 }
 
@@ -217,53 +223,73 @@ export async function setWish(itemId: number, on: boolean, userId: string): Prom
 
 /* ---------- drawing ---------- */
 
-/** What to draw for a look: image sources plus a tint for white "fill" parts. */
-export function layersFor(w: Pick<Wardrobe, "art" | "byId" | "colours">, look: Look, only?: number) {
-  const body = w.byId.get(look.body);
-  // `only` draws one item on its own (Shop cards), in the look's colours and build.
-  const ids = only != null ? new Set([only]) : new Set<number>([look.body, ...Object.values(look.worn).filter((v): v is number => typeof v === "number")]);
-  const colour = (kind: Colour["kind"], code: string) => w.colours.find((c) => c.kind === kind && c.code === code)?.hex;
-  const skin = colour("skin", look.skin);
-  const hair = colour("hair", look.hair_colour);
-  const eye = colour("eye", look.eye_colour);
-  return pickLayers(w.art, ids, { build: body?.build ?? "athletic", gender: body?.gender ?? "any", tone: look.skin, expression: look.expression, hat: Boolean(look.worn.headwear) })
-    .map((a) => {
-      const source = a.path.startsWith("app:")
-        ? STAND_IN_ART[a.path.slice(4)]
-        : { uri: `${env.supabaseUrl}/storage/v1/object/public/wardrobe/${a.path.split("/").map(encodeURIComponent).join("/")}` };
-      let tint: string | undefined;
-      if (a.part === "fill") {
-        if (["body", "hand", "nose"].includes(a.layer)) tint = skin;
-        else if (["hairf", "hairb", "beard", "brow"].includes(a.layer)) tint = hair;
-        else if (a.layer === "eye") tint = eye;
-      }
-      return { key: `${a.item_id}-${a.layer}-${a.part}`, source, tint, opacity: a.opacity ?? 1 };
-    })
-    .filter((l) => l.source != null);
-}
+const artRoot = (path: string) => (path.startsWith("site:") ? `${env.siteUrl}/character/v2` : `${env.supabaseUrl}/storage/v1/object/public/wardrobe`);
+/** One picture's address, in the size to load. */
+export const artUri = (path: string, size: "s" | "m" | "l") =>
+  `${artRoot(path)}/${size}/${path.replace(/^site:/, "").split("/").map(encodeURIComponent).join("/")}.webp`;
+
+export type Layer = { key: string; uri: string; left: number; top: number; width: number; height: number };
 
 /**
- * Where each kind of item sits on the shared canvas, for showing an item on its own: centre and size as
- * fractions of the canvas width (measured from the Flora kit; the finished kit keeps the same grid).
+ * What to draw for a look, back to front, on a canvas `width` points wide. `density` is the screen's pixels
+ * per point: it picks how big a file to load. `only` draws one item on its own (Shop cards).
  */
-export const SLOT_BOX: Record<Slot, { cx: number; cy: number; size: number }> = {
-  body: { cx: 0.54, cy: 0.9, size: 1.75 },
-  eyes: { cx: 0.55, cy: 0.27, size: 0.32 },
-  brows: { cx: 0.55, cy: 0.22, size: 0.32 },
-  nose: { cx: 0.57, cy: 0.28, size: 0.22 },
-  mouth: { cx: 0.55, cy: 0.37, size: 0.22 },
-  mark: { cx: 0.55, cy: 0.3, size: 0.4 },
-  beard: { cx: 0.54, cy: 0.35, size: 0.4 },
-  hair: { cx: 0.5, cy: 0.29, size: 0.6 },
-  top: { cx: 0.5, cy: 0.73, size: 0.68 },
-  bottoms: { cx: 0.52, cy: 0.97, size: 0.5 },
-  socks: { cx: 0.52, cy: 1.53, size: 0.86 },
-  shoes: { cx: 0.53, cy: 1.64, size: 0.86 },
-  headwear: { cx: 0.56, cy: 0.23, size: 0.46 },
-  glasses: { cx: 0.52, cy: 0.33, size: 0.46 },
-  wrist: { cx: 0.24, cy: 0.88, size: 0.22 },
-  racket: { cx: 0.28, cy: 1.16, size: 0.62 },
+export function layersFor(w: Pick<Wardrobe, "art" | "byId">, look: Look, width: number, density: number, only?: number): Layer[] {
+  const body = w.byId.get(look.body);
+  const worn = (slot: Slot) => (look.worn[slot] != null ? w.byId.get(look.worn[slot]) : undefined);
+  const ids = new Set<number>([look.body, ...Object.values(look.worn).filter((v): v is number => typeof v === "number")]);
+  const solo = only != null ? w.byId.get(only) : undefined;
+  if (only != null) ids.add(only);
+  const picked = pickLayers(w.art, ids, {
+    gender: solo?.gender ?? body?.gender ?? "any",
+    head: body?.head ?? "",
+    skin: look.skin,
+    expression: look.expression,
+    hair_colour: look.hair_colour,
+    eye_colour: look.eye_colour,
+    // On its own, hair is shown without a hat and a wristband without sleeves.
+    hat: solo ? null : (worn("headwear")?.hat ?? null),
+    long_sleeves: solo ? false : (worn("top")?.longSleeves ?? false),
+  });
+  const k = width / CANVAS.w;
+  const size = sizeFor(width * density);
+  return (only != null ? picked.filter((a) => a.item_id === only) : picked).map((a) => ({
+    key: a.path,
+    uri: artUri(a.path, size),
+    left: a.x * k,
+    top: a.y * k,
+    width: a.w * k,
+    height: a.h * k,
+  }));
+}
+
+export type Box = { cx: number; cy: number; size: number };
+
+/** Where a slot's things sit: centre and size as fractions of the canvas width. */
+const SLOT_BOX: Record<Slot, Box> = {
+  body: { cx: 0.5, cy: 0.92, size: 1.62 },
+  beard: { cx: 0.5, cy: 0.44, size: 0.3 },
+  hair: { cx: 0.5, cy: 0.42, size: 0.66 },
+  top: { cx: 0.5, cy: 0.73, size: 0.66 },
+  bottoms: { cx: 0.5, cy: 1.04, size: 0.5 },
+  socks: { cx: 0.5, cy: 1.45, size: 0.6 },
+  shoes: { cx: 0.5, cy: 1.6, size: 0.58 },
+  headwear: { cx: 0.5, cy: 0.23, size: 0.44 },
+  glasses: { cx: 0.5, cy: 0.34, size: 0.3 },
+  wrist: { cx: 0.24, cy: 0.9, size: 0.26 },
+  racket: { cx: 0.18, cy: 1.22, size: 0.56 },
 };
+
+/** The square that frames one item, measured from its own pictures, so a cap and a tracksuit both fill it. */
+export function boxOf(w: Pick<Wardrobe, "art" | "byId">, look: Look, item: { id: number; slot: Slot }): Box {
+  const l = layersFor(w, look, 1, 1, item.id);
+  if (!l.length) return SLOT_BOX[item.slot];
+  const x0 = Math.min(...l.map((a) => a.left));
+  const y0 = Math.min(...l.map((a) => a.top));
+  const x1 = Math.max(...l.map((a) => a.left + a.width));
+  const y1 = Math.max(...l.map((a) => a.top + a.height));
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, size: Math.max(x1 - x0, y1 - y0) * 1.08 };
+}
 
 /** Whether an item can go on a body: items made for one gender only go on that gender's bodies. */
 export const fits = (w: Pick<Wardrobe, "byId">, item: Item, bodyId: number) =>
@@ -286,10 +312,17 @@ export function switchBody(w: Pick<Wardrobe, "byId" | "starters">, look: Look, b
   return { ...look, body: body.id, worn };
 }
 
-/** Puts an item on a look (try-on), keeping everything else. */
-export function wearing(look: Look, item: Item, w?: Pick<Wardrobe, "byId" | "starters">): Look {
-  if (item.slot === "body") return w ? switchBody(w, look, item) : { ...look, body: item.id };
-  return { ...look, worn: { ...look.worn, [item.slot]: item.id } };
+/** Puts an item on a look (try-on), keeping everything else. Hats and hair that's covered take each other off. */
+export function wearing(look: Look, item: Item, w: Pick<Wardrobe, "byId" | "starters">): Look {
+  if (item.slot === "body") return switchBody(w, look, item);
+  const worn = { ...look.worn, [item.slot]: item.id };
+  if (item.coversHair) delete worn.headwear;
+  if (item.slot === "headwear" && look.worn.hair != null && w.byId.get(look.worn.hair)?.coversHair) {
+    const gender = w.byId.get(look.body)?.gender;
+    const hair = w.starters.find((st) => w.byId.get(st.look.body)?.gender === gender)?.look.worn.hair;
+    if (hair != null) worn.hair = hair;
+  }
+  return { ...look, worn };
 }
 
 /** Puts several items on at once, such as a brand's whole look. */
@@ -302,7 +335,7 @@ export const dressedIn = (w: Pick<Wardrobe, "byId" | "starters">, look: Look, id
 /** For trying on an item made for the other gender: the look on a body that fits it. */
 export function lookFor(w: Pick<Wardrobe, "byId" | "starters" | "items">, look: Look, item: Item): Look {
   if (item.slot === "body" || !item.gender || fits(w, item, look.body)) return look;
-  const body = w.items.find((i) => i.slot === "body" && i.gender === item.gender && i.build === w.byId.get(look.body)?.build)
+  const body = w.items.find((i) => i.slot === "body" && i.gender === item.gender && i.head === w.byId.get(look.body)?.head)
     ?? w.items.find((i) => i.slot === "body" && i.gender === item.gender);
   return body ? switchBody(w, look, body) : look;
 }
