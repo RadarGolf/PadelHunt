@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { HostInstance } from "react-native";
 import { BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,7 +7,6 @@ import { useAuth } from "@/lib/auth";
 import {
   EXPRESSIONS,
   OPTIONAL,
-  SLOT_BOX,
   TABS,
   buyItem,
   defaultLook,
@@ -17,8 +15,11 @@ import {
   getPrizeTags,
   getShop,
   getWardrobe,
+  saveLook,
   startersFor,
+  switchBody,
   wearing,
+  type Box,
   type Item,
   type Look,
   type ShopState,
@@ -27,7 +28,6 @@ import {
   type Wardrobe,
 } from "@/lib/character";
 import { useLoad } from "@/lib/data";
-import { saveLookWithPictures } from "@/lib/save-look";
 import { BackButton, GlassButton } from "@/ui/club";
 import { CHAR_RATIO, Character } from "@/ui/Character";
 import { LockIcon, ShuffleIcon } from "@/ui/icons";
@@ -35,6 +35,7 @@ import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Lift } from "@/ui/Lift";
 import { Blaze, Glass } from "@/ui/light";
 import { EASE } from "@/ui/motion";
+import { Portraits, type PortraitsHandle } from "@/ui/Portraits";
 import { Rising } from "@/ui/quest";
 import { Price } from "@/ui/shop";
 import { colors, fonts } from "@/theme";
@@ -103,8 +104,7 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const fullRef = useRef<HostInstance>(null);
-  const headRef = useRef<HostInstance>(null);
+  const pictures = useRef<PortraitsHandle>(null);
 
   const changed = JSON.stringify(look) !== JSON.stringify(w.look ?? start);
   const back = useCallback(() => {
@@ -124,12 +124,24 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
   const owns = (i: Item) => w.owned.has(i.id) || bought.some((b) => b.id === i.id);
   /** What's on the shelf for a slot: things that fit, and that they own or could still get. */
   const shelf = (slot: Slot, body: number) =>
-    w.items.filter((i) => i.slot === slot && (slot === "body" || fits(w, i, body)) && (owns(i) || (!walk && (i.source === "prize" || !!shop?.items.some((x) => x.id === i.id)))));
+    w.items.filter((i) => i.slot === slot && fits(w, i, body) && (owns(i) || (!walk && (i.source === "prize" || !!shop?.items.some((x) => x.id === i.id)))));
 
   if (!look) return <ErrorNote message="The wardrobe is empty. Try again soon." />;
   const tabs = [...(first ? [LOOKS] : []), ...TABS.filter((t) => !t.slots.length || t.slots.some((sl) => shelf(sl, look.body).length > 1 || (OPTIONAL.includes(sl) && shelf(sl, look.body).length)))];
   const tab = tabs.find((t) => t.key === tabKey) ?? tabs[0]!;
   const shown = trying ? wearing(look, trying, w) : look;
+  const gender = w.byId.get(look.body)?.gender;
+  const sleeves = look.worn.top != null && Boolean(w.byId.get(look.worn.top)?.longSleeves);
+  /** Wrist things are shown on bare arms, whatever top they have on. */
+  const bareArms = (l: Look): Look => {
+    const tee = w.items.find((i) => i.slot === "top" && i.source === "starter" && !i.longSleeves && fits(w, i, l.body));
+    return tee ? { ...l, worn: { ...l.worn, top: tee.id } } : l;
+  };
+  const setGender = (to: "female" | "male") => {
+    const head = w.byId.get(look.body)?.head;
+    const next = w.items.find((i) => i.slot === "body" && i.gender === to && i.head === head) ?? w.items.find((i) => i.slot === "body" && i.gender === to);
+    if (next) change(switchBody(w, look, next));
+  };
   const forSale = trying?.source === "shop" ? shop?.items.find((i) => i.id === trying.id) : undefined;
   const short = forSale ? forSale.price - coins : 0;
 
@@ -140,7 +152,11 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
     setLook(next);
   };
   const pick = (item: Item) => {
-    if (owns(item)) return change(wearing(look, item, w));
+    if (owns(item)) {
+      change(wearing(look, item, w));
+      if (item.slot === "wrist" && sleeves) setNote("It’s under your sleeves. Change your top to see it.");
+      return;
+    }
     // Shop items are for Hunter Pro: free players see them, and a tap goes to Pro (Sam, 22 Dec).
     if (item.source === "shop" && !shop?.can_shop) return router.push("/pro");
     tap();
@@ -148,7 +164,8 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
     setTrying(item);
   };
   const surprise = () => {
-    const mine = (slot: Slot) => pickOne(shelf(slot, look.body).filter(owns));
+    // Nobody is given a hijab by chance.
+    const mine = (slot: Slot) => pickOne(shelf(slot, look.body).filter((i) => owns(i) && !i.coversHair));
     let next = look;
     for (const slot of ["hair", "top", "bottoms"] as const) {
       const item = mine(slot);
@@ -164,7 +181,8 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
     setBusy(true);
     setNote(null);
     try {
-      await saveLookWithPictures(uid, look, fullRef, headRef);
+      await saveLook(look);
+      await pictures.current?.save(uid);
       tap("success");
       if (walk) router.dismissTo({ pathname: "/make-hunter", params: { name: "1" } });
       else if (first) router.replace("/me");
@@ -211,15 +229,7 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
 
   return (
     <View style={s.fill}>
-      {/* Drawn behind the light, only so the pictures friends see can be taken from them. */}
-      <View style={{ position: "absolute", left: 0, top: 60 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View ref={fullRef} collapsable={false} style={{ alignSelf: "flex-start" }}>
-          <Character wardrobe={w} look={look} width={240} />
-        </View>
-        <View ref={headRef} collapsable={false} style={{ width: 64, height: 64, borderRadius: 32, overflow: "hidden", backgroundColor: colors.panel2 }}>
-          <Character wardrobe={w} look={look} width={64} crop="head" />
-        </View>
-      </View>
+      <Portraits ref={pictures} wardrobe={w} look={look} />
       <Blaze />
       <Stage w={w} look={shown} near={Boolean(tab.near)}>
         <View accessibilityRole="tablist">
@@ -248,23 +258,36 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
         </View>
 
         {swatches.length ? (
-          <ScrollView key={`c${tab.key}`} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10 }}>
-            {swatches.map((c) => {
-              const field = c.kind === "hair" ? "hair_colour" : c.kind === "eye" ? "eye_colour" : "skin";
-              const on = look[field] === c.code;
-              return (
-                <Pressable key={c.code} accessibilityRole="radio" accessibilityLabel={c.name} accessibilityState={{ checked: on }} onPress={() => change({ ...look, [field]: c.code })} style={[s.swatch, on && { borderColor: colors.white }]}>
-                  <View style={[s.dot, { backgroundColor: c.hex }]} />
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 10, paddingHorizontal: 12 }}>
+            <View style={{ flexDirection: "row" }} accessibilityRole="radiogroup">
+              {swatches.map((c, n) => {
+                const field = c.kind === "hair" ? "hair_colour" : c.kind === "eye" ? "eye_colour" : "skin";
+                const on = look[field] === c.code;
+                // Skins have no names (Sam, 23 Dec).
+                const label = c.kind === "skin" ? `Skin ${n + 1} of ${swatches.length}` : `${c.name} ${c.kind === "hair" ? "hair" : "eyes"}`;
+                return (
+                  <Pressable key={c.code} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={() => change({ ...look, [field]: c.code })} style={[s.swatch, on && { borderColor: colors.white }]}>
+                    <View style={[s.dot, { backgroundColor: c.hex }]} />
+                  </Pressable>
+                );
+              })}
+            </View>
+            {tab.key === "head" ? (
+              <View style={s.genders} accessibilityRole="radiogroup">
+                {(["female", "male"] as const).map((g) => (
+                  <Pressable key={g} accessibilityRole="radio" accessibilityState={{ checked: gender === g }} onPress={() => gender !== g && setGender(g)} style={[s.gender, gender === g && { backgroundColor: "rgba(255,255,255,0.18)" }]}>
+                    <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: gender === g ? colors.white : "#D8CCC5" }}>{g === "female" ? "Female" : "Male"}</Txt>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </View>
         ) : null}
 
         <ScrollView key={tab.key} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, gap: 10 }}>
           {tab.key === "looks"
             ? startersFor(w).map((x) => (
-                <Tile {...tile} key={x.name} look={x.look} name={x.name} peek={PEEK.body} on={look.body === x.look.body && JSON.stringify(look.worn) === JSON.stringify(x.look.worn)} onPress={() => change(x.look)} />
+                <Tile {...tile} key={x.name} look={x.look} name={x.name} peek={PEEK.whole} on={look.body === x.look.body && JSON.stringify(look.worn) === JSON.stringify(x.look.worn)} onPress={() => change(x.look)} />
               ))
             : null}
           {tab.key === "mood"
@@ -276,19 +299,21 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
             // One fixed choice needs no place on the shelf.
             if (!items.length || (items.length === 1 && !maybe && look.worn[slot] === items[0]!.id)) return null;
             const worn = slot === "body" ? shown.body : shown.worn[slot];
+            const base = slot === "wrist" && sleeves ? bareArms(look) : look;
             const bare = { ...look, worn: { ...look.worn } };
             delete bare.worn[slot];
-            const peek = PEEK[slot] ?? PEEK.face;
+            const peek = PEEK[slot];
             return (
               <Fragment key={slot}>
                 {k > 0 ? <View style={{ width: 8 }} /> : null}
-                {maybe ? <Tile {...tile} look={bare} name="None" peek={peek} on={worn == null} onPress={() => change(bare)} /> : null}
-                {items.map((i) => (
+                {maybe ? <Tile {...tile} look={{ ...base, worn: { ...bare.worn, top: base.worn.top } }} name="None" peek={peek} on={worn == null} onPress={() => change(bare)} /> : null}
+                {items.map((i, n) => (
                   <Tile
                     {...tile}
                     key={i.id}
-                    look={wearing(look, i, w)}
-                    name={i.name}
+                    look={wearing(base, i, w)}
+                    // Heads are plain buttons, with no name or description (Sam, 23 Dec).
+                    {...(slot === "body" ? { label: `Head ${n + 1} of ${items.length}` } : { name: i.name })}
                     peek={peek}
                     on={worn === i.id}
                     tag={owns(i) ? undefined : i.source === "prize" ? (prizes.get(i.id)?.tag ?? "Prize") : (shop?.items.find((x) => x.id === i.id)?.price ?? i.price ?? 0)}
@@ -332,8 +357,8 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
 }
 
 /** Where the drawing starts and stops on its canvas, as fractions of its width. */
-const HAIR_TOP = 0.08;
-const FEET = 1.72;
+const HAIR_TOP = 0.1;
+const FEET = 1.69;
 
 /** The hunter over the tray. They glide closer for faces and hair, and step back to show an outfit. */
 function Stage({ w, look, near, children }: { w: Wardrobe; look: Look; near: boolean; children: ReactNode }) {
@@ -341,7 +366,7 @@ function Stage({ w, look, near, children }: { w: Wardrobe; look: Look; near: boo
   const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
   // Drawn at its biggest and shrunk from there, so it's always sharp.
-  const big = W * 1.2;
+  const big = W * 1.45;
   const top = insets.top + 26;
   const close = useSharedValue(near ? 1 : 0);
   const floor = useSharedValue(H * 0.6);
@@ -351,20 +376,21 @@ function Stage({ w, look, near, children }: { w: Wardrobe; look: Look; near: boo
   }, [near, reduce, close]);
   const hunter = useAnimatedStyle(() => {
     const room = floor.value - top;
-    const face = Math.min(big, room / 0.72);
+    const face = Math.min(big, room / 0.62);
     const whole = Math.min(W * 0.9, (room - 8) / (FEET - HAIR_TOP));
     const width = whole + (face - whole) * close.value;
     const y = top - HAIR_TOP * width + (width * CHAR_RATIO) / 2;
     return { transform: [{ translateX: W / 2 - big / 2 }, { translateY: y - (big * CHAR_RATIO) / 2 }, { scale: width / big }] };
   });
+  const cut = useAnimatedStyle(() => ({ height: floor.value + 44 }));
   return (
     <>
-      {/* Cut off behind the tray, so their feet never show under it. */}
-      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: insets.bottom + 90, overflow: "hidden" }}>
+      {/* Cut off just behind the tray's rounded top, so nothing shows beside or under it. */}
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, overflow: "hidden" }, cut]}>
         <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, hunter]} accessible accessibilityRole="image" accessibilityLabel="Your hunter">
           <Character wardrobe={w} look={look} width={big} />
         </Animated.View>
-      </View>
+      </Animated.View>
       <View
         style={[s.tray, { bottom: Math.max(10, insets.bottom) }]}
         onLayout={(e) => {
@@ -383,31 +409,28 @@ function Stage({ w, look, near, children }: { w: Wardrobe; look: Look; near: boo
 
 const LIT = { light: "#FFC08A", mid: "#F16001", deep: "#8F1503" };
 
-type Spot = { cx: number; cy: number; size: number };
 /** What each kind of tile looks at: a part of the hunter, in fractions of the canvas width. */
-const PEEK: Record<string, Spot> = {
-  face: { cx: 0.53, cy: 0.31, size: 0.5 },
-  hair: { cx: 0.51, cy: 0.36, size: 0.66 },
-  eyes: { cx: 0.55, cy: 0.29, size: 0.36 },
-  brows: { cx: 0.55, cy: 0.27, size: 0.36 },
-  nose: { cx: 0.56, cy: 0.31, size: 0.32 },
-  mark: { cx: 0.55, cy: 0.32, size: 0.36 },
-  beard: { cx: 0.54, cy: 0.34, size: 0.42 },
-  body: { cx: 0.5, cy: 0.9, size: 1.62 },
-  top: { ...SLOT_BOX.top, size: 0.72 },
-  bottoms: { ...SLOT_BOX.bottoms, cy: 1.03, size: 0.62 },
-  shoes: { ...SLOT_BOX.shoes, cy: 1.56, size: 0.66 },
-  socks: { ...SLOT_BOX.socks, cy: 1.46, size: 0.6 },
-  headwear: { cx: 0.53, cy: 0.29, size: 0.54 },
-  glasses: { cx: 0.54, cy: 0.31, size: 0.46 },
-  wrist: { ...SLOT_BOX.wrist, size: 0.4 },
-  racket: SLOT_BOX.racket,
+const PEEK: Record<Slot | "face" | "whole", Box> = {
+  whole: { cx: 0.5, cy: 0.9, size: 1.56 },
+  face: { cx: 0.5, cy: 0.345, size: 0.37 },
+  body: { cx: 0.5, cy: 0.345, size: 0.37 },
+  hair: { cx: 0.5, cy: 0.4, size: 0.62 },
+  beard: { cx: 0.5, cy: 0.41, size: 0.36 },
+  top: { cx: 0.5, cy: 0.73, size: 0.72 },
+  bottoms: { cx: 0.5, cy: 1.14, size: 0.66 },
+  shoes: { cx: 0.5, cy: 1.52, size: 0.6 },
+  socks: { cx: 0.5, cy: 1.42, size: 0.62 },
+  headwear: { cx: 0.5, cy: 0.31, size: 0.5 },
+  glasses: { cx: 0.5, cy: 0.35, size: 0.36 },
+  wrist: { cx: 0.25, cy: 0.88, size: 0.42 },
+  racket: { cx: 0.2, cy: 1.2, size: 0.62 },
 };
 
 function Tile({
   w,
   look,
   name,
+  label = name,
   peek,
   on,
   tag,
@@ -417,8 +440,9 @@ function Tile({
 }: {
   w: Wardrobe;
   look: Look;
-  name: string;
-  peek: Spot;
+  /** Shown under the tile. */ name?: string;
+  /** Read out instead, for a tile with no name. */ label?: string;
+  peek: Box;
   on: boolean;
   /** Not theirs yet: what it costs in coins, or how it's won. */ tag?: number | string;
   locked?: boolean;
@@ -427,13 +451,14 @@ function Tile({
 }) {
   const height = width * 1.08;
   const full = width / peek.size;
+  const view = useMemo(() => ({ ...peek, size: peek.size * 1.08 }), [peek]);
   const art = useMemo(() => ({ position: "absolute" as const, left: width / 2 - peek.cx * full, top: height / 2 - peek.cy * full }), [width, height, peek, full]);
   const cost = tag == null ? "" : locked ? ", needs Hunter Pro" : typeof tag === "number" ? `, ${tag} coins` : `, ${tag} prize`;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name + cost} accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => ({ width, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label ?? ""}${cost}`} accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => ({ width, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       <View style={[s.tile, { height }]}>
         {on ? <Rising fill={1} tint={LIT} stretch={1.15} /> : null}
-        <Character wardrobe={w} look={look} width={full} style={art} />
+        <Character wardrobe={w} look={look} width={full} view={view} style={art} />
         {locked ? (
           <View style={[s.tag, { width: 28, paddingHorizontal: 0, justifyContent: "center" }]}>
             <LockIcon size={14} color={colors.white} />
@@ -442,9 +467,11 @@ function Tile({
           <View style={s.tag}>{typeof tag === "number" ? <Price coins={tag} size={12.5} style={{ gap: 4 }} /> : <Txt style={s.tagText}>{tag}</Txt>}</View>
         ) : null}
       </View>
-      <Txt numberOfLines={2} style={{ fontFamily: on ? fonts.bodySemi : fonts.bodyMedium, fontSize: 14, lineHeight: 17, minHeight: 34, textAlign: "center", marginTop: 7 }}>
-        {name}
-      </Txt>
+      {name ? (
+        <Txt numberOfLines={2} style={{ fontFamily: on ? fonts.bodySemi : fonts.bodyMedium, fontSize: 14, lineHeight: 17, minHeight: 34, textAlign: "center", marginTop: 7 }}>
+          {name}
+        </Txt>
+      ) : null}
     </Pressable>
   );
 }
@@ -454,6 +481,8 @@ const s = StyleSheet.create({
   tray: { position: "absolute", left: 10, right: 10 },
   tab: { height: 44, paddingHorizontal: 15, borderRadius: 22, justifyContent: "center" },
   swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  genders: { flexDirection: "row", padding: 3, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.07)" },
+  gender: { height: 38, paddingHorizontal: 13, borderRadius: 19, justifyContent: "center" },
   dot: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   tile: { borderRadius: 26, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.07)" },
   tag: { position: "absolute", right: 6, top: 6, height: 28, borderRadius: 14, paddingHorizontal: 9, flexDirection: "row", alignItems: "center", backgroundColor: "rgba(0,0,0,0.72)" },

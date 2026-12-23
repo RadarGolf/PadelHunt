@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,6 +29,7 @@ import { CrownIcon, GearIcon, HangerIcon } from "@/ui/icons";
 import { Button, Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Glass, Halo } from "@/ui/light";
 import { EASE, fade } from "@/ui/motion";
+import { Portraits, type PortraitsHandle } from "@/ui/Portraits";
 import { noWidow } from "@/ui/quest";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 
@@ -72,6 +73,10 @@ export default function MeScreen() {
     const needsAddress = posted.some((x) => x.status === "needs_address");
     return { player, profile, collection, showcase, rewards, needsAddress, crowns, pro, wardrobe, passes: passes.ready };
   }, [uid]);
+
+  // A hunter with no pictures for friends to see gets them taken here (new art clears the old ones).
+  const pictures = useRef<PortraitsHandle>(null);
+  const taken = useRef(false);
 
   const [pulled, setPulled] = useState(false);
   if (pulled && !data.loading) setPulled(false);
@@ -117,6 +122,21 @@ export default function MeScreen() {
 
   return (
     <View style={s.fill}>
+      {uid && w && look && !w.headPath ? (
+        <>
+          <Portraits
+            ref={pictures}
+            wardrobe={w}
+            look={look}
+            onReady={() => {
+              if (taken.current) return;
+              taken.current = true;
+              pictures.current?.save(uid);
+            }}
+          />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.black }]} />
+        </>
+      ) : null}
       <ScrollView
         contentContainerStyle={{ paddingBottom: TAB_SPACE + insets.bottom + 24 }}
         refreshControl={

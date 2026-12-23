@@ -97,6 +97,62 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"character_backup_art": {
+                  Row: {
+                    "build": string | null,"created_at": string | null,"gender": string | null,"id": number | null,"item_id": number | null,"layer": string | null,"opacity": number | null,"part": string | null,"path": string | null,"tone": string | null,"variant": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "build"?: string | null,"created_at"?: string | null,"gender"?: string | null,"id"?: number | null,"item_id"?: number | null,"layer"?: string | null,"opacity"?: number | null,"part"?: string | null,"path"?: string | null,"tone"?: string | null,"variant"?: string | null
+                  }
+                  Update: {
+                    "build"?: string | null,"created_at"?: string | null,"gender"?: string | null,"id"?: number | null,"item_id"?: number | null,"layer"?: string | null,"opacity"?: number | null,"part"?: string | null,"path"?: string | null,"tone"?: string | null,"variant"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"character_backup_items": {
+                  Row: {
+                    "active": boolean | null,"available_from": string | null,"available_until": string | null,"brand": string | null,"build": string | null,"created_at": string | null,"description": string | null,"gender": string | null,"id": number | null,"limited": boolean | null,"name": string | null,"price_coins": number | null,"rarity": string | null,"slot": string | null,"slug": string | null,"sort": number | null,"source": string | null,"stock": number | null,"updated_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean | null,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"created_at"?: string | null,"description"?: string | null,"gender"?: string | null,"id"?: number | null,"limited"?: boolean | null,"name"?: string | null,"price_coins"?: number | null,"rarity"?: string | null,"slot"?: string | null,"slug"?: string | null,"sort"?: number | null,"source"?: string | null,"stock"?: number | null,"updated_at"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean | null,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"created_at"?: string | null,"description"?: string | null,"gender"?: string | null,"id"?: number | null,"limited"?: boolean | null,"name"?: string | null,"price_coins"?: number | null,"rarity"?: string | null,"slot"?: string | null,"slug"?: string | null,"sort"?: number | null,"source"?: string | null,"stock"?: number | null,"updated_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"character_backup_looks": {
+                  Row: {
+                    "avatar_path": string | null,"body_item_id": number | null,"expression": string | null,"eye_colour": string | null,"hair_colour": string | null,"head_path": string | null,"skin": string | null,"updated_at": string | null,"user_id": string | null,"worn": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar_path"?: string | null,"body_item_id"?: number | null,"expression"?: string | null,"eye_colour"?: string | null,"hair_colour"?: string | null,"head_path"?: string | null,"skin"?: string | null,"updated_at"?: string | null,"user_id"?: string | null,"worn"?: Json | null
+                  }
+                  Update: {
+                    "avatar_path"?: string | null,"body_item_id"?: number | null,"expression"?: string | null,"eye_colour"?: string | null,"hair_colour"?: string | null,"head_path"?: string | null,"skin"?: string | null,"updated_at"?: string | null,"user_id"?: string | null,"worn"?: Json | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"character_backup_starter_looks": {
+                  Row: {
+                    "active": boolean | null,"id": number | null,"look": Json | null,"name": string | null,"sort": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean | null,"id"?: number | null,"look"?: Json | null,"name"?: string | null,"sort"?: number | null
+                  }
+                  Update: {
+                    "active"?: boolean | null,"id"?: number | null,"look"?: Json | null,"name"?: string | null,"sort"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"character_colours": {
                   Row: {
                     "active": boolean,"code": string,"hex": string,"id": number,"kind": string,"name": string,"sort": number
@@ -863,14 +919,14 @@ isOneToOne: true
                   ]
                 },"item_art": {
                   Row: {
-                    "build": string,"created_at": string,"gender": string,"id": number,"item_id": number,"layer": string,"opacity": number,"part": string,"path": string,"tone": string,"variant": string
+                    "created_at": string,"expressions": (string)[],"eye_colours": (string)[],"gender": string,"h": number,"hair_colours": (string)[],"hats": (string)[],"heads": (string)[],"id": number,"item_id": number | null,"layer": string,"path": string,"skins": (string)[],"w": number,"x": number,"y": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "build"?: string,"created_at"?: string,"gender"?: string,"id"?: never,"item_id": number,"layer": string,"opacity"?: number,"part"?: string,"path": string,"tone"?: string,"variant"?: string
+                    "created_at"?: string,"expressions"?: (string)[],"eye_colours"?: (string)[],"gender"?: string,"h"?: number,"hair_colours"?: (string)[],"hats"?: (string)[],"heads"?: (string)[],"id"?: never,"item_id"?: number | null,"layer": string,"path": string,"skins"?: (string)[],"w"?: number,"x"?: number,"y"?: number
                   }
                   Update: {
-                    "build"?: string,"created_at"?: string,"gender"?: string,"id"?: never,"item_id"?: number,"layer"?: string,"opacity"?: number,"part"?: string,"path"?: string,"tone"?: string,"variant"?: string
+                    "created_at"?: string,"expressions"?: (string)[],"eye_colours"?: (string)[],"gender"?: string,"h"?: number,"hair_colours"?: (string)[],"hats"?: (string)[],"heads"?: (string)[],"id"?: never,"item_id"?: number | null,"layer"?: string,"path"?: string,"skins"?: (string)[],"w"?: number,"x"?: number,"y"?: number
                   }
                   Relationships: [
                     {
@@ -883,14 +939,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "active": boolean,"available_from": string | null,"available_until": string | null,"brand": string | null,"build": string | null,"created_at": string,"description": string | null,"gender": string | null,"id": number,"limited": boolean,"name": string,"price_coins": number | null,"rarity": string,"slot": string,"slug": string,"sort": number,"source": string,"stock": number | null,"updated_at": string,"item_on_sale": boolean | null
+                    "active": boolean,"available_from": string | null,"available_until": string | null,"brand": string | null,"build": string | null,"covers_hair": boolean,"created_at": string,"description": string | null,"gender": string | null,"hat_type": string | null,"head": string | null,"id": number,"limited": boolean,"long_sleeves": boolean,"name": string,"price_coins": number | null,"rarity": string,"slot": string,"slug": string,"sort": number,"source": string,"stock": number | null,"updated_at": string,"item_on_sale": boolean | null
                   }
                   ComputedFields: "item_on_sale"
                   Insert: {
-                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"id"?: never,"limited"?: boolean,"name": string,"price_coins"?: number | null,"rarity"?: string,"slot": string,"slug": string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
+                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"covers_hair"?: boolean,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"hat_type"?: string | null,"head"?: string | null,"id"?: never,"limited"?: boolean,"long_sleeves"?: boolean,"name": string,"price_coins"?: number | null,"rarity"?: string,"slot": string,"slug": string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"id"?: never,"limited"?: boolean,"name"?: string,"price_coins"?: number | null,"rarity"?: string,"slot"?: string,"slug"?: string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
+                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"covers_hair"?: boolean,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"hat_type"?: string | null,"head"?: string | null,"id"?: never,"limited"?: boolean,"long_sleeves"?: boolean,"name"?: string,"price_coins"?: number | null,"rarity"?: string,"slot"?: string,"slug"?: string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1990,6 +2046,9 @@ isOneToOne: false
 "cancel_double_xp":
 { Args: { "boost": number }; Returns: undefined
                            },
+"character_art":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "choose_club_plan":
 { Args: { "plan_billing": string,"plan_tier": string,"target_club": number }; Returns: Json
                            },
@@ -2421,9 +2480,6 @@ isOneToOne: false
 { Args: { "q": string }; Returns: {
               "id": number,"kind": Database["public"]['Enums']["area_kind"],"name": string,"parent": string
             }[]
-                           },
-"seed_flora_wardrobe":
-{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "seed_standin_wardrobe":
 { Args: Record<PropertyKey, never>; Returns: undefined

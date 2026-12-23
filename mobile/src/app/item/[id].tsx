@@ -16,7 +16,7 @@ import {
   lookFor,
   pounds,
   saveLook,
-  SLOT_BOX,
+  boxOf,
   setWish,
   waitForCoins,
   wearing,
@@ -105,7 +105,7 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
   const tall = Math.min(H * 0.58, (W - 60) * CHAR_RATIO);
   const top = insets.top + 34;
   // Pieces you wear fly to the exact spot they're worn; prizes are shown large on their own.
-  const spot = SLOT_BOX[item.slot];
+  const spot = boxOf(w, look, item);
   const width = tall / CHAR_RATIO;
   const size = isPrize ? Math.min(W * 0.72, H * 0.36) : spot.size * width;
   const at = isPrize ? { x: W / 2, y: insets.top + H * 0.3 } : { x: (W - width) / 2 + spot.cx * width, y: top + spot.cy * width };

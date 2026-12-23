@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { defaultLook, getLevelItems, getWardrobe, type Item, type Wardrobe } from "@/lib/character";
 import { getLevelRoad, getPlayer, getPro, getScanXp, timeLeft, useLoad, type RoadStep } from "@/lib/data";
-import { Character, ItemArt } from "@/ui/Character";
+import { CharacterHead, ItemArt } from "@/ui/Character";
 import { BackButton } from "@/ui/club";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Pool } from "@/ui/light";
@@ -92,7 +92,7 @@ export default function LevelRoad() {
                     {here ? (
                       <View style={s.me} accessible accessibilityLabel={`You're here, level ${level}`}>
                         <LinearGradient colors={["#FFB070", "#F16001"]} style={StyleSheet.absoluteFill} />
-                        {d!.wardrobe && look ? <Character wardrobe={d!.wardrobe} look={look} width={76} crop="head" /> : <Txt style={s.number}>{level}</Txt>}
+                        {d!.wardrobe && look ? <CharacterHead wardrobe={d!.wardrobe} look={look} width={76} /> : <Txt style={s.number}>{level}</Txt>}
                         <View style={s.ring} />
                       </View>
                     ) : (

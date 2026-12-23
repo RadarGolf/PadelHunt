@@ -1,11 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Image, Linking, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image, Linking, PixelRatio, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import type { Club, CrownBoard } from "@/lib/data";
+import { faceFor } from "@/lib/pictures";
 import { inWords, nth } from "@/lib/visit";
 import { initialsOf } from "@/ui/coin";
 import { ChevronLeft, Close } from "@/ui/icons";
@@ -191,7 +192,7 @@ export function Face({
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: ground, alignItems: "center", justifyContent: "center", overflow: "hidden" }, style]}>
       {head ? (
-        <Image source={{ uri: head }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+        <Image source={{ uri: faceFor(head, size * PixelRatio.get()) }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
       ) : (
         <Txt style={{ fontFamily: fonts.display, fontSize: size * 0.4 }}>{handle.slice(0, 1).toUpperCase()}</Txt>
       )}

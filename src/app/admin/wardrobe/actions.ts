@@ -4,7 +4,20 @@ import { refresh } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { friendlyError, type FormState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
-import { LAYERS, RARITIES, SLOTS, SOURCES, itemSlug, missingBodies, titleCase } from "@/lib/wardrobe";
+import { MAX_ART, cutArt, getChoices, removeFiles } from "@/lib/wardrobe-art";
+import {
+  ART_SIZES,
+  ART_TAGS,
+  HAT_TYPES,
+  LAYERS,
+  RARITIES,
+  SLOTS,
+  SOURCES,
+  itemSlug,
+  missingArt,
+  titleCase,
+  type ArtTag,
+} from "@/lib/wardrobe";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const whole = (v: string) => (v === "" ? null : Number.isInteger(Number(v)) ? Number(v) : NaN);
@@ -30,10 +43,13 @@ function readItem(form: FormData): { error: string } | { fields: ItemFields } {
   if (source === "shop" && price === null) return { error: "Shop items need a price in coins." };
   if (Number.isNaN(stock) || (stock !== null && stock < 1))
     return { error: "Stock should be a whole number, or empty." };
-  const build = slot === "body" ? text(form, "build") || "athletic" : null;
+  const head = slot === "body" ? text(form, "head").toLowerCase() : null;
+  if (head !== null && !/^[a-z0-9-]{2,30}$/.test(head)) return { error: "A head needs a short lower-case code." };
+  const hat = slot === "headwear" ? text(form, "hat_type") : null;
+  if (hat !== null && !(HAT_TYPES as readonly string[]).includes(hat)) return { error: "Pick the kind of hat." };
   const gender = text(form, "gender") || null;
   if (gender && !["female", "male"].includes(gender)) return { error: "Pick a gender, or Fits everyone." };
-  if (slot === "body" && !gender) return { error: "A body needs a gender, so outfits switch with it." };
+  if (slot === "body" && !gender) return { error: "A head needs a gender, so outfits switch with it." };
   const from = day(text(form, "available_from"));
   const until = day(text(form, "available_until"), true);
   if (from && until && until <= from) return { error: "The end date should be after the start date." };
@@ -41,8 +57,11 @@ function readItem(form: FormData): { error: string } | { fields: ItemFields } {
     fields: {
       name,
       slot,
-      build,
       gender,
+      head,
+      hat_type: hat,
+      long_sleeves: slot === "top" && form.get("long_sleeves") === "on",
+      covers_hair: slot === "hair" && form.get("covers_hair") === "on",
       source,
       rarity,
       price_coins: source === "shop" ? price : null,
@@ -78,14 +97,16 @@ export async function saveItem(_: FormState, form: FormData): Promise<FormState>
   const supabase = await createClient();
   const active = form.get("active") === "on";
   if (active) {
-    const { data: art } = await supabase.from("item_art").select("build, gender").eq("item_id", id);
-    if (!art?.length) return { error: "Upload its art before switching it on." };
-    // Female items need both female bodies, male items both male bodies, unisex all four (Sam, 18 Dec).
-    const missing = missingBodies(
-      { slot: String(read.fields.slot), gender: (read.fields.gender as string | null) ?? null },
-      art,
-    );
-    if (missing.length) return { error: `It still needs art for ${missing.join(", ")} before it goes live.` };
+    const [{ data: art }, choices] = await Promise.all([
+      supabase.from("item_art").select(`layer, item_id, gender, ${ART_TAGS.join(", ")}` as "*").eq("item_id", id),
+      getChoices(supabase),
+    ]);
+    const f = read.fields as { slot: string; gender: string | null; head: string | null; covers_hair: boolean };
+    const missing = missingArt(f, art ?? [], choices);
+    if (missing.length)
+      return {
+        error: `It still needs art before it goes live: ${missing.slice(0, 3).join("; ")}${missing.length > 3 ? ` and ${missing.length - 3} more` : ""}.`,
+      };
   }
   const { error } = await supabase
     .from("items")
@@ -100,41 +121,38 @@ export async function uploadArt(_: FormState, form: FormData): Promise<FormState
   await requireStaff(["editor"]);
   const itemId = Number(form.get("item_id"));
   const layer = text(form, "layer");
-  const build = text(form, "build") || "any";
   const gender = text(form, "gender") || "any";
-  const opacity = Number(text(form, "opacity") || "100") / 100;
-  const part = text(form, "part") || "flat";
-  const variant = text(form, "variant").toLowerCase();
-  const tone = text(form, "tone").toLowerCase();
   const file = form.get("file");
   if (!(LAYERS as readonly string[]).includes(layer)) return { error: "Pick a layer." };
-  if (!["any", "athletic", "broad"].includes(build)) return { error: "Pick a build." };
-  if (!["any", "female", "male"].includes(gender)) return { error: "Pick a body gender." };
-  if (!(opacity > 0 && opacity <= 1)) return { error: "Opacity is 1 to 100%." };
-  if (!["flat", "fill", "shade", "line"].includes(part)) return { error: "Pick a part." };
-  if (!/^[a-z_-]{0,30}$/.test(variant) || !/^[a-z0-9-]{0,40}$/.test(tone))
-    return { error: "Variant and tone are short lower-case codes." };
+  if (!["any", "female", "male"].includes(gender)) return { error: "Pick who it fits." };
+  // Sorted, so the same choices always count as the same picture.
+  const tags = Object.fromEntries(ART_TAGS.map((t) => [t, form.getAll(t).map(String).sort()])) as Record<ArtTag, string[]>;
+  if (Object.values(tags).some((list) => list.some((v) => !/^[a-z0-9-]{2,40}$/.test(v)))) return { error: "Pick from the lists." };
   if (!(file instanceof File) || !file.size) return { error: "Pick a file." };
-  if (file.size > 5_000_000) return { error: "Art files must be under 5 MB." };
-  const ext = { "image/png": "png", "image/webp": "webp", "image/svg+xml": "svg" }[file.type];
-  if (!ext) return { error: "Upload a PNG, WebP or SVG." };
+  if (file.size > MAX_ART) return { error: "Art files must be under 4 MB." };
+  const cut = await cutArt(Buffer.from(await file.arrayBuffer()));
+  if ("error" in cut) return cut;
   const supabase = await createClient();
   const { data: item } = await supabase.from("items").select("slug").eq("id", itemId).maybeSingle();
   if (!item) return { error: "That item doesn't exist." };
-  const path = `${item.slug}/${[layer, build, gender, variant || "base", part, tone || "all"].join("_")}_${Date.now()}.${ext}`;
-  const up = await supabase.storage
-    .from("wardrobe")
-    .upload(path, file, { contentType: file.type, upsert: false });
-  if (up.error) return { error: "Couldn't upload the file." };
-  const { error } = await supabase
-    .from("item_art")
-    .upsert(
-      { item_id: itemId, layer, build, gender, part, variant, tone, path, opacity },
-      { onConflict: "item_id,build,gender,layer,variant,part,tone" },
-    );
+  const { data: mine } = await supabase.from("item_art").select("*").eq("item_id", itemId).eq("layer", layer).eq("gender", gender);
+  const old = mine?.find((r) => ART_TAGS.every((t) => [...r[t]].sort().join() === tags[t].join()));
+  const path = `${item.slug}/${layer}-${Date.now()}`;
+  const bucket = supabase.storage.from("wardrobe");
+  const up = await Promise.all(
+    ART_SIZES.map((size) =>
+      bucket.upload(`${size}/${path}.webp`, cut.files[size], { contentType: "image/webp", cacheControl: "31536000", upsert: false }),
+    ),
+  );
+  if (up.some((u) => u.error)) return { error: "Couldn't upload the file." };
+  const row = { item_id: itemId, layer, gender, ...tags, path, ...cut.box };
+  const { error } = old
+    ? await supabase.from("item_art").update(row).eq("id", old.id)
+    : await supabase.from("item_art").insert(row);
   if (error) return { error: friendlyError(error, "Couldn't save the art.") };
+  if (old) await removeFiles(supabase, old.path);
   refresh();
-  return { ok: true, message: "Art uploaded. It replaces any stand-in for the same layer, body and part." };
+  return { ok: true, message: old ? "Art replaced." : "Art uploaded." };
 }
 
 export async function removeArt(_: FormState, form: FormData): Promise<FormState> {
@@ -144,7 +162,7 @@ export async function removeArt(_: FormState, form: FormData): Promise<FormState
   const { data: row } = await supabase.from("item_art").select("path").eq("id", id).maybeSingle();
   const { error } = await supabase.from("item_art").delete().eq("id", id);
   if (error) return { error: friendlyError(error, "Couldn't remove the art.") };
-  if (row && !row.path.startsWith("app:")) await supabase.storage.from("wardrobe").remove([row.path]);
+  if (row) await removeFiles(supabase, row.path);
   refresh();
   return { ok: true, message: "Removed." };
 }
