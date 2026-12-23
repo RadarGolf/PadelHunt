@@ -27,6 +27,9 @@ const PLACES = UK_PLACES as PlaceRow[];
 /** What the player searched for: a town or city, or (when no place matches) some text to match club names. */
 type Hunt = { kind: "place"; place: Place } | { kind: "text"; q: string };
 
+/** How far away a partner club can be and still get a card along the bottom: 20 miles, in metres. */
+const DECK_REACH = 20 * 1609.344;
+
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -177,7 +180,7 @@ export default function MapScreen() {
     if (ok && fix) flyTo(fix.lat, fix.lng, 0.25);
   };
 
-  // The cards along the bottom: the closest partner clubs to the player (or to the last pin tapped, or
+  // The cards along the bottom: the closest partner clubs within reach of the player (or to the last pin tapped, or
   // the town searched for). Kept in the same order while swiping, so cards never jump about.
   const start = anchor ?? (hunt?.kind === "place" ? hunt.place : fix);
   const deck = useMemo(() => {
@@ -186,6 +189,7 @@ export default function MapScreen() {
     const near = filtered
       .filter((p) => p.partner && p.id !== anchor?.id)
       .map((p) => ({ p, d: metres(start, p) }))
+      .filter((x) => x.d <= DECK_REACH)
       .sort((a, b) => a.d - b.d)
       .slice(0, 12)
       .map((x) => x.p);
