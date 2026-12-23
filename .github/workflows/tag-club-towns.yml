@@ -1,0 +1,42 @@
+name: Tag club towns
+
+# Run by hand from the Actions tab. Reads the website of every club accepted in the admin panel,
+# finds its postcode, and tags the club with its town, city, county and country (applied straight away).
+on:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "Check every accepted club again (not only new ones)"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Only report what it finds, change nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tag clubs
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: npm run tag-towns -- ${{ inputs.all && '--all' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: club-towns-${{ github.run_id }}
+          path: club-towns.json
+          if-no-files-found: ignore
+          retention-days: 30

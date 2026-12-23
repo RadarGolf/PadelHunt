@@ -531,6 +531,38 @@ isOneToOne: false
       referencedColumns: ["club_id"]
     }
                   ]
+                },"club_place_checks": {
+                  Row: {
+                    "applied_at": string | null,"checked_at": string,"city": string,"club_id": number,"country": string | null,"county": string | null,"distance_m": number | null,"postcode": string | null,"source": string,"source_url": string | null,"town": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "applied_at"?: string | null,"checked_at"?: string,"city": string,"club_id": number,"country"?: string | null,"county"?: string | null,"distance_m"?: number | null,"postcode"?: string | null,"source": string,"source_url"?: string | null,"town"?: string | null
+                  }
+                  Update: {
+                    "applied_at"?: string | null,"checked_at"?: string,"city"?: string,"club_id"?: number,"country"?: string | null,"county"?: string | null,"distance_m"?: number | null,"postcode"?: string | null,"source"?: string,"source_url"?: string | null,"town"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_place_checks_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_place_checks_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_place_checks_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    }
+                  ]
                 },"club_reports": {
                   Row: {
                     "club_id": number,"club_message": string | null,"created_at": string,"handled_by": string | null,"id": number,"note": string | null,"reason": string,"status": string,"updated_at": string,"user_id": string | null
@@ -2013,6 +2045,9 @@ isOneToOne: false
 "add_club_media":
 { Args: { "media_height"?: number,"media_seconds"?: number,"media_width"?: number,"object_path": string,"target_club": number }; Returns: Json
                            },
+"apply_club_places":
+{ Args: { "ids": (number)[] }; Returns: number
+                           },
 "apply_membership_event":
 { Args: { "event": Json }; Returns: Json
                            },
@@ -2337,6 +2372,9 @@ isOneToOne: false
                            },
 "owns_item":
 { Args: { "player": string,"target_item": number }; Returns: boolean
+                           },
+"place_slug":
+{ Args: { "name": string }; Returns: string
                            },
 "player_figures":
 { Args: { "handles": (string)[] }; Returns: {
