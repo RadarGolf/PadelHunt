@@ -147,7 +147,7 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
     return { left: mix(box.x, 0), top: mix(box.y, 0), width: mix(box.w, W), height: mix(box.h, H), borderRadius: (bare ? box.w / 2 : 28) * (1 - g), opacity: from ? 1 : g };
   });
   // The poster itself is drawn once at full size and uncovered, so growing costs nothing to redraw.
-  const ground = useAnimatedStyle(() => ({ opacity: interpolate(v.value, [0, 0.5], [done || q.featuredBy ? 1 : 0, 1], Extrapolation.CLAMP) }));
+  const ground = useAnimatedStyle(() => ({ opacity: interpolate(v.value, [0, 0.5], [(done && bare) || q.featuredBy ? 1 : 0, 1], Extrapolation.CLAMP) }));
   const coin = useAnimatedStyle(() => {
     const g = v.value;
     const mix = (a: number, b: number) => a + (b - a) * g;
