@@ -12,7 +12,7 @@ keep their own alpha; older opaque renders are cut out with the matte's alpha.
 Writes public/coins/places/<slug>-<metal>-<px>.webp at 256, 384 and 768 px (the app loads them from
 the website and keeps them on the phone), and mobile/src/ui/placeCoins.ts, the list of slugs that have
 art. City quests are "hunt-<area slug>", so city-bradford is the coin for hunt-city-bradford.
-Country coins (england, scotland, wales, northern-ireland) come in gold only. The list is made from
+A place with only a gold render goes in GOLD_ONLY_COINS. The list is made from
 every coin already in public/coins/places, so one folder of new renders can be added at a time.
 """
 import re
@@ -69,7 +69,7 @@ def main():
         "/* Made by scripts/build-place-coins.py: place coins (Blender renders, 23 Dec 2026) on the website at\n"
         "   /coins/places/<slug>-<metal>-<256|384|768>.webp. A city quest \"hunt-city-x\" uses coin \"city-x\". */\n"
         f"export const PLACE_COINS: ReadonlySet<string> = new Set([\n{lines(full)}]);\n\n"
-        "/* Country coins: gold only, whatever step the player has reached. */\n"
+        "/* Places with a gold coin only, shown at every step (none since 24 Dec: countries have all three). */\n"
         f"export const GOLD_ONLY_COINS: ReadonlySet<string> = new Set([\n{lines(gold)}]);\n"
     )
     print(f"{len(full)} places in 3 metals, {len(gold)} in gold only")
