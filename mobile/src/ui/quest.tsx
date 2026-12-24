@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, type ComponentRef, type ReactNode } from "rea
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
-import { questShare, type Quest } from "@/lib/data";
+import { hasCoin, oneOf, ownedBy, rarity } from "@/lib/coinOwners";
+import { isWaiting, questShare, type Quest } from "@/lib/data";
 import { tintFrom, type Tint } from "@/lib/tint";
 import { colors, fonts } from "@/theme";
 import { QuestCoin, questMetal } from "./coin";
@@ -16,12 +17,23 @@ import { openPoster, usePosterOut } from "./poster-store";
 
 export const goalOf = (q: Quest) => q.goal ?? q.target;
 
-/** What the full-screen coin viewer says about a quest. */
+/** How far along a quest is, in words: "4 of 5". */
+export const stepsOf = (q: Quest) =>
+  isWaiting(q) ? "Needs more clubs" : `${Math.min(q.progress, goalOf(q))} of ${goalOf(q)}`;
+
+/** What the full-screen coin viewer says about a quest: how rare its coin is once you have it. */
 export const coinView = (q: Quest) => ({
   title: q.title,
   sub: q.description,
-  status: q.completedAt ? "Earned" : q.progress > 0 ? `${q.progress} of ${goalOf(q)} done` : "Not started",
+  status:
+    hasCoin(q) && q.owned
+      ? `${oneOf(q.owned)}. ${rarity(q.owned)}`
+      : [q.completedAt ? "Earned" : isWaiting(q) || !q.progress ? "Not earned yet" : `${stepsOf(q)} done`, q.owned ? ownedBy(q.owned) : null].filter(Boolean).join(". "),
 });
+
+/** The card's bottom left: days left, then steps. A one-step quest has no steps worth counting, so it says who has the coin. */
+const cardFact = (q: Quest) =>
+  daysLeft(q) ?? (q.owned && (isWaiting(q) || goalOf(q) === 1) ? ownedBy(q.owned, true) : stepsOf(q));
 
 /** Keeps the last two words together (three in a sentence), so a last line is never one word alone. */
 export const noWidow = (t: string) => {
@@ -111,14 +123,13 @@ function usePoster(q: Quest, coinOnly = false) {
 }
 
 const say = (q: Quest) =>
-  [q.title, q.description, q.completedAt ? "Finished" : `${Math.min(q.progress, goalOf(q))} of ${goalOf(q)}`, prizeOf(q), daysLeft(q)]
+  [q.title, q.description, q.completedAt ? "Finished" : stepsOf(q), q.owned ? ownedBy(q.owned) : null, prizeOf(q), daysLeft(q)]
     .filter(Boolean)
     .join(". ");
 
 /** The everyday quest card. */
 export function QuestCard({ q, locked }: { q: Quest; locked?: boolean }) {
   const { box, coin, open, hidden } = usePoster(q);
-  const left = daysLeft(q);
   return (
     <Pressable
       onPress={open}
@@ -147,7 +158,7 @@ export function QuestCard({ q, locked }: { q: Quest; locked?: boolean }) {
                   <Txt style={s.fact}>Hunter Pro</Txt>
                 </View>
               ) : (
-                <Txt style={s.fact}>{left ?? `${Math.min(q.progress, goalOf(q))} of ${goalOf(q)}`}</Txt>
+                <Txt style={s.fact}>{cardFact(q)}</Txt>
               )}
               {prizeOf(q) ? (
                 <Txt style={[s.fact, { flexShrink: 1, textAlign: "right" }]} numberOfLines={1}>
@@ -187,7 +198,7 @@ export function FeaturedCard({ q }: { q: Quest }) {
           {noWidow(q.title)}
         </Txt>
         <Txt style={{ fontSize: 15, marginTop: 4 }} numberOfLines={1}>
-          {[`${Math.min(q.progress, goalOf(q))} of ${goalOf(q)}`, daysLeft(q)].filter(Boolean).join(", ")}
+          {[stepsOf(q), daysLeft(q)].filter(Boolean).join(", ")}
         </Txt>
       </View>
     </Pressable>
@@ -202,7 +213,7 @@ export function FinishedCard({ q }: { q: Quest }) {
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={`${q.title}. Finished. Open the poster`}
+      accessibilityLabel={`${q.title}. Finished. ${q.owned ? `${oneOf(q.owned)}. ` : ""}Open the poster`}
       style={({ pressed }) => ({ width: "48.4%", transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <View ref={box} collapsable={false} style={[s.done, hidden]}>
@@ -216,6 +227,7 @@ export function FinishedCard({ q }: { q: Quest }) {
             {noWidow(q.title)}
           </Txt>
         </View>
+        {q.owned ? <Txt style={[s.fact, { marginTop: 6 }]}>{oneOf(q.owned)}</Txt> : null}
       </View>
     </Pressable>
   );
@@ -228,15 +240,18 @@ export function ShelfCoin({ q, size }: { q: Quest; size: number }) {
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={`${q.title}. ${q.completedAt ? "Finished" : `${q.tier} coin so far`}. Open the poster`}
+      accessibilityLabel={`${q.title}. ${q.completedAt ? "Finished" : `${q.tier} coin so far`}. ${q.owned ? `${oneOf(q.owned)}. ` : ""}Open the poster`}
       style={({ pressed }) => ({ alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.96 : 1 }] })}
     >
       <View ref={coin} collapsable={false} style={hidden}>
         <QuestCoin slug={q.slug} metal={questMetal(q)} size={size} label="✓" />
       </View>
-      <Txt numberOfLines={2} style={{ fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, textAlign: "center" }}>
-        {q.title}
-      </Txt>
+      <View>
+        <Txt numberOfLines={2} style={{ fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, textAlign: "center" }}>
+          {q.title}
+        </Txt>
+        {q.owned && hasCoin(q) ? <Txt style={{ fontSize: 14, lineHeight: 19, color: "#E9E1DC", textAlign: "center" }}>{oneOf(q.owned)}</Txt> : null}
+      </View>
     </Pressable>
   );
 }

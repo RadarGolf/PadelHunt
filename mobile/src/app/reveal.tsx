@@ -15,7 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { useAuth } from "@/lib/auth";
-import { getCrownBoard, getPlayer, getQuests, monthName, questShare, timeLeft, useLoad, type PlayerSummary, type Quest } from "@/lib/data";
+import { getCrownBoard, getPlayer, getQuests, isWaiting, monthName, questShare, timeLeft, useLoad, type PlayerSummary, type Quest } from "@/lib/data";
 import { enablePush } from "@/lib/push";
 import { describeScan, revealBeats, type RevealBeat, type ScanMessage, type ScanPrize, type ScanResult } from "@/lib/scan-result";
 import { isWin, takeReveal } from "@/lib/scanflow";
@@ -35,7 +35,7 @@ import { Ticket } from "@/ui/Ticket";
 
 /** The live quest closest to done that this scan didn't finish: what to chase next. */
 export function nextUp(quests: Quest[]): Quest | null {
-  const open = quests.filter((q) => !q.completedAt && (q.goal ?? q.target) > 0);
+  const open = quests.filter((q) => !q.completedAt && !isWaiting(q) && (q.goal ?? q.target) > 0);
   if (!open.length) return null;
   return [...open].sort((a, b) => questShare(b) - questShare(a) || (a.goal ?? a.target) - (b.goal ?? b.target))[0]!;
 }

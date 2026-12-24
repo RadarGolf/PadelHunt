@@ -1,4 +1,5 @@
 import { useFocusEffect } from "expo-router";
+import { ownersOf, type Owned, type OwnerRow } from "@/lib/coinOwners";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { env } from "./env";
 import { supabase } from "./supabase";
@@ -639,9 +640,20 @@ export type Quest = {
   /** The brand or influencer behind a featured quest, and its poster colour. */
   featuredBy: string | null;
   colour: string | null;
+  /** How many hunters own this quest's coin. Null when signed out or the count didn't load. */
+  owned: Owned | null;
 };
 
+/** Owners of every quest coin. A bonus stat, so quests still load without it. */
+async function getCoinOwners(): Promise<OwnerRow[] | null> {
+  const { data: auth } = await supabase.auth.getSession();
+  if (!auth.session) return null;
+  const { data, error } = await supabase.rpc("coin_owners");
+  return error ? null : (data as OwnerRow[]);
+}
+
 export async function getQuests(): Promise<Quest[]> {
+  const owners = getCoinOwners().catch(() => null);
   const rows = must(
     await supabase
       .from("my_quests")
@@ -652,6 +664,7 @@ export async function getQuests(): Promise<Quest[]> {
       .order("title"),
   );
   const now = Date.now();
+  const ownerRows = await owners;
   return (rows ?? [])
     .filter((q) => q.completed_at || !q.ends_at || new Date(q.ends_at).getTime() > now)
     .map((q) => ({
@@ -677,11 +690,21 @@ export async function getQuests(): Promise<Quest[]> {
       proOnly: Boolean(q.pro_only),
       featuredBy: q.featured_by,
       colour: q.featured_colour,
+      owned: ownerRows
+        ? ownersOf({ id: q.id, progress: q.progress ?? 0, tierTargets: q.tier_targets, completedAt: q.completed_at }, ownerRows)
+        : null,
     }));
 }
 
+/**
+ * An "every partner club near you" quest that can't be finished yet, because too few clubs have joined
+ * there. It has no goal, so it must not read as "1 of 1".
+ */
+export const isWaiting = (q: Quest) => !q.completedAt && q.goal == null && q.progress > 0;
+
 /** How far through a quest the player is, 0..1. */
 export const questShare = (q: Quest) => {
+  if (isWaiting(q)) return 0;
   const goal = q.goal ?? q.target;
   return q.completedAt ? 1 : goal > 0 ? Math.min(1, q.progress / goal) : 0;
 };

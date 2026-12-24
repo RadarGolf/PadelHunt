@@ -2213,6 +2213,11 @@ isOneToOne: false
               "distance_m": number,"id": number,"name": string,"slug": string,"town": string
             }[]
                            },
+"coin_owners":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "hunters": number,"metal": Database["public"]['Enums']["badge_tier"],"owners": number,"quest_id": number
+            }[]
+                           },
 "create_base_quests":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

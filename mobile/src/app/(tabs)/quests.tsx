@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { getLeaderboard, getPro, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
+import { getLeaderboard, getPro, getQuests, isWaiting, questShare, useLoad, type Quest } from "@/lib/data";
 import { colors, TAB_SPACE } from "@/theme";
 import { BoardStrip } from "@/ui/boards";
 import { Button, Chip, Empty, ErrorNote, Loading, Panel, Txt, tap } from "@/ui/kit";
@@ -18,7 +18,7 @@ const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "E
 
 /** One sentence on what's closest to done. */
 function headline(live: Quest[], done: number) {
-  const next = live.find((q) => q.progress > 0);
+  const next = live.find((q) => q.progress > 0 && !isWaiting(q));
   if (next) {
     const left = Math.max(1, goalOf(next) - next.progress);
     return `${NUMBERS[left] ?? left} to go on ${next.title}.`;
