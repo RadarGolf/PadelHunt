@@ -2398,6 +2398,8 @@ isOneToOne: false
                            },
 "place_quest_steps":
 { Args: { "partners": number }; Returns: (number)[]
+                           } |
+{ Args: { "cap": number,"partners": number }; Returns: (number)[]
                            },
 "place_slug":
 { Args: { "name": string }; Returns: string
