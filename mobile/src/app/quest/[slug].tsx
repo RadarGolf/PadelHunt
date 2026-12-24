@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 import { useAuth } from "@/lib/auth";
 import { getQuestPrizeItems } from "@/lib/character";
-import { getPro, getProfile, getQuests, useLoad, type Quest } from "@/lib/data";
+import { hasCoin, oneOf, ownedBy, rarity } from "@/lib/coinOwners";
+import { getPro, getProfile, getQuests, isWaiting, questShare, useLoad, type Quest } from "@/lib/data";
 import { tintFrom, type Tint } from "@/lib/tint";
 import { openTab } from "@/lib/nav";
 import { colors, fonts, tierColor } from "@/theme";
@@ -181,7 +182,7 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.black }, scrim]} />
       <Animated.View style={[st.sheet, sheet]}>
         <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, bottom: 0, width: W, height: H }, ground]}>
-          <Ground tint={tint} lit={done || !!q.featuredBy ? 1 : 0.35 + 0.65 * Math.min(1, q.progress / goal)} />
+          <Ground tint={tint} lit={done || !!q.featuredBy ? 1 : 0.35 + 0.65 * questShare(q)} />
         </Animated.View>
 
         <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: size, height: size }, coin]}>
@@ -219,10 +220,22 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
             <Txt style={st.prize}>
               {done
                 ? [q.xp ? `+${q.xp} XP` : null, q.coins ? `+${q.coins} coins` : null].filter(Boolean).join(", ") || prizeOf(q)
-                : [steps ? null : `${Math.min(q.progress, goal)} of ${goal} done`, q.reward ?? [q.xp ? `${q.xp} XP` : null, q.coins ? `${q.coins} coins` : null].filter(Boolean).join(" and ")]
+                : [steps ? null : isWaiting(q) ? "Waiting for more clubs to join" : `${Math.min(q.progress, goal)} of ${goal} done`, q.reward ?? [q.xp ? `${q.xp} XP` : null, q.coins ? `${q.coins} coins` : null].filter(Boolean).join(" and ")]
                     .filter(Boolean)
                     .join(", ")}
             </Txt>
+            {q.owned ? (
+              done ? (
+                <View accessible style={{ alignItems: "center", marginTop: 16 }}>
+                  <Txt v="win" style={st.oneOf}>
+                    {oneOf(q.owned)}
+                  </Txt>
+                  <Txt style={st.rarity}>{rarity(q.owned)}</Txt>
+                </View>
+              ) : (
+                <Txt style={[st.rarity, { marginTop: 10 }]}>{hasCoin(q) ? `${oneOf(q.owned)}. ${rarity(q.owned)}` : ownedBy(q.owned)}</Txt>
+              )
+            ) : null}
             {item ? (
               <Pressable onPress={() => router.push({ pathname: "/item/[id]", params: { id: String(item.id) } })} accessibilityRole="link" style={st.item}>
                 {isPro ? null : <LockIcon size={15} color={colors.white} />}
@@ -296,6 +309,11 @@ function SharePicture({ q, tint, w, handle }: { q: Quest; tint: Tint; w: number;
           {noWidow(q.description)}
         </Txt>
       ) : null}
+      {q.owned && hasCoin(q) ? (
+        <Txt v="win" style={{ fontSize: 5.4 * u, lineHeight: 7.4 * u, letterSpacing: -0.2 * u, marginTop: 6 * u }}>
+          {oneOf(q.owned)}
+        </Txt>
+      ) : null}
       <View style={{ position: "absolute", bottom: 14 * u, alignItems: "center", gap: 3 * u }}>
         {handle ? <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 4.6 * u }}>@{handle}</Txt> : null}
         <View style={{ flexDirection: "row", gap: mark * 0.35 }}>
@@ -319,6 +337,8 @@ const st = StyleSheet.create({
   tier: { flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 14, borderRadius: 99, backgroundColor: "rgba(10,5,4,0.55)" },
   tierText: { fontFamily: fonts.bodySemi, fontSize: 15 },
   prize: { fontFamily: fonts.bodySemi, fontSize: 18, lineHeight: 25, textAlign: "center", marginTop: 16 },
+  oneOf: { fontSize: 22, lineHeight: 30, letterSpacing: -0.8, textAlign: "center" },
+  rarity: { fontSize: 16, lineHeight: 22, textAlign: "center", color: "#EADFD8" },
   item: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16, marginTop: 10, borderRadius: 99, backgroundColor: "rgba(10,5,4,0.55)" },
   actions: { position: "absolute", left: 18, right: 18 },
   close: { position: "absolute", right: 16 },

@@ -14,18 +14,6 @@ import { FeaturedCard, FinishedCard, goalOf, LitCard, QuestCard } from "@/ui/que
 
 type Tab = "you" | "monthly" | "done";
 
-const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
-
-/** One sentence on what's closest to done. */
-function headline(live: Quest[], done: number) {
-  const next = live.find((q) => q.progress > 0);
-  if (next) {
-    const left = Math.max(1, goalOf(next) - next.progress);
-    return `${NUMBERS[left] ?? left} to go on ${next.title}.`;
-  }
-  return done ? "Pick your next quest and go hunting." : "Scan a partner club to get your first one going.";
-}
-
 export default function QuestsScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -74,10 +62,9 @@ export default function QuestsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.black }}>
       <Ember shift={-40} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_SPACE + insets.bottom + 24, paddingHorizontal: 16, gap: 14 }}>
-        <View style={{ gap: 6 }}>
-          <Txt v="display">Quests</Txt>
-          {session && quests.data ? <Txt style={{ color: SOFT }}>{headline(live, done.length)}</Txt> : null}
-        </View>
+        <Txt v="display" accessibilityRole="header" style={{ fontSize: 44, lineHeight: 48, letterSpacing: -1.8 }}>
+          Quests
+        </Txt>
 
         {session && board.data ? <BoardStrip board={board.data} /> : null}
 
@@ -195,8 +182,6 @@ export default function QuestsScreen() {
     </View>
   );
 }
-
-const SOFT = "#EBD9CD";
 
 const s = StyleSheet.create({
   group: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 20, height: 64, borderRadius: 22 },
