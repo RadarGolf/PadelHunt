@@ -15,7 +15,7 @@ type Tier = "bronze" | "silver" | "gold" | null | undefined;
 /**
  * City quests ("hunt-city-x") have their own coin in bronze, silver and gold. There are hundreds of them,
  * so they live on the website, not in the app, and the phone keeps each one after its first load.
- * Country quests ("hunt-england") have one gold coin, shown at every step.
+ * Country quests ("hunt-england") work the same way. A place in GOLD_ONLY_COINS shows gold at every step.
  */
 const placeOf = (slug: string) => {
   const place = slug.startsWith("hunt-") ? slug.slice(5) : "";

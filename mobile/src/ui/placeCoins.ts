@@ -89,12 +89,12 @@ export const PLACE_COINS: ReadonlySet<string> = new Set([
   "city-wigan",
   "city-wolverhampton",
   "city-york",
-]);
-
-/* Country coins: gold only, whatever step the player has reached. */
-export const GOLD_ONLY_COINS: ReadonlySet<string> = new Set([
   "england",
   "northern-ireland",
   "scotland",
   "wales",
+]);
+
+/* Places with a gold coin only, shown at every step (none since 24 Dec: countries have all three). */
+export const GOLD_ONLY_COINS: ReadonlySet<string> = new Set([
 ]);
