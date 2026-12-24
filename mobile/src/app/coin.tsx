@@ -22,7 +22,7 @@ import { colors, fonts } from "@/theme";
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace("/map"));
 
-/** One quest coin, up close. It grows out of the coin you tapped, and turns in your fingers. Uses the 1024 px render. */
+/** One quest coin, up close. It grows out of the coin you tapped, and turns in your fingers. Uses the 768 px render. */
 export default function CoinViewer() {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
