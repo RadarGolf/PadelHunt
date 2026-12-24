@@ -17,9 +17,9 @@ on:
         default: ""
         required: false
       action:
-        description: "Load or remove the sample content (dry-run is for players only)"
+        description: "Load or remove the sample content (places and dry-run are for players only)"
         type: choice
-        options: [load, remove, dry-run]
+        options: [load, places, remove, dry-run]
         default: load
 
 concurrency:
