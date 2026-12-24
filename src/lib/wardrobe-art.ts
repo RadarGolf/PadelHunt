@@ -56,10 +56,10 @@ export async function removeFiles(supabase: SupabaseClient<Database>, path: stri
   await supabase.storage.from("wardrobe").remove(ART_SIZES.map((s) => `${s}/${path}.webp`));
 }
 
-/** Everything a hunter can be right now: live heads and colours. */
+/** Everything a hunter can be right now: live heads and colours. An exclusive head is one person's, so other items don't need art for it. */
 export async function getChoices(supabase: SupabaseClient<Database>): Promise<Choices> {
   const [{ data: heads }, { data: colours }] = await Promise.all([
-    supabase.from("items").select("head").eq("slot", "body").eq("active", true).order("sort"),
+    supabase.from("items").select("head").eq("slot", "body").eq("active", true).neq("source", "exclusive").order("sort"),
     supabase.from("character_colours").select("kind, code").eq("active", true).order("sort"),
   ]);
   const of = (kind: string) => (colours ?? []).filter((c) => c.kind === kind).map((c) => c.code);

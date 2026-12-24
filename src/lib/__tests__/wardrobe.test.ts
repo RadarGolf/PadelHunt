@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artUrl, coinsToPence, itemSlug, missingArt, packPence, pickLayers, pounds, titleCase, type ArtRow, type Traits } from "../wardrobe";
+import { BUNDLE_CODE, artUrl, bundleCode, coinsToPence, itemSlug, missingArt, packPence, pickLayers, pounds, titleCase, type ArtRow, type Traits } from "../wardrobe";
 
 describe("titleCase", () => {
   it("capitalises every word", () => {
@@ -73,5 +73,16 @@ describe("missingArt", () => {
     const hair = [row({ layer: "hairf", hats: ["none"] })];
     expect(missingArt({ slot: "hair", gender: "male" }, hair, all)).toHaveLength(3);
     expect(missingArt({ slot: "hair", gender: "female" }, hair, all)).toEqual([]);
+  });
+});
+
+describe("bundleCode", () => {
+  it("tidies what staff type into a code", () => {
+    expect(bundleCode(" star 01 ")).toBe("STAR-01");
+    expect(bundleCode("")).toBe("");
+  });
+  it("only allows letters, numbers and dashes", () => {
+    expect(BUNDLE_CODE.test(bundleCode("star_01"))).toBe(true);
+    expect(BUNDLE_CODE.test(bundleCode("st*r"))).toBe(false);
   });
 });

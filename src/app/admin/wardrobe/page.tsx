@@ -7,17 +7,17 @@ import { HAT_LABEL, SLOT_LABEL, type HatType, type Slot } from "@/lib/wardrobe";
 import { addFeatured, addItem, removeFeatured, saveBrand, setPrize } from "./actions";
 import { ItemFields, input, select } from "./fields";
 
-const SOURCE_LABEL: Record<string, string> = { starter: "Starter", shop: "Shop", prize: "Prize" };
+const SOURCE_LABEL: Record<string, string> = { starter: "Starter", shop: "Shop", prize: "Prize", exclusive: "Exclusive" };
 const day = (v: string | null) =>
   v ? new Date(v).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }) : "";
 
 async function Wardrobe() {
   await requireStaff(["editor"]);
   const supabase = await createClient();
-  const [{ data: items }, { data: featured }, { data: quests }, { data: levelItems }, { data: brands }] = await Promise.all([
+  const [{ data: items }, { data: featured }, { data: quests }, { data: levelItems }, { data: brands }, { data: bundles }] = await Promise.all([
     supabase
       .from("items")
-      .select("id, name, slot, gender, hat_type, long_sleeves, covers_hair, source, rarity, price_coins, brand, limited, stock, active, available_until, item_art(count)")
+      .select("id, name, slot, gender, hat_type, long_sleeves, covers_hair, source, rarity, price_coins, brand, limited, stock, active, available_until, bundle_id, item_art(count)")
       .order("source")
       .order("slot")
       .order("sort")
@@ -26,8 +26,10 @@ async function Wardrobe() {
     supabase.from("quests").select("id, title, prize_item_id").order("title"),
     supabase.from("level_items").select("level, item_id").order("level"),
     supabase.from("shop_brands").select("id, name, headline, about, colour, sort, active").order("sort").order("id"),
+    supabase.from("item_bundles").select("id, code, name").order("code"),
   ]);
   const all = items ?? [];
+  const code = new Map((bundles ?? []).map((b) => [b.id, b.code]));
   const name = new Map(all.map((i) => [i.id, i.name]));
   const shopItems = all.filter((i) => i.source === "shop");
   const prizeItems = all.filter((i) => i.source === "prize");
@@ -38,7 +40,11 @@ async function Wardrobe() {
       <p className="max-w-2xl text-sm text-cream/60">
         Every piece a hunter can wear. Starter items are free for everyone, Shop items cost coins (Hunter Pro only), and
         Prize items come from levels and quests (Hunter Pro only). Heads and skins never show a name in the app:
-        players see plain buttons, and the names here are for staff.
+        players see plain buttons, and the names here are for staff. Items made for one person are found and given out in{" "}
+        <Link href="/admin/exclusives" className="underline hover:text-brand-300">
+          Exclusive items
+        </Link>
+        .
       </p>
 
       <section className="flex flex-col gap-2">
@@ -65,6 +71,7 @@ async function Wardrobe() {
                         {i.name}
                       </Link>
                       {i.brand && <span className="ml-2 text-xs text-brand-300">{i.brand}</span>}
+                      {i.bundle_id && <span className="ml-2 font-mono text-xs text-hunt">{code.get(i.bundle_id)}</span>}
                       {i.limited && <span className="ml-2 text-xs text-cream/50">Limited{i.stock ? ` · ${i.stock}` : ""}</span>}
                     </td>
                     <td className="py-2 pr-4 text-cream/70">
@@ -94,7 +101,7 @@ async function Wardrobe() {
         <h2 className="font-semibold">Add an item</h2>
         <p className="text-sm text-cream/60">It starts switched off. Upload its art on the next page, then switch it on.</p>
         <ActionForm action={addItem} submit="Add item">
-          <ItemFields />
+          <ItemFields bundles={bundles ?? []} />
         </ActionForm>
       </section>
 
