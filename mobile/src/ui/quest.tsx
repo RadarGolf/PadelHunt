@@ -237,7 +237,7 @@ export function FinishedCard({ q }: { q: Quest }) {
 }
 
 /** A finished quest's coin on a shelf. Its poster grows out of it. */
-export function ShelfCoin({ q, size }: { q: Quest; size: number }) {
+export function ShelfCoin({ q, size, name = q.title }: { q: Quest; size: number; name?: string }) {
   const { coin, open, hidden } = usePoster(q, true);
   return (
     <Pressable
@@ -251,7 +251,7 @@ export function ShelfCoin({ q, size }: { q: Quest; size: number }) {
       </View>
       <View>
         <Txt numberOfLines={2} style={{ fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, textAlign: "center" }}>
-          {q.title}
+          {name}
         </Txt>
         {q.owned && hasCoin(q) ? <Txt style={{ fontSize: 14, lineHeight: 19, color: "#E9E1DC", textAlign: "center" }}>{oneOf(q.owned)}</Txt> : null}
       </View>

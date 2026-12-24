@@ -9,7 +9,7 @@ import { inWords } from "@/lib/visit";
 import { openTab } from "@/lib/nav";
 import { BackButton, GlassButton } from "@/ui/club";
 import { useTopRoom } from "@/ui/club-page";
-import { MetalCoin, initialsOf } from "@/ui/coin";
+import { MetalCoin, QuestCoin, initialsOf, questMetal } from "@/ui/coin";
 import { FilterIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Lift, Segments } from "@/ui/Lift";
@@ -18,21 +18,25 @@ import { rise } from "@/ui/motion";
 import { ShelfCoin, noWidow } from "@/ui/quest";
 import { colors, fonts } from "@/theme";
 
-type Show = "all" | "quests" | "clubs";
 type Sort = "visits" | "newest" | "name";
 type Bagged = Awaited<ReturnType<typeof getCollection>>[number];
 
-/** Each metal lights its own shelf; quest coins sit in the app's orange. */
-const LIGHT = { quests: ["#F16001", 0.42], gold: [colors.gold, 0.4], silver: ["#C8D2DE", 0.28], bronze: ["#C86E32", 0.36] } as const;
-type Lit = keyof typeof LIGHT;
-type Row = { key: string; head?: string; first?: boolean; lit?: Lit; tall?: boolean; more?: number; coins: ReactNode[] };
+/** The light behind an open shelf. */
+const LIGHT = "#F16001";
+/** A drop-down's bar, or one row of three coins under it. */
+type Row =
+  | { key: string; id: string; name: string; count: number; peek: ReactNode[]; on: boolean }
+  | { key: string; lit: boolean; tall: boolean; last: boolean; coins: ReactNode[] };
 
 const PAD = 16;
-/** Quest coins shown before "See all". */
-const FEW = 6;
+/** Coins that show on a closed bar. */
+const PEEK = 3;
+const RANK = { gold: 0, silver: 1, bronze: 2 };
+/** Which drop-down a quest's coin belongs in. Place quests are "hunt-city-york", "hunt-county-essex", "hunt-england". */
+const kindOf = (slug: string) => (slug.startsWith("hunt-city-") ? "city" : slug.startsWith("hunt-county-") ? "county" : slug.startsWith("hunt-") ? "country" : "quest");
 const threes = <T,>(list: T[]) => Array.from({ length: Math.ceil(list.length / 3) }, (_, i) => list.slice(i * 3, i * 3 + 3));
 
-/** Every coin you've won, on shelves lit in their own metal (Sam, 22 Dec). */
+/** Every coin you've won, in drop-downs by kind (Sam, 24 Dec). */
 export default function Collection() {
   const insets = useSafeAreaInsets();
   const top = useTopRoom();
@@ -43,9 +47,8 @@ export default function Collection() {
   const coll = useLoad(getCollection);
   const quests = useLoad(() => (uid ? getQuests() : Promise.resolve([] as Quest[])), [uid]);
   const slots = useLoad(() => (uid ? getTownSlots(uid) : Promise.resolve({ area: null, clubs: [] })), [uid]);
-  const [all, setAll] = useState(false);
+  const [out, setOut] = useState<ReadonlySet<string>>(() => new Set(["country"]));
   const [open, setOpen] = useState(false);
-  const [show, setShow] = useState<Show>("all");
   const [sort, setSort] = useState<Sort>("visits");
 
   const clubs = coll.data;
@@ -55,35 +58,39 @@ export default function Collection() {
   const next = slots.data?.clubs;
 
   const rows = useMemo(() => {
-    const out: Row[] = [];
-    const shelf = (key: string, head: string, coins: ReactNode[], lit?: Lit, more?: number) =>
-      threes(coins).forEach((r, i) => out.push({ key: `${key}${i}`, coins: r, ...(i ? null : { head, lit, more, first: true, tall: coins.length > 3 }) }));
-    if (show !== "clubs") {
-      const some = all || show === "quests" ? done : done.slice(0, FEW);
-      shelf("q", "Quest coins", some.map((q) => <ShelfCoin key={q.id} q={q} size={size} />), "quests", some.length < done.length ? done.length : 0);
+    const list: Row[] = [];
+    const shelf = (id: string, name: string, coins: ReactNode[], peek: ReactNode[]) => {
+      if (!coins.length) return;
+      const on = out.has(id);
+      list.push({ key: id, id, name, count: coins.length, peek, on });
+      if (!on) return;
+      const lines = threes(coins);
+      lines.forEach((l, i) => list.push({ key: `${id}${i}`, lit: i === 0, tall: lines.length > 1, last: i === lines.length - 1, coins: l }));
+    };
+    for (const [kind, name] of [["country", "Countries"], ["county", "Counties"], ["city", "Cities"], ["quest", "Quests"]] as const) {
+      const mine = done.filter((q) => kindOf(q.slug) === kind);
+      shelf(kind, name, mine.map((q) => <ShelfCoin key={q.id} q={q} size={size} name={kind === "quest" ? undefined : q.title.replace(/^Conquer /, "")} />), mine.slice(0, PEEK).map((q) => <QuestCoin key={q.id} slug={q.slug} metal={questMetal(q)} size={38} label="✓" />));
     }
-    if (show !== "quests") {
-      const by: Record<Sort, (a: Bagged, b: Bagged) => number> = {
-        visits: (a, b) => b.visits - a.visits || a.name.localeCompare(b.name),
-        newest: (a, b) => (b.first ?? "").localeCompare(a.first ?? ""),
-        name: (a, b) => a.name.localeCompare(b.name),
-      };
-      const list = [...(clubs ?? [])].sort(by[sort]);
-      for (const [tier, label] of [["gold", "Gold"], ["silver", "Silver"], ["bronze", "Bronze"]] as const)
-        shelf(tier, label, list.filter((c) => (c.tier ?? "bronze") === tier).map((c) => <ClubCoin key={c.clubId} c={c} tier={tier} size={size} />), tier);
-      if (show === "all")
-        shelf(
-          "n",
-          area ? `Next in ${area}` : "Next near you",
-          (next ?? []).map((c) => (
-            <Coin key={c.id} label={`${c.name}, not bagged yet`} name={c.name} sub="Not bagged" onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: c.slug } })}>
-              <MetalCoin size={size} tier={null} />
-            </Coin>
-          )),
-        );
-    }
-    return out;
-  }, [all, area, clubs, done, next, show, size, sort]);
+    const by: Record<Sort, (a: Bagged, b: Bagged) => number> = {
+      visits: (a, b) => b.visits - a.visits || a.name.localeCompare(b.name),
+      newest: (a, b) => (b.first ?? "").localeCompare(a.first ?? ""),
+      name: (a, b) => a.name.localeCompare(b.name),
+    };
+    const metal = (c: Bagged) => c.tier ?? "bronze";
+    const bagged = [...(clubs ?? [])].sort((a, b) => RANK[metal(a)] - RANK[metal(b)] || by[sort](a, b));
+    shelf("club", "Clubs", bagged.map((c) => <ClubCoin key={c.clubId} c={c} tier={metal(c)} size={size} />), bagged.slice(0, PEEK).map((c) => <MetalCoin key={c.clubId} size={38} tier={metal(c)} initials={initialsOf(c.name)} />));
+    shelf(
+      "next",
+      area ? `Next in ${area}` : "Next near you",
+      (next ?? []).map((c) => (
+        <Coin key={c.id} label={`${c.name}, not bagged yet`} name={c.name} sub="Not bagged" onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: c.slug } })}>
+          <MetalCoin size={size} tier={null} />
+        </Coin>
+      )),
+      [],
+    );
+    return list;
+  }, [area, clubs, done, next, out, size, sort]);
 
   const loading = !clubs || (!quests.data && quests.loading);
   const none = !loading && !clubs?.length && !done.length;
@@ -120,38 +127,50 @@ export default function Collection() {
               ) : null}
             </View>
           }
-          renderItem={({ item: r, index }) => (
-            <View style={{ paddingBottom: rows[index + 1]?.first === undefined ? 20 : 34 }}>
-              {r.lit ? <Pool colour={LIGHT[r.lit][0]} strength={LIGHT[r.lit][1]} width={W + 120} height={size * (r.tall ? 3.3 : 2.1)} style={{ left: -PAD - 60, top: r.tall ? 6 : -6 }} /> : null}
-              {r.head ? (
-                <View style={s.head}>
-                  <Txt accessibilityRole="header" style={{ fontFamily: fonts.bodySemi, fontSize: 19, letterSpacing: -0.3 }}>
-                    {r.head}
-                  </Txt>
-                  {r.more ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`See all ${r.more} quest coins`}
-                      hitSlop={{ top: 10, bottom: 10, left: 16, right: 8 }}
-                      onPress={() => {
-                        tap();
-                        setAll(true);
-                      }}
-                    >
-                      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15.5, color: "#EBD9CD" }}>{`See all ${r.more}`}</Txt>
-                    </Pressable>
-                  ) : null}
+          renderItem={({ item: r }) =>
+            "coins" in r ? (
+              <View style={{ paddingBottom: r.last ? 26 : 20 }}>
+                {r.lit ? <Pool colour={LIGHT} strength={0.4} width={W + 120} height={size * (r.tall ? 3.3 : 2.1)} style={{ left: -PAD - 60, top: r.tall ? 6 : -6 }} /> : null}
+                <View style={{ flexDirection: "row" }}>
+                  {r.coins.map((c, i) => (
+                    <View key={i} style={s.cell}>
+                      {c}
+                    </View>
+                  ))}
                 </View>
-              ) : null}
-              <View style={{ flexDirection: "row" }}>
-                {r.coins.map((c, i) => (
-                  <View key={i} style={s.cell}>
-                    {c}
-                  </View>
-                ))}
               </View>
-            </View>
-          )}
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: r.on }}
+                accessibilityLabel={`${r.name}, ${r.count} ${r.count === 1 ? "coin" : "coins"}`}
+                onPress={() => {
+                  tap();
+                  setOut((was) => {
+                    const now = new Set(was);
+                    if (!now.delete(r.id)) now.add(r.id);
+                    return now;
+                  });
+                }}
+                style={({ pressed }) => [s.bar, { marginBottom: r.on ? 18 : 10, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+              >
+                <Txt numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bodySemi, fontSize: 19, letterSpacing: -0.3 }}>
+                  {r.name}
+                </Txt>
+                {r.on ? null : (
+                  <View style={{ flexDirection: "row" }}>
+                    {r.peek.map((c, i) => (
+                      <View key={i} style={i ? { marginLeft: -12 } : null}>
+                        {c}
+                      </View>
+                    ))}
+                  </View>
+                )}
+                <Txt style={{ fontSize: 16, color: "#E9E1DC", minWidth: 20, textAlign: "right" }}>{r.count}</Txt>
+                <Txt style={{ fontSize: 20, width: 16, textAlign: "center" }}>{r.on ? "−" : "+"}</Txt>
+              </Pressable>
+            )
+          }
         />
       </Animated.View>
       <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
@@ -163,7 +182,6 @@ export default function Collection() {
         </View>
       )}
       <Lift open={open} onClose={() => setOpen(false)} title="Your coins" done="Done">
-        <Segments label="Show" options={[["all", "All"], ["quests", "Quests"], ["clubs", "Clubs"]] as const} value={show} onChange={setShow} />
         <Segments label="Clubs in order of" options={[["visits", "Visits"], ["newest", "Newest"], ["name", "A to Z"]] as const} value={sort} onChange={setSort} />
       </Lift>
     </View>
@@ -201,7 +219,7 @@ function Coin({ label, name, sub, onPress, children }: { label: string; name: st
 
 const s = StyleSheet.create({
   title: { fontSize: 44, lineHeight: 50, letterSpacing: -1.8 },
-  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginHorizontal: 4, marginBottom: 12 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 12, height: 68, paddingHorizontal: 20, borderRadius: 22, backgroundColor: "#15100E", borderWidth: 1, borderColor: "rgba(255,255,255,0.07)" },
   cell: { width: "33.333%", paddingHorizontal: 3 },
   name: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, textAlign: "center", marginTop: 8 },
   empty: { fontSize: 17, lineHeight: 24, textAlign: "center", color: "#EBD9CD", marginTop: 8, marginBottom: 24, paddingHorizontal: 20 },

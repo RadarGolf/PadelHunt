@@ -4,13 +4,15 @@
  *
  *   npx tsx scripts/sample-player.ts <handle> dry-run   (says which clubs it would use, changes nothing)
  *   npx tsx scripts/sample-player.ts <handle> load
+ *   npx tsx scripts/sample-player.ts <handle> places    (keeps the scans, adds county and country quests)
  *   npx tsx scripts/sample-player.ts <handle> remove
  *
  * load: 17 different clubs, up to six of them in York, over the last seven weeks. XP, coins, levels and quest
  * steps come from the game's own rules. City quests normally wait for five partner clubs, so the ones these
  * scans reach are opened early, FOR EVERYONE, by moving them out of the "Local hunts" group that
  * sync_place_quests() looks after.
- * remove: deletes the sample scans and everything they earned, hides those city quests again and works the
+ * places: opens the county and country quests the player's clubs reach, the same way (load does this too).
+ * remove: deletes the sample scans and everything they earned, hides those place quests again and works the
  * account out afresh from any real scans.
  * Both are safe to re-run. Sample scans have flag_reason "sample".
  * Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY.
@@ -39,6 +41,8 @@ const SPREAD = [
 /** City quests sit here while they're open early. */
 const OPEN = "City hunts";
 const LOCKED = "Local hunts";
+/** The same for the county and country quests. */
+const OPEN_KIND: Record<string, string> = { county: "County hunts", country: "Country hunts" };
 const DAY = 86_400_000;
 
 type Group = "home" | "a" | "b" | "spread";
@@ -60,8 +64,8 @@ const TRIPS: [number, [Group, number[]]][] = [
 ];
 
 const [handle, action] = process.argv.slice(2);
-if (!handle || !/^[A-Za-z0-9_]{3,24}$/.test(handle) || !["dry-run", "load", "remove"].includes(action)) {
-  console.error("Usage: sample-player.ts <handle> dry-run|load|remove");
+if (!handle || !/^[A-Za-z0-9_]{3,24}$/.test(handle) || !["dry-run", "load", "places", "remove"].includes(action)) {
+  console.error("Usage: sample-player.ts <handle> dry-run|load|places|remove");
   process.exit(1);
 }
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -211,14 +215,43 @@ async function openQuests(slugs: string[]) {
   if (missing.length) throw new Error(`These city quests didn't open: ${missing.join(", ")}`);
 }
 
+/** Opens the county and country quest for every place where the player has 3 or more clubs. */
+async function openPlaces(user: string) {
+  const scans =
+    must("Read clubs", await db.from("scans").select("club_id").eq("user_id", user).eq("flagged", false)) ?? [];
+  const clubs = [...new Set(scans.map((x) => x.club_id))];
+  const tags =
+    must(
+      "Read places",
+      await db.from("club_areas").select("club_id, areas!inner(slug, kind)").in("club_id", clubs),
+    ) ?? [];
+  const places = new Map<string, { kind: string; n: number }>();
+  for (const { areas: a } of tags)
+    if (OPEN_KIND[a.kind]) places.set(a.slug, { kind: a.kind, n: (places.get(a.slug)?.n ?? 0) + 1 });
+  for (const [slug, p] of places) {
+    if (p.n < 3) continue;
+    must(
+      `Open ${slug}`,
+      await db
+        .from("quests")
+        .update({ published: true, category: OPEN_KIND[p.kind] })
+        .eq("slug", `hunt-${slug}`)
+        .eq("published", false)
+        .eq("category", LOCKED),
+    );
+    say(`${slug}: ${p.n} clubs`);
+  }
+  must("Work out progress", await db.rpc("refresh_quest_progress", { target_user: user }));
+}
+
 async function lockQuests() {
   must(
-    "Hide city quests",
+    "Hide place quests",
     await db
       .from("quests")
       .update({ published: false, category: LOCKED })
-      .eq("category", OPEN)
-      .like("slug", "hunt-city-%"),
+      .in("category", [OPEN, ...Object.values(OPEN_KIND)])
+      .like("slug", "hunt-%"),
   );
   must("Sync city quests", await db.rpc("sync_place_quests"));
 }
@@ -308,6 +341,7 @@ async function load(user: string, picked: Picked) {
   await openQuests(picked.quests);
   // One at a time and in order, as if each had just been scanned.
   for (const s of scansFor(user, picked)) must("Add scan", await db.from("scans").insert(s));
+  await openPlaces(user);
 }
 
 async function report(user: string) {
@@ -337,6 +371,8 @@ async function main() {
   if (!player) throw new Error(`No player is called ${handle}.`);
   if (action === "remove") {
     say(`Took off ${await remove(player.id)} sample scans.`);
+  } else if (action === "places") {
+    await openPlaces(player.id);
   } else {
     const picked = await pick();
     const names = (cs: Club[]) => cs.map((c) => `${c.name} (${c.town ?? "no town"})`).join("; ");
