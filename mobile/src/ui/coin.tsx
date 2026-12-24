@@ -21,7 +21,7 @@ const placeOf = (slug: string) =>
 function placeCoinUri(place: string, metal: Metal, size: number) {
   const need = size * PixelRatio.get();
   const px = need <= 256 ? 256 : need <= 384 ? 384 : 768;
-  return `${env.siteUrl}/coins/places/${place}-${metal}-${px}.webp`;
+  return `${env.siteUrl}/coins/places/${place}-${metal}-${px}.webp?v=2`; // bump v when the renders change: phones keep each coin
 }
 
 /* Blender renders from the badges thread (circle set, 128 pt box with @2x/@3x picked automatically). */
