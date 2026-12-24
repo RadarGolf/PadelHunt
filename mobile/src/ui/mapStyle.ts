@@ -1,6 +1,8 @@
+export const LAND = "#050505";
+
 /** Google Maps style for Android: true black land, near-black water, quiet greys (iOS uses Apple Maps' own dark mode). */
 export const darkMapStyle = [
-  { elementType: "geometry", stylers: [{ color: "#050505" }] },
+  { elementType: "geometry", stylers: [{ color: LAND }] },
   { elementType: "labels.text.fill", stylers: [{ color: "#7a7a7a" }] },
   { elementType: "labels.text.stroke", stylers: [{ color: "#000000" }] },
   { elementType: "labels.icon", stylers: [{ visibility: "off" }] },

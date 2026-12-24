@@ -70,7 +70,7 @@ function Board({ slug, club }: { slug: string; club: string }) {
         )}
 
         {b.me ? (
-          <Chase me={b.me} min={b.min_visits} />
+          <Chase empty={!b.rows.length} me={b.me} min={b.min_visits} />
         ) : (
           <View style={s.chase}>
             <Txt v="title">Join the race</Txt>
@@ -142,13 +142,13 @@ function GoldLight() {
   );
 }
 
-function Chase({ me, min }: { me: NonNullable<CrownBoard["me"]>; min: number }) {
+function Chase({ me, min, empty }: { me: NonNullable<CrownBoard["me"]>; min: number; empty: boolean }) {
   const goal = me.visits + (me.rank && me.rank <= 10 ? me.to_crown : me.to_top);
   const short = Math.max(min - me.visits, 0);
   const line = me.holds ? "Keep scanning to stay ahead." : short > me.to_crown ? `The Crown needs at least ${inWords(min)} visits.` : "One a day counts, so every visit helps.";
   return (
     <Animated.View entering={rise(300)} style={s.chase}>
-      <Txt v="title">{crownChase(me)}</Txt>
+      <Txt v="title">{crownChase(me, empty)}</Txt>
       <Txt style={s.chaseLine}>{line}</Txt>
       {!me.holds && goal > 1 && goal <= 31 ? (
         <View style={{ marginTop: 14 }}>

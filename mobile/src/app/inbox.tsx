@@ -1,10 +1,11 @@
-import { router, type Href } from "expo-router";
+import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getFigures, getFriends, getInbox, markNotificationsRead, respondFriend, useLoad, type Friend, type InboxNote } from "@/lib/data";
 import { openHunter } from "@/lib/hunter";
+import { openLink } from "@/lib/nav";
 import { BackButton, Face } from "@/ui/club";
 import { useTopRoom } from "@/ui/club-page";
 import { BellIcon, GiftIcon } from "@/ui/club-icons";
@@ -104,7 +105,7 @@ export default function Inbox() {
           accessibilityLabel={`${n.read ? "" : "New. "}${n.title ?? ""}. ${n.body ?? ""} ${time}`}
           onPress={() => {
             tap();
-            router.push(n.url as Href);
+            if (n.url) openLink(n.url);
           }}
           style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
         >

@@ -17,6 +17,7 @@ import { DECK_H, MapDeck } from "@/ui/MapDeck";
 import { useFirstRun } from "@/ui/FirstRun";
 import { Glass } from "@/ui/light";
 import { PlaceList, type Tier } from "@/ui/PlaceList";
+import { setTyping, useTyping } from "@/ui/typing";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
 
 type Filter = "all" | "partner" | "todo" | "quest";
@@ -210,6 +211,14 @@ export default function MapScreen() {
   const [cardH, setCardH] = useState(DECK_H);
   const cardShown = !!(deck.length || (joined && !selected) || (!fix && !pins.loading));
   const measure = (e: { nativeEvent: { layout: { height: number } } }) => setCardH(Math.round(e.nativeEvent.layout.height));
+  const typing = useTyping();
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidHide", () => setTyping(false));
+    return () => {
+      sub.remove();
+      setTyping(false);
+    };
+  }, []);
   const far = useCallback((p: Pin) => (fix ? miles(metres(fix, p)) : null), [fix]);
 
   return (
@@ -244,6 +253,9 @@ export default function MapScreen() {
               value={q}
               onChangeText={setQ}
               onSubmitEditing={submit}
+              onPressIn={() => setTyping(true)}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
               placeholder="Search a town, city or club"
               placeholderTextColor={colors.grey}
               style={s.input}
@@ -325,7 +337,7 @@ export default function MapScreen() {
         ) : null}
       </View>
 
-      {hunt && view === "map" && !q ? (
+      {hunt && view === "map" && !q && !typing ? (
         <View pointerEvents="box-none" style={[s.listWrap, { bottom: TAB_SPACE + insets.bottom + (cardShown ? cardH + 18 : 20) }]}>
           <Pressable
             onPress={() => {
@@ -342,15 +354,17 @@ export default function MapScreen() {
         </View>
       ) : null}
 
-      <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Show my location" style={[s.locateAt, { bottom: TAB_SPACE + insets.bottom + (cardShown ? cardH + 18 : 20) }]}>
-        <Glass radius={26} style={s.locate}>
-          <View>
-            <Locate color={fix ? colors.orangeHot : colors.white} />
-          </View>
-        </Glass>
-      </Pressable>
+      {typing ? null : (
+        <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Show my location" style={[s.locateAt, { bottom: TAB_SPACE + insets.bottom + (cardShown ? cardH + 18 : 20) }]}>
+          <Glass radius={26} style={s.locate}>
+            <View>
+              <Locate color={fix ? colors.orangeHot : colors.white} />
+            </View>
+          </Glass>
+        </Pressable>
+      )}
 
-      {joined && !selected ? (
+      {typing ? null : joined && !selected ? (
         <Animated.View key={`note-${joined.id}`} onLayout={measure} entering={rise()} exiting={FadeOutDown} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel glow style={{ gap: 10 }}>
             <Kicker>{prize ? (prize.kind === "prize_released" ? "Prize unlocked" : prize.kind === "prize_expiring" ? "Prize going soon" : "Prize held for you") : "A club you wanted just joined"}</Kicker>

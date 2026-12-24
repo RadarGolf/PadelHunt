@@ -20,6 +20,7 @@ import { enablePush } from "@/lib/push";
 import { describeScan, revealBeats, type RevealBeat, type ScanMessage, type ScanPrize, type ScanResult } from "@/lib/scan-result";
 import { isWin, takeReveal } from "@/lib/scanflow";
 import { coinLine, nth, nthWord, tierAt } from "@/lib/visit";
+import { openTab } from "@/lib/nav";
 import { colors, fonts } from "@/theme";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { Fade } from "@/ui/fx";
@@ -45,7 +46,7 @@ export default function RevealScreen() {
   const [reveal] = useState(() => takeReveal());
   const r = reveal?.result;
   const msg = useMemo(() => (r ? describeScan(r) : null), [r]);
-  const done = () => router.replace("/map");
+  const done = () => openTab("/map");
   if (reveal && r && msg && isWin(r)) return <WinReveal r={r as Win} msg={msg} slug={reveal.slug} visits={reveal.visits} done={done} />;
   // A stand opened from the phone's own camera, so there's no scanner behind the panel.
   return (

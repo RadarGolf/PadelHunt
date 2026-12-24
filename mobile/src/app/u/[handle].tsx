@@ -8,6 +8,7 @@ import Svg, { Defs, LinearGradient as SvgLinear, Mask, RadialGradient, Rect, Sto
 import { useAuth } from "@/lib/auth";
 import { dayLabel, getPlayerPage, getProfile, sendFriendRequest, useLoad, type PlayerPage } from "@/lib/data";
 import { inWords } from "@/lib/visit";
+import { openTab } from "@/lib/nav";
 import { BackButton, Face, GlassButton, Head, SOFT } from "@/ui/club";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { HunterLift } from "@/ui/HunterLift";
@@ -381,7 +382,7 @@ function Shelves({ p }: { p: PlayerPage }) {
               accessibilityRole="button"
               onPress={() => {
                 tap();
-                if (e.kind === "quest") router.push("/quests");
+                if (e.kind === "quest") openTab("/quests");
                 else router.push({ pathname: "/club/[slug]", params: { slug: e.slug } });
               }}
               style={({ pressed }) => [s.event, pressed && { opacity: 0.7 }]}

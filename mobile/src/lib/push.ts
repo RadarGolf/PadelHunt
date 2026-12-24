@@ -1,9 +1,9 @@
 import Constants from "expo-constants";
 import * as Device from "expo-device";
-import { router } from "expo-router";
 import { Platform } from "react-native";
 import { loadPrefs, setPrefs } from "./prefs";
 import { supabase } from "./supabase";
+import { openLink } from "./nav";
 
 /**
  * Push notifications through Expo's free push service. The database sends the pushes
@@ -81,7 +81,7 @@ export function listenForTaps(): () => void {
     handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
   });
   const open = (url: unknown) => {
-    if (typeof url === "string" && url.startsWith("/")) router.push(url as never);
+    if (typeof url === "string" && url.startsWith("/")) openLink(url);
   };
   N.getLastNotificationResponseAsync()
     .then((r) => open(r?.notification.request.content.data?.url))

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "re
 import Animated, { LinearTransition, ReduceMotion, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getEarnedBadges, getShowcase, saveShowcase, useLoad, type EarnedBadge } from "@/lib/data";
+import { openTab } from "@/lib/nav";
 import { BackButton, Head, PinnedBar } from "@/ui/club";
 import { useTopRoom } from "@/ui/club-page";
 import { QuestCoin, initialsOf } from "@/ui/coin";
@@ -151,7 +152,7 @@ export default function Favourites() {
         {ready && !badges.length ? (
           <View style={{ alignItems: "center", marginTop: 32 }}>
             <Txt style={{ textAlign: "center", fontSize: 17, lineHeight: 24, color: "#EBD9CD", marginBottom: 20 }}>{noWidow("Every quest you finish gives you a coin to put here.")}</Txt>
-            <Button label="See the quests" onPress={() => router.replace("/quests")} style={{ alignSelf: "stretch" }} />
+            <Button label="See the quests" onPress={() => openTab("/quests")} style={{ alignSelf: "stretch" }} />
           </View>
         ) : null}
       </ScrollView>

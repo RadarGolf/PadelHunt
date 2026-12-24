@@ -252,13 +252,16 @@ export function openDirections(c: Club) {
 const Cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 const visits = (n: number) => `${inWords(n)} more ${n === 1 ? "visit" : "visits"}`;
 
+/** Nobody has scanned this month yet. */
+const FIRST = "Your first visit puts you on top";
+
 /** What stands between this player and the Crown: "Five more visits to lead". */
-export const crownChase = (me: NonNullable<CrownBoard["me"]>) =>
-  me.holds ? "You hold the Crown" : me.rank && me.rank <= 10 ? `${Cap(visits(me.to_crown))} to lead` : `${Cap(visits(me.to_top))} to reach the top ten`;
+export const crownChase = (me: NonNullable<CrownBoard["me"]>, empty: boolean) =>
+  empty ? FIRST : me.holds ? "You hold the Crown" : me.rank && me.rank <= 10 ? `${Cap(visits(me.to_crown))} to lead` : `${Cap(visits(me.to_top))} to reach the top ten`;
 
 /** The same with their place in front, for the card on the club page. */
-export const crownNudge = (me: NonNullable<CrownBoard["me"]>) =>
-  me.holds ? "You hold the Crown. Stay ahead to keep it." : `${me.rank ? `You're ${nth(me.rank)}. ` : ""}${crownChase(me)}.`;
+export const crownNudge = (me: NonNullable<CrownBoard["me"]>, empty: boolean) =>
+  me.holds ? "You hold the Crown. Stay ahead to keep it." : `${me.rank ? `You're ${nth(me.rank)}. ` : ""}${crownChase(me, empty)}.`;
 
 /** "nine days left", counting the last day as one. */
 export const daysLeftWords = (end: string, now = Date.now()) => {
