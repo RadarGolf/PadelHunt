@@ -119,7 +119,7 @@ export function openCoin(
   });
 }
 
-/** Big views use the 1024 px renders so the coin stays sharp on 3x screens; small ones use the 128 pt set. */
+/** Big views use the 768 px renders so the coin stays sharp on 3x screens; small ones use the 128 pt set. */
 export const BIG_COIN = 120;
 export const hasCoinArt = (slug: string | null | undefined) =>
   !!slug && (!!QUEST_COINS[slug] || !!placeOf(slug));
