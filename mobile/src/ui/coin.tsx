@@ -5,7 +5,7 @@ import { env } from "@/lib/env";
 import { type Metal } from "@/lib/questMetal";
 import { colors, fonts } from "@/theme";
 import { measureOnScreen } from "@/ui/grow";
-import { PLACE_COINS } from "@/ui/placeCoins";
+import { GOLD_ONLY_COINS, PLACE_COINS } from "@/ui/placeCoins";
 import { QUEST_COINS, QUEST_COINS_FULL } from "@/ui/questCoins";
 
 export { questMetal } from "@/lib/questMetal";
@@ -15,13 +15,17 @@ type Tier = "bronze" | "silver" | "gold" | null | undefined;
 /**
  * City quests ("hunt-city-x") have their own coin in bronze, silver and gold. There are hundreds of them,
  * so they live on the website, not in the app, and the phone keeps each one after its first load.
+ * Country quests ("hunt-england") have one gold coin, shown at every step.
  */
-const placeOf = (slug: string) =>
-  slug.startsWith("hunt-") && PLACE_COINS.has(slug.slice(5)) ? slug.slice(5) : null;
+const placeOf = (slug: string) => {
+  const place = slug.startsWith("hunt-") ? slug.slice(5) : "";
+  return PLACE_COINS.has(place) || GOLD_ONLY_COINS.has(place) ? place : null;
+};
 function placeCoinUri(place: string, metal: Metal, size: number) {
   const need = size * PixelRatio.get();
   const px = need <= 256 ? 256 : need <= 384 ? 384 : 768;
-  return `${env.siteUrl}/coins/places/${place}-${metal}-${px}.webp?v=2`; // bump v when the renders change: phones keep each coin
+  const m = GOLD_ONLY_COINS.has(place) ? "gold" : metal;
+  return `${env.siteUrl}/coins/places/${place}-${m}-${px}.webp?v=2`; // bump v when the renders change: phones keep each coin
 }
 
 /* Blender renders from the badges thread (circle set, 128 pt box with @2x/@3x picked automatically). */
