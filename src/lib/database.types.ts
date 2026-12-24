@@ -2627,6 +2627,9 @@ isOneToOne: false
 "unseen_crown_win":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"username_free":
+{ Args: { "name": string }; Returns: boolean
+                           },
 "want_club":
 { Args: { "club_slug": string,"wanted"?: boolean }; Returns: Json
                            },

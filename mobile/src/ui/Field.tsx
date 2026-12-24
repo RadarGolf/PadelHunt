@@ -1,15 +1,23 @@
-import type { ComponentRef, Ref } from "react";
+import type { ComponentRef, ReactNode, Ref } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { colors, fonts } from "@/theme";
 import { Kicker } from "./kit";
 
 export type InputRef = ComponentRef<typeof TextInput>;
 
-export function Field({ label, style, inputRef, ...rest }: TextInputProps & { label: string; inputRef?: Ref<InputRef> }) {
+export function Field({ label, style, inputRef, beside, ...rest }: TextInputProps & { label: string; inputRef?: Ref<InputRef>; /** Something small to the right of the box. */ beside?: ReactNode }) {
+  const box = <TextInput ref={inputRef} placeholderTextColor={colors.grey} accessibilityLabel={label} {...rest} style={[s.input, beside ? { flex: 1 } : null, style]} />;
   return (
     <View style={{ gap: 6 }}>
       <Kicker style={{ color: "#CBBFB8" }}>{label}</Kicker>
-      <TextInput ref={inputRef} placeholderTextColor={colors.grey} accessibilityLabel={label} {...rest} style={[s.input, style]} />
+      {beside ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          {box}
+          {beside}
+        </View>
+      ) : (
+        box
+      )}
     </View>
   );
 }

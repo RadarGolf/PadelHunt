@@ -10,6 +10,7 @@ import { getPins, getProfile, searchAreas, type Pin } from "@/lib/data";
 import { searchPlaces, type PlaceRow } from "@/lib/places";
 import { supabase } from "@/lib/supabase";
 import UK_PLACES from "@/lib/uk-places.json";
+import { cleanName, validName } from "@/lib/username";
 import { UK_MAP, inUkBox, ukPoint } from "@/lib/ukmap";
 import { BackButton, PinnedBar } from "@/ui/club";
 import { MetalCoin } from "@/ui/coin";
@@ -18,6 +19,7 @@ import { Search } from "@/ui/icons";
 import { Button, Txt, tap } from "@/ui/kit";
 import { Segments } from "@/ui/Lift";
 import { Ember, Glass, Halo } from "@/ui/light";
+import { NameMark } from "@/ui/NameMark";
 import { cascade, fade, rise } from "@/ui/motion";
 import { noWidow } from "@/ui/quest";
 import { MAP_AT, useGlide, useStage } from "@/ui/stage";
@@ -268,8 +270,8 @@ function AboutYou() {
   const save = async () => {
     if (!uid) return router.replace("/sign-in");
     setError(null);
-    const h = handle.trim().replace(/^@/, "");
-    if (!/^[A-Za-z0-9_]{3,24}$/.test(h)) return setError("Usernames are 3 to 24 letters, numbers or underscores.");
+    const h = cleanName(handle);
+    if (!validName(h)) return setError("Usernames are 3 to 24 letters, numbers or underscores.");
     setBusy(true);
     try {
       if (gender) await saveGender(uid, gender);
@@ -296,7 +298,7 @@ function AboutYou() {
           About you
         </Txt>
         <View style={{ gap: 20 }}>
-          <Field label="Username" value={handle} onChangeText={setHandle} autoCapitalize="none" autoCorrect={false} placeholder="Pick a username" maxLength={24} />
+          <Field label="Username" value={handle} onChangeText={setHandle} autoCapitalize="none" autoCorrect={false} placeholder="Pick a username" maxLength={24} beside={<NameMark typed={handle} />} />
           <View style={{ gap: 10 }}>
             <Field label="Home town" value={q ?? area?.name ?? ""} onFocus={() => setQ("")} onBlur={() => !q?.trim() && setQ(null)} onChangeText={setQ} placeholder={area?.name ?? "Your town or city"} autoCorrect={false} />
             {q?.trim()

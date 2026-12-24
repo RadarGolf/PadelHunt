@@ -8,10 +8,12 @@ import { getProfile, useLoad } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
 import { clearPendingScan, collect, pendingScan } from "@/lib/scanflow";
 import { supabase } from "@/lib/supabase";
+import { cleanName, validName } from "@/lib/username";
 import { CHAR_RATIO, Character, CharacterHead } from "@/ui/Character";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Blaze, Glass } from "@/ui/light";
 import { fade, rise } from "@/ui/motion";
+import { NameMark } from "@/ui/NameMark";
 import { Portraits, type PortraitsHandle } from "@/ui/Portraits";
 import { noWidow } from "@/ui/quest";
 import { useStage } from "@/ui/stage";
@@ -153,8 +155,8 @@ function PickName({ w, look, uid }: { w: Wardrobe; look: Look; uid: string }) {
   }, [uid]);
 
   const save = async () => {
-    const h = name.trim().replace(/^@/, "");
-    if (!/^[A-Za-z0-9_]{3,24}$/.test(h)) return setError("Use 3 to 24 letters, numbers or underscores.");
+    const h = cleanName(name);
+    if (!validName(h)) return setError("Use 3 to 24 letters, numbers or underscores.");
     setBusy(true);
     setError(null);
     const { error: e } = h === had ? { error: null } : await supabase.from("profiles").update({ handle: h }).eq("id", uid);
@@ -191,24 +193,27 @@ function PickName({ w, look, uid }: { w: Wardrobe; look: Look; uid: string }) {
           <Txt v="display" accessibilityRole="header" style={{ textAlign: "center" }}>
             Pick a username
           </Txt>
-          <Glass radius={20} style={s.name}>
-            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, color: "#CFC5BF" }}>@</Txt>
-            <TextInput
-              autoFocus
-              value={name}
-              onChangeText={(t) => {
-                setName(t);
-                setError(null);
-              }}
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={25}
-              returnKeyType="done"
-              onSubmitEditing={save}
-              accessibilityLabel="Username"
-              style={s.input}
-            />
-          </Glass>
+          <View style={s.nameRow}>
+            <Glass radius={20} style={s.name}>
+              <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, color: "#CFC5BF" }}>@</Txt>
+              <TextInput
+                autoFocus
+                value={name}
+                onChangeText={(t) => {
+                  setName(t);
+                  setError(null);
+                }}
+                autoCapitalize="none"
+                autoCorrect={false}
+                maxLength={25}
+                returnKeyType="done"
+                onSubmitEditing={save}
+                accessibilityLabel="Username"
+                style={s.input}
+              />
+            </Glass>
+            <NameMark typed={name} />
+          </View>
           <Txt style={{ textAlign: "center", color: error ? colors.white : "#DDD2CB", marginTop: 10, marginBottom: 18 }} accessibilityLiveRegion="polite">
             {error ?? noWidow("It's how friends find you, and it goes on the leaderboards.")}
           </Txt>
@@ -225,6 +230,7 @@ const s = StyleSheet.create({
   ring: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   head: { width: 54, height: 54, borderRadius: 27, overflow: "hidden", backgroundColor: "#3A190C" },
   alt: { height: 48, marginTop: 4, alignItems: "center", justifyContent: "center" },
-  name: { height: 60, marginTop: 18, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 18 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 18 },
+  name: { flex: 1, height: 60, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 18 },
   input: { flex: 1, height: 60, color: colors.white, fontFamily: fonts.bodySemi, fontSize: 19 },
 });
