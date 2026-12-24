@@ -228,7 +228,7 @@ export function ShelfCoin({ q, size }: { q: Quest; size: number }) {
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={`${q.title}. Finished. Open the poster`}
+      accessibilityLabel={`${q.title}. ${q.completedAt ? "Finished" : `${q.tier} coin so far`}. Open the poster`}
       style={({ pressed }) => ({ alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.96 : 1 }] })}
     >
       <View ref={coin} collapsable={false} style={hidden}>

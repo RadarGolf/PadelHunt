@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getCollection, getQuests, getTownSlots, useLoad, type Quest } from "@/lib/data";
 import { inWords } from "@/lib/visit";
+import { openTab } from "@/lib/nav";
 import { BackButton, GlassButton } from "@/ui/club";
 import { useTopRoom } from "@/ui/club-page";
 import { MetalCoin, initialsOf } from "@/ui/coin";
@@ -48,7 +49,8 @@ export default function Collection() {
   const [sort, setSort] = useState<Sort>("visits");
 
   const clubs = coll.data;
-  const done = useMemo(() => (quests.data ?? []).filter((q) => q.completedAt).sort((a, b) => b.completedAt!.localeCompare(a.completedAt!)), [quests.data]);
+  // Finished quests, newest first, then the ones that have reached a bronze or silver step.
+  const done = useMemo(() => (quests.data ?? []).filter((q) => q.completedAt || q.tier).sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? "")), [quests.data]);
   const area = slots.data?.area;
   const next = slots.data?.clubs;
 
@@ -113,7 +115,7 @@ export default function Collection() {
                     Your first coin is waiting
                   </Txt>
                   <Txt style={s.empty}>{noWidow("Scan the stand on the desk at a club and its coin is yours.")}</Txt>
-                  <Button label="Find a club" onPress={() => router.replace("/map")} style={{ alignSelf: "stretch" }} />
+                  <Button label="Find a club" onPress={() => openTab("/map")} style={{ alignSelf: "stretch" }} />
                 </View>
               ) : null}
             </View>

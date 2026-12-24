@@ -509,7 +509,7 @@ function CrownCard({ b, figures, onPress }: { b: CrownBoard; figures: Map<string
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${monthName(b.month)} Crown, ${left}. ${b.me ? crownNudge(b.me) : ""}`}
+      accessibilityLabel={`${monthName(b.month)} Crown, ${left}. ${b.me ? crownNudge(b.me, !b.rows.length) : ""}`}
       onPress={() => {
         tap();
         onPress();
@@ -552,7 +552,7 @@ function CrownCard({ b, figures, onPress }: { b: CrownBoard; figures: Map<string
       )}
       <View style={s.crownFoot}>
         <Txt style={{ fontFamily: fonts.bodySemi, textAlign: "center" }} numberOfLines={1} adjustsFontSizeToFit>
-          {b.me ? crownNudge(b.me) : "Most visits this month wins"}
+          {b.me ? crownNudge(b.me, !b.rows.length) : "Most visits this month wins"}
         </Txt>
       </View>
     </Pressable>

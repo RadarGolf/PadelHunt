@@ -15,6 +15,7 @@ import { endFirstRun, LocationSheet, ScanHint, useFirstRun } from "./FirstRun";
 import { MapIcon, MeIcon, QuestsIcon, ScanIcon, ShopIcon } from "./icons";
 import { tap } from "./kit";
 import { Glass } from "./light";
+import { useTyping } from "./typing";
 
 const ICON = { map: MapIcon, quests: QuestsIcon, shop: ShopIcon, me: MeIcon } as const;
 const LABEL = { map: "Map", quests: "Quests", shop: "Shop", me: "Me" } as const;
@@ -94,6 +95,9 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
       </Pressable>
     );
   };
+
+  const typing = useTyping();
+  if (typing && onMap) return null;
 
   const scanSpot = first === "hint" && onMap;
   return (

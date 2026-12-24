@@ -1,8 +1,10 @@
-name: Sample club content
+name: Sample content
 
 # Run by hand from the Actions tab. Fills a listed club with sample content (photos, plan, perk, Double XP)
 # so its card and page can be checked in the app, or takes the sample content off again.
 # Content: supabase/data/sample-clubs/<club>.json
+# With a player's handle it leaves the club alone and fills that player's account with sample scans instead,
+# so the coins and city quests can be seen (scripts/sample-player.ts).
 on:
   workflow_dispatch:
     inputs:
@@ -10,10 +12,14 @@ on:
         description: "Sample file name"
         default: the-padel-farm
         required: true
+      player:
+        description: "Player handle, to fill an account instead of a club"
+        default: ""
+        required: false
       action:
-        description: "Load or remove the sample content"
+        description: "Load or remove the sample content (dry-run is for players only)"
         type: choice
-        options: [load, remove]
+        options: [load, remove, dry-run]
         default: load
 
 concurrency:
@@ -35,5 +41,11 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           CLUB: ${{ inputs.club }}
+          PLAYER: ${{ inputs.player }}
           ACTION: ${{ inputs.action }}
-        run: npx tsx scripts/sample-club.ts "$CLUB" "$ACTION"
+        run: |
+          if [ -n "$PLAYER" ]; then
+            npx tsx scripts/sample-player.ts "$PLAYER" "$ACTION"
+          else
+            npx tsx scripts/sample-club.ts "$CLUB" "$ACTION"
+          fi

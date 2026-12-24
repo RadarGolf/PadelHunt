@@ -6,6 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getPasses, monthName, useLoad, type Pass as PassData } from "@/lib/data";
+import { openTab } from "@/lib/nav";
 import { BackHeader } from "@/ui/Header";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Ember } from "@/ui/light";
@@ -78,7 +79,7 @@ export default function Passes() {
           <View style={s.none}>
             <Txt v="title">No passes today</Txt>
             <Txt style={{ color: colors.sand }}>{noWidow("Scan at a club with a perk and its pass goes live here until midnight.")}</Txt>
-            <Button label="Find a club" onPress={() => router.navigate("/map")} style={{ marginTop: 10 }} />
+            <Button label="Find a club" onPress={() => openTab("/map")} style={{ marginTop: 10 }} />
           </View>
         ) : null}
 

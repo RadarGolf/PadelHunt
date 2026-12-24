@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { getQuestPrizeItems } from "@/lib/character";
 import { getPro, getProfile, getQuests, useLoad, type Quest } from "@/lib/data";
 import { tintFrom, type Tint } from "@/lib/tint";
+import { openTab } from "@/lib/nav";
 import { colors, fonts, tierColor } from "@/theme";
 import { openCoin, QuestCoin, questMetal } from "@/ui/coin";
 import { Close, LockIcon } from "@/ui/icons";
@@ -34,7 +35,7 @@ export default function QuestPoster() {
         <Loading />
       ) : (
         <Empty title="This quest has ended" body="There are plenty more to chase.">
-          <Button label="See the quests" onPress={() => router.replace("/quests")} />
+          <Button label="See the quests" onPress={() => openTab("/quests")} />
         </Empty>
       )}
     </View>
@@ -81,6 +82,20 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
       }),
     );
   }, [reduce, v]);
+
+  /** Off to a tab: the poster goes dark first, so the tab doesn't jump in under it. */
+  const off = useSharedValue(0);
+  const dark = useAnimatedStyle(() => ({ opacity: off.value }));
+  const leaveTo = (tab: "/map") => {
+    if (closing.current) return;
+    closing.current = true;
+    if (reduce) return openTab(tab);
+    off.set(
+      withTiming(1, { duration: 180 }, (ok) => {
+        if (ok) runOnJS(openTab)(tab);
+      }),
+    );
+  };
 
   const endShare = useCallback(() => {
     pic.set(withTiming(0, { duration: reduce ? 0 : 320, easing: EASE }));
@@ -159,7 +174,7 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
       ? { label: "Sign in to start", go: () => router.push("/sign-in") }
       : locked
         ? { label: "Unlock with Hunter Pro", go: () => router.push("/pro") }
-        : { label: "Find a club", go: () => router.replace("/map") };
+        : { label: "Find a club", go: () => leaveTo("/map") };
 
   return (
     <View style={{ flex: 1 }} accessibilityViewIsModal>
@@ -245,6 +260,7 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
           </View>
         ) : null}
       </Animated.View>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.black }, dark]} />
     </View>
   );
 }

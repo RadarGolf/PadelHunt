@@ -11,6 +11,9 @@ type Kit = Pick<Wardrobe, "art" | "byId">;
 /** Head box on the canvas, as fractions of its width: every head, hat and hairstyle fits in it. */
 const HEAD: Box = { cx: 0.5, cy: 0.348, size: 0.472 };
 
+/** How long to wait for a picture before showing the rest. */
+const GIVE_UP = 4000;
+
 const same = (a: Layer[], b: Layer[]) => a.length === b.length && a.every((l, i) => l.uri === b[i]!.uri);
 
 /**
@@ -20,6 +23,7 @@ const same = (a: Layer[], b: Layer[]) => a.length === b.length && a.every((l, i)
 function Stack({ layers, still, onReady }: { layers: Layer[]; still?: boolean; onReady?: (layers: Layer[]) => void }) {
   const [ready, setReady] = useState<Layer[]>([]);
   const loaded = useRef(new Set<string>());
+  const [tries, setTries] = useState<Record<string, number>>({});
   const settle = () => {
     if (!layers.every((l) => loaded.current.has(l.uri))) return;
     setReady(layers);
@@ -30,6 +34,17 @@ function Stack({ layers, still, onReady }: { layers: Layer[]; still?: boolean; o
     settle();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layers]);
+  // Android sometimes never says a picture has loaded. Show the hunter anyway rather than nothing.
+  // A snapshot is never taken half dressed, so it keeps waiting.
+  useEffect(() => {
+    if (still) return;
+    const t = setTimeout(() => {
+      layers.forEach((l) => loaded.current.add(l.uri));
+      settle();
+    }, GIVE_UP);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layers, still]);
   const done = same(ready, layers);
   const up = new Set(ready.map((l) => l.uri));
   const drawn = done ? layers : [...ready, ...layers.filter((l) => !up.has(l.uri))];
@@ -41,14 +56,16 @@ function Stack({ layers, still, onReady }: { layers: Layer[]; still?: boolean; o
         loaded.current.add(l.uri);
         settle();
       },
-      // One missing picture shouldn't hide the whole hunter.
+      // One missing picture shouldn't hide the whole hunter: ask for it again, then go on without it.
       onError: () => {
+        if ((tries[l.uri] ?? 0) < 2) return setTries((t) => ({ ...t, [l.uri]: (t[l.uri] ?? 0) + 1 }));
         loaded.current.add(l.uri);
         settle();
       },
     };
     // Snapshots can't see expo-image's pictures on Android, so they're taken of plain ones.
-    return still ? <PlainImage key={l.uri} {...props} resizeMode="stretch" fadeDuration={0} /> : <Image key={l.uri} {...props} contentFit="fill" cachePolicy="memory-disk" />;
+    const key = `${l.uri} ${tries[l.uri] ?? 0}`;
+    return still ? <PlainImage key={key} {...props} resizeMode="stretch" fadeDuration={0} /> : <Image key={key} {...props} contentFit="fill" cachePolicy="memory-disk" />;
   });
 }
 

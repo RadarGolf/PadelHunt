@@ -4,7 +4,8 @@ import { colors } from "@/theme";
 
 export default function TabsLayout() {
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.black } }}>
+    // Tabs stay in place while hidden: taken off the screen, the map reloads and flashes white each time it comes back.
+    <Tabs detachInactiveScreens={false} tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.black } }}>
       <Tabs.Screen name="map" options={{ title: "Map" }} />
       <Tabs.Screen name="quests" options={{ title: "Quests" }} />
       <Tabs.Screen name="shop" options={{ title: "Shop" }} />

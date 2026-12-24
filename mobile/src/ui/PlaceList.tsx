@@ -27,7 +27,7 @@ const FILTERS: { key: ListFilter; label: string }[] = [
 
 export const mi = (k: number) => {
   const m = kmToMiles(k);
-  return m < 0.2 ? "In the centre" : `${m < 10 ? m.toFixed(1) : Math.round(m)} mi`;
+  return m < 0.2 ? "In the centre" : `${m < 10 ? m.toFixed(1) : Math.round(m)}\u00a0mi`;
 };
 
 /**
