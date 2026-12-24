@@ -64,7 +64,7 @@ export const QUEST_COINS: Record<string, number> = {
   "clean-sweep": require("../../assets/coins/quests/quest-q65-clean-sweep.webp"),
 };
 
-/* The same coins at 1024 px, for big views (reveal hero, full-screen viewer), so they stay sharp on 3x screens. */
+/* The same coins at 768 px, for big views (reveal hero, full-screen viewer), so they stay sharp on 3x screens. */
 export const QUEST_COINS_FULL: Record<string, number> = {
   "first-club": require("../../assets/coins/quests-full/quest-q01-first-blood.webp"),
   "clubs-5": require("../../assets/coins/quests-full/quest-q02-getting-around.webp"),
