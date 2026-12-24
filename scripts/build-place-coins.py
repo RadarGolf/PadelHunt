@@ -4,9 +4,10 @@ Turns the Blender place coin renders into small WebP files for the app.
 
   python3 scripts/build-place-coins.py <renders dir> <matte png>
 
-<renders dir> holds <slug>-<metal>.png (1024 px, opaque, from ph_cityrender.py in the master .blend).
-<matte png> is one render of the same rig with a transparent film: every place coin has the same
-outline, so its alpha cuts the coin out of every render (the backdrop and the orange flare go).
+<renders dir> holds <slug>-<metal>.png (1024 px, from ph_cityrender.py in the master .blend).
+<matte png> is one render of the same rig with a transparent film: every coin has the same outline, so
+it sets the crop. Renders made with a transparent film (since 24 Dec: no glow, so they cut out cleanly)
+keep their own alpha; older opaque renders are cut out with the matte's alpha.
 
 Writes public/coins/places/<slug>-<metal>-<px>.webp at 256, 384 and 768 px (the app loads them from
 the website and keeps them on the phone), and mobile/src/ui/placeCoins.ts, the list of slugs that have
@@ -49,8 +50,12 @@ def main():
         if not m:
             continue
         slug, metal = m.groups()
-        im = Image.open(f).convert("RGB")
-        im.putalpha(alpha)
+        src = Image.open(f)
+        if src.mode == "RGBA" and src.getchannel("A").getextrema()[0] < 255:
+            im = src
+        else:
+            im = src.convert("RGB")
+            im.putalpha(alpha)
         im = im.crop(box)
         for px in SIZES:
             im.resize((px, px), Image.LANCZOS).save(OUT / f"{slug}-{metal}-{px}.webp", "WEBP", quality=QUALITY[px], method=6, alpha_quality=85)
