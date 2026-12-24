@@ -969,19 +969,39 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"items": {
+                },"item_bundles": {
                   Row: {
-                    "active": boolean,"available_from": string | null,"available_until": string | null,"brand": string | null,"build": string | null,"covers_hair": boolean,"created_at": string,"description": string | null,"gender": string | null,"hat_type": string | null,"head": string | null,"id": number,"limited": boolean,"long_sleeves": boolean,"name": string,"price_coins": number | null,"rarity": string,"slot": string,"slug": string,"sort": number,"source": string,"stock": number | null,"updated_at": string,"item_on_sale": boolean | null
+                    "code": string,"created_at": string,"given_at": string | null,"id": number,"name": string,"owner_id": string | null
                   }
-                  ComputedFields: "item_on_sale"
+                  ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"covers_hair"?: boolean,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"hat_type"?: string | null,"head"?: string | null,"id"?: never,"limited"?: boolean,"long_sleeves"?: boolean,"name": string,"price_coins"?: number | null,"rarity"?: string,"slot": string,"slug": string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
+                    "code"?: string,"created_at"?: string,"given_at"?: string | null,"id"?: never,"name": string,"owner_id"?: string | null
                   }
                   Update: {
-                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"covers_hair"?: boolean,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"hat_type"?: string | null,"head"?: string | null,"id"?: never,"limited"?: boolean,"long_sleeves"?: boolean,"name"?: string,"price_coins"?: number | null,"rarity"?: string,"slot"?: string,"slug"?: string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
+                    "code"?: string,"created_at"?: string,"given_at"?: string | null,"id"?: never,"name"?: string,"owner_id"?: string | null
                   }
                   Relationships: [
                     
+                  ]
+                },"items": {
+                  Row: {
+                    "active": boolean,"available_from": string | null,"available_until": string | null,"brand": string | null,"build": string | null,"bundle_id": number | null,"covers_hair": boolean,"created_at": string,"description": string | null,"gender": string | null,"hat_type": string | null,"head": string | null,"id": number,"limited": boolean,"long_sleeves": boolean,"name": string,"price_coins": number | null,"rarity": string,"slot": string,"slug": string,"sort": number,"source": string,"stock": number | null,"updated_at": string,"item_on_sale": boolean | null
+                  }
+                  ComputedFields: "item_on_sale"
+                  Insert: {
+                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"bundle_id"?: number | null,"covers_hair"?: boolean,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"hat_type"?: string | null,"head"?: string | null,"id"?: never,"limited"?: boolean,"long_sleeves"?: boolean,"name": string,"price_coins"?: number | null,"rarity"?: string,"slot": string,"slug": string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"available_from"?: string | null,"available_until"?: string | null,"brand"?: string | null,"build"?: string | null,"bundle_id"?: number | null,"covers_hair"?: boolean,"created_at"?: string,"description"?: string | null,"gender"?: string | null,"hat_type"?: string | null,"head"?: string | null,"id"?: never,"limited"?: boolean,"long_sleeves"?: boolean,"name"?: string,"price_coins"?: number | null,"rarity"?: string,"slot"?: string,"slug"?: string,"sort"?: number,"source"?: string,"stock"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "items_bundle_id_fkey"
+      columns: ["bundle_id"]
+isOneToOne: false
+      referencedRelation: "item_bundles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"launch_waitlist": {
                   Row: {
@@ -2263,6 +2283,9 @@ isOneToOne: false
 "has_staff_role":
 { Args: { "wanted"?: (Database["public"]['Enums']["staff_role"])[] }; Returns: boolean
                            },
+"i_hold_item":
+{ Args: { "target_item": number }; Returns: boolean
+                           },
 "import_clubs":
 { Args: { "rows": Json }; Returns: Json
                            },
@@ -2567,6 +2590,9 @@ isOneToOne: false
 "staff_adjust_coins":
 { Args: { "amount": number,"target_user": string }; Returns: number
                            },
+"staff_give_bundle":
+{ Args: { "target_bundle": number,"target_user": string }; Returns: number
+                           },
 "staff_mark_codes_used":
 { Args: { "codes": (string)[],"target_reward": number }; Returns: number
                            },
@@ -2581,6 +2607,9 @@ isOneToOne: false
                            },
 "staff_set_pro":
 { Args: { "target_user": string,"until": string }; Returns: Json
+                           },
+"staff_take_bundle":
+{ Args: { "target_bundle": number }; Returns: undefined
                            },
 "start_double_xp":
 { Args: { "as_staff_gift"?: boolean,"club_slug": string,"start_day"?: string }; Returns: Json
@@ -2608,6 +2637,9 @@ isOneToOne: false
                            },
 "sync_player_progress_core":
 { Args: { "target_user": string }; Returns: undefined
+                           },
+"take_off_unowned":
+{ Args: { "player": string }; Returns: undefined
                            },
 "text_needs_review":
 { Args: { "t": string }; Returns: string

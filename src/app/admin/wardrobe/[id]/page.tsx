@@ -98,10 +98,11 @@ async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
   const supabase = await createClient();
-  const [{ data: item }, { data: lookRows }, choices] = await Promise.all([
+  const [{ data: item }, { data: lookRows }, choices, { data: bundles }] = await Promise.all([
     supabase.from("items").select("*").eq("id", id).maybeSingle(),
     supabase.from("starter_looks").select("name, look").order("sort"),
     getChoices(supabase),
+    supabase.from("item_bundles").select("id, code, name").order("code"),
   ]);
   if (!item) notFound();
   const looks = (lookRows ?? []) as unknown as { name: string; look: Look }[];
@@ -140,7 +141,7 @@ async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
         <h2 className="font-semibold">Details</h2>
         <ActionForm action={saveItem} submit="Save">
           <input type="hidden" name="id" value={item.id} />
-          <ItemFields item={item} />
+          <ItemFields item={item} bundles={bundles ?? []} />
           <label className="flex items-center gap-2 text-sm">
             <input name="active" type="checkbox" defaultChecked={item.active} />
             Live in the app

@@ -8,6 +8,7 @@ import { MAX_ART, cutArt, getChoices, removeFiles } from "@/lib/wardrobe-art";
 import {
   ART_SIZES,
   ART_TAGS,
+  BUNDLE_SOURCES,
   HAT_TYPES,
   LAYERS,
   RARITIES,
@@ -34,6 +35,7 @@ function readItem(form: FormData): { error: string } | { fields: ItemFields } {
   const rarity = text(form, "rarity");
   const price = whole(text(form, "price_coins"));
   const stock = whole(text(form, "stock"));
+  const bundle = BUNDLE_SOURCES.includes(source) ? whole(text(form, "bundle_id")) : null;
   if (name.length < 2 || name.length > 60) return { error: "The name should be 2 to 60 characters." };
   if (!(SLOTS as readonly string[]).includes(slot)) return { error: "Pick a slot." };
   if (!(SOURCES as readonly string[]).includes(source)) return { error: "Pick how players get it." };
@@ -41,6 +43,7 @@ function readItem(form: FormData): { error: string } | { fields: ItemFields } {
   if (Number.isNaN(price) || (price !== null && (price < 1 || price > 1_000_000)))
     return { error: "Price should be whole coins." };
   if (source === "shop" && price === null) return { error: "Shop items need a price in coins." };
+  if (Number.isNaN(bundle) || (source === "exclusive" && !bundle)) return { error: "Pick the bundle this exclusive item belongs to." };
   if (Number.isNaN(stock) || (stock !== null && stock < 1))
     return { error: "Stock should be a whole number, or empty." };
   const head = slot === "body" ? text(form, "head").toLowerCase() : null;
@@ -64,6 +67,7 @@ function readItem(form: FormData): { error: string } | { fields: ItemFields } {
       covers_hair: slot === "hair" && form.get("covers_hair") === "on",
       source,
       rarity,
+      bundle_id: bundle,
       price_coins: source === "shop" ? price : null,
       brand: text(form, "brand") || null,
       limited: form.get("limited") === "on",

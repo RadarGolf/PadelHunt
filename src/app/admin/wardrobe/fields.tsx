@@ -16,6 +16,7 @@ export type ItemValues = {
   long_sleeves?: boolean;
   covers_hair?: boolean;
   source?: string;
+  bundle_id?: number | null;
   rarity?: string;
   price_coins?: number | null;
   brand?: string | null;
@@ -27,8 +28,10 @@ export type ItemValues = {
   active?: boolean;
 };
 
+export type Bundle = { id: number; code: string; name: string };
+
 /** The item form fields shared by "Add an item" and the item page. */
-export function ItemFields({ item = {} }: { item?: ItemValues }) {
+export function ItemFields({ item = {}, bundles }: { item?: ItemValues; bundles: Bundle[] }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <label className="flex flex-col gap-1 text-sm">
@@ -55,6 +58,18 @@ export function ItemFields({ item = {} }: { item?: ItemValues }) {
           <option value="shop">Shop (coins)</option>
           <option value="prize">Prize (level or quest, Hunter Pro)</option>
           <option value="starter">Starter (free for everyone)</option>
+          <option value="exclusive">Exclusive (one player, given by an admin)</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Exclusive bundle (exclusive items, or a prize its owner gets too)
+        <select name="bundle_id" defaultValue={item.bundle_id ?? ""} className={select}>
+          <option value="">Not in a bundle</option>
+          {bundles.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.code} · {b.name}
+            </option>
+          ))}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">

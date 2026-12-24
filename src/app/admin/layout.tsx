@@ -14,6 +14,7 @@ const nav: { href: string; label: string; soon?: string }[] = [
   { href: "/admin/quests", label: "Quests & badges" },
   { href: "/admin/levels", label: "Levels & XP" },
   { href: "/admin/wardrobe", label: "Wardrobe" },
+  { href: "/admin/exclusives", label: "Exclusive items" },
   { href: "/admin/coins", label: "Coins & prices" },
   { href: "/admin/reviews", label: "Reviews & reports" },
   { href: "/admin/players", label: "Players" },

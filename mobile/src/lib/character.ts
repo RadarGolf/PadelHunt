@@ -66,7 +66,8 @@ export type Item = {
   longSleeves: boolean;
   /** Covers all the hair, so no hat goes with it. */
   coversHair: boolean;
-  source: "starter" | "shop" | "prize";
+  /** exclusive: made for one player and given by staff. Nobody else is sent it. */
+  source: "starter" | "shop" | "prize" | "exclusive";
   rarity: Rarity;
   price: number | null;
   brand: string | null;
@@ -144,11 +145,10 @@ export async function getWardrobe(userId: string | null): Promise<Wardrobe> {
     userId ? supabase.from("wishlist").select("item_id").eq("user_id", userId) : Promise.resolve({ data: [], error: null }),
     userId ? supabase.from("player_details").select("gender").eq("user_id", userId).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
-  const list = (must(items) ?? []).map((r) => toItem(r as Record<string, unknown>));
-  const owned = new Set<number>([
-    ...list.filter((i) => i.source === "starter").map((i) => i.id),
-    ...((must(mine) ?? []) as { item_id: number }[]).map((r) => r.item_id),
-  ]);
+  const given = new Set(((must(mine) ?? []) as { item_id: number }[]).map((r) => r.item_id));
+  // Staff accounts are sent everyone's exclusive items, so those are left out here too.
+  const list = (must(items) ?? []).map((r) => toItem(r as Record<string, unknown>)).filter((i) => i.source !== "exclusive" || given.has(i.id));
+  const owned = new Set<number>([...list.filter((i) => i.source === "starter").map((i) => i.id), ...given]);
   const l = must(look) as { body_item_id: number; skin: string; hair_colour: string; eye_colour: string; worn: unknown; expression: string; head_path: string | null } | null;
   return {
     items: list,

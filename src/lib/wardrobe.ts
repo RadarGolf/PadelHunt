@@ -60,7 +60,9 @@ export type Layer = (typeof LAYERS)[number];
 
 export const RARITIES = ["common", "rare", "epic", "legendary"] as const;
 export type Rarity = (typeof RARITIES)[number];
-export const SOURCES = ["starter", "shop", "prize"] as const;
+export const SOURCES = ["starter", "shop", "prize", "exclusive"] as const;
+/** Kinds of item that can sit in an exclusive bundle: the exclusive ones, and prizes fans can win too. */
+export const BUNDLE_SOURCES: readonly string[] = ["exclusive", "prize"];
 
 /** Prices by rarity from the item tracker (proposed, tunable per item). */
 export const RARITY_PRICE: Record<Rarity, number> = { common: 150, rare: 300, epic: 450, legendary: 600 };
@@ -90,6 +92,12 @@ export function itemSlug(name: string, slot: string): string {
     .replace(/^-+|-+$/g, "");
   return base.slice(0, 80);
 }
+
+/** " star 01 " -> "STAR-01". Empty stays empty: the database makes a code up. */
+export function bundleCode(typed: string): string {
+  return typed.trim().toUpperCase().replace(/[\s_]+/g, "-");
+}
+export const BUNDLE_CODE = /^[A-Z0-9][A-Z0-9-]{2,19}$/;
 
 /** What some coins are worth in pence at the admin's coin value. */
 export function coinsToPence(coins: number, pencePer100: number): number {
