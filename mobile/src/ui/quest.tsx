@@ -11,7 +11,7 @@ import { QuestCoin, questMetal } from "./coin";
 import { measureOnScreen } from "./grow";
 import { LockIcon } from "./icons";
 import { Txt, tap } from "./kit";
-import { Grain } from "./light";
+import { Grain, Pool } from "./light";
 import { EASE } from "./motion";
 import { openPoster, usePosterOut } from "./poster-store";
 
@@ -56,18 +56,22 @@ export function Rising({ fill, tint, stretch = 1 }: { fill: number; tint: Tint; 
   const id = `rise${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   // Drawn in a square and stretched to the card, so the glow becomes a wide, low ellipse.
   const r = (30 + 66 * fill) * stretch;
+  // On Android a "100%" drawing leaves out its parent's padding, so a padded card was only partly lit.
+  // This layer has no padding of its own, so the light always reaches the edges.
   return (
-    <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
-      <Defs>
-        <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={50} cy={112} fx={50} fy={112} r={r}>
-          <Stop offset="0" stopColor={tint.light} />
-          <Stop offset="0.3" stopColor={tint.mid} />
-          <Stop offset="0.66" stopColor={tint.deep} />
-          <Stop offset="1" stopColor={tint.deep} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Rect width={100} height={100} fill={`url(#${id})`} />
-    </Svg>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <Defs>
+          <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={50} cy={112} fx={50} fy={112} r={r}>
+            <Stop offset="0" stopColor={tint.light} />
+            <Stop offset="0.3" stopColor={tint.mid} />
+            <Stop offset="0.66" stopColor={tint.deep} />
+            <Stop offset="1" stopColor={tint.deep} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width={100} height={100} fill={`url(#${id})`} />
+      </Svg>
+    </View>
   );
 }
 
@@ -205,10 +209,9 @@ export function FeaturedCard({ q }: { q: Quest }) {
   );
 }
 
-/** A finished quest: a small poster you can open again to share. */
+/** A finished quest: its coin in a soft light, the name and how rare it is. Opens the poster to share. */
 export function FinishedCard({ q }: { q: Quest }) {
   const { box, coin, open, hidden } = usePoster(q);
-  const tint = tintFrom(q.colour);
   return (
     <Pressable
       onPress={open}
@@ -217,17 +220,17 @@ export function FinishedCard({ q }: { q: Quest }) {
       style={({ pressed }) => ({ width: "48.4%", transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <View ref={box} collapsable={false} style={[s.done, hidden]}>
-        <Rising fill={1} tint={tint} stretch={0.9} />
-        <Grain opacity={0.12} />
+        <Pool colour={q.colour ?? "#F16001"} strength={0.5} width={260} height={230} style={{ top: -41, left: "50%", marginLeft: -130 }} />
+        <Grain opacity={0.06} />
         <View ref={coin} collapsable={false}>
-          <QuestCoin slug={q.slug} metal={questMetal(q)} size={104} label="✓" />
+          <QuestCoin slug={q.slug} metal={questMetal(q)} size={112} label="✓" />
         </View>
-        <View style={{ height: 44, justifyContent: "center", marginTop: 12 }}>
-          <Txt v="win" style={{ fontSize: 14, lineHeight: 20, letterSpacing: -0.6, textAlign: "center" }} numberOfLines={2} adjustsFontSizeToFit>
+        <View style={s.doneName}>
+          <Txt style={s.doneTitle} numberOfLines={2}>
             {noWidow(q.title)}
           </Txt>
         </View>
-        {q.owned ? <Txt style={[s.fact, { marginTop: 6 }]}>{oneOf(q.owned)}</Txt> : null}
+        {q.owned ? <Txt style={s.doneCount}>{oneOf(q.owned)}</Txt> : null}
       </View>
     </Pressable>
   );
@@ -266,5 +269,8 @@ const s = StyleSheet.create({
   fact: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20 },
   feature: { height: 172, borderRadius: 28, overflow: "hidden", paddingVertical: 18, paddingHorizontal: 20 },
   featureCoin: { position: "absolute", right: 14, top: 20 },
-  done: { borderRadius: 28, overflow: "hidden", backgroundColor: "#0E0605", alignItems: "center", paddingTop: 20, paddingBottom: 14, paddingHorizontal: 10 },
+  done: { borderRadius: 28, overflow: "hidden", backgroundColor: "#0E0A09", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)", alignItems: "center", paddingTop: 18, paddingBottom: 16, paddingHorizontal: 12 },
+  doneName: { height: 44, justifyContent: "center", marginTop: 12 },
+  doneTitle: { fontFamily: fonts.display, fontSize: 17, lineHeight: 21, letterSpacing: -0.3, textAlign: "center" },
+  doneCount: { fontSize: 15, lineHeight: 20, color: "#E9E1DC", marginTop: 4 },
 });
