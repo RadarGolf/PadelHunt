@@ -11,7 +11,7 @@ export function BackHeader({ title, right, clear }: { title?: string; right?: Re
   return (
     <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 6, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: clear ? undefined : colors.black }}>
       <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/map"))}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/home"))}
         accessibilityRole="button"
         accessibilityLabel="Back"
         hitSlop={12}

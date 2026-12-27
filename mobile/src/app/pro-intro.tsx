@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useUserId } from "@/lib/auth";
-import { getPro, getProfile, getProMultiplier, timesLabel, useLoad } from "@/lib/data";
+import { getPro, getProMultiplier, timesLabel, useLoad } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
 import { CheckIcon } from "@/ui/icons";
 import { Button, Txt } from "@/ui/kit";
@@ -23,7 +23,6 @@ export default function ProIntro() {
   const uid = useUserId();
   const pro = useLoad(() => (uid ? getPro() : Promise.resolve(null)), [uid]);
   const mult = useLoad(getProMultiplier, []);
-  const profile = useLoad(() => (uid ? getProfile(uid) : Promise.resolve(null)), [uid]);
   const [busy, setBusy] = useState(false);
   const x = mult.data ?? 2;
   const month = pro.data?.monthly_label ?? "£4 a month";
@@ -32,9 +31,8 @@ export default function ProIntro() {
     if (busy) return;
     setBusy(true);
     await setPrefs({ introDone: true });
-    const town = profile.data?.homeArea?.name;
     if (router.canDismiss()) router.dismissAll();
-    router.replace(town ? { pathname: "/map", params: { town } } : "/map");
+    router.replace("/home");
     if (toPro) router.push("/pro");
   };
 

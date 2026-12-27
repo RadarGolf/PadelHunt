@@ -140,3 +140,25 @@ export const MoreIcon = ({ size = 22, color }: P) => (
     <Circle cx="19" cy="12" r="1.9" fill={color} />
   </Svg>
 );
+export const HomeIcon = ({ size = 24, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.500h-13A1.5 1.5 0 0 1 4 19v-7.800Z" />
+    <Path d="M9.5 20.500V14h5v6.5" />
+  </Svg>
+);
+export const CalendarIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Rect x="4" y="5" width="16" height="15.5" rx="3" />
+    <Path d="M4 10h16M8.5 3v4M15.5 3v4" />
+  </Svg>
+);
+export const PenIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M5 19l.8-3.600L16.2 5a1.8 1.8 0 0 1 2.6 0l.2.200a1.8 1.8 0 0 1 0 2.600L8.6 18.2 5 19Z" />
+  </Svg>
+);
+export const ChevronOn = ({ size = 24, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="m9 5 7 7-7 7" />
+  </Svg>
+);

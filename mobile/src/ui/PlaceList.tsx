@@ -16,12 +16,13 @@ import { Ember, Glass, Ribbed } from "./light";
 import { fade } from "./motion";
 
 export type Tier = "bronze" | "silver" | "gold";
-export type ListFilter = "all" | "partner" | "todo" | "quest";
+export type ListFilter = "all" | "partner" | "todo" | "quest" | "crew";
 
 const FILTERS: { key: ListFilter; label: string }[] = [
   { key: "all", label: "All clubs" },
   { key: "partner", label: "Partner clubs" },
   { key: "todo", label: "Not bagged yet" },
+  { key: "crew", label: "Crew needs" },
   { key: "quest", label: "In a live quest" },
 ];
 
@@ -44,6 +45,7 @@ export function PlaceList({
   friends,
   filter,
   onFilter,
+  inCrew,
   onBack,
   onMap,
 }: {
@@ -59,6 +61,8 @@ export function PlaceList({
   friends: Map<number, number>;
   filter: ListFilter;
   onFilter: (f: ListFilter) => void;
+  /** The player has a crew, so clubs can be narrowed to the ones it still needs. */
+  inCrew: boolean;
   onBack: () => void;
   onMap: () => void;
 }) {
@@ -93,7 +97,7 @@ export function PlaceList({
           </Pressable>
         </Glass>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
-          {FILTERS.map((f) => (
+          {FILTERS.filter((f) => f.key !== "crew" || inCrew).map((f) => (
             <Chip key={f.key} label={f.label} active={filter === f.key} onPress={() => onFilter(f.key)} />
           ))}
         </ScrollView>

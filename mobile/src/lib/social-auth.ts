@@ -33,7 +33,7 @@ export async function afterSignIn(userId: string, fromWelcome = false) {
   await setPrefs({ tourDone: true, locAsked: true });
   if (router.canGoBack() && !fromWelcome) return router.back();
   if (router.canDismiss()) router.dismissAll();
-  router.replace("/map");
+  router.replace("/home");
 }
 
 /**

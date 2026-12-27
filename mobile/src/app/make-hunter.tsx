@@ -173,7 +173,7 @@ function PickName({ w, look, uid }: { w: Wardrobe; look: Look; uid: string }) {
       try {
         await collect(scan.slug, scan.code);
       } catch {
-        router.replace("/map");
+        router.replace("/home");
       }
       return;
     }

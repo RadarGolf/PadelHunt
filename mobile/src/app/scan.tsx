@@ -34,7 +34,7 @@ export default function ScanScreen() {
     askLocation();
   }, []);
 
-  const close = useCallback(() => (router.canGoBack() ? router.back() : router.replace("/map")), []);
+  const close = useCallback(() => (router.canGoBack() ? router.back() : router.replace("/home")), []);
 
   // The corners close in on the stand and it lights up behind them.
   const corners = useAnimatedStyle(() => ({ transform: [{ scale: 1 - snap.value * 0.14 }] }));

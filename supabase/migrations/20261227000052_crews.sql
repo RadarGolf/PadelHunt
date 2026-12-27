@@ -4,7 +4,7 @@
 
 insert into public.settings (key, value, description, is_public) values
   ('crew.max_members', '8', 'Most hunters in one crew', true),
-  ('crew.rejoin_days', '7', 'Days a player waits after leaving a crew before joining a different one', true)
+  ('crew.rejoin_days', '7', 'Days before a player can go back to a crew they were in. Joining a different crew has no wait.', true)
 on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------------------
@@ -238,15 +238,21 @@ grant execute on function public.set_note_pref(text, boolean) to authenticated;
 -- What players can do. Every function answers with a short word the app turns into a sentence.
 -- ---------------------------------------------------------------------------
 
+/** True when a player left this crew less than a week ago, so they can't go back to it yet. */
+create or replace function public.crew_left_lately(player uuid, target_crew bigint)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.crew_members m where m.user_id = player and m.crew_id = target_crew
+                   and m.left_at > now() - make_interval(days => public.setting_int('crew.rejoin_days', 7)));
+$$;
+revoke execute on function public.crew_left_lately(uuid, bigint) from public, anon, authenticated;
+
 /** Why this player can't join a crew right now, or null. */
 create or replace function public.crew_join_block(player uuid, target_crew bigint)
 returns text language sql stable security definer set search_path = '' as $$
   select case
     when exists (select 1 from public.profiles where id = player and held_at is not null) then 'held'
+    when public.crew_left_lately(player, target_crew) then 'wait'
     when public.crew_of(player) is not null then 'already_in_crew'
-    when exists (select 1 from public.crew_members m where m.user_id = player and not m.removed
-                   and m.crew_id is distinct from target_crew
-                   and m.left_at > now() - make_interval(days => public.setting_int('crew.rejoin_days', 7))) then 'wait'
   end;
 $$;
 revoke execute on function public.crew_join_block(uuid, bigint) from public, anon, authenticated;
@@ -318,7 +324,8 @@ begin
   select id into other from public.profiles where handle = ltrim(btrim(target_handle), '@')::extensions.citext;
   if other is null or not other = any (public.friend_ids(uid)) then return 'not_friends'; end if;
   if public.crew_of(other) = mine then return 'already_here'; end if;
-  if public.crew_of(other) is not null then return 'in_other_crew'; end if;
+  -- Someone in another crew can be invited: they leave that one if they accept.
+  if public.crew_left_lately(other, mine) then return 'wait'; end if;
   if (select count(*) from public.crew_members where crew_id = mine and left_at is null)
      + (select count(*) from public.crew_invites where crew_id = mine) >= public.setting_int('crew.max_members', 8) then
     return 'full';
@@ -345,25 +352,33 @@ end $$;
 revoke execute on function public.cancel_crew_invite(text) from public, anon;
 grant execute on function public.cancel_crew_invite(text) to authenticated;
 
-/** Answer a crew invite. */
-create or replace function public.respond_crew_invite(crew bigint, accept boolean)
+/** Answer a crew invite. "switch" leaves the crew the player is in now, in the same step. */
+create or replace function public.respond_crew_invite(crew bigint, accept boolean, switch boolean default false)
 returns text language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
+  leaving bigint;
   problem text;
   m record;
 begin
   if uid is null then raise exception 'Sign in first' using errcode = '28000'; end if;
-  perform 1 from public.crews where id = crew for update;
+  if accept and switch and public.crew_of(uid) is distinct from crew
+     and exists (select 1 from public.crew_invites where crew_id = crew and user_id = uid) then leaving := public.crew_of(uid); end if;
+  -- Locked in id order, so two people swapping crews at once can't block each other.
+  perform 1 from public.crews where id in (crew, leaving) order by id for update;
   if not exists (select 1 from public.crew_invites where crew_id = crew and user_id = uid) then return 'not_found'; end if;
   if not accept then
     delete from public.crew_invites where crew_id = crew and user_id = uid;
     return 'declined';
   end if;
   problem := public.crew_join_block(uid, crew);
-  if problem is not null then return problem; end if;
+  if problem is not null and not (problem = 'already_in_crew' and leaving is not null) then return problem; end if;
   if (select count(*) from public.crew_members where crew_id = crew and left_at is null)
      >= public.setting_int('crew.max_members', 8) then return 'full'; end if;
+  if leaving is not null then
+    update public.crew_members set left_at = now() where crew_id = leaving and user_id = uid and left_at is null;
+    perform public.tidy_crew(leaving);
+  end if;
   begin
     insert into public.crew_members (crew_id, user_id) values (crew, uid);
   exception when unique_violation then
@@ -375,8 +390,8 @@ begin
   end loop;
   return 'joined';
 end $$;
-revoke execute on function public.respond_crew_invite(bigint, boolean) from public, anon;
-grant execute on function public.respond_crew_invite(bigint, boolean) to authenticated;
+revoke execute on function public.respond_crew_invite(bigint, boolean, boolean) from public, anon;
+grant execute on function public.respond_crew_invite(bigint, boolean, boolean) to authenticated;
 
 create or replace function public.leave_crew()
 returns text language plpgsql security definer set search_path = '' as $$
@@ -531,16 +546,14 @@ begin
       from public.crews c where c.id = mine),
     'invites', coalesce((
       select jsonb_agg(jsonb_build_object('crew_id', c.id, 'name', c.name, 'by', p.handle::text,
+                                          'faces', (select jsonb_agg(l.head_path order by m.joined_at, m.id) from public.crew_members m
+                                                      left join public.player_looks l on l.user_id = m.user_id
+                                                     where m.crew_id = c.id and m.left_at is null),
                                           'members', (select count(*)::int from public.crew_members m
                                                        where m.crew_id = c.id and m.left_at is null)) order by i.created_at desc)
         from public.crew_invites i join public.crews c on c.id = i.crew_id
         join public.profiles p on p.id = i.invited_by
-       where i.user_id = uid), '[]'::jsonb),
-    -- When a player who left a crew can join another.
-    'can_join_from', (select max(m.left_at) + make_interval(days => public.setting_int('crew.rejoin_days', 7))
-                        from public.crew_members m
-                       where m.user_id = uid and not m.removed
-                         and m.left_at > now() - make_interval(days => public.setting_int('crew.rejoin_days', 7))));
+       where i.user_id = uid), '[]'::jsonb));
 end $$;
 revoke execute on function public.my_crew() from public, anon;
 grant execute on function public.my_crew() to authenticated;

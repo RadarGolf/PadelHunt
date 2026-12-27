@@ -111,9 +111,13 @@ end $$;
 revoke execute on function public.quest_forecast(text, timestamptz) from public, anon;
 grant execute on function public.quest_forecast(text, timestamptz) to authenticated;
 
-/** Partner clubs near a point, the ones most of the crew still need first, with who has been. */
+/**
+ * Partner clubs near a point, the ones most of the crew still need first, with who has been.
+ * With only_bagged it's every club the crew has between them instead, however far away.
+ */
 create or replace function public.crew_club_picks(
-  lat double precision, lng double precision, radius_m integer default 40000, max_rows integer default 20)
+  lat double precision, lng double precision, radius_m integer default 40000, max_rows integer default 20,
+  only_bagged boolean default false)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
@@ -132,16 +136,20 @@ begin
       select c.id, c.slug, c.name, c.town,
              extensions.st_distance(c.location, extensions.st_makepoint(lng, lat)::extensions.geography) as metres
         from public.clubs c
-       where c.partner_status = 'active' and public.club_is_listed(c.status)
-         and extensions.st_dwithin(c.location, extensions.st_makepoint(lng, lat)::extensions.geography,
-                                   least(greatest(radius_m, 1000), 200000))
+       where case when only_bagged then
+                    c.id in (select x.club_id from public.scans x join crew on crew.user_id = x.user_id where not x.flagged)
+                  else
+                    c.partner_status = 'active' and public.club_is_listed(c.status)
+                    and extensions.st_dwithin(c.location, extensions.st_makepoint(lng, lat)::extensions.geography,
+                                              least(greatest(radius_m, 1000), 200000))
+             end
     ), counted as (
       select n.*, (select count(*) from crew) - count(distinct s.user_id) as need,
              array_agg(distinct s.user_id) filter (where s.user_id is not null) as been
         from near n
         left join public.scans s on s.club_id = n.id and not s.flagged and s.user_id in (select user_id from crew)
        group by n.id, n.slug, n.name, n.town, n.metres
-       order by need desc, n.metres limit least(greatest(max_rows, 1), 100)
+       order by need desc, n.metres limit least(greatest(max_rows, 1), 300)
     )
     select coalesce(jsonb_agg(jsonb_build_object(
              'slug', k.slug, 'name', k.name, 'town', k.town, 'metres', round(k.metres), 'need', k.need,
@@ -149,8 +157,8 @@ begin
                                 where p.id = any (k.been)), '[]'::jsonb)) order by k.need desc, k.metres), '[]'::jsonb)
       from counted k);
 end $$;
-revoke execute on function public.crew_club_picks(double precision, double precision, integer, integer) from public, anon;
-grant execute on function public.crew_club_picks(double precision, double precision, integer, integer) to authenticated;
+revoke execute on function public.crew_club_picks(double precision, double precision, integer, integer, boolean) from public, anon;
+grant execute on function public.crew_club_picks(double precision, double precision, integer, integer, boolean) to authenticated;
 
 /** Everything the Home page opens with, in one call. Each part is null or empty when there's nothing yet. */
 create or replace function public.home_feed()

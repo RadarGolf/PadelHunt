@@ -31,6 +31,8 @@ export const metres = (a: { lat: number; lng: number }, b: { lat: number; lng: n
 
 export const miles = (m: number) => (m < 160 ? "You're here" : `${(m / 1609.34).toFixed(m < 16093 ? 1 : 0)} mi`);
 
+export const sharedPins = () => pins;
+
 export function sharePins(p: Pin[]) {
   pins = p;
   emit();

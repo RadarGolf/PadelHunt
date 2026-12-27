@@ -73,6 +73,8 @@ select is((select x ->> 'need' from jsonb_array_elements(public.crew_club_picks(
             (select extensions.st_y(location::extensions.geometry) from public.clubs where id = pg_temp.club(1)),
             (select extensions.st_x(location::extensions.geometry) from public.clubs where id = pg_temp.club(1)), 200000, 100)) x
             where x ->> 'slug' = pg_temp.slug(1)), '2', 'two of the three crew still need this club');
+select is((select array_agg(x ->> 'slug' order by x ->> 'slug') from jsonb_array_elements(public.crew_club_picks(49.9, -6.4, 1000, 100, true)) x),
+          (select array_agg(x order by x) from unnest(array[pg_temp.slug(1), pg_temp.slug(2)]) x), 'every club the crew has, however far away');
 select pg_temp.act('f');
 select is(public.crew_club_picks(53, -1), '[]'::jsonb, 'no crew, no picks');
 

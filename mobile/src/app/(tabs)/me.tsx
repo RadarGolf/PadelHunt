@@ -23,8 +23,9 @@ import {
   type PlayerSummary,
   type ProState,
 } from "@/lib/data";
+import { getCrew } from "@/lib/plan";
 import { setRequests, useRequests } from "@/lib/requests";
-import { CrewRow } from "@/ui/boards";
+import { FriendsRow } from "@/ui/boards";
 import { CHAR_RATIO, Character } from "@/ui/Character";
 import { BellIcon } from "@/ui/club-icons";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
@@ -32,6 +33,7 @@ import { CrownIcon, GearIcon, HangerIcon } from "@/ui/icons";
 import { Button, Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Glass, Halo } from "@/ui/light";
 import { EASE, fade } from "@/ui/motion";
+import { Faces, OpenRow } from "@/ui/plan";
 import { Portraits, type PortraitsHandle } from "@/ui/Portraits";
 import { noWidow } from "@/ui/quest";
 import { colors, fonts, TAB_SPACE } from "@/theme";
@@ -77,8 +79,9 @@ export default function MeScreen() {
   // A hunter with no pictures for friends to see gets them taken here (new art clears the old ones).
   const pictures = useRef<PortraitsHandle>(null);
   const taken = useRef(false);
-  // Your crew, and the last thing one of them did.
-  const crew = useLoad(async () => {
+  const crew = useLoad(() => (uid ? getCrew().catch(() => null) : Promise.resolve(null)), [uid]);
+  // Your friends, and the last thing one of them did.
+  const friends = useLoad(async () => {
     if (!uid) return null;
     const all = await getFriends();
     setRequests(all.filter((f) => f.state === "incoming").length);
@@ -155,6 +158,7 @@ export default function MeScreen() {
             onRefresh={() => {
               setPulled(true);
               data.reload();
+              friends.reload();
               crew.reload();
             }}
             tintColor={colors.white}
@@ -222,11 +226,18 @@ export default function MeScreen() {
                 </View>
               </Pressable>
 
-              {crew.data ? (
-                <View style={{ marginTop: 22 }}>
-                  <CrewRow mates={crew.data.mates} waiting={requests} latest={crew.data.latest} />
-                </View>
-              ) : null}
+              <View style={{ marginTop: 22, gap: 10 }}>
+                {crew.loading && !crew.data ? null : (
+                  <OpenRow
+                    front={crew.data ? <Faces people={crew.data.members} size={40} ring={colors.card} max={3} /> : undefined}
+                    title={crew.data?.name ?? "Your crew"}
+                    line={crew.data ? `${crew.data.members.length} of ${crew.data.max} hunters, ${crew.data.clubs} ${crew.data.clubs === 1 ? "club" : "clubs"}` : "Two to eight friends, hunting together"}
+                    hint="Opens your crew"
+                    onPress={() => router.navigate("/crew")}
+                  />
+                )}
+                {friends.data ? <FriendsRow mates={friends.data.mates} waiting={requests} latest={friends.data.latest} /> : null}
+              </View>
 
               {d.needsAddress ? (
                 <Pressable accessibilityRole="button" onPress={() => router.push("/rewards")} style={[s.row, { height: undefined, paddingVertical: 16, marginTop: 22, backgroundColor: colors.white }]}>

@@ -287,7 +287,7 @@ function AboutYou() {
     if (e) return setError(e.code === "23505" ? "That username is taken. Try another." : "Couldn't save. Try again.");
     tap("success");
     if (router.canGoBack()) router.back();
-    else router.replace("/map");
+    else router.replace("/home");
   };
 
   return (

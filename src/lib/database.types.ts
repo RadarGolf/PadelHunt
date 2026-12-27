@@ -2444,10 +2444,13 @@ isOneToOne: false
 { Args: { "min_partners"?: number }; Returns: Json
                            },
 "crew_club_picks":
-{ Args: { "lat": number,"lng": number,"max_rows"?: number,"radius_m"?: number }; Returns: Json
+{ Args: { "lat": number,"lng": number,"max_rows"?: number,"only_bagged"?: boolean,"radius_m"?: number }; Returns: Json
                            },
 "crew_join_block":
 { Args: { "player": string,"target_crew": number }; Returns: string
+                           },
+"crew_left_lately":
+{ Args: { "player": string,"target_crew": number }; Returns: boolean
                            },
 "crew_of":
 { Args: { "player": string }; Returns: number
@@ -2857,7 +2860,7 @@ isOneToOne: false
 { Args: { "crew": number }; Returns: string
                            },
 "respond_crew_invite":
-{ Args: { "accept": boolean,"crew": number }; Returns: string
+{ Args: { "accept": boolean,"crew": number,"switch"?: boolean }; Returns: string
                            },
 "respond_friend_request":
 { Args: { "accept": boolean,"other": string }; Returns: string

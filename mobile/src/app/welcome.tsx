@@ -82,7 +82,7 @@ export default function Welcome() {
     return () => clearTimeout(t);
   }, [hit, reduce, go]);
   const scan = () => setHit(true);
-  const joinOrLeave = () => (session ? router.replace("/map") : go(At.Account));
+  const joinOrLeave = () => (session ? router.replace("/home") : go(At.Account));
   const signIn = () => router.push({ pathname: "/sign-in", params: { from: "welcome" } });
 
   const over = pins?.length ? Math.max(100, Math.floor((pins.length - 1) / 100) * 100) : 700;

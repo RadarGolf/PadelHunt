@@ -1,0 +1,70 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { addMonths, clock, countdown, crewLeft, crewNameProblem, forecastLine, gameHelps, gameWhen, leaderLine, monthGrid, monthTitle, newsLine, whoLine, type ForecastQuest } from "../plan-words.ts";
+
+const quest = (q: Partial<ForecastQuest>): ForecastQuest => ({ slug: "a", title: "Outdoorsy", audience: "player", coin_style: "metal", from: 1, to: 2, goal: 4, finishes: false, step: null, xp: 0, ...q });
+
+test("Home counts down to the next game", () => {
+  assert.equal(countdown("2027-01-13", "2027-01-16", "Leeds"), "Three days to Leeds");
+  assert.equal(countdown("2027-01-15", "2027-01-16", "Leeds"), "Leeds tomorrow");
+  assert.equal(countdown("2027-01-16", "2027-01-16", null), "Game day");
+  assert.equal(countdown("2027-01-01", "2027-01-16", "York"), "15 days to York");
+});
+
+test("times are London times, with minutes only when needed", () => {
+  assert.equal(clock("2027-01-16T18:00:00Z"), "6pm");
+  assert.equal(clock("2027-07-16T17:30:00Z"), "6:30pm");
+  assert.equal(clock("2027-01-16T12:00:00Z"), "12pm");
+  assert.equal(clock("2027-01-16T00:15:00Z"), "12:15am");
+  assert.equal(gameWhen("2027-01-13", "2027-01-16", "2027-01-16T18:00:00Z"), "Saturday at 6pm");
+  assert.equal(gameWhen("2027-01-13", "2027-01-30", "2027-01-30T18:00:00Z"), "Sat 30 Jan at 6pm");
+  assert.equal(gameWhen("2027-01-13", "2027-01-14", null), "Tomorrow");
+});
+
+test("who is playing, you first", () => {
+  const you = { handle: "me1", me: true };
+  assert.equal(whoLine([{ handle: "amy", name: "Amy Test" }, you, { handle: "jon", name: "" }], 1), "You, Amy and jon. One spot left.");
+  assert.equal(whoLine([you], 3), "Just you so far. Three spots left.");
+  assert.equal(whoLine([you, { handle: "a" }, { handle: "b" }, { handle: "c" }], 0), "You, a and two others.");
+});
+
+test("the forecast says the best thing a visit does", () => {
+  const f = (quests: ForecastQuest[], new_club = true) => ({ can_scan: true, new_club, quests });
+  assert.deepEqual(forecastLine(f([quest({ title: "Conquer Leeds", step: "silver", xp: 600 })])) && { ...forecastLine(f([quest({ title: "Conquer Leeds", step: "silver", xp: 600 })]))!, quest: 0 }, { quest: 0, title: "Takes Leeds to Silver", line: "600 XP when you scan in" });
+  assert.equal(forecastLine(f([quest({ finishes: true, xp: 250 })]))!.title, "Finishes Outdoorsy");
+  assert.equal(forecastLine(f([quest({})]))!.line, "Takes you to 2 of 4");
+  assert.equal(forecastLine(f([]))!.title, "A new club for you");
+  assert.equal(forecastLine(f([], false)), null);
+  assert.equal(forecastLine({ can_scan: false, new_club: true, quests: [] }), null);
+  assert.equal(gameHelps(f([quest({ finishes: true })]), "a", "2027-01-13", "2027-01-16"), "Saturday’s game finishes it");
+  assert.equal(gameHelps(f([quest({})]), "b", "2027-01-13", "2027-01-16"), null);
+});
+
+test("news from the crew is by day", () => {
+  assert.equal(newsLine({ kind: "bagged", day: "2027-01-12" }, "2027-01-13"), "bagged a club yesterday");
+  assert.equal(newsLine({ kind: "quest", day: "2027-01-12" }, "2027-01-16"), "finished a quest on Tuesday");
+  assert.equal(newsLine({ kind: "bagged", day: "2026-12-12" }, "2027-01-16"), "bagged a club on 12 Dec");
+});
+
+test("a month is whole weeks from Monday", () => {
+  const jan = monthGrid("2027-01"); // starts on a Friday
+  assert.equal(jan.length, 35);
+  assert.deepEqual(jan.slice(3, 6), [null, "2027-01-01", "2027-01-02"]);
+  assert.equal(jan[34], "2027-01-31");
+  assert.equal(monthGrid("2027-02").length, 28);
+  assert.equal(addMonths("2026-12", 1), "2027-01");
+  assert.equal(addMonths("2027-01", -1), "2026-12");
+  assert.equal(monthTitle("2027-01", "2026-12-27"), "January");
+  assert.equal(monthTitle("2025-11", "2026-12-27"), "November 2025");
+});
+
+test("crew words", () => {
+  assert.equal(leaderLine([{ handle: "amy", name: "Amy", added: 3 }]), "Amy leads with 3");
+  assert.equal(leaderLine([{ handle: "x", me: true, added: 2 }]), "You lead with 2");
+  assert.equal(leaderLine([{ handle: "x", added: 0 }]), null);
+  assert.equal(crewLeft({ progress: 8, goal: 10, completed: false }), "You’re in. Two more and it’s yours");
+  assert.equal(crewLeft({ progress: 10, goal: 10, completed: false }), "You’re in. One more hunter finishes it");
+  assert.equal(crewLeft({ progress: 10, goal: 10, completed: true }), "Finished, and the coin is yours");
+  assert.equal(crewNameProblem("created"), null);
+  assert.match(crewNameProblem("blocked")!, /cleaner/);
+});

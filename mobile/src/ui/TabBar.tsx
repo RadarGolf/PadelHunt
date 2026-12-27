@@ -12,41 +12,58 @@ import { useAtClub } from "@/lib/where";
 import { colors, fonts } from "@/theme";
 import { PulseRing } from "./fx";
 import { endFirstRun, LocationSheet, ScanHint, useFirstRun } from "./FirstRun";
-import { MapIcon, MeIcon, QuestsIcon, ScanIcon, ShopIcon } from "./icons";
+import { HomeIcon, MapIcon, MeIcon, QuestsIcon, ScanIcon, ShopIcon } from "./icons";
 import { tap } from "./kit";
 import { Glass } from "./light";
 import { useTyping } from "./typing";
 
-const ICON = { map: MapIcon, quests: QuestsIcon, shop: ShopIcon, me: MeIcon } as const;
-const LABEL = { map: "Map", quests: "Quests", shop: "Shop", me: "Me" } as const;
+const ICON = { home: HomeIcon, quests: QuestsIcon, shop: ShopIcon, me: MeIcon } as const;
+const LABEL = { home: "Home", quests: "Quests", shop: "Shop", me: "Me" } as const;
 type Name = keyof typeof ICON;
-const ORDER: Name[] = ["map", "quests", "shop", "me"];
-const SCAN = 70;
-const LIT = 62;
+const ORDER: Name[] = ["home", "quests", "shop", "me"];
+/** Pages with no button of their own light the one they belong to. */
+const UNDER: Record<string, Name> = { calendar: "home", crew: "me", "crew-clubs": "me" };
+const SCAN = 66;
+const LIT = 58;
+/** The round map button, and the gap between it and the bar. */
+const MAP = 70;
+const GAP = 8;
+const SIDE = 14;
 
-/** The glow under the current tab. It slides across when you change tab. */
-function TabLight({ index, width }: { index: number; width: number }) {
+/** The glow under whichever button you're on. */
+function Glow({ size }: { size: number }) {
   const id = `tab${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <Svg width={size} height={size - 2}>
+      <Defs>
+        <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={size / 2} cy={size} fx={size / 2} fy={size} r={size * 0.75}>
+          <Stop offset="0" stopColor={colors.orangeHot} stopOpacity={0.95} />
+          <Stop offset="0.6" stopColor={colors.red} stopOpacity={0.36} />
+          <Stop offset="1" stopColor={colors.red} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect width={size} height={size} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+/** The glow under the current tab. It slides across when you change tab, and goes out on the map. */
+function TabLight({ index, width }: { index: number; width: number }) {
   const reduce = useReducedMotion();
   const cell = (width - SCAN) / 4;
-  const to = index * cell + (index > 1 ? SCAN : 0) + (cell - LIT) / 2;
+  const on = index >= 0;
+  const to = Math.max(0, index) * cell + (index > 1 ? SCAN : 0) + (cell - LIT) / 2;
   const x = useSharedValue(to);
+  const lit = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    x.set(reduce ? to : withTiming(to, { duration: 450, easing: EASE }));
-  }, [to, reduce, x]);
-  const a = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+    // Coming back from the map the glow fades in where it belongs, rather than sliding in from the left.
+    if (on) x.set(reduce || lit.get() === 0 ? to : withTiming(to, { duration: 450, easing: EASE }));
+    lit.set(reduce ? Number(on) : withTiming(on ? 1 : 0, { duration: 300, easing: EASE }));
+  }, [to, on, reduce, x, lit]);
+  const a = useAnimatedStyle(() => ({ opacity: lit.value, transform: [{ translateX: x.value }] }));
   return (
     <Animated.View pointerEvents="none" style={[s.light, a]}>
-      <Svg width={LIT} height={56}>
-        <Defs>
-          <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={LIT / 2} cy={62} fx={LIT / 2} fy={62} r={46}>
-            <Stop offset="0" stopColor={colors.orangeHot} stopOpacity={0.95} />
-            <Stop offset="0.6" stopColor={colors.red} stopOpacity={0.36} />
-            <Stop offset="1" stopColor={colors.red} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect width={LIT} height={56} fill={`url(#${id})`} />
-      </Svg>
+      <Glow size={LIT} />
     </Animated.View>
   );
 }
@@ -56,13 +73,14 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const atClub = useAtClub();
   const current = state.routes[state.index]?.name;
   const onMap = current === "map";
+  const shown = current ? (UNDER[current] ?? current) : undefined;
   const [width, setWidth] = useState(0);
   // The dot on Me: friend requests waiting. Asked again each time you change tab.
   const signedIn = !!useAuth().session;
   const requests = useRequests();
   useEffect(() => checkRequests(signedIn), [signedIn, current]);
 
-  const open = (name: Name) => {
+  const open = (name: Name | "map") => {
     const route = state.routes.find((r) => r.name === name);
     if (!route) return;
     tap();
@@ -76,7 +94,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
 
   const item = (name: Name) => {
     const Icon = ICON[name];
-    const active = current === name;
+    const active = shown === name;
     const dot = name === "me" && requests > 0;
     return (
       <Pressable
@@ -102,29 +120,52 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const scanSpot = first === "hint" && onMap;
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
-      {scanSpot ? <ScanHint /> : null}
-      <LinearGradient colors={["rgba(5,4,4,0)", "rgba(5,4,4,0.85)"]} style={s.floor} pointerEvents="none" />
-      <Glass radius={35} style={[s.dock, { marginBottom: Math.max(insets.bottom - 12, 12) }]}>
-        <View style={s.row} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityRole="tablist">
-          {width && current ? <TabLight index={Math.max(0, ORDER.indexOf(current as Name))} width={width} /> : null}
-          {item("map")}
-          {item("quests")}
-          <Pressable onPress={scan} accessibilityRole="button" accessibilityLabel={atClub ? `Scan at ${atClub.name}` : "Scan a club"} style={({ pressed }) => [s.scanBtn, { transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
-            {atClub || scanSpot ? <PulseRing size={SCAN} /> : null}
-            {atClub || scanSpot ? <PulseRing size={SCAN} delay={900} /> : null}
-            <LinearGradient colors={["#FF8534", colors.orange, "#D44300"]} locations={[0, 0.62, 1]} style={s.scanFill}>
-              <ScanIcon color={colors.black} size={30} />
-            </LinearGradient>
-          </Pressable>
-          {item("shop")}
-          {item("me")}
+      {scanSpot ? (
+        // Centred over Scan, which sits left of the middle beside the map button.
+        <View pointerEvents="box-none" style={{ paddingLeft: SIDE, paddingRight: SIDE + MAP + GAP }}>
+          <ScanHint />
         </View>
-        {atClub ? (
-          <Animated.View entering={fade()} style={s.atClub} pointerEvents="none">
-            <Text style={s.atClubText}>Scan here</Text>
-          </Animated.View>
-        ) : null}
-      </Glass>
+      ) : null}
+      <LinearGradient colors={["rgba(5,4,4,0)", "rgba(5,4,4,0.85)"]} style={s.floor} pointerEvents="none" />
+      <View pointerEvents="box-none" style={[s.bar, { marginBottom: Math.max(insets.bottom - 12, 12) }]}>
+        <Glass radius={35} style={s.dock}>
+          <View style={s.row} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityRole="tablist">
+            {width && current ? <TabLight index={ORDER.indexOf(shown as Name)} width={width} /> : null}
+            {item("home")}
+            {item("quests")}
+            <Pressable onPress={scan} accessibilityRole="button" accessibilityLabel={atClub ? `Scan at ${atClub.name}` : "Scan a club"} style={({ pressed }) => [s.scanBtn, { transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
+              {atClub || scanSpot ? <PulseRing size={SCAN} /> : null}
+              {atClub || scanSpot ? <PulseRing size={SCAN} delay={900} /> : null}
+              <LinearGradient colors={["#FF8534", colors.orange, "#D44300"]} locations={[0, 0.62, 1]} style={s.scanFill}>
+                <ScanIcon color={colors.black} size={30} />
+              </LinearGradient>
+            </Pressable>
+            {item("shop")}
+            {item("me")}
+          </View>
+          {atClub ? (
+            <Animated.View entering={fade()} style={s.atClub} pointerEvents="none">
+              <Text style={s.atClubText}>Scan here</Text>
+            </Animated.View>
+          ) : null}
+        </Glass>
+        <Pressable
+          onPress={() => open("map")}
+          accessibilityRole="tab"
+          accessibilityLabel="Map"
+          accessibilityState={{ selected: onMap }}
+          style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.95 : 1 }] })}
+        >
+          <Glass radius={MAP / 2} style={s.map}>
+            {onMap ? (
+              <Animated.View entering={fade(0, 300)} style={s.mapLight} pointerEvents="none">
+                <Glow size={MAP - 8} />
+              </Animated.View>
+            ) : null}
+            <MapIcon color={onMap ? colors.white : INK} size={27} />
+          </Glass>
+        </Pressable>
+      </View>
       <LocationSheet open={first === "location" && onMap} />
     </View>
   );
@@ -134,7 +175,10 @@ const INK = "#CFC5BF";
 
 const s = StyleSheet.create({
   floor: { position: "absolute", left: 0, right: 0, bottom: 0, height: 130 },
-  dock: { marginHorizontal: 14, height: 70, paddingHorizontal: 8 },
+  bar: { flexDirection: "row", gap: GAP, marginHorizontal: SIDE },
+  dock: { flex: 1, height: 70, paddingHorizontal: 6 },
+  map: { width: MAP, height: MAP, alignItems: "center", justifyContent: "center" },
+  mapLight: { position: "absolute", left: 4, top: 4, width: MAP - 8, height: MAP - 8, borderRadius: MAP / 2, overflow: "hidden" },
   row: { flex: 1, flexDirection: "row", alignItems: "center" },
   light: { position: "absolute", left: 0, top: 7, width: LIT, height: 56, borderRadius: 28, overflow: "hidden" },
   item: { flex: 1, height: 70, alignItems: "center", justifyContent: "center", gap: 3 },

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { getFriends } from "./data";
 
-/** Friend requests waiting for an answer. Me's dot and its crew row both read this. */
+/** Friend requests waiting for an answer. Me's dot and its friends row both read this. */
 let waiting = 0;
 let asked = 0;
 const subs = new Set<() => void>();

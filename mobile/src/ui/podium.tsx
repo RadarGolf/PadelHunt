@@ -10,13 +10,13 @@ import { colors, fonts } from "@/theme";
 import { openHunter } from "@/lib/hunter";
 
 /** Saved character pictures are 576 × 1024. */
-const ART = 576 / 1024;
+export const ART = 576 / 1024;
 
 /** How tall each step stands, and the hunter on it. */
 const STEP = { 1: { step: 122, hunter: 236 }, 2: { step: 72, hunter: 196 }, 3: { step: 54, hunter: 190 } } as const;
 
 /** A hunter on the podium: their saved character, or a big initial when they haven't made one. */
-function Hunter({ handle, full, height }: { handle: string; full: string | null; height: number }) {
+export function Hunter({ handle, full, height }: { handle: string; full: string | null; height: number }) {
   if (full) return <Image source={{ uri: full }} style={{ height, width: height * ART }} resizeMode="contain" accessibilityIgnoresInvertColors />;
   return (
     <View style={{ height, width: height * ART, alignItems: "center", justifyContent: "flex-end", paddingBottom: 8 }}>

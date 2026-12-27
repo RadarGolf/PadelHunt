@@ -28,3 +28,11 @@ test("every earned beat shows once, best quest first, prizes last", () => {
   assert.deepEqual(beats.map((b) => b.kind), ["club", "quest", "quest", "step", "xp", "prize", "summary"]);
   assert.equal(beats[1]!.kind === "quest" && beats[1]!.quest.title, "Gold one");
 });
+
+test("a scan with crew mates gets a page of its own, just before the summary", () => {
+  const crew = { name: "x", together: [{ handle: "amy", name: null, full_path: null }], quests: [] };
+  const base = { result: "collected", club: "Club", collection_count: 2, perk: null, flagged: false, xp: 100 } as const;
+  assert.deepEqual(revealBeats(describeScan({ ...base, crew })).map((b) => b.kind), ["club", "xp", "crew", "summary"]);
+  assert.deepEqual(revealBeats(describeScan({ ...base, crew: { ...crew, together: [] } })).map((b) => b.kind), ["club", "xp", "summary"]);
+  assert.deepEqual(revealBeats(describeScan({ ...base, crew: null })).map((b) => b.kind), ["club", "xp", "summary"]);
+});

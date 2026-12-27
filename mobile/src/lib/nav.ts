@@ -1,6 +1,7 @@
 import { router, type Href } from "expo-router";
 
-const TABS = ["/map", "/quests", "/shop", "/me"] as const;
+/** Everything that lives beside the bottom bar. The last three have no button of their own: Home and Me lead to them. */
+const TABS = ["/home", "/map", "/quests", "/shop", "/me", "/calendar", "/crew", "/crew-clubs"] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -8,7 +9,7 @@ type Tab = (typeof TABS)[number];
  * `replace`, `push` and `navigate` open a second set of tabs with a new map in it: on Android that map
  * flashes white while Google loads it, and the player's place on the first map is lost.
  */
-export const openTab = (tab: Tab) => router.dismissTo(tab);
+export const openTab = (tab: Tab, params?: Record<string, string>) => router.dismissTo((params ? { pathname: tab, params } : tab) as Href);
 
 /** Opens an address that came from a notification: a tab if it is one, otherwise a page on top. */
 export function openLink(url: string) {
