@@ -1,24 +1,23 @@
 import { router, useLocalSearchParams } from "expo-router";
-import * as Sharing from "expo-sharing";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Image, Pressable, StyleSheet, useWindowDimensions, View, type HostInstance } from "react-native";
+import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { captureRef } from "react-native-view-shot";
 import { useAuth } from "@/lib/auth";
 import { getQuestPrizeItems } from "@/lib/character";
 import { hasCoin, oneOf, ownedBy, rarity } from "@/lib/coinOwners";
-import { getPro, getProfile, getQuests, isWaiting, questShare, useLoad, type Quest } from "@/lib/data";
+import { getPro, getQuests, isWaiting, questShare, useLoad, type Quest } from "@/lib/data";
 import { tintFrom, type Tint } from "@/lib/tint";
 import { openTab } from "@/lib/nav";
 import { colors, fonts, tierColor } from "@/theme";
 import { openCoin, QuestCoin, questMetal } from "@/ui/coin";
 import { Close, LockIcon } from "@/ui/icons";
-import { Button, Empty, Loading, Txt, tap } from "@/ui/kit";
+import { Button, Empty, Loading, Txt } from "@/ui/kit";
 import { Glass, Grain } from "@/ui/light";
 import { EASE } from "@/ui/motion";
 import { heldPoster, setPosterOut, type From } from "@/ui/poster-store";
 import { coinView, daysLeft, goalOf, noWidow, prizeOf, Rising } from "@/ui/quest";
+import { SharePreview } from "@/ui/SharePicture";
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace("/quests"));
 
@@ -50,7 +49,6 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
   const uid = session?.user.id;
   const reduce = useReducedMotion();
   const pro = useLoad(() => (uid ? getPro() : Promise.resolve(null)), [uid]);
-  const me = useLoad(() => (uid ? getProfile(uid) : Promise.resolve(null)), [uid]);
   const prizes = useLoad(() => getQuestPrizeItems().catch(() => new Map<number, { id: number; name: string }>()), []);
   const isPro = !!pro.data?.pro;
   const done = !!q.completedAt;
@@ -61,10 +59,7 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
   const size = Math.min(270, H * 0.31);
   const top = insets.top + Math.max(76, H * 0.12);
   const v = useSharedValue(0);
-  /** 0 is the poster page, 1 is the picture to share. */
-  const pic = useSharedValue(0);
   const [sharing, setSharing] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
   const closing = useRef(false);
 
   useEffect(() => {
@@ -98,44 +93,14 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
     );
   };
 
-  const endShare = useCallback(() => {
-    pic.set(withTiming(0, { duration: reduce ? 0 : 320, easing: EASE }));
-    setSharing(false);
-    setNote(null);
-  }, [pic, reduce]);
-
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (sharing) endShare();
+      if (sharing) setSharing(false);
       else close();
       return true;
     });
     return () => sub.remove();
-  }, [close, endShare, sharing]);
-
-  /* ---------- the picture people post ---------- */
-  const shot = useRef<HostInstance>(null);
-  const [busy, setBusy] = useState(false);
-  const picH = Math.min(H - insets.top - insets.bottom - 230, ((W - 80) * 16) / 9);
-  const picW = (picH * 9) / 16;
-  const send = async () => {
-    setBusy(true);
-    setNote(null);
-    try {
-      const uri = await captureRef(shot, { format: "png", width: 1080, height: 1920 });
-      if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing isn't available on this phone.");
-      await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: `Share ${q.title}`, UTI: "public.png" });
-      tap("success");
-    } catch (e) {
-      setNote(e instanceof Error ? e.message : "Couldn't make the picture. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const startShare = () => {
-    setSharing(true);
-    pic.set(withTiming(1, { duration: reduce ? 0 : 420, easing: EASE }));
-  };
+  }, [close, sharing]);
 
   /* ---------- movement ---------- */
   // Opened from a coin on a shelf, not a card: the light starts as a disc hidden behind the coin.
@@ -156,21 +121,19 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
     // Position inside the growing sheet, so take the sheet's own corner off.
     const x = mix(box.coin.x, at.x) - mix(box.x, 0);
     const y = mix(box.coin.y, at.y) - mix(box.y, 0);
-    return { opacity: 1 - pic.value, transform: [{ translateX: x - (size * (1 - s)) / 2 }, { translateY: y - (size * (1 - s)) / 2 }, { scale: s }] };
+    return { transform: [{ translateX: x - (size * (1 - s)) / 2 }, { translateY: y - (size * (1 - s)) / 2 }, { scale: s }] };
   });
   const words = useAnimatedStyle(() => {
-    const o = interpolate(v.value, [0.45, 1], [0, 1], Extrapolation.CLAMP) * (1 - pic.value);
+    const o = interpolate(v.value, [0.45, 1], [0, 1], Extrapolation.CLAMP);
     return { opacity: o, transform: [{ translateY: (1 - interpolate(v.value, [0.45, 1], [0, 1], Extrapolation.CLAMP)) * 24 }] };
   });
-  const picture = useAnimatedStyle(() => ({ opacity: pic.value, transform: [{ scale: interpolate(pic.value, [0, 1], [1.16, 1]) }] }));
-  const dim = useAnimatedStyle(() => ({ opacity: pic.value }));
 
   const left = daysLeft(q);
   const goal = goalOf(q);
   const steps = goal > 1 && goal <= 10 && !done;
   const item = prizes.data?.get(q.id);
   const cta = done
-    ? { label: "Share it", go: startShare }
+    ? { label: "Share it", go: () => setSharing(true) }
     : !session
       ? { label: "Sign in to start", go: () => router.push("/sign-in") }
       : locked
@@ -186,12 +149,12 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
         </Animated.View>
 
         <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: size, height: size }, coin]}>
-          <Pressable onPress={() => openCoin(q.slug, coinView(q), false, { x: (W - size) / 2, y: top, w: size }, questMetal(q))} accessibilityRole="button" accessibilityLabel={`Look at the ${q.title} coin`} disabled={sharing}>
+          <Pressable onPress={() => openCoin(q.slug, coinView(q), false, { x: (W - size) / 2, y: top, w: size }, questMetal(q))} accessibilityRole="button" accessibilityLabel={`Look at the ${q.title} coin`}>
             <QuestCoin slug={q.slug} metal={questMetal(q)} size={size} label={done ? "✓" : String(goal)} />
           </Pressable>
         </Animated.View>
 
-        <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: W, height: H }, words]} pointerEvents={sharing ? "none" : "box-none"}>
+        <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: W, height: H }, words]} pointerEvents="box-none">
           <Txt style={[st.top, { top: insets.top + 24 }]} numberOfLines={1}>
             {done ? "Quest complete" : q.featuredBy ? `Featured by ${q.featuredBy}` : q.proOnly ? "Hunter Pro quest" : (left ?? q.category ?? "Quest")}
           </Txt>
@@ -257,23 +220,14 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
           </Pressable>
         </Animated.View>
 
-        {sharing ? (
-          <View style={{ position: "absolute", left: 0, top: 0, width: W, height: H, alignItems: "center", paddingTop: insets.top + 24 }}>
-            <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.black }, dim]} />
-            <Animated.View style={[{ borderRadius: 34, overflow: "hidden" }, picture]}>
-              <View ref={shot} collapsable={false}>
-                <SharePicture q={q} tint={tint} w={picW} handle={me.data?.handle ?? null} />
-              </View>
-            </Animated.View>
-            <Animated.View style={[st.actions, { bottom: insets.bottom + 24, gap: 10 }, dim]}>
-              {note ? <Txt style={{ textAlign: "center" }}>{note}</Txt> : null}
-              <Button label="Share picture" busy={busy} onPress={send} />
-              <Button kind="secondary" label="Back" onPress={endShare} />
-            </Animated.View>
-          </View>
-        ) : null}
       </Animated.View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.black }, dark]} />
+      {sharing ? (
+        <SharePreview
+          moment={{ kind: "quest", slug: q.slug, title: q.title, metal: questMetal(q), tier: questMetal(q) ?? null, with: q.featuredBy, owners: q.owned?.owners ?? null }}
+          onClose={() => setSharing(false)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -284,43 +238,6 @@ function Ground({ tint, lit }: { tint: Tint; lit: number }) {
     <View style={[StyleSheet.absoluteFill, { backgroundColor: "#070404" }]}>
       <Rising fill={lit} tint={tint} stretch={0.92} />
       <Grain opacity={0.14} />
-    </View>
-  );
-}
-
-/** The 9:16 picture that gets shared. Every size follows its width, so it prints the same on any phone. */
-function SharePicture({ q, tint, w, handle }: { q: Quest; tint: Tint; w: number; handle: string | null }) {
-  const u = w / 100;
-  const mark = 3.4 * u;
-  return (
-    <View style={{ width: w, height: (w * 16) / 9, alignItems: "center", backgroundColor: "#070404" }}>
-      <Ground tint={tint} lit={1} />
-      <Txt style={{ position: "absolute", top: 15 * u, fontFamily: fonts.bodySemi, fontSize: 4.6 * u }}>
-        {q.featuredBy ? `Quest complete, with ${q.featuredBy}` : "Quest complete"}
-      </Txt>
-      <View style={{ marginTop: 32 * u }}>
-        <QuestCoin slug={q.slug} metal={questMetal(q)} size={62 * u} label="✓" />
-      </View>
-      <Txt v="win" style={{ fontSize: 9 * u, lineHeight: 11.6 * u, letterSpacing: -0.4 * u, textAlign: "center", marginTop: 8 * u, paddingHorizontal: 6 * u }} numberOfLines={3} adjustsFontSizeToFit>
-        {noWidow(q.title)}
-      </Txt>
-      {q.description ? (
-        <Txt style={{ fontSize: 4.6 * u, lineHeight: 6.4 * u, textAlign: "center", marginTop: 3.5 * u, paddingHorizontal: 12 * u }} numberOfLines={3}>
-          {noWidow(q.description)}
-        </Txt>
-      ) : null}
-      {q.owned && hasCoin(q) ? (
-        <Txt v="win" style={{ fontSize: 5.4 * u, lineHeight: 7.4 * u, letterSpacing: -0.2 * u, marginTop: 6 * u }}>
-          {oneOf(q.owned)}
-        </Txt>
-      ) : null}
-      <View style={{ position: "absolute", bottom: 14 * u, alignItems: "center", gap: 3 * u }}>
-        {handle ? <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 4.6 * u }}>@{handle}</Txt> : null}
-        <View style={{ flexDirection: "row", gap: mark * 0.35 }}>
-          <Image source={require("../../../assets/wordmark-padel.png")} style={{ width: mark * (1053 / 159), height: mark }} tintColor={colors.white} alt="" />
-          <Image source={require("../../../assets/wordmark-hunt.png")} style={{ width: mark * (871 / 159), height: mark }} tintColor={colors.white} alt="" />
-        </View>
-      </View>
     </View>
   );
 }

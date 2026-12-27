@@ -177,6 +177,12 @@ export const LinkIcon = ({ size = 21, color }: P) => (
     <Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
   </Svg>
 );
+/** Sends a picture out of the app. */
+export const ShareIcon = ({ size = 20, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+  </Svg>
+);
 /** Leaves the app for a website. */
 export const OutIcon = ({ size = 20, color }: P) => (
   <Svg {...base(size, color)}>

@@ -1,7 +1,7 @@
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Image, Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedProps,
   useAnimatedScrollHandler,
@@ -22,17 +22,19 @@ import { describeScan, revealBeats, type RevealBeat, type ScanCrew, type ScanMes
 import { isWin, takeReveal } from "@/lib/scanflow";
 import { coinLine, nth, nthWord, tierAt } from "@/lib/visit";
 import { openTab } from "@/lib/nav";
+import { RAISE, fitRow } from "@/lib/lineup";
 import { crewLeft } from "@/lib/plan-words";
 import { colors, fonts } from "@/theme";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { Fade } from "@/ui/fx";
 import { Flood, INK, type FloodLevel } from "@/ui/flood";
-import { ChevronLeft, CrownIcon } from "@/ui/icons";
+import { ChevronLeft, CrownIcon, ShareIcon } from "@/ui/icons";
 import { Button, Txt, tap } from "@/ui/kit";
 import { Ember } from "@/ui/light";
 import { EASE, Sheen, fade, rise } from "@/ui/motion";
 import { CrewCoin, HotBar, LineUp } from "@/ui/plan";
 import { QuestCard, noWidow } from "@/ui/quest";
+import { SharePreview, type Moment } from "@/ui/SharePicture";
 import { ScanTrouble } from "@/ui/ScanTrouble";
 import { Ticket } from "@/ui/Ticket";
 
@@ -163,6 +165,27 @@ function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; s
     if (landed) setAt((n) => Math.min(n + 1, beats.length - 1));
   };
 
+  /* What this page's picture says. The last page shares the crew's one if they were here too, or else the club's. */
+  const [sharing, setSharing] = useState<Moment | null>(null);
+  const clubMoment: Moment = { kind: "club", club: r.club, visits: back ? visits : 1, clubs: back ? null : r.collection_count };
+  const crewMoment: Moment | null = msg.crew?.together.length ? { kind: "crew", crew: msg.crew.name, club: r.club, visits: back ? visits : 1, others: msg.crew.together } : null;
+  const moment: Moment | null =
+    beat.kind === "club"
+      ? clubMoment
+      : beat.kind === "quest"
+        ? { kind: "quest", slug: beat.quest.slug ?? "", title: beat.quest.title, metal: "gold" }
+        : beat.kind === "step"
+          ? { kind: "quest", slug: beat.step.slug ?? "", title: beat.step.title, metal: beat.step.tier, tier: beat.step.tier }
+          : beat.kind === "xp"
+            ? beat.level
+              ? { kind: "level", level: beat.level, clubs: r.collection_count }
+              : null
+            : beat.kind === "crew"
+              ? crewMoment
+              : beat.kind === "summary"
+                ? (crewMoment ?? clubMoment)
+                : null;
+
   /* Where every coin sits on this page. */
   const big = Math.min(270, H * 0.31);
   const heroY = insets.top + Math.max(76, H * 0.12) + big / 2;
@@ -259,6 +282,11 @@ function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; s
 
       {!last && !only && landed ? (
         <>
+          {moment ? (
+            <Animated.View key={`share${at}`} entering={fade(400)} style={[s.actions, { bottom: insets.bottom + 62 }]}>
+              <Button label="Share this" icon={<ShareIcon color={colors.black} />} onPress={() => setSharing(moment)} />
+            </Animated.View>
+          ) : null}
           <Animated.View entering={fade(400)} pointerEvents="none" style={[s.foot, { bottom: insets.bottom + 26 }]}>
             <Txt style={{ fontFamily: fonts.bodySemi, color: INK }}>Tap to go on</Txt>
           </Animated.View>
@@ -270,7 +298,10 @@ function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; s
 
       {only && landed ? (
         <Animated.View entering={fade(500)} style={[s.actions, { bottom: insets.bottom + 20, gap: 10 }]}>
-          <Button label="Done" onPress={done} />
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Button label="Share it" style={{ flex: 1 }} onPress={() => setSharing(moment)} />
+            <Button kind="secondary" label="Done" style={{ flex: 1, backgroundColor: "rgba(20,5,0,0.6)" }} onPress={done} />
+          </View>
           <Button kind="secondary" label={`Open ${r.club}`} style={{ backgroundColor: "rgba(20,5,0,0.6)" }} onPress={() => router.replace({ pathname: "/club/[slug]", params: { slug } })} />
         </Animated.View>
       ) : null}
@@ -280,11 +311,12 @@ function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; s
           <Button
             label="Share it"
             style={{ flex: 1 }}
-            onPress={() => Share.share({ message: back ? `Back at ${r.club} on PadelHunt.` : `Just bagged ${r.club} on PadelHunt. That's club ${r.collection_count}!` }).catch(() => {})}
+            onPress={() => setSharing(moment)}
           />
           <Button kind="secondary" label="Done" style={{ flex: 1 }} onPress={done} />
         </Animated.View>
       ) : null}
+      {sharing ? <SharePreview moment={sharing} onClose={() => setSharing(null)} /> : null}
     </View>
   );
 }
@@ -364,7 +396,7 @@ function Level({ xp, level, coins, player, top }: { xp: number; level: number | 
 /** The crew's page: everyone here today, and what the scan did for your Crew Quests. */
 function Together({ crew, club }: { crew: ScanCrew; club: string }) {
   const insets = useSafeAreaInsets();
-  const { height: H } = useWindowDimensions();
+  const { width: W, height: H } = useWindowDimensions();
   const { session } = useAuth();
   const uid = session?.user.id;
   const me = useLoad(async () => {
@@ -372,18 +404,26 @@ function Together({ crew, club }: { crew: ScanCrew; club: string }) {
     return { handle, me: true, full: (await getFigures([handle])).get(handle)?.full ?? null };
   }, [uid]);
   const others = crew.together.slice(0, 7).map((p) => ({ handle: p.handle, me: false, full: p.full_path ? avatarUri(p.full_path) : null }));
-  const tall = Math.min(330, H * 0.36);
+  const quests = crew.quests.slice(0, 2);
+  const top = insets.top + Math.max(56, H * 0.075);
+  // "Share this" and "Tap to go on" sit under the crew; without friends here there's only the second.
+  const foot = insets.bottom + (others.length ? 62 + 56 + 18 : 62);
+  // The crew gets all the room the words and the quests leave.
+  const room = Math.max(150, H - top - foot - 126 - quests.length * 102);
+  // On a tall phone they're as big as its width allows, and stand in the middle of what's left.
+  const fit = fitRow(others.length + 1, W, room);
+  const tall = Math.min(room, others.length > 3 ? fit.h * (1 + RAISE) : fit.h);
   return (
-    <View style={[StyleSheet.absoluteFill, { paddingTop: insets.top + Math.max(56, H * 0.075) }]}>
+    <View style={[StyleSheet.absoluteFill, { paddingTop: top, paddingBottom: foot }]}>
       <Animated.View entering={rise(120, 700)} style={{ alignItems: "center", paddingHorizontal: 24 }}>
         <Txt style={{ fontFamily: fonts.bodySemi, textAlign: "center" }}>{noWidow(club)}</Txt>
-        <Txt v="win" style={[s.win, { fontSize: 27, lineHeight: 36, letterSpacing: -1.2, marginTop: 8 }]} accessibilityRole="header">
+        <Txt v="win" style={[s.win, { fontSize: 33, lineHeight: 42, letterSpacing: -1.8, marginTop: 8 }]} accessibilityRole="header">
           {others.length ? "Bagged\ntogether" : "One for\nthe crew"}
         </Txt>
       </Animated.View>
-      <View style={{ marginTop: 14 }}>{me.data ? <LineUp people={[me.data, ...others]} height={tall} tappable={false} /> : <View style={{ height: tall }} />}</View>
-      <View style={{ paddingHorizontal: 16, gap: 10, marginTop: -26 }}>
-        {crew.quests.slice(0, 2).map((q, i) => (
+      <View style={{ flex: 1, justifyContent: quests.length ? "flex-end" : "center" }}>{me.data ? <LineUp people={[me.data, ...others]} height={tall} tappable={false} /> : <View style={{ height: tall }} />}</View>
+      <View style={{ paddingHorizontal: 16, gap: 10, marginTop: quests.length ? -tall * 0.05 : 0 }}>
+        {quests.map((q, i) => (
           <Animated.View key={q.slug} entering={rise(420 + i * 120, 700)} style={s.crewQuest}>
             <CrewCoin slug={q.slug} coinStyle={q.coin_style} goal={q.goal} size={62} />
             <View style={{ flex: 1 }}>

@@ -1,23 +1,21 @@
 import { router } from "expo-router";
-import * as Sharing from "expo-sharing";
-import { useEffect, useId, useRef, useState } from "react";
-import { StyleSheet, View, useWindowDimensions, type HostInstance } from "react-native";
-import Animated, { interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import { useId, useState } from "react";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
-import { captureRef } from "react-native-view-shot";
 import { useAuth } from "@/lib/auth";
 import { getCollection, getCrownCoins, monthName, useLoad, type Club } from "@/lib/data";
 import { COIN_TIERS, inWords } from "@/lib/visit";
 import { ClubPage } from "@/ui/club-page";
 import { MetalCoin, initialsOf } from "@/ui/coin";
-import { Button, Loading, Txt, tap } from "@/ui/kit";
+import { Button, Loading, Txt } from "@/ui/kit";
 import { Grain } from "@/ui/light";
-import { EASE, Settle, Sheen, rise } from "@/ui/motion";
+import { Settle, Sheen, rise } from "@/ui/motion";
 import { Crown } from "@/ui/podium";
 import { noWidow } from "@/ui/quest";
 import { Turn } from "@/ui/turn";
-import { Wordmark } from "@/ui/Wordmark";
+import { SharePreview, type Moment } from "@/ui/SharePicture";
 import { colors, fonts } from "@/theme";
 
 type Tier = "bronze" | "silver" | "gold";
@@ -32,38 +30,23 @@ const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 
 /** Your coin at one club: turn it in your fingers, see how far it is from gold, and share it. */
 export default function CoinScreen() {
-  return <ClubPage plan>{(c) => <Coin c={c} />}</ClubPage>;
+  const [sharing, setSharing] = useState<Moment | null>(null);
+  // The picture sits outside the page, so it covers the page's back button too.
+  return (
+    <View style={{ flex: 1 }}>
+      <ClubPage plan>{(c) => <Coin c={c} onShare={setSharing} />}</ClubPage>
+      {sharing ? <SharePreview moment={sharing} onClose={() => setSharing(null)} /> : null}
+    </View>
+  );
 }
 
-function Coin({ c }: { c: Club }) {
+function Coin({ c, onShare }: { c: Club; onShare: (m: Moment) => void }) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
-  const reduce = useReducedMotion();
   const { session } = useAuth();
   const uid = session?.user.id;
   const mine = useLoad(async () => (uid ? ((await getCollection()).find((x) => x.slug === c.slug) ?? null) : null), [c.slug, uid]);
   const crowns = useLoad(async () => (uid ? ((await getCrownCoins()).find((x) => x.slug === c.slug) ?? null) : null), [c.slug, uid]);
-  const [sharing, setSharing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const card = useRef<HostInstance>(null);
-
-  // The page itself becomes the picture: it steps back, and the words that aren't for sharing leave.
-  const v = useSharedValue(0);
-  useEffect(() => {
-    v.set(withTiming(sharing ? 1 : 0, { duration: reduce ? 0 : 520, easing: EASE }));
-  }, [sharing, reduce, v]);
-  // Story shape: nine by sixteen, or as much of it as this screen has.
-  const storyH = Math.min((W * 16) / 9, H);
-  const small = Math.min(0.86, (H - insets.top - insets.bottom - 190) / storyH);
-  const back = useAnimatedStyle(() => ({
-    height: interpolate(v.value, [0, 1], [H, storyH]),
-    borderRadius: interpolate(v.value, [0, 1], [0, 40]),
-    transform: [{ translateY: v.value * (insets.top + 16) }, { scale: interpolate(v.value, [0, 1], [1, small]) }],
-  }));
-  const only = useAnimatedStyle(() => ({ opacity: 1 - v.value }));
-  const mark = useAnimatedStyle(() => ({ opacity: v.value }));
-
   if (mine.loading && !mine.data) return <Loading />;
   const m = mine.data;
   const tier = m?.tier ?? null;
@@ -75,61 +58,32 @@ function Coin({ c }: { c: Club }) {
   // How far along the track the light has come: a half for silver, all of it for gold.
   const along = visits >= 5 ? 1 : visits >= 3 ? 0.5 + ((visits - 3) / 2) * 0.5 : visits >= 1 ? ((visits - 1) / 2) * 0.5 : 0;
 
-  const share = async () => {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const uri = await captureRef(card, { format: "png", width: 1080, height: Math.round((1080 * storyH) / W) });
-      if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing isn't available on this phone.");
-      await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: `Share ${c.name}`, UTI: "public.png" });
-      tap("success");
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Couldn't make the picture. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <View style={{ flex: 1, backgroundColor: "#050404" }}>
-      <Animated.View style={[{ width: W, overflow: "hidden", transformOrigin: "50% 0%" }, back]}>
-        <View ref={card} collapsable={false} style={{ width: W, height: sharing ? storyH : H, backgroundColor: LIGHT[tier ?? "none"][3] }}>
-          <CoinLight tier={tier} />
-          <View style={{ alignItems: "center", marginTop: 128 * k + (sharing ? 0 : insets.top * 0.4) }}>
-            <Settle>
-              <Turn size={coin}>
-                <MetalCoin size={coin} tier={tier} initials={initialsOf(c.name)} />
-                {tier ? <Sheen size={coin * 0.8} delay={700} /> : null}
-              </Turn>
-            </Settle>
-          </View>
-          <Animated.View entering={rise(160, 700)} style={{ alignItems: "center", marginTop: 40 * k, paddingHorizontal: 24 }}>
-            <Txt
-              accessibilityRole="header"
-              style={{ fontFamily: fonts.display, fontSize: 35 * k, lineHeight: 39 * k, letterSpacing: -1.4, textAlign: "center" }}
-              numberOfLines={2}
-              adjustsFontSizeToFit
-            >
-              {tier ? `${cap(tier)} at\n${c.name}` : `Not bagged yet:\n${c.name}`}
-            </Txt>
-            <Txt style={{ fontSize: 17, lineHeight: 24, color: "#E3DEDB", textAlign: "center", marginTop: 10 }}>{noWidow(facts)}</Txt>
-          </Animated.View>
-          <Animated.View
-            style={[{ position: "absolute", left: 0, right: 0, top: storyH - 62, alignItems: "center" }, mark]}
-            accessibilityElementsHidden={!sharing}
-            importantForAccessibility={sharing ? "auto" : "no-hide-descendants"}
-          >
-            <Wordmark width={168} />
-          </Animated.View>
+      <View style={{ height: H, backgroundColor: LIGHT[tier ?? "none"][3] }}>
+        <CoinLight tier={tier} />
+        <View style={{ alignItems: "center", marginTop: 128 * k + insets.top * 0.4 }}>
+          <Settle>
+            <Turn size={coin}>
+              <MetalCoin size={coin} tier={tier} initials={initialsOf(c.name)} />
+              {tier ? <Sheen size={coin * 0.8} delay={700} /> : null}
+            </Turn>
+          </Settle>
         </View>
-      </Animated.View>
+        <Animated.View entering={rise(160, 700)} style={{ alignItems: "center", marginTop: 40 * k, paddingHorizontal: 24 }}>
+          <Txt
+            accessibilityRole="header"
+            style={{ fontFamily: fonts.display, fontSize: 35 * k, lineHeight: 39 * k, letterSpacing: -1.4, textAlign: "center" }}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+          >
+            {tier ? `${cap(tier)} at\n${c.name}` : `Not bagged yet:\n${c.name}`}
+          </Txt>
+          <Txt style={{ fontSize: 17, lineHeight: 24, color: "#E3DEDB", textAlign: "center", marginTop: 10 }}>{noWidow(facts)}</Txt>
+        </Animated.View>
+      </View>
 
-      <Animated.View
-        pointerEvents={sharing ? "none" : "box-none"}
-        style={[s.foot, { paddingBottom: insets.bottom + 14 }, only]}
-        accessibilityElementsHidden={sharing}
-        importantForAccessibility={sharing ? "no-hide-descendants" : "auto"}
-      >
+      <View pointerEvents="box-none" style={[s.foot, { paddingBottom: insets.bottom + 14 }]}>
         {crowns.data ? (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 22 }}>
             <Crown size={26} />
@@ -160,26 +114,8 @@ function Coin({ c }: { c: Club }) {
             );
           })}
         </View>
-        <Button label={tier ? "Share my coin" : "Scan to bag it"} style={{ borderRadius: 28 }} onPress={() => (tier ? setSharing(true) : router.push("/scan"))} />
-      </Animated.View>
-
-      {sharing ? (
-        <Animated.View entering={rise(160)} style={[s.foot, { paddingBottom: insets.bottom + 14, gap: 10 }]}>
-          {msg ? (
-            <Txt accessibilityRole="alert" style={{ textAlign: "center" }}>
-              {msg}
-            </Txt>
-          ) : null}
-          <Button
-            label="Share this picture"
-            style={{ borderRadius: 28 }}
-            busy={busy}
-            onPress={share}
-            accessibilityHint="Opens your phone's share menu, with Instagram Stories in it"
-          />
-          <Button kind="secondary" label="Back to my coin" style={{ borderRadius: 28 }} onPress={() => setSharing(false)} />
-        </Animated.View>
-      ) : null}
+        <Button label={tier ? "Share my coin" : "Scan to bag it"} style={{ borderRadius: 28 }} onPress={() => (tier ? onShare({ kind: "club", club: c.name, visits, kept: true }) : router.push("/scan"))} />
+      </View>
     </View>
   );
 }
