@@ -987,14 +987,14 @@ isOneToOne: false
                   ]
                 },"game_guests": {
                   Row: {
-                    "created_at": string,"device": string,"game_id": string,"id": number,"name": string
+                    "booked": boolean,"created_at": string,"device": string,"game_id": string,"has_spot": boolean,"id": number,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"device": string,"game_id": string,"id"?: never,"name": string
+                    "booked"?: boolean,"created_at"?: string,"device": string,"game_id": string,"has_spot"?: boolean,"id"?: never,"name": string
                   }
                   Update: {
-                    "created_at"?: string,"device"?: string,"game_id"?: string,"id"?: never,"name"?: string
+                    "booked"?: boolean,"created_at"?: string,"device"?: string,"game_id"?: string,"has_spot"?: boolean,"id"?: never,"name"?: string
                   }
                   Relationships: [
                     {
@@ -1007,14 +1007,14 @@ isOneToOne: false
                   ]
                 },"game_players": {
                   Row: {
-                    "created_at": string,"game_id": string,"status": string,"updated_at": string,"user_id": string,"via": string
+                    "booked": boolean,"created_at": string,"game_id": string,"status": string,"updated_at": string,"user_id": string,"via": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"game_id": string,"status": string,"updated_at"?: string,"user_id": string,"via": string
+                    "booked"?: boolean,"created_at"?: string,"game_id": string,"status": string,"updated_at"?: string,"user_id": string,"via": string
                   }
                   Update: {
-                    "created_at"?: string,"game_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string,"via"?: string
+                    "booked"?: boolean,"created_at"?: string,"game_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string,"via"?: string
                   }
                   Relationships: [
                     {
@@ -2524,6 +2524,9 @@ isOneToOne: false
 "game_problem":
 { Args: { "game_note": string,"link": string,"player_spots": number,"starts": string }; Returns: string
                            },
+"game_taken":
+{ Args: { "target_game": string }; Returns: number
+                           },
 "game_view":
 { Args: { "target_game": string,"viewer": string }; Returns: Json
                            },
@@ -2546,7 +2549,7 @@ isOneToOne: false
 { Args: { "target_reward": number,"target_user": string }; Returns: Json
                            },
 "guest_interested":
-{ Args: { "code": string,"device": string,"guest_name": string }; Returns: string
+{ Args: { "code": string,"device": string,"guest_name": string,"has_booked"?: boolean }; Returns: string
                            },
 "handle_club_report":
 { Args: { "message"?: string,"new_status": string,"report": number }; Returns: undefined
@@ -2907,6 +2910,9 @@ isOneToOne: false
                            },
 "set_crown_prize":
 { Args: { "club_slug": string,"offer": boolean,"prize_details"?: string,"prize_kind"?: string,"prize_title"?: string }; Returns: Json
+                           },
+"set_game_guest":
+{ Args: { "gets_spot": boolean,"guest": number }; Returns: string
                            },
 "set_game_player":
 { Args: { "game": string,"has_spot": boolean,"player_handle": string }; Returns: string

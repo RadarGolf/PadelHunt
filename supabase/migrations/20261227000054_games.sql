@@ -2,7 +2,9 @@
 -- Who sees what:
 --   * people invited, people sent the link and people with a spot see the day and time;
 --   * other friends see the club and the day only, and only when the host lets friends see it;
---   * someone opening the link without an account sees the club, the time and how many are in, never who.
+--   * someone opening the link without an account sees the club, the time and how many are in, never who;
+--   * the booking link goes to the same people as the time, so an invite can be booked straight away.
+-- We can't see bookings on other sites, so "booked" is only ever what a player tells the host.
 -- Planning never earns anything: only scans pay XP and coins.
 
 insert into public.settings (key, value, description, is_public) values
@@ -18,7 +20,7 @@ create table public.games (
   spots smallint not null default 4 check (spots between 2 and 16),
   friends_can_see boolean not null default false,
   note text check (note is null or char_length(note) <= 200),
-  -- Where it was booked. Any site: we store the link, we don't read it.
+  -- Where to book a spot. Any site: we store the link, we don't read it.
   booking_url text check (booking_url is null or (booking_url ~ '^https://[^\s<>"]+$' and char_length(booking_url) <= 500)),
   link_code text not null unique default public.random_code(20),
   cancelled_at timestamptz,
@@ -38,6 +40,7 @@ create table public.game_players (
   status text not null check (status in ('invited', 'interested', 'in', 'out')),
   -- How they got here. A friend who spotted it on the calendar doesn't see the time until they have a spot.
   via text not null check (via in ('host', 'invite', 'link', 'friend')),
+  booked boolean not null default false,   -- they say they've booked with the host's booking link
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key (game_id, user_id)
@@ -52,9 +55,19 @@ create table public.game_guests (
   game_id uuid not null references public.games (id) on delete cascade,
   name text not null check (char_length(name) between 2 and 20),
   device uuid not null,   -- a random id made by their browser, so tapping twice counts once
+  booked boolean not null default false,   -- they say they've booked
+  has_spot boolean not null default false, -- the host gave them a spot
   created_at timestamptz not null default now(),
   unique (game_id, device)
 );
+
+/** How many spots are taken, by players and by guests the host has said yes to. */
+create or replace function public.game_taken(target_game uuid)
+returns integer language sql stable security definer set search_path = '' as $$
+  select (select count(*)::int from public.game_players where game_id = target_game and status = 'in')
+         + (select count(*)::int from public.game_guests where game_id = target_game and has_spot);
+$$;
+revoke execute on function public.game_taken(uuid) from public, anon, authenticated;
 
 /** Is the signed-in player the host, or on the list, for this game? Safe to use in row rules. */
 create or replace function public.on_game_list(target_game uuid)
@@ -101,7 +114,7 @@ begin
   if not found then return null; end if;
   select * into mine from public.game_players where game_id = g.id and user_id = viewer;
   select slug, name, town, partner_status = 'active' as partner into c from public.clubs where id = g.club_id;
-  select count(*)::int into taken from public.game_players where game_id = g.id and status = 'in';
+  taken := public.game_taken(g.id);
   out := jsonb_build_object(
     'id', g.id, 'day', (g.starts_at at time zone 'Europe/London')::date,
     'club', jsonb_build_object('slug', c.slug, 'name', c.name, 'town', c.town, 'can_scan', c.partner),
@@ -123,12 +136,13 @@ begin
     -- Someone who only has the link sees how many are coming, not who, until the host gives them a spot.
     'players', (
       select jsonb_agg(jsonb_build_object('handle', p.handle::text, 'name', p.display_name, 'me', p.id = viewer,
-                                          'head_path', l.head_path, 'status', gp.status, 'host', p.id = g.host)
+                                          'head_path', l.head_path, 'status', gp.status, 'booked', gp.booked, 'host', p.id = g.host)
                        order by array_position(array['in', 'interested', 'invited', 'out'], gp.status), gp.created_at)
         from public.game_players gp join public.profiles p on p.id = gp.user_id
         left join public.player_looks l on l.user_id = p.id
        where gp.game_id = g.id and (mine.via <> 'link' or mine.status = 'in' or gp.user_id in (viewer, g.host))),
-    'guests', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name) order by x.created_at)
+    'guests', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'booked', x.booked,
+                                                              'has_spot', x.has_spot) order by x.created_at)
                           from public.game_guests x
                          where x.game_id = g.id and (mine.via <> 'link' or mine.status = 'in')), '[]'::jsonb));
 end $$;
@@ -232,7 +246,7 @@ begin
   select c.id into club from public.clubs c where c.slug = club_slug and public.club_is_listed(c.status);
   if club is null then return jsonb_build_object('result', 'no_club'); end if;
   problem := public.game_problem(starts, game_note, link, player_spots);
-  if problem is null and player_spots < (select count(*) from public.game_players x where x.game_id = g.id and x.status = 'in') then
+  if problem is null and player_spots < public.game_taken(g.id) then
     problem := 'spots';
   end if;
   if problem is not null then return jsonb_build_object('result', problem); end if;
@@ -283,16 +297,21 @@ end $$;
 revoke execute on function public.invite_to_game(uuid, text[], boolean) from public, anon;
 grant execute on function public.invite_to_game(uuid, text[], boolean) to authenticated;
 
-/** Say 'in', 'interested' or 'out'. Only invited players can take a spot themselves; others wait for the host. */
+/**
+ * Say 'in', 'interested', 'booked' or 'out'. Only invited players can take a spot themselves; others wait for the host.
+ * 'booked' means they used the booking link: an invited player gets a spot if one is left, anyone else is put forward
+ * to the host as booked. The answer says which happened: 'in' or 'interested'.
+ */
 create or replace function public.answer_game(game uuid, answer text)
 returns text language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
   g public.games;
   mine public.game_players;
+  says_booked boolean := answer = 'booked';
 begin
   if uid is null then raise exception 'Sign in first' using errcode = '28000'; end if;
-  if answer not in ('in', 'interested', 'out') then raise exception 'Unknown answer' using errcode = 'P0001'; end if;
+  if answer is null or answer not in ('in', 'interested', 'booked', 'out') then raise exception 'Unknown answer' using errcode = 'P0001'; end if;
   if answer <> 'out' and exists (select 1 from public.profiles where id = uid and held_at is not null) then return 'held'; end if;
   select * into g from public.games where id = game for update;
   if not found or public.game_view(game, uid) is null then return 'not_found'; end if;
@@ -301,13 +320,23 @@ begin
   if g.host = uid then return 'host'; end if;
   select * into mine from public.game_players where game_id = game and user_id = uid;
   if mine.user_id is null and answer = 'out' then return 'out'; end if;
+  if says_booked then
+    -- Only people who can see the booking link can say they used it.
+    if g.booking_url is null then return 'no_link'; end if;
+    if mine.user_id is null or (mine.via = 'friend' and mine.status <> 'in') then return 'ask_host'; end if;
+    answer := case when mine.status = 'in' or (mine.via = 'invite' and public.game_taken(game) < g.spots)
+                   then 'in' else 'interested' end;
+  end if;
   if answer = 'in' and mine.status is distinct from 'in' then
     if mine.via is distinct from 'invite' then return 'ask_host'; end if;
-    if (select count(*) from public.game_players where game_id = game and status = 'in') >= g.spots then return 'full'; end if;
+    if public.game_taken(game) >= g.spots then return 'full'; end if;
   end if;
-  insert into public.game_players (game_id, user_id, status, via) values (game, uid, answer, 'friend')
-  on conflict (game_id, user_id) do update set status = excluded.status;
-  if answer <> 'out' and mine.status is distinct from answer and coalesce(mine.status, 'invited') <> 'in' then
+  insert into public.game_players as gp (game_id, user_id, status, via) values (game, uid, answer, 'friend')
+  on conflict (game_id, user_id) do update
+     set status = excluded.status, booked = excluded.status <> 'out' and (gp.booked or says_booked);
+  if says_booked and not mine.booked then
+    perform public.add_note(g.host, 'game_interest', jsonb_build_object('game_id', game, 'by', uid, 'booked', true));
+  elsif answer <> 'out' and mine.status is distinct from answer and coalesce(mine.status, 'invited') <> 'in' then
     perform public.add_note(g.host, 'game_interest', jsonb_build_object('game_id', game, 'by', uid));
   elsif answer = 'out' and mine.status = 'in' then
     perform public.add_note(g.host, 'game_out', jsonb_build_object('game_id', game, 'by', uid));
@@ -340,13 +369,36 @@ begin
   if was = 'in' then return 'in'; end if;
   -- An invite is a question: only someone who has said they're interested can be put in.
   if was <> 'interested' then return 'not_answered'; end if;
-  if (select count(*) from public.game_players where game_id = game and status = 'in') >= g.spots then return 'full'; end if;
+  if public.game_taken(game) >= g.spots then return 'full'; end if;
   update public.game_players set status = 'in' where game_id = game and user_id = other;
   perform public.add_note(other, 'game_in', jsonb_build_object('game_id', game));
   return 'in';
 end $$;
 revoke execute on function public.set_game_player(uuid, text, boolean) from public, anon;
 grant execute on function public.set_game_player(uuid, text, boolean) to authenticated;
+
+/** The host gives a guest a spot, or takes it back. */
+create or replace function public.set_game_guest(guest bigint, gets_spot boolean)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  g public.games;
+begin
+  if uid is null then raise exception 'Sign in first' using errcode = '28000'; end if;
+  select gm.* into g from public.games gm join public.game_guests x on x.game_id = gm.id
+   where x.id = guest and gm.host = uid and gm.cancelled_at is null for update of gm;
+  if not found then return 'not_found'; end if;
+  if not coalesce(gets_spot, false) then
+    update public.game_guests set has_spot = false where id = guest;
+    return 'interested';
+  end if;
+  if exists (select 1 from public.game_guests where id = guest and has_spot) then return 'in'; end if;
+  if public.game_taken(g.id) >= g.spots then return 'full'; end if;
+  update public.game_guests set has_spot = true where id = guest;
+  return 'in';
+end $$;
+revoke execute on function public.set_game_guest(bigint, boolean) from public, anon;
+grant execute on function public.set_game_guest(bigint, boolean) to authenticated;
 
 /** The host takes a guest off the list. */
 create or replace function public.remove_game_guest(guest bigint)
@@ -375,16 +427,17 @@ grant execute on function public.new_game_link(uuid) to authenticated;
 -- The shared link. It works for a day after the game, then goes quiet.
 -- ---------------------------------------------------------------------------
 
-/** What the shared page shows to anyone with the link, signed in or not. Counts, never names. */
+/** What the shared page shows to anyone with the link, signed in or not: counts, never names, and where to book. */
 create or replace function public.game_link(code text)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'club', jsonb_build_object('slug', c.slug, 'name', c.name, 'town', c.town),
     'starts_at', g.starts_at, 'cancelled', g.cancelled_at is not null,
     'spots', g.spots,
-    'in', (select count(*)::int from public.game_players where game_id = g.id and status = 'in'),
+    'in', public.game_taken(g.id),
+    'booking_url', case when g.cancelled_at is null and g.starts_at > now() then g.booking_url end,
     'interested', (select count(*)::int from public.game_players where game_id = g.id and status = 'interested')
-                  + (select count(*)::int from public.game_guests where game_id = g.id),
+                  + (select count(*)::int from public.game_guests where game_id = g.id and not has_spot),
     -- Only for someone signed in who is already on the list.
     'game_id', case when public.on_game_list(g.id) then g.id end)
   from public.games g join public.clubs c on c.id = g.club_id
@@ -418,30 +471,44 @@ end $$;
 revoke execute on function public.open_game_link(text) from public, anon;
 grant execute on function public.open_game_link(text) to authenticated;
 
-/** Someone without the app taps Interested on the shared page and leaves a first name. */
-create or replace function public.guest_interested(code text, guest_name text, device uuid)
+/** Someone without the app says they're interested, or that they've booked, and leaves a first name. */
+create or replace function public.guest_interested(code text, guest_name text, device uuid, has_booked boolean default false)
 returns text language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_variable
 declare
   g public.games;
   problem text := public.name_problem(guest_name, 20);
+  says_booked boolean;
+  known text;
 begin
   if device is null then return 'not_found'; end if;
   select * into g from public.games where link_code = code and starts_at > now() for update;
   if not found then return 'not_found'; end if;
   if g.cancelled_at is not null then return 'cancelled'; end if;
-  if problem is not null then return problem; end if;
+  says_booked := coalesce(has_booked, false) and g.booking_url is not null;
+  -- Interested first, booked a minute later: the same person, so tell the host once more and keep the first name.
+  if says_booked then
+    update public.game_guests x set booked = true
+     where x.game_id = g.id and x.device = device and not x.booked returning x.name into known;
+    if found then
+      perform public.add_note(g.host, 'game_interest', jsonb_build_object('game_id', g.id, 'guest', known, 'booked', true));
+      return 'ok';
+    end if;
+  end if;
   if exists (select 1 from public.game_guests x where x.game_id = g.id and x.device = device) then return 'already'; end if;
+  if problem is not null then return problem; end if;
   if (select count(*) from public.game_guests x where x.game_id = g.id) >= public.setting_int('games.max_guests', 20) then
     return 'full';
   end if;
-  insert into public.game_guests (game_id, name, device) values (g.id, btrim(regexp_replace(guest_name, '\s+', ' ', 'g')), device);
+  insert into public.game_guests (game_id, name, device, booked)
+  values (g.id, btrim(regexp_replace(guest_name, '\s+', ' ', 'g')), device, says_booked);
   perform public.add_note(g.host, 'game_interest',
-                          jsonb_build_object('game_id', g.id, 'guest', btrim(regexp_replace(guest_name, '\s+', ' ', 'g'))));
+                          jsonb_build_object('game_id', g.id, 'guest', btrim(regexp_replace(guest_name, '\s+', ' ', 'g')),
+                                             'booked', says_booked));
   return 'ok';
 end $$;
-revoke execute on function public.guest_interested(text, text, uuid) from public;
-grant execute on function public.guest_interested(text, text, uuid) to anon, authenticated;
+revoke execute on function public.guest_interested(text, text, uuid, boolean) from public;
+grant execute on function public.guest_interested(text, text, uuid, boolean) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- The calendar
@@ -612,8 +679,11 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       from public.games g join public.clubs gc on gc.id = g.club_id
       where g.id = (n.extra ->> 'game_id')::uuid and g.cancelled_at is null)
     when 'game_interest' then (
-      select jsonb_build_object('title', 'Someone wants in',
-        'body', coalesce('@' || by.handle::text, n.extra ->> 'guest') || ' is interested in your game at ' || gc.name || '.',
+      select jsonb_build_object(
+        'title', case when (n.extra ->> 'booked')::boolean then 'A spot''s been booked' else 'Someone wants in' end,
+        'body', coalesce('@' || by.handle::text, n.extra ->> 'guest')
+                || case when (n.extra ->> 'booked')::boolean then ' says they''ve booked for your game at ' else ' is interested in your game at ' end
+                || gc.name || '.',
         'url', '/game/' || g.id)
       from public.games g join public.clubs gc on gc.id = g.club_id
       where g.id = (n.extra ->> 'game_id')::uuid and g.cancelled_at is null)
