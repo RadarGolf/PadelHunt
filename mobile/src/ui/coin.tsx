@@ -140,6 +140,7 @@ export function QuestCoin({
   label,
   view,
   metal,
+  onReady,
 }: {
   slug: string;
   size?: number;
@@ -148,6 +149,8 @@ export function QuestCoin({
   view?: CoinView;
   /** For city quests: which metal to show (see questMetal). Bronze when left out. */
   metal?: Metal;
+  /** The coin's picture has arrived, or can't. Coins without one never call it. */
+  onReady?: () => void;
 }) {
   const spot = useRef<ComponentRef<typeof View>>(null);
   const place = placeOf(slug);
@@ -168,6 +171,8 @@ export function QuestCoin({
       <Image
         alt=""
         source={{ uri: placeCoinUri(place, metal ?? "bronze", size), cache: "force-cache" }}
+        onLoad={onReady}
+        onError={onReady}
         style={{ width: size, height: size }}
         resizeMode="contain"
         fadeDuration={0}
@@ -188,6 +193,8 @@ export function QuestCoin({
       <Image
         alt=""
         source={art}
+        onLoad={onReady}
+        onError={onReady}
         style={{ width: size, height: size }}
         resizeMode="contain"
         fadeDuration={0}
@@ -240,6 +247,7 @@ export function MetalCoin({
       />
       {initials && !blur ? (
         <Text
+          allowFontScaling={false}
           style={{
             fontFamily: fonts.win,
             fontSize: size * (initials.length > 2 ? 0.17 : 0.26),

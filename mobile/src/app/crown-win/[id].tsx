@@ -1,13 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { defaultLook, getWardrobe } from "@/lib/character";
 import { getCrownWin, monthName, useLoad, type CrownWin } from "@/lib/data";
-import { env } from "@/lib/env";
 import { inWords } from "@/lib/visit";
 import { colors, fonts } from "@/theme";
 import { CHAR_RATIO, Character } from "@/ui/Character";
@@ -17,6 +16,7 @@ import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Settle, fade, rise } from "@/ui/motion";
 import { Crown } from "@/ui/podium";
 import { noWidow } from "@/ui/quest";
+import { SharePreview } from "@/ui/SharePicture";
 import { Ticket } from "@/ui/Ticket";
 
 /** "You won the December Crown": shown once after the month ends, from the map or a push. */
@@ -25,6 +25,7 @@ export default function CrownWinScreen() {
   const insets = useSafeAreaInsets();
   const win = useLoad(() => getCrownWin(Number(id)), [id]);
   const w = win.data;
+  const [sharing, setSharing] = useState(false);
   useEffect(() => {
     if (w) tap("success");
   }, [w]);
@@ -38,7 +39,7 @@ export default function CrownWinScreen() {
         </Animated.View>
       ) : null}
       {w ? (
-        <Won w={w} />
+        <Won w={w} onShare={() => setSharing(true)} />
       ) : (
         <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
           {win.error ? (
@@ -53,11 +54,12 @@ export default function CrownWinScreen() {
       <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" style={[s.close, { top: insets.top + 8 }]}>
         <Close color={colors.white} size={22} />
       </Pressable>
+      {w && sharing ? <SharePreview moment={{ kind: "crown", month: monthName(w.month), club: w.club, visits: w.visits, margin: w.margin }} onClose={() => setSharing(false)} /> : null}
     </View>
   );
 }
 
-function Won({ w }: { w: CrownWin }) {
+function Won({ w, onShare }: { w: CrownWin; onShare: () => void }) {
   const insets = useSafeAreaInsets();
   const { height: H } = useWindowDimensions();
   const { session } = useAuth();
@@ -68,7 +70,6 @@ function Won({ w }: { w: CrownWin }) {
   /** The words sit on their own dark, however tall they are. */
   const [foot, setFoot] = useState(340);
   const waiting = !!w.prize && !w.prize_given_at;
-  const share = () => Share.share({ message: `I won the ${month} Club Crown at ${w.club} on PadelHunt. ${env.siteUrl}/clubs/${w.slug}` }).catch(() => {});
   const facts = `${w.visits} visits to ${w.club}${w.runner_up ? `,\n${inWords(w.margin)} more than @${w.runner_up}` : ""}`;
   const hunterH = Math.min(H * 0.46, 420);
 
@@ -104,7 +105,7 @@ function Won({ w }: { w: CrownWin }) {
           <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 18, lineHeight: 25, textAlign: "center", marginTop: 8 }}>{facts}</Txt>
           {w.wins_here > 1 ? <Txt style={{ fontSize: 16, textAlign: "center", marginTop: 4 }}>{`That's ${w.wins_here} Crowns here`}</Txt> : null}
         </Animated.View>
-        <Animated.View entering={rise(420, 700)} style={{ flexDirection: H < 720 ? "row" : "column", flexWrap: "wrap", gap: 10, marginTop: 18 }}>
+        <Animated.View entering={rise(420, 700)} style={{ flexDirection: H < 720 ? "row" : "column", flexWrap: H < 720 ? "wrap" : "nowrap", gap: 10, marginTop: 18 }}>
           {w.prize ? (
             <View style={{ width: "100%" }}>
               <Ticket
@@ -117,12 +118,12 @@ function Won({ w }: { w: CrownWin }) {
               />
             </View>
           ) : null}
-          <Button style={H < 720 ? { flex: 1 } : undefined} label={waiting ? "Open my pass" : "Share it"} onPress={() => (waiting ? router.replace("/passes") : share())} />
+          <Button style={H < 720 ? { flex: 1 } : undefined} label={waiting ? "Open my pass" : "Share it"} onPress={() => (waiting ? router.replace("/passes") : onShare())} />
           <Button
             kind="secondary"
             label={waiting ? "Share it" : "See the board"}
             style={[{ backgroundColor: "rgba(255,235,190,0.14)" }, H < 720 && { flex: 1 }]}
-            onPress={() => (waiting ? share() : router.replace(`/club/${w.slug}/crown` as never))}
+            onPress={() => (waiting ? onShare() : router.replace(`/club/${w.slug}/crown` as never))}
           />
         </Animated.View>
       </View>

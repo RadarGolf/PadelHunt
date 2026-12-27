@@ -5,6 +5,7 @@ import Animated from "react-native-reanimated";
 import type { CoinStyle, CrewMember, Player } from "@/lib/plan";
 import { addDays, callOf, forecastLine, weekday, type Forecast } from "@/lib/plan-words";
 import { openHunter } from "@/lib/hunter";
+import { MOST, RAISE, fitRow, standing } from "@/lib/lineup";
 import { colors, fonts } from "@/theme";
 import { ChevronRight, Face } from "./club";
 import { GlassCoin, initialsOf, MetalCoin, QuestCoin } from "./coin";
@@ -172,29 +173,24 @@ export function OpenRow({ front, title, line, onPress, hint }: { front?: ReactNo
 }
 
 /**
- * The crew standing together, you in the middle and in front. Up to eight fit: the more there are,
- * the closer they stand.
+ * The crew standing together, everyone the same size with their feet on one line, you in the middle at the front.
+ * Up to four stand in one row; five to eight make two.
  */
 export function LineUp({ people, height, width, tappable = true, onPick = openHunter }: { people: Pick<CrewMember, "handle" | "me" | "full">[]; height: number; width?: number; tappable?: boolean; /** What tapping someone does. Opens their profile unless told otherwise. */ onPick?: (handle: string, me: boolean) => void }) {
   const screen = useWindowDimensions().width;
   const w = width ?? screen;
-  const others = people.filter((p) => !p.me);
-  const left = others.filter((_, i) => i % 2 === 1).reverse();
-  const right = others.filter((_, i) => i % 2 === 0);
-  const me = people.filter((p) => p.me);
-  const order = [...left, ...me, ...right];
-  const mid = left.length + (me.length ? 0 : -0.5);
-  // The racket makes each picture lean left, so people can stand a good deal closer than their pictures are wide.
-  const step = order.length > 1 ? Math.min(height * 0.36, (w - height * ART * 0.94) / (order.length - 1)) : 0;
-  const nudge = ((order.length - 1) / 2 - mid) * step;
+  const here = [...people.filter((p) => p.me), ...people.filter((p) => !p.me)].slice(0, MOST);
+  const spots = standing(here.length);
+  const { h, step, shift } = fitRow(here.length, w, height);
+  // Whoever is first in the list stands nearest the middle: you, then the crew around you, then the row behind.
+  const near = spots.map((_, i) => i).sort((a, b) => Number(spots[a]!.back) - Number(spots[b]!.back) || Math.abs(spots[a]!.at) - Math.abs(spots[b]!.at));
   return (
     <View style={{ height, width: w }}>
-      {order.map((p, i) => {
-        const away = Math.abs(i - mid);
-        const h = Math.round(height * (1 - Math.min(0.2, away * 0.07)));
-        const x = w / 2 + (i - mid) * step - nudge - (h * ART) / 2;
+      {here.map((p, i) => {
+        const { at, back } = spots[near[i]!]!;
+        const x = w / 2 + at * step + shift - (h * ART) / 2;
         return (
-          <Animated.View key={p.handle} entering={rise(away * 70, 700)} style={{ position: "absolute", left: x, bottom: Math.round(height * 0.02 * -away), zIndex: 10 - Math.round(away) }}>
+          <Animated.View key={p.handle} entering={rise(i * 60, 700)} style={{ position: "absolute", left: x, bottom: back ? h * RAISE : 0, zIndex: (back ? 10 : 20) - i }}>
             <Pressable disabled={!tappable} onPress={() => onPick(p.handle, p.me)} accessibilityRole={tappable ? "button" : undefined} accessibilityLabel={p.me ? "You" : `@${p.handle}`}>
               {p.full ? (
                 <Hunter handle={p.handle} full={p.full} height={h} />
