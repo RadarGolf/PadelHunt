@@ -542,13 +542,24 @@ begin
                                               'can_cancel', uid in (c.captain, i.invited_by)) order by i.created_at)
             from public.crew_invites i join public.profiles p on p.id = i.user_id
             left join public.player_looks l on l.user_id = p.id
-           where i.crew_id = c.id), '[]'::jsonb))
+           where i.crew_id = c.id), '[]'::jsonb),
+        -- Friends of mine who left less than a week ago, and when they can come back.
+        'away', coalesce((
+          select jsonb_agg(jsonb_build_object('handle', p.handle::text, 'back_on', (x.back at time zone 'Europe/London')::date) order by x.back)
+            from (select m.user_id, max(m.left_at) + make_interval(days => public.setting_int('crew.rejoin_days', 7)) as back
+                    from public.crew_members m where m.crew_id = c.id and m.left_at is not null group by m.user_id) x
+            join public.profiles p on p.id = x.user_id
+           where x.back > now() and x.user_id = any (public.friend_ids(uid)) and public.crew_of(x.user_id) is distinct from c.id), '[]'::jsonb))
       from public.crews c where c.id = mine),
     'invites', coalesce((
-      select jsonb_agg(jsonb_build_object('crew_id', c.id, 'name', c.name, 'by', p.handle::text,
-                                          'faces', (select jsonb_agg(l.head_path order by m.joined_at, m.id) from public.crew_members m
-                                                      left join public.player_looks l on l.user_id = m.user_id
-                                                     where m.crew_id = c.id and m.left_at is null),
+      select jsonb_agg(jsonb_build_object('crew_id', c.id, 'name', c.name, 'by', p.handle::text, 'by_name', p.display_name,
+                                          'max', public.setting_int('crew.max_members', 8),
+                                          'people', (select jsonb_agg(jsonb_build_object('handle', mp.handle::text, 'name', mp.display_name,
+                                                                                         'head_path', l.head_path, 'full_path', l.avatar_path)
+                                                                      order by m.joined_at, m.id)
+                                                       from public.crew_members m join public.profiles mp on mp.id = m.user_id
+                                                       left join public.player_looks l on l.user_id = m.user_id
+                                                      where m.crew_id = c.id and m.left_at is null),
                                           'members', (select count(*)::int from public.crew_members m
                                                        where m.crew_id = c.id and m.left_at is null)) order by i.created_at desc)
         from public.crew_invites i join public.crews c on c.id = i.crew_id

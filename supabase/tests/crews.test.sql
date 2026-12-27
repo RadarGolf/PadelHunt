@@ -97,12 +97,15 @@ select is(public.respond_crew_invite((public.my_crew() #>> '{invites,0,crew_id}'
 select is(public.my_crew() #>> '{crew,name}', 'Round Two', 'and stays where they are');
 select is(public.invite_to_crew('crew_c'), 'invited', 'someone in another crew can be invited');
 select pg_temp.act('c');
+select is(public.my_crew() #>> '{invites,0,people,0,handle}', 'crew_a', 'an invite shows who is in the crew');
 select is(public.respond_crew_invite((public.my_crew() #>> '{invites,0,crew_id}')::bigint, true), 'already_in_crew', 'they are asked before leaving their crew');
 select is(public.respond_crew_invite((public.my_crew() #>> '{invites,0,crew_id}')::bigint, true, true), 'joined', 'then swap in one step');
 select is(public.my_crew() #>> '{crew,name}', 'Round Two', 'into the new crew');
 select is(public.leave_crew(), 'left', 'c moves on again');
 select pg_temp.act('a');
 select is(public.invite_to_crew('crew_c'), 'wait', 'and cannot come straight back');
+select is(public.my_crew() #>> '{crew,away,0,handle}', 'crew_c', 'and shows as away');
+select is((public.my_crew() #>> '{crew,away,0,back_on}')::date, ((now() + interval '7 days') at time zone 'Europe/London')::date, 'with the day they can come back');
 reset role;
 update public.crew_members set left_at = now() - interval '8 days', joined_at = now() - interval '9 days'
  where user_id = pg_temp.id('c') and crew_id = public.crew_of(pg_temp.id('a'));

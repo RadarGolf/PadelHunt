@@ -657,7 +657,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       'url', '/club/' || c.slug)
     when 'crew_invite' then (
       select jsonb_build_object('title', 'You''re invited to a crew',
-        'body', '@' || by.handle || ' wants you in ' || coalesce(cr.name, 'their crew') || '.', 'url', '/crew')
+        'body', '@' || by.handle || ' wants you in ' || coalesce(cr.name, 'their crew') || '.', 'url', '/crew-invite')
       from public.crews cr join public.crew_invites ci on ci.crew_id = cr.id and ci.user_id = n.user_id
       where cr.id = (n.extra ->> 'crew_id')::bigint)
     when 'crew_joined' then (

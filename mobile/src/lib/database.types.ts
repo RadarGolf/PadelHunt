@@ -1483,14 +1483,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"handle": string | null,"held_at": string | null,"held_reason": string | null,"home_area_id": number | null,"home_area_set_at": string | null,"home_club_id": number | null,"id": string,"invited_by": string | null,"is_public": boolean,"phone_verified_at": string | null,"public_hidden_at": string | null,"updated_at": string
+                    "avatar_path": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"handle": string | null,"held_at": string | null,"held_reason": string | null,"home_area_id": number | null,"home_area_set_at": string | null,"home_club_id": number | null,"home_club_set_at": string | null,"id": string,"invited_by": string | null,"is_public": boolean,"phone_verified_at": string | null,"public_hidden_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"handle"?: string | null,"held_at"?: string | null,"held_reason"?: string | null,"home_area_id"?: number | null,"home_area_set_at"?: string | null,"home_club_id"?: number | null,"id": string,"invited_by"?: string | null,"is_public"?: boolean,"phone_verified_at"?: string | null,"public_hidden_at"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"handle"?: string | null,"held_at"?: string | null,"held_reason"?: string | null,"home_area_id"?: number | null,"home_area_set_at"?: string | null,"home_club_id"?: number | null,"home_club_set_at"?: string | null,"id": string,"invited_by"?: string | null,"is_public"?: boolean,"phone_verified_at"?: string | null,"public_hidden_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"handle"?: string | null,"held_at"?: string | null,"held_reason"?: string | null,"home_area_id"?: number | null,"home_area_set_at"?: string | null,"home_club_id"?: number | null,"id"?: string,"invited_by"?: string | null,"is_public"?: boolean,"phone_verified_at"?: string | null,"public_hidden_at"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"handle"?: string | null,"held_at"?: string | null,"held_reason"?: string | null,"home_area_id"?: number | null,"home_area_set_at"?: string | null,"home_club_id"?: number | null,"home_club_set_at"?: string | null,"id"?: string,"invited_by"?: string | null,"is_public"?: boolean,"phone_verified_at"?: string | null,"public_hidden_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2001,6 +2001,84 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"suggested_opens": {
+                  Row: {
+                    "club_id": number,"day": string,"source": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": number,"day"?: string,"source": string,"user_id": string
+                  }
+                  Update: {
+                    "club_id"?: number,"day"?: string,"source"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "suggested_opens_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "suggested_opens_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "suggested_opens_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    }
+                  ]
+                },"usage_choices": {
+                  Row: {
+                    "answered_at": string,"follow": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string,"follow": boolean,"user_id": string
+                  }
+                  Update: {
+                    "answered_at"?: string,"follow"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"usage_counts": {
+                  Row: {
+                    "club_id": number | null,"day": string,"kind": string,"n": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id"?: number | null,"day"?: string,"kind": string,"n"?: number
+                  }
+                  Update: {
+                    "club_id"?: number | null,"day"?: string,"kind"?: string,"n"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "usage_counts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "usage_counts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "usage_counts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    }
+                  ]
                 },"user_badges": {
                   Row: {
                     "badge_id": number,"earned_at": string,"quest_id": number | null,"tier": Database["public"]['Enums']["badge_tier"] | null,"user_id": string
@@ -2263,6 +2341,12 @@ isOneToOne: false
 "add_note":
 { Args: { "details": Json,"note_kind": string,"player": string }; Returns: undefined
                            },
+"add_use":
+{ Args: { "club": number,"use_kind": string }; Returns: undefined
+                           },
+"admin_health":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "answer_game":
 { Args: { "answer": string,"game": string }; Returns: string
                            },
@@ -2388,6 +2472,9 @@ isOneToOne: false
               "club_id": number,"last_visit": string,"rnk": number,"user_id": string,"visits": number
             }[]
                            },
+"club_numbers":
+{ Args: { "club_slug": string }; Returns: Json
+                           },
 "club_recent_scans":
 { Args: { "days"?: number }; Returns: {
               "club_id": number,"scans": number
@@ -2430,6 +2517,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "hunters": number,"metal": Database["public"]['Enums']["badge_tier"],"owners": number,"quest_id": number
             }[]
+                           },
+"count_game_link":
+{ Args: { "booked"?: boolean,"code": string }; Returns: undefined
+                           },
+"count_use":
+{ Args: { "club_slug"?: string,"use_kind": string }; Returns: undefined
                            },
 "create_base_quests":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -2697,6 +2790,9 @@ isOneToOne: false
 "new_game_link":
 { Args: { "game": string }; Returns: string
                            },
+"note_suggested_club":
+{ Args: { "came_from": string,"club_slug": string }; Returns: undefined
+                           },
 "notification_inbox":
 { Args: { "max_rows"?: number }; Returns: Json
                            },
@@ -2738,6 +2834,9 @@ isOneToOne: false
                            },
 "player_profile":
 { Args: { "profile_handle": string }; Returns: Json
+                           },
+"players_kept":
+{ Args: { "from_day": number,"to_day": number }; Returns: Json
                            },
 "pro_xp":
 { Args: { "base": number,"player": string }; Returns: number
@@ -2932,6 +3031,9 @@ isOneToOne: false
 "set_showcase":
 { Args: { "badge_ids": (number)[] }; Returns: number
                            },
+"set_usage_choice":
+{ Args: { "wanted": boolean }; Returns: undefined
+                           },
 "setting_bool":
 { Args: { "fallback": boolean,"k": string }; Returns: boolean
                            },
@@ -3021,6 +3123,9 @@ isOneToOne: false
                            },
 "unseen_crown_win":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"usage_jobs":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "username_free":
 { Args: { "name": string }; Returns: boolean
