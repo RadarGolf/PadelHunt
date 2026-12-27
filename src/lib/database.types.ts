@@ -2600,6 +2600,9 @@ isOneToOne: false
 "friend_ids":
 { Args: { "target_user": string }; Returns: (string)[]
                            },
+"friend_picks":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "friends_bagged":
 { Args: Record<PropertyKey, never>; Returns: {
               "club_id": number,"friends": number
@@ -2863,6 +2866,9 @@ isOneToOne: false
       } },
 "quest_forecast":
 { Args: { "club_slug": string,"play_at"?: string }; Returns: Json
+                           },
+"quest_forecasts":
+{ Args: { "club_slugs": (string)[] }; Returns: Json
                            },
 "quest_goal_for":
 { Args: { "ctx": Database["public"]['CompositeTypes']["quest_context"],"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: number

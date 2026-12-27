@@ -151,6 +151,22 @@ export function describeScan(r: ScanResult): ScanMessage {
   }
 }
 
+/** Which count a scan that didn't work adds to. Null when nothing went wrong. */
+export function scanTrouble(r: ScanResult): "scan_no_location" | "scan_inaccurate" | "scan_too_far" | "scan_wrong_code" | "scan_failed" | null {
+  switch (r.result) {
+    case "needs_staff":
+      return r.reason === "no_location" ? "scan_no_location" : r.reason === "inaccurate" ? "scan_inaccurate" : "scan_too_far";
+    case "invalid_code":
+    case "not_partner":
+      return "scan_wrong_code";
+    case "rate_limited":
+    case "error":
+      return "scan_failed";
+    default:
+      return null;
+  }
+}
+
 const TIER_RANK = { gold: 3, silver: 2, bronze: 1 } as const;
 
 /** One tap-to-continue moment of the scan reveal. */

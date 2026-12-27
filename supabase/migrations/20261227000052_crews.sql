@@ -568,3 +568,25 @@ begin
 end $$;
 revoke execute on function public.my_crew() from public, anon;
 grant execute on function public.my_crew() to authenticated;
+
+/** Your friends, for picking who to invite to a crew or a game: what a friend can already see on their profile. */
+create or replace function public.friend_picks()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Sign in first' using errcode = '28000'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'handle', p.handle::text, 'name', p.display_name, 'head_path', l.head_path, 'level', coalesce(pp.level, 1),
+             'clubs', (select count(distinct s.club_id)::int from public.scans s where s.user_id = p.id and not s.flagged),
+             'mate', public.crew_of(p.id) is not null and public.crew_of(p.id) = public.crew_of(uid),
+             'other_crew', public.crew_of(p.id) is not null and public.crew_of(p.id) is distinct from public.crew_of(uid))
+           order by (public.crew_of(p.id) is not null and public.crew_of(p.id) = public.crew_of(uid)) desc, lower(coalesce(p.display_name, p.handle::text)))
+      from public.profiles p
+      left join public.player_looks l on l.user_id = p.id
+      left join public.player_progress pp on pp.user_id = p.id
+     where p.handle is not null and p.id <> uid
+       and (p.id = any (public.friend_ids(uid)) or public.crew_of(p.id) = public.crew_of(uid))), '[]'::jsonb);
+end $$;
+revoke execute on function public.friend_picks() from public, anon;
+grant execute on function public.friend_picks() to authenticated;

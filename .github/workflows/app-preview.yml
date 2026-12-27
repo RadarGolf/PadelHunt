@@ -56,6 +56,8 @@ jobs:
           # and a repository variable listing extra sign-in buttons, e.g. "apple,google".
           REVENUECAT_IOS_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
           REVENUECAT_ANDROID_KEY: ${{ secrets.REVENUECAT_ANDROID_KEY }}
+          # Optional: PostHog project key (phc_...). Without it, crash reports stay off.
+          POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
           AUTH_PROVIDERS: ${{ vars.APP_AUTH_PROVIDERS }}
         run: |
           key=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
@@ -71,6 +73,7 @@ jobs:
             echo "EXPO_PUBLIC_SITE_URL=https://padel-hunt.vercel.app"
             echo "EXPO_PUBLIC_REVENUECAT_IOS_KEY=$REVENUECAT_IOS_KEY"
             echo "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY=$REVENUECAT_ANDROID_KEY"
+            echo "EXPO_PUBLIC_POSTHOG_KEY=$POSTHOG_KEY"
             echo "EXPO_PUBLIC_AUTH_PROVIDERS=$AUTH_PROVIDERS"
           } >> "$GITHUB_ENV"
 

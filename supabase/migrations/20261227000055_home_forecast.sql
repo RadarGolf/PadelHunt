@@ -111,6 +111,16 @@ end $$;
 revoke execute on function public.quest_forecast(text, timestamptz) from public, anon;
 grant execute on function public.quest_forecast(text, timestamptz) to authenticated;
 
+/** The same forecast for a short list of clubs, so picking where to play takes one call. */
+create or replace function public.quest_forecasts(club_slugs text[])
+returns jsonb language sql security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(c.slug, public.quest_forecast(c.slug)), '{}'::jsonb)
+    from (select slug from public.clubs where slug = any (club_slugs[1:15]) and partner_status = 'active'
+             and public.club_is_listed(status)) c;
+$$;
+revoke execute on function public.quest_forecasts(text[]) from public, anon;
+grant execute on function public.quest_forecasts(text[]) to authenticated;
+
 /**
  * Partner clubs near a point, the ones most of the crew still need first, with who has been.
  * With only_bagged it's every club the crew has between them instead, however far away.

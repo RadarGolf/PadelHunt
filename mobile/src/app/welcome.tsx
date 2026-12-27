@@ -6,6 +6,7 @@ import Animated, { FadeOut, useAnimatedStyle, useReducedMotion } from "react-nat
 import { useAuth } from "@/lib/auth";
 import { getPins, type Pin } from "@/lib/data";
 import { useSocialSignIn } from "@/lib/social-auth";
+import { count } from "@/lib/usage";
 import { UK_MAP, ukPoint } from "@/lib/ukmap";
 import { MetalCoin } from "@/ui/coin";
 import { Flood } from "@/ui/flood";
@@ -42,7 +43,7 @@ const COIN = 240;
 
 export default function Welcome() {
   const st = useStage();
-  const { session } = useAuth();
+  const { session, ready } = useAuth();
   const reduce = useReducedMotion();
   const [at, setAt] = useState<At>(At.Photo);
   const [hit, setHit] = useState(false);
@@ -51,6 +52,16 @@ export default function Welcome() {
   useEffect(() => {
     getPins().then(setPins).catch(() => {});
   }, []);
+
+  // How far new players get. Someone replaying the welcome isn't one.
+  const fresh = ready && !session;
+  useEffect(() => {
+    if (fresh) count("join_welcome");
+  }, [fresh]);
+  const joining = fresh && at === At.Account;
+  useEffect(() => {
+    if (joining) count("join_account");
+  }, [joining]);
 
   const go = useCallback((n: At) => {
     setHit(false);

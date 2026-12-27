@@ -54,6 +54,8 @@ select is((select (pg_temp.q(f, 'fc-crew') ->> 'to') || (pg_temp.q(f, 'fc-crew')
 select is((select f #>> '{quests,0,slug}' from f), 'fc-two', 'finished quests come first');
 select is(public.quest_forecast(pg_temp.slug(1), now() + interval '3 days') -> 'quests', '[]'::jsonb, 'a repeat visit moves none of these');
 select is(public.quest_forecast(pg_temp.slug(5)) ->> 'can_scan', 'false', 'a club that has not joined cannot be scanned');
+select is((select count(*)::int from jsonb_object_keys(public.quest_forecasts(array[pg_temp.slug(1), pg_temp.slug(2), pg_temp.slug(5)]))), 2, 'a list of clubs gives a forecast for each partner club');
+select is(public.quest_forecasts(array[pg_temp.slug(2)]) -> pg_temp.slug(2), public.quest_forecast(pg_temp.slug(2)), 'and it is the same forecast');
 reset role;
 select is((select count(*) from public.scans), (select scans from before), 'the forecast leaves no scan behind');
 select is((select count(*) from public.xp_events), (select xp from before), 'pays nothing');
@@ -95,6 +97,8 @@ reset role;
 set local role anon;
 select throws_ok('select public.home_feed()', '42501', null, 'signed-out players get nothing');
 select throws_ok($$select public.quest_forecast('x')$$, '42501', null, 'and no forecast');
+select throws_ok($$select public.quest_forecasts(array['x'])$$, '42501', null, 'nor a list of them');
+select throws_ok($$select public.friend_picks()$$, '42501', null, 'nor anyone''s friends');
 reset role;
 select * from finish();
 rollback;

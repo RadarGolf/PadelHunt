@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +14,7 @@ import {
   redeemCode,
   restorePlans,
 } from "@/lib/purchases";
+import { count } from "@/lib/usage";
 import { splitPrice, yearSaving } from "@/lib/price";
 import { BackHeader } from "@/ui/Header";
 import { CheckIcon } from "@/ui/icons";
@@ -37,6 +38,7 @@ export default function ProScreen() {
   const [coded, setCoded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  useEffect(() => count("pro_view"), []);
   const p = pro.data;
   const ready = purchasesReady();
   const x = p?.multiplier ?? mult.data ?? 2;
@@ -62,6 +64,7 @@ export default function ProScreen() {
     if (!uid) return router.push("/sign-in");
     const pkg = pick === "annual" ? plans.data?.annual : plans.data?.monthly;
     if (!pkg) return;
+    count("pro_start");
     setBusy("buy");
     setNote(null);
     try {

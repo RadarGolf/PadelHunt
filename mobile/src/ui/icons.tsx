@@ -162,3 +162,24 @@ export const ChevronOn = ({ size = 24, color }: P) => (
     <Path d="m9 5 7 7-7 7" />
   </Svg>
 );
+export const PlusIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+export const MinusIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M5 12h14" />
+  </Svg>
+);
+export const LinkIcon = ({ size = 21, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  </Svg>
+);
+/** Leaves the app for a website. */
+export const OutIcon = ({ size = 20, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M14 5h5v5M19 5l-8 8M10 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3" />
+  </Svg>
+);

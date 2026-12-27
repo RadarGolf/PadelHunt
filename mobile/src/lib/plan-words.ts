@@ -166,3 +166,164 @@ export function crewNameProblem(result: string): string | null {
       return "Couldn’t save it. Try again.";
   }
 }
+
+/* ---------- planning a game ---------- */
+
+/** The moment a clock in London shows this day and time, wherever the phone is. */
+export function londonIso(day: string, time: string): string {
+  const guess = new Date(`${day}T${time}:00Z`);
+  const shown = new Date(`${londonClock(guess.toISOString()).day}T${londonClock(guess.toISOString()).time}:00Z`);
+  return new Date(guess.getTime() - (shown.getTime() - guess.getTime())).toISOString();
+}
+
+/** The day and 24-hour time a clock in London shows at a moment. */
+export function londonClock(iso: string): { day: string; time: string } {
+  const p = new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TZ }).formatToParts(new Date(iso));
+  const get = (t: string) => p.find((x) => x.type === t)?.value ?? "00";
+  return { day: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}
+
+/** Every half hour from 6am to 10:30pm, as 24-hour times. */
+export const TIMES = Array.from({ length: 34 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
+
+/** On a small button: "6pm" on the hour, "6:30" on the half. */
+export function timeLabel(time: string): string {
+  const [h, m] = time.split(":").map(Number) as [number, number];
+  return m ? `${h % 12 || 12}:${String(m).padStart(2, "0")}` : `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+}
+
+/** "Saturday 16 January". */
+export const longDay = (day: string) => noon(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(",", "");
+
+/** The day a new game starts on: the coming Saturday, or tomorrow when it's already the weekend. */
+export function firstPick(today: string): string {
+  const to = 6 - noon(today).getUTCDay();
+  return addDays(today, to > 0 && to < 6 ? to : 1);
+}
+
+/**
+ * The booking link in whatever was pasted. Booking apps share a whole message with the link inside it, and some
+ * people leave the https:// off. Null when there's no web address in there.
+ */
+export function cleanLink(text: string): string | null {
+  const t = text.trim();
+  const inside = /https?:\/\/[^\s<>"]+/i.exec(t)?.[0]?.replace(/[.,!?)\]]+$/, "");
+  const link = inside ?? (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s<>"]*)?$/i.test(t) ? `https://${t}` : null);
+  if (!link || link.length > 500) return null;
+  const secure = link.replace(/^http:/i, "https:").replace(/^https:/i, "https:");
+  return siteOf(secure) ? secure : null;
+}
+
+/** "playtomic.com", from a booking link. */
+export function siteOf(link: string | null | undefined): string | null {
+  const host = /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(?::\d+)?(?:[/?#]|$)/i.exec(link ?? "")?.[1];
+  return host ? host.toLowerCase().replace(/^www\./, "") : null;
+}
+
+/** "Three in, one spot left". */
+export const spotsLine = (taken: number, left: number) => `${cap(inWords(taken))} in, ${left <= 0 ? "game full" : `${inWords(left)} ${left === 1 ? "spot" : "spots"} left`}`;
+
+/** Under a forecast: "600 XP, and it finishes Outdoorsy". */
+export function forecastMore(f: Forecast | null | undefined): string | null {
+  const line = forecastLine(f);
+  if (!line) return null;
+  const next = f!.quests[1];
+  if (!next) return line.line;
+  const also = `it ${next.finishes ? "finishes" : "helps"} ${next.title}`;
+  const xp = line.quest?.xp ?? 0;
+  return xp > 0 ? `${xp.toLocaleString("en-GB")} XP, and ${also}` : cap(also.slice(3));
+}
+
+/** How much a club would do for your quests, for putting the best first. */
+export function forecastScore(f: Forecast | null | undefined): number {
+  if (!f || !f.can_scan) return -1;
+  return f.quests.reduce((n, q) => n + (q.finishes ? 100 : q.step ? 60 : 5), f.new_club ? 10 : 0);
+}
+
+/** Why a game couldn't be planned or changed, in words. Null when it worked. */
+export function planProblem(result: string): string | null {
+  switch (result) {
+    case "planned":
+    case "changed":
+      return null;
+    case "past":
+      return "That time’s already gone. Pick a later one.";
+    case "too_far":
+      return "That’s more than a year away. Pick a closer day.";
+    case "spots":
+      return "More people than that already have a spot.";
+    case "note":
+      return "Try different words in your note.";
+    case "booking_url":
+      return "That booking link doesn’t look right. Copy it again.";
+    case "no_club":
+      return "Pick a club for your game.";
+    case "too_many":
+      return "You’ve got a lot of games planned. Play a few first.";
+    case "not_found":
+      return "That game’s been called off.";
+    case "held":
+      return "Your account can’t do that right now.";
+    default:
+      return "Couldn’t save it. Check your signal and try again.";
+  }
+}
+
+/** What happened when someone answered a game, when it isn't simply what they asked for. */
+export function answerProblem(result: string | null, host: string): string {
+  switch (result) {
+    case "full":
+      return "It’s full now. If a spot opens up, try again.";
+    case "past":
+      return "This one’s been played.";
+    case "cancelled":
+      return "It’s been called off.";
+    case "ask_host":
+      return `${host} picks who plays. Tap Interested and they’ll see you.`;
+    case "held":
+      return "Your account can’t do that right now.";
+    default:
+      return "Couldn’t send that. Check your signal and try again.";
+  }
+}
+
+/** What happened to a crew invite you sent. Null when it worked. */
+export function crewInviteProblem(result: string): string | null {
+  switch (result) {
+    case "invited":
+    case "already_invited":
+    case "cancelled":
+      return null;
+    case "full":
+      return "Your crew’s full.";
+    case "wait":
+      return "They left less than a week ago, so they can’t come back yet.";
+    case "already_here":
+      return "They’re already in your crew.";
+    case "not_friends":
+      return "You need to be friends first.";
+    case "held":
+      return "Your account can’t do that right now.";
+    default:
+      return "Couldn’t do that. Try again.";
+  }
+}
+
+/** What happened when you answered a crew's invite. Null when it worked. */
+export function crewJoinProblem(result: string): string | null {
+  switch (result) {
+    case "joined":
+    case "declined":
+      return null;
+    case "full":
+      return "That crew’s full now.";
+    case "wait":
+      return "You left this crew less than a week ago, so you can’t go back yet.";
+    case "not_found":
+      return "That invite’s gone.";
+    case "held":
+      return "Your account can’t do that right now.";
+    default:
+      return "Couldn’t do that. Try again.";
+  }
+}

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useUserId } from "@/lib/auth";
 import { getPro, getProMultiplier, timesLabel, useLoad } from "@/lib/data";
+import { count } from "@/lib/usage";
 import { setPrefs } from "@/lib/prefs";
 import { CheckIcon } from "@/ui/icons";
 import { Button, Txt } from "@/ui/kit";
@@ -30,6 +31,7 @@ export default function ProIntro() {
   const finish = async (toPro: boolean) => {
     if (busy) return;
     setBusy(true);
+    count("join_done");
     await setPrefs({ introDone: true });
     if (router.canDismiss()) router.dismissAll();
     router.replace("/home");

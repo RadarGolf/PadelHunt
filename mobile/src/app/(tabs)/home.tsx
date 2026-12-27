@@ -1,27 +1,30 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
 import { defaultLook, getWardrobe } from "@/lib/character";
 import { getCollection, useLoad, type Pin } from "@/lib/data";
-import { clubPins, TEN_MILES, useNear } from "@/lib/near";
+import { takeGameLink } from "@/lib/game-link";
+import { clubPins, photoOf, TEN_MILES, useNear } from "@/lib/near";
 import { getForecast, getHome, type HomeFeed } from "@/lib/plan";
 import { cap, countdown, forecastLine, gameHelps, gameWhen, newsLine, whoLine, type Forecast } from "@/lib/plan-words";
+import { noteSuggested } from "@/lib/usage";
 import { inWords } from "@/lib/visit";
 import { metres, miles } from "@/lib/where";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 import { CHAR_RATIO, Character } from "@/ui/Character";
+import { AskLift } from "@/ui/AskLift";
 import { GlassButton } from "@/ui/club";
 import { BellIcon } from "@/ui/club-icons";
 import { questMetal, QuestCoin } from "@/ui/coin";
-import { CalendarIcon, FriendsIcon } from "@/ui/icons";
+import { CalendarIcon, FriendsIcon, HomeIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt } from "@/ui/kit";
 import { Ember, Halo } from "@/ui/light";
 import { cascade, fade, rise } from "@/ui/motion";
-import { CrewCoin, Faces, OpenRow, PhotoCard, QuestRow, SOFT, WeekStrip } from "@/ui/plan";
+import { Faces, ForecastCoin, OpenRow, PhotoCard, QuestRow, SOFT, WeekStrip } from "@/ui/plan";
 import { noWidow } from "@/ui/quest";
 
 /** Home: what's next for you. The app opens here (Sam, 27 Dec). */
@@ -33,6 +36,13 @@ export default function HomeScreen() {
   const near = useNear();
   const [pulled, setPulled] = useState(false);
   if (pulled && !home.loading) setPulled(false);
+  // A game link opened before signing in is waiting here once that's done.
+  useFocusEffect(
+    useCallback(() => {
+      const code = takeGameLink();
+      if (code) router.push({ pathname: "/g/[code]", params: { code } });
+    }, []),
+  );
   const h = home.data;
   const first = !!h && h.clubs === 0 && !h.nextGame;
 
@@ -63,6 +73,7 @@ export default function HomeScreen() {
           </View>
         )}
       </ScrollView>
+      <AskLift ready={!!h && h.clubs > 0} />
     </View>
   );
 }
@@ -133,11 +144,14 @@ function Main({ h, pins, near }: { h: HomeFeed; pins: Pin[]; near: Near }) {
           <StartCrew />
         )}
       </Animated.View>
+      {near.homeClub === null ? (
+        <Animated.View entering={rise(cascade(4))}>
+          <OpenRow front={<View style={s.icon}><HomeIcon color={colors.sand} size={22} /></View>} title="Pick your home club" line="It opens five extra quests" onPress={() => router.push("/home-club")} />
+        </Animated.View>
+      ) : null}
     </>
   );
 }
-
-const photoOf = (pins: Pin[], slug: string) => pins.find((p) => p.slug === slug)?.photos[0]?.uri ?? null;
 
 const StartCrew = () => (
   <OpenRow front={<View style={s.icon}><FriendsIcon color={colors.sand} size={22} /></View>} title="Start a crew" line="Two to eight friends, hunting together" onPress={() => router.push("/crew-name")} />
@@ -148,7 +162,7 @@ function NextGame({ g, today, photo }: { g: NonNullable<HomeFeed["nextGame"]>; t
   const playing = g.players.filter((p) => p.status === "in");
   const when = gameWhen(today, g.day, g.startsAt);
   return (
-    <PhotoCard photo={photo} height={318} label={`${when}, ${g.club.name}. ${whoLine(playing, g.spotsLeft)}`} hint="Opens the club" onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: g.club.slug } })}>
+    <PhotoCard photo={photo} height={318} label={`${when}, ${g.club.name}. ${whoLine(playing, g.spotsLeft)}`} hint="Opens the game" onPress={() => router.push({ pathname: "/game/[id]", params: { id: g.id } })}>
       <Txt style={s.over}>{when}</Txt>
       <Txt v="title" style={s.club} numberOfLines={2}>
         {g.club.name}
@@ -185,7 +199,12 @@ function NextClub({ pins, near }: { pins: Pin[]; near: Near }) {
   }
   const far = miles(club.d);
   return (
-    <PhotoCard photo={club.p.photos[0]?.uri ?? null} height={318} label={`Your nearest club to bag. ${club.p.name}, ${far}`} hint="Opens the club" onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: club.p.slug } })}>
+    <PhotoCard photo={club.p.photos[0]?.uri ?? null} height={318} label={`Your nearest club to bag. ${club.p.name}, ${far}`} hint="Opens the club"
+      onPress={() => {
+        noteSuggested(club.p.slug, "home");
+        router.push({ pathname: "/club/[slug]", params: { slug: club.p.slug } });
+      }}
+    >
       <Txt style={s.over}>Your nearest club to bag</Txt>
       <Txt v="title" style={s.club} numberOfLines={2}>
         {club.p.name}
@@ -199,16 +218,9 @@ function NextClub({ pins, near }: { pins: Pin[]; near: Near }) {
 function ForecastStrip({ f }: { f: Forecast | null }) {
   const x = forecastLine(f);
   if (!x) return null;
-  const q = x.quest;
   return (
     <View style={s.strip}>
-      {!q ? (
-        <QuestCoin slug="first-club" size={50} />
-      ) : q.audience === "crew" ? (
-        <CrewCoin slug={q.slug} coinStyle={q.coin_style} goal={q.goal} size={50} />
-      ) : (
-        <QuestCoin slug={q.slug} size={50} metal={q.step ?? "gold"} label={q.goal ? String(q.goal) : undefined} />
-      )}
+      <ForecastCoin f={f} size={50} />
       <View style={{ flex: 1 }}>
         <Txt style={{ fontFamily: fonts.bodySemi }} numberOfLines={1}>
           {x.title}

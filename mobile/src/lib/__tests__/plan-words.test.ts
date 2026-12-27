@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addMonths, clock, countdown, crewLeft, crewNameProblem, forecastLine, gameHelps, gameWhen, leaderLine, monthGrid, monthTitle, newsLine, whoLine, type ForecastQuest } from "../plan-words.ts";
+import { cleanLink, firstPick, forecastMore, forecastScore, londonClock, londonIso, siteOf, spotsLine, timeLabel, TIMES, addMonths, clock, countdown, crewLeft, crewNameProblem, forecastLine, gameHelps, gameWhen, leaderLine, monthGrid, monthTitle, newsLine, whoLine, type ForecastQuest } from "../plan-words.ts";
 
 const quest = (q: Partial<ForecastQuest>): ForecastQuest => ({ slug: "a", title: "Outdoorsy", audience: "player", coin_style: "metal", from: 1, to: 2, goal: 4, finishes: false, step: null, xp: 0, ...q });
 
@@ -67,4 +67,44 @@ test("crew words", () => {
   assert.equal(crewLeft({ progress: 10, goal: 10, completed: true }), "Finished, and the coin is yours");
   assert.equal(crewNameProblem("created"), null);
   assert.match(crewNameProblem("blocked")!, /cleaner/);
+});
+
+test("a picked time means that time in London, summer and winter", () => {
+  assert.equal(londonIso("2027-01-16", "18:00"), "2027-01-16T18:00:00.000Z");
+  assert.equal(londonIso("2027-07-16", "18:00"), "2027-07-16T17:00:00.000Z");
+  assert.equal(londonIso("2027-03-28", "09:30"), "2027-03-28T08:30:00.000Z");
+  assert.deepEqual(londonClock("2027-07-16T23:15:00Z"), { day: "2027-07-17", time: "00:15" });
+  for (const t of TIMES) assert.equal(londonClock(londonIso("2027-10-31", t)).time, t);
+  assert.equal(TIMES[0], "06:00");
+  assert.equal(TIMES.at(-1), "22:30");
+  assert.deepEqual(["18:00", "18:30", "12:00", "06:00"].map(timeLabel), ["6pm", "6:30", "12pm", "6am"]);
+});
+
+test("a new game starts on Saturday, or tomorrow at the weekend", () => {
+  assert.equal(firstPick("2027-01-13"), "2027-01-16");
+  assert.equal(firstPick("2027-01-16"), "2027-01-17");
+  assert.equal(firstPick("2027-01-17"), "2027-01-18");
+});
+
+test("a booking link is found in whatever was pasted", () => {
+  assert.equal(cleanLink(" https://playtomic.com/m/abc?x=1 "), "https://playtomic.com/m/abc?x=1");
+  assert.equal(cleanLink("Join my match on Playtomic! https://app.playtomic.io/matches/123."), "https://app.playtomic.io/matches/123");
+  assert.equal(cleanLink("http://example.co.uk/book"), "https://example.co.uk/book");
+  assert.equal(cleanLink("www.matchi.se/book"), "https://www.matchi.se/book");
+  assert.equal(cleanLink("see you there"), null);
+  assert.equal(cleanLink("javascript:alert(1)"), null);
+  assert.equal(cleanLink("https://localhost/x"), null);
+  assert.equal(siteOf("https://www.Playtomic.com/x"), "playtomic.com");
+  assert.equal(siteOf("https://good.com@evil.com/x"), null);
+});
+
+test("spots and what a visit does for you", () => {
+  assert.equal(spotsLine(3, 1), "Three in, one spot left");
+  assert.equal(spotsLine(4, 0), "Four in, game full");
+  const a = quest({ title: "Conquer Leeds", step: "silver", xp: 600 });
+  const b = quest({ slug: "b", title: "Outdoorsy", finishes: true });
+  assert.equal(forecastMore({ can_scan: true, new_club: true, quests: [a, b] }), "600 XP, and it finishes Outdoorsy");
+  assert.equal(forecastMore({ can_scan: true, new_club: true, quests: [a] }), "600 XP when you scan in");
+  assert.ok(forecastScore({ can_scan: true, new_club: false, quests: [b] }) > forecastScore({ can_scan: true, new_club: true, quests: [] }));
+  assert.equal(forecastScore({ can_scan: false, new_club: true, quests: [] }), -1);
 });

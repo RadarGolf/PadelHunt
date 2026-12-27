@@ -105,6 +105,8 @@ select is(public.leave_crew(), 'left', 'c moves on again');
 select pg_temp.act('a');
 select is(public.invite_to_crew('crew_c'), 'wait', 'and cannot come straight back');
 select is(public.my_crew() #>> '{crew,away,0,handle}', 'crew_c', 'and shows as away');
+select ok(not exists (select 1 from jsonb_array_elements(public.friend_picks()) x where x ->> 'handle' = 'crew_a'), 'you are never in your own list of friends');
+select is((select x ->> 'mate' from jsonb_array_elements(public.friend_picks()) x where x ->> 'handle' = 'crew_c'), 'false', 'a friend who left is a friend, not a crew mate');
 select is((public.my_crew() #>> '{crew,away,0,back_on}')::date, ((now() + interval '7 days') at time zone 'Europe/London')::date, 'with the day they can come back');
 reset role;
 update public.crew_members set left_at = now() - interval '8 days', joined_at = now() - interval '9 days'

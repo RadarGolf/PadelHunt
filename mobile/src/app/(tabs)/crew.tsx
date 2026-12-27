@@ -6,18 +6,20 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
 import { getFigures, getProfile, useLoad } from "@/lib/data";
+import { openHunter } from "@/lib/hunter";
 import { TEN_MILES, useNear } from "@/lib/near";
-import { getCrew, getCrewClubs, getCrewQuests, type Crew, type CrewQuest } from "@/lib/plan";
-import { cap, leaderLine } from "@/lib/plan-words";
+import { getCrewClubs, getCrews, getCrewQuests, type Crew, type CrewInvite, type CrewQuest } from "@/lib/plan";
+import { callOf, cap, leaderLine } from "@/lib/plan-words";
 import { inWords } from "@/lib/visit";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 import { GlassButton } from "@/ui/club";
 import { crewShare } from "@/ui/crew-quests";
-import { ChevronLeft, PenIcon } from "@/ui/icons";
+import { LeaveLift, MemberLift } from "@/ui/crew";
+import { ChevronLeft, PenIcon, PlusIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Halo } from "@/ui/light";
 import { cascade, rise } from "@/ui/motion";
-import { CrewCoin, Facts, HotBar, LineUp, OpenRow, SAND, SOFT } from "@/ui/plan";
+import { CrewCoin, Faces, Facts, HotBar, LineUp, OpenRow, SAND, SOFT } from "@/ui/plan";
 import { daysLeftOf, LitCard, noWidow } from "@/ui/quest";
 
 const STAGE = 258;
@@ -29,16 +31,18 @@ export default function CrewScreen() {
   const near = useNear();
   const data = useLoad(async () => {
     if (!uid) return null;
-    const crew = await getCrew();
-    if (crew) return { crew, quests: await getCrewQuests().catch(() => [] as CrewQuest[]), me: null };
+    const { crew, invites } = await getCrews();
+    if (crew) return { crew, invites, quests: await getCrewQuests().catch(() => [] as CrewQuest[]), me: null };
     // No crew yet: you, standing on your own.
     const handle = (await getProfile(uid))?.handle ?? "";
-    return { crew: null, quests: [], me: { handle, me: true, full: (await getFigures([handle])).get(handle)?.full ?? null } };
+    return { crew: null, invites, quests: [], me: { handle, me: true, full: (await getFigures([handle])).get(handle)?.full ?? null } };
   }, [uid]);
   const crew = data.data?.crew ?? null;
   const at = near.at;
   const clubs = useLoad(() => (crew && at ? getCrewClubs(at, { rows: 60 }).catch(() => []) : Promise.resolve([])), [crew?.id, at && Math.round(at.lat * 20), at && Math.round(at.lng * 20)]);
   const [pulled, setPulled] = useState(false);
+  const [who, setWho] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   if (pulled && !data.loading) setPulled(false);
 
   const quest = (data.data?.quests ?? []).filter((q) => !q.completedAt).sort((a, b) => crewShare(b) - crewShare(a))[0] ?? null;
@@ -62,17 +66,24 @@ export default function CrewScreen() {
       >
         <View style={{ height: insets.top + 34 + STAGE, overflow: "hidden", justifyContent: "flex-end" }}>
           <Halo width={560} height={430} style={{ alignSelf: "center", top: insets.top - 44 }} />
-          <LineUp people={people} height={STAGE} />
+          <LineUp people={people} height={STAGE} onPick={(h, me) => (me || !crew ? openHunter(h, me) : setWho(h))} />
           <LinearGradient pointerEvents="none" colors={["rgba(5,4,4,0)", colors.black]} style={s.ground} />
         </View>
         <View style={{ paddingHorizontal: 16, marginTop: -14 }}>
           {crew ? <Mine crew={crew} quest={quest} clubs={clubs.data ?? []} /> : null}
+          {crew && data.data?.invites.length ? <Asked invites={data.data.invites} /> : null}
+          {crew ? (
+            <Pressable onPress={() => setLeaving(true)} accessibilityRole="button" style={({ pressed }) => ({ height: 52, alignItems: "center", justifyContent: "center", marginTop: 14, opacity: pressed ? 0.7 : 1 })}>
+              <Txt style={{ fontFamily: fonts.bodyMedium, color: "#D5C9C2" }}>Leave the crew</Txt>
+            </Pressable>
+          ) : null}
           {data.data && !crew ? (
             <View style={{ gap: 8 }}>
               <Txt v="display" style={{ textAlign: "center" }} accessibilityRole="header">
                 Hunt as a crew
               </Txt>
               <Txt style={{ textAlign: "center", color: SOFT, marginBottom: 16 }}>{noWidow("Two to eight friends. Every club any of you bags counts towards your Crew Quests.")}</Txt>
+              {data.data.invites.length ? <Asked invites={data.data.invites} /> : null}
               <Button label="Start a crew" onPress={() => router.push("/crew-name")} />
             </View>
           ) : null}
@@ -84,15 +95,40 @@ export default function CrewScreen() {
         <GlassButton label="Back" onPress={() => (router.canGoBack() ? router.back() : router.navigate("/home"))}>
           <ChevronLeft color={colors.white} size={23} />
         </GlassButton>
-        {crew?.isCaptain ? (
-          <GlassButton label="Rename the crew" onPress={() => router.push("/crew-name")}>
-            <PenIcon color={colors.white} />
-          </GlassButton>
-        ) : null}
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {crew?.isCaptain ? (
+            <GlassButton label="Rename the crew" onPress={() => router.push("/crew-name")}>
+              <PenIcon color={colors.white} />
+            </GlassButton>
+          ) : null}
+          {crew ? (
+            <GlassButton label="Add to your crew" onPress={() => router.push("/crew-add")}>
+              <PlusIcon color={colors.white} />
+            </GlassButton>
+          ) : null}
+        </View>
       </View>
+      {crew ? <MemberLift crew={crew} handle={who} quest={quest} onClose={() => setWho(null)} onChanged={data.reload} /> : null}
+      {crew ? <LeaveLift crew={crew} open={leaving} onClose={() => setLeaving(false)} onLeft={data.reload} /> : null}
     </View>
   );
 }
+
+/** Crews that want you. */
+const Asked = ({ invites }: { invites: CrewInvite[] }) => (
+  <View style={{ gap: 10, marginTop: 12, marginBottom: 12 }}>
+    {invites.map((i) => (
+      <OpenRow
+        key={i.crewId}
+        front={<Faces people={i.people} size={36} ring={colors.card} max={3} />}
+        title={i.name}
+        line={`${callOf({ handle: i.by, name: i.byName })} wants you in`}
+        hint="Opens the invite"
+        onPress={() => router.push({ pathname: "/crew-invite", params: { crew: String(i.crewId) } })}
+      />
+    ))}
+  </View>
+);
 
 function Mine({ crew, quest, clubs }: { crew: Crew; quest: CrewQuest | null; clubs: { been: string[]; metres: number }[] }) {
   const none = clubs.filter((c) => !c.been.length);

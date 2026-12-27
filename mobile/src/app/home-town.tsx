@@ -6,10 +6,11 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
 import { saveGender } from "@/lib/character";
-import { getPins, getProfile, searchAreas, type Pin } from "@/lib/data";
+import { getPins, getProfile, searchAreas, useLoad, type Pin } from "@/lib/data";
 import { searchPlaces, type PlaceRow } from "@/lib/places";
 import { supabase } from "@/lib/supabase";
 import UK_PLACES from "@/lib/uk-places.json";
+import { count } from "@/lib/usage";
 import { cleanName, validName } from "@/lib/username";
 import { UK_MAP, inUkBox, ukPoint } from "@/lib/ukmap";
 import { BackButton, PinnedBar } from "@/ui/club";
@@ -67,6 +68,7 @@ function PickTown() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    count("join_town");
     getPins()
       .then(setPins)
       .catch(() => {});
@@ -249,6 +251,7 @@ function AboutYou() {
   const [gender, setGender] = useState<"female" | "male" | "unsaid" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const club = useLoad(() => (uid ? getProfile(uid) : Promise.resolve(null)), [uid]).data?.homeClub?.name;
 
   useEffect(() => {
     if (!uid) return;
@@ -323,6 +326,17 @@ function AboutYou() {
               : null}
             {q && q.trim().length > 1 && !results.length ? <Txt style={{ color: "#CFC5BF" }}>Try the nearest bigger town.</Txt> : <Txt style={{ color: "#CFC5BF" }}>It sets your local quests and leaderboards.</Txt>}
           </View>
+          <Pressable
+            onPress={() => {
+              tap();
+              router.push("/home-club");
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [s.town, { backgroundColor: pressed ? colors.panel2 : colors.panel }]}
+          >
+            <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 18 }}>{club ?? "Pick your home club"}</Txt>
+            <Txt style={{ fontSize: 15, color: "#CFC5BF" }}>{club ? "Your home club" : "It opens five extra quests"}</Txt>
+          </Pressable>
           <View>
             <Segments label="Your hunter's body" options={[["female", "Female"], ["male", "Male"], ["unsaid", "Not saying"]] as const} value={gender ?? "unsaid"} onChange={setGender} />
             <Txt style={{ color: "#CFC5BF", marginTop: -8 }}>Only you can see this.</Txt>

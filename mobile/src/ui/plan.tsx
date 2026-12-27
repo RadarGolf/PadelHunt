@@ -1,13 +1,14 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
-import { Image, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image, Pressable, StyleSheet, TextInput, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import type { CoinStyle, CrewMember, Player } from "@/lib/plan";
-import { addDays, weekday } from "@/lib/plan-words";
+import { addDays, callOf, forecastLine, weekday, type Forecast } from "@/lib/plan-words";
 import { openHunter } from "@/lib/hunter";
 import { colors, fonts } from "@/theme";
 import { ChevronRight, Face } from "./club";
-import { GlassCoin, QuestCoin } from "./coin";
+import { GlassCoin, initialsOf, MetalCoin, QuestCoin } from "./coin";
+import { CheckIcon, Close, Search } from "./icons";
 import { Txt, tap } from "./kit";
 import { Ribbed } from "./light";
 import { rise } from "./motion";
@@ -174,7 +175,7 @@ export function OpenRow({ front, title, line, onPress, hint }: { front?: ReactNo
  * The crew standing together, you in the middle and in front. Up to eight fit: the more there are,
  * the closer they stand.
  */
-export function LineUp({ people, height, width, tappable = true }: { people: Pick<CrewMember, "handle" | "me" | "full">[]; height: number; width?: number; tappable?: boolean }) {
+export function LineUp({ people, height, width, tappable = true, onPick = openHunter }: { people: Pick<CrewMember, "handle" | "me" | "full">[]; height: number; width?: number; tappable?: boolean; /** What tapping someone does. Opens their profile unless told otherwise. */ onPick?: (handle: string, me: boolean) => void }) {
   const screen = useWindowDimensions().width;
   const w = width ?? screen;
   const others = people.filter((p) => !p.me);
@@ -194,7 +195,7 @@ export function LineUp({ people, height, width, tappable = true }: { people: Pic
         const x = w / 2 + (i - mid) * step - nudge - (h * ART) / 2;
         return (
           <Animated.View key={p.handle} entering={rise(away * 70, 700)} style={{ position: "absolute", left: x, bottom: Math.round(height * 0.02 * -away), zIndex: 10 - Math.round(away) }}>
-            <Pressable disabled={!tappable} onPress={() => openHunter(p.handle, p.me)} accessibilityRole={tappable ? "button" : undefined} accessibilityLabel={p.me ? "You" : `@${p.handle}`}>
+            <Pressable disabled={!tappable} onPress={() => onPick(p.handle, p.me)} accessibilityRole={tappable ? "button" : undefined} accessibilityLabel={p.me ? "You" : `@${p.handle}`}>
               {p.full ? (
                 <Hunter handle={p.handle} full={p.full} height={h} />
               ) : (
@@ -224,7 +225,159 @@ export function Facts({ items, style }: { items: [string, string][]; style?: Sty
   );
 }
 
+/** The coin a visit moves: the best quest it helps, or a new club's own. */
+export function ForecastCoin({ f, size }: { f: Forecast | null | undefined; size: number }) {
+  const x = forecastLine(f);
+  if (!x) return null;
+  const q = x.quest;
+  if (!q) return <QuestCoin slug="first-club" size={size} />;
+  if (q.audience === "crew") return <CrewCoin slug={q.slug} coinStyle={q.coin_style} goal={q.goal} size={size} />;
+  return <QuestCoin slug={q.slug} size={size} metal={q.step ?? "gold"} label={q.goal ? String(q.goal) : undefined} />;
+}
+
+/** A search box that's always open. */
+export function SearchBox({ value, onChange, label }: { value: string; onChange: (t: string) => void; label: string }) {
+  return (
+    <View style={s.search}>
+      <Search color={SOFT} size={21} />
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder={label}
+        placeholderTextColor={SOFT}
+        selectionColor={colors.orangeHot}
+        autoCorrect={false}
+        returnKeyType="search"
+        accessibilityLabel={label}
+        style={s.searchText}
+      />
+      {value ? (
+        <Pressable onPress={() => onChange("")} accessibilityRole="button" accessibilityLabel="Clear the search" hitSlop={8} style={{ width: 36, height: 44, alignItems: "center", justifyContent: "center" }}>
+          <Close color={SAND} size={19} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** A club with its photo, one line about where it is, and maybe why it's worth going to. */
+export function ClubRow({ name, photo, line, why, right, picked, onPress, hint }: { name: string; photo: string | null; line: string; why?: string | null; right?: ReactNode; picked?: boolean; onPress: () => void; hint?: string }) {
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      accessibilityRole={picked == null ? "button" : "radio"}
+      accessibilityState={picked == null ? undefined : { checked: picked }}
+      accessibilityLabel={[name, line, why].filter(Boolean).join(". ")}
+      accessibilityHint={hint}
+      style={({ pressed }) => [s.club, picked && { borderColor: colors.white }, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+    >
+      <View style={[s.clubPhoto, why ? { width: 86, height: 86 } : null]}>
+        {photo ? (
+          <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" alt="" />
+        ) : (
+          <>
+            <Ribbed />
+            <MetalCoin size={48} tier={null} initials={initialsOf(name)} />
+          </>
+        )}
+      </View>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17.5, lineHeight: 22 }} numberOfLines={2}>
+          {name}
+        </Txt>
+        <Txt style={{ fontSize: 14.5, color: SAND }} numberOfLines={1}>
+          {line}
+        </Txt>
+        {why ? (
+          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 14.5, marginTop: 4 }} numberOfLines={1}>
+            {why}
+          </Txt>
+        ) : null}
+      </View>
+      {right}
+      {picked ? <Tick size={28} /> : null}
+    </Pressable>
+  );
+}
+
+/** Chosen. */
+export const Tick = ({ size }: { size: number }) => (
+  <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" }}>
+    <CheckIcon color={colors.black} size={size * 0.62} />
+  </View>
+);
+
+/** Someone in a list: face, name, one line about them, and maybe a button. */
+export function PersonRow({ handle, head, name, me, line, onPress, hint, children }: { handle: string; head?: string | null; name?: string | null; me?: boolean; line: string; onPress?: () => void; hint?: string; children?: ReactNode }) {
+  const title = callOf({ handle, name, me });
+  const who = (
+    <>
+      <Face handle={title} head={head} size={46} ground={head ? "#7A3216" : "#2A211E"} />
+      <View style={{ flex: 1 }}>
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16.5 }} numberOfLines={1}>
+          {title}
+        </Txt>
+        <Txt style={{ fontSize: 14.5, color: SAND }} numberOfLines={1}>
+          {line}
+        </Txt>
+      </View>
+    </>
+  );
+  return (
+    <View style={s.person}>
+      {onPress ? (
+        <Pressable
+          onPress={() => {
+            tap();
+            onPress();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`${title}. ${line}`}
+          accessibilityHint={hint}
+          style={({ pressed }) => [s.personWho, { opacity: pressed ? 0.75 : 1 }]}
+        >
+          {who}
+        </Pressable>
+      ) : (
+        <View style={s.personWho} accessible accessibilityLabel={`${title}. ${line}`}>
+          {who}
+        </View>
+      )}
+      {children}
+    </View>
+  );
+}
+
+/** A small button at the end of a row. White when it's the thing to do. */
+export function RowButton({ label, says, lit, busy, onPress }: { label: string; /** What a screen reader hears, with the name in it. */ says?: string; lit?: boolean; busy?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      disabled={busy}
+      onPress={() => {
+        tap(lit ? "medium" : "light");
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={says ?? label}
+      accessibilityState={{ busy: !!busy }}
+      style={({ pressed }) => [s.small, lit && { backgroundColor: colors.white }, { opacity: busy ? 0.5 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+    >
+      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: lit ? colors.black : colors.white }}>{label}</Txt>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
+  search: { flexDirection: "row", alignItems: "center", gap: 12, height: 54, paddingLeft: 18, paddingRight: 8, borderRadius: 27, backgroundColor: "#1A1311" },
+  searchText: { flex: 1, minWidth: 0, height: 54, color: colors.white, fontFamily: fonts.body, fontSize: 16, outlineWidth: 0 },
+  club: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 90, padding: 8, paddingRight: 16, borderRadius: 26, borderWidth: 2, borderColor: "transparent", backgroundColor: colors.card },
+  clubPhoto: { width: 70, height: 70, borderRadius: 18, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: colors.panel2 },
+  person: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64 },
+  personWho: { flex: 1, flexDirection: "row", alignItems: "center", gap: 13, minHeight: 60 },
+  small: { height: 44, paddingHorizontal: 17, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#2A211E" },
   track: { height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.14)", overflow: "hidden" },
   week: { flexDirection: "row", gap: 4, padding: 6, borderRadius: 26, backgroundColor: "rgba(26,19,17,0.92)" },
   day: { flex: 1, height: 62, borderRadius: 20, alignItems: "center", justifyContent: "center", overflow: "hidden" },

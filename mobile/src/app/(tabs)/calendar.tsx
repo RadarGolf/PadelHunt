@@ -1,18 +1,20 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
 import { getCollection, useLoad, type CollectedClub } from "@/lib/data";
 import { answerGame, getCalendar, getCrew, getForecast, type DayScan, type Game } from "@/lib/plan";
-import { addMonths, callOf, cap, clock, forecastLine, monthGrid, monthTitle, weekday } from "@/lib/plan-words";
+import { addMonths, callOf, cap, clock, forecastLine, longDay, monthGrid, monthTitle, weekday } from "@/lib/plan-words";
+import { env } from "@/lib/env";
 import { londonToday } from "@/lib/streak";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 import { Face, GlassButton } from "@/ui/club";
 import { initialsOf, MetalCoin } from "@/ui/coin";
-import { ChevronLeft, ChevronOn } from "@/ui/icons";
+import { ShareIcon } from "@/ui/club-icons";
+import { ChevronLeft, ChevronOn, PlusIcon } from "@/ui/icons";
 import { Chip, ErrorNote, Txt, tap } from "@/ui/kit";
 import { Ember } from "@/ui/light";
 import { cascade, rise } from "@/ui/motion";
@@ -45,6 +47,7 @@ export default function CalendarScreen() {
   const scans = who === "crew" ? [] : (cal.data?.scans ?? []).filter((x) => inMonth(x.day));
   const tiers = useMemo(() => new Map((coll.data ?? []).map((c) => [c.slug, c.tier])), [coll.data]);
   const agenda = games.filter((g) => g.day >= today);
+  const open = agenda.filter((g) => g.isHost && g.spotsLeft > 0 && g.linkCode);
   const past = month < today.slice(0, 7);
 
   return (
@@ -58,18 +61,36 @@ export default function CalendarScreen() {
           <Txt v="display" style={{ flex: 1, paddingLeft: 6, fontSize: 30, lineHeight: 35 }} numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header" accessibilityLiveRegion="polite">
             {monthTitle(month, today)}
           </Txt>
-          <GlassButton label="Month before" onPress={() => setMonth(addMonths(month, -1))}>
-            <ChevronLeft color={colors.white} size={20} />
-          </GlassButton>
-          <GlassButton label="Month after" onPress={() => setMonth(addMonths(month, 1))}>
-            <ChevronOn color={colors.white} size={20} />
-          </GlassButton>
+          {open.length ? (
+            <GlassButton label="Share the games you have spots in" onPress={() => shareOpen(open)}>
+              <ShareIcon color={colors.white} />
+            </GlassButton>
+          ) : null}
+          <Pressable
+            onPress={() => {
+              tap("medium");
+              router.push("/plan");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Plan a game"
+            style={({ pressed }) => [s.plan, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+          >
+            <PlusIcon color={colors.black} size={20} />
+            <Txt style={{ fontFamily: fonts.bodySemi, color: colors.black }}>Plan</Txt>
+          </Pressable>
         </View>
 
         <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}>
           <Chip label="Everyone" active={who === "all"} onPress={() => setWho("all")} />
           <Chip label="You" active={who === "you"} onPress={() => setWho("you")} />
           {crew.data ? <Chip label="Crew" active={who === "crew"} onPress={() => setWho("crew")} /> : null}
+          <View style={{ flex: 1 }} />
+          <GlassButton size={40} label="Month before" onPress={() => setMonth(addMonths(month, -1))}>
+            <ChevronLeft color={colors.white} size={18} />
+          </GlassButton>
+          <GlassButton size={40} label="Month after" onPress={() => setMonth(addMonths(month, 1))}>
+            <ChevronOn color={colors.white} size={18} />
+          </GlassButton>
         </View>
 
         <View style={{ marginTop: 18 }}>
@@ -110,6 +131,12 @@ export default function CalendarScreen() {
   );
 }
 
+/** Every game you're hosting with room in it, each with its own link. */
+const shareOpen = (games: Game[]) => {
+  const lines = games.map((g) => `${longDay(g.day)}${g.startsAt ? `, ${clock(g.startsAt)}` : ""}, ${g.club.name}: ${env.siteUrl}/g/${g.linkCode}`);
+  Share.share({ message: `Fancy a game of padel?\n${lines.join("\n")}` }).catch(() => {});
+};
+const openGame = (id: string) => router.push({ pathname: "/game/[id]", params: { id } });
 const openClub = (slug: string) => router.push({ pathname: "/club/[slug]", params: { slug } });
 
 /** One day: a coin where you bagged a club, lit when you're playing, a face when a friend is. */
@@ -120,7 +147,7 @@ function Day({ day, today, games, scan, tiers }: { day: string; today: string; g
   const friend = games.find((g) => !g.isHost);
   const on = day === today;
   const what = scan ? `Bagged ${scan.name}` : mine ? `You're playing at ${mine.club.name}` : friend ? `${callOf(friend.host)} is playing at ${friend.club.name}` : null;
-  const slug = scan?.slug ?? mine?.club.slug ?? friend?.club.slug;
+  const game = mine ?? maybe ?? friend;
   let body;
   if (scan) body = <MetalCoin size={44} tier={tiers.get(scan.slug) ?? "bronze"} initials={initialsOf(scan.name)} />;
   else if (friend && !mine && !maybe) body = <Face handle={friend.host.handle} head={friend.host.head} size={36} ground="#7A3216" />;
@@ -133,16 +160,17 @@ function Day({ day, today, games, scan, tiers }: { day: string; today: string; g
       </View>
     );
   const label = `${weekday(day)} ${n}${on ? ", today" : ""}${what ? `. ${what}` : ""}`;
-  if (!slug) return <View accessible accessibilityLabel={label} style={s.fill}>{body}</View>;
+  if (!scan && !game) return <View accessible accessibilityLabel={label} style={s.fill}>{body}</View>;
   return (
     <Pressable
       onPress={() => {
         tap();
-        openClub(slug);
+        if (scan) openClub(scan.slug);
+        else openGame(game!.id);
       }}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint="Opens the club"
+      accessibilityHint={scan ? "Opens the club" : "Opens the game"}
       style={({ pressed }) => [s.fill, { transform: [{ scale: pressed ? 0.94 : 1 }] }]}
     >
       {body}
@@ -207,11 +235,11 @@ function GameRow({ g, have, forecast, onAnswered }: { g: Game; have: boolean; fo
     <Pressable
       onPress={() => {
         tap();
-        openClub(g.club.slug);
+        openGame(g.id);
       }}
       accessibilityRole="button"
       accessibilityLabel={`${weekday(g.day)} ${Number(g.day.slice(8))}. ${title}. ${line}`}
-      accessibilityHint="Opens the club"
+      accessibilityHint="Opens the game"
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
       {mine ? (
@@ -250,6 +278,7 @@ function ScanRow({ x, tier }: { x: DayScan; tier: CollectedClub["tier"] }) {
 }
 
 const s = StyleSheet.create({
+  plan: { flexDirection: "row", alignItems: "center", gap: 7, height: 48, paddingLeft: 14, paddingRight: 18, borderRadius: 24, backgroundColor: colors.white },
   cell: { width: `${100 / 7}%`, height: 51, paddingHorizontal: 2, paddingBottom: 3 },
   fill: { flex: 1, alignItems: "center", justifyContent: "center" },
   day: { alignSelf: "stretch", flex: 1, borderRadius: 16, alignItems: "center", justifyContent: "center", overflow: "hidden" },

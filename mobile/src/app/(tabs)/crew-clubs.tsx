@@ -7,6 +7,7 @@ import { useUserId } from "@/lib/auth";
 import { useLoad } from "@/lib/data";
 import { clubPins, useNear } from "@/lib/near";
 import { getCrew, getCrewClubs, type Crew, type CrewClub } from "@/lib/plan";
+import { noteSuggested } from "@/lib/usage";
 import { inWords } from "@/lib/visit";
 import { miles } from "@/lib/where";
 import { colors, fonts, TAB_SPACE } from "@/theme";
@@ -16,10 +17,13 @@ import { ChevronLeft } from "@/ui/icons";
 import { Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Ember, Ribbed } from "@/ui/light";
 import { cascade, rise } from "@/ui/motion";
-import { PhotoCard, SAND, SOFT } from "@/ui/plan";
+import { PhotoCard, RowButton, SAND, SOFT } from "@/ui/plan";
 import { noWidow } from "@/ui/quest";
 
-const openClub = (slug: string) => router.push({ pathname: "/club/[slug]", params: { slug } });
+const openClub = (slug: string) => {
+  noteSuggested(slug, "crew");
+  router.push({ pathname: "/club/[slug]", params: { slug } });
+};
 
 /** Which clubs the crew has, who has been to each, and the best ones to go to next. */
 export default function CrewClubsScreen() {
@@ -73,7 +77,10 @@ export default function CrewClubsScreen() {
                   <Txt v="title" style={{ fontSize: 25, lineHeight: 29, marginTop: 3, marginBottom: 4 }} numberOfLines={2}>
                     {top.name}
                   </Txt>
-                  <Txt style={{ fontSize: 14.5, color: SOFT }}>{[top.town, near.here ? miles(top.metres) : null].filter(Boolean).join(", ")}</Txt>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                    <Txt style={{ flex: 1, fontSize: 14.5, color: SOFT }}>{[top.town, near.here ? miles(top.metres).replace(/ mi$/, " miles") : null].filter(Boolean).join(", ")}</Txt>
+                    <RowButton label="Plan it" says={`Plan a game at ${top.name}`} lit onPress={() => router.push({ pathname: "/plan", params: { club: top.slug } })} />
+                  </View>
                 </PhotoCard>
               </Animated.View>
             ) : null}

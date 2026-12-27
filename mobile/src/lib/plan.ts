@@ -11,7 +11,7 @@ export type CoinStyle = "metal" | "glass" | "trophy";
 
 /** Someone in a game or a crew. `head` is a full address, ready to show. */
 export type Player = { handle: string; name: string | null; me: boolean; head: string | null };
-export type GamePlayer = Player & { status: "in" | "interested" | "invited" | "out"; host: boolean };
+export type GamePlayer = Player & { status: "in" | "interested" | "invited" | "out"; host: boolean; /** They say they've booked their spot. */ booked: boolean };
 
 export type Game = {
   id: string;
@@ -24,7 +24,18 @@ export type Game = {
   myStatus: GamePlayer["status"] | null;
   spotsLeft: number;
   players: GamePlayer[];
+  /** False for a friend's game you're not in: no time, no names. */
+  full: boolean;
+  cancelled: boolean;
+  spots: number;
+  note: string | null;
+  bookingUrl: string | null;
+  linkCode: string | null;
+  friendsCanSee: boolean;
+  /** People who came by the shared link, without the app. */
+  guests: Guest[];
 };
+export type Guest = { id: number; name: string; booked: boolean; hasSpot: boolean };
 export type DayScan = { day: string; slug: string; name: string; new: boolean };
 export type Calendar = { games: Game[]; scans: DayScan[] };
 
@@ -59,7 +70,15 @@ type RawGame = {
   is_host: boolean;
   my_status: GamePlayer["status"] | null;
   spots_left: number;
-  players?: (RawPerson & { status: GamePlayer["status"]; host: boolean })[];
+  players?: (RawPerson & { status: GamePlayer["status"]; host: boolean; booked: boolean })[];
+  full?: boolean;
+  cancelled?: boolean;
+  spots?: number;
+  note?: string | null;
+  booking_url?: string | null;
+  link_code?: string | null;
+  friends_can_see?: boolean;
+  guests?: { id: number; name: string; booked: boolean; has_spot: boolean }[];
 };
 type RawCalendar = { games: RawGame[]; scans: DayScan[] };
 
@@ -73,7 +92,15 @@ const game = (g: RawGame): Game => ({
   isHost: g.is_host,
   myStatus: g.my_status,
   spotsLeft: g.spots_left,
-  players: (g.players ?? []).map((p) => ({ ...person(p), status: p.status, host: p.host })),
+  players: (g.players ?? []).map((p) => ({ ...person(p), status: p.status, host: p.host, booked: !!p.booked })),
+  full: !!g.full,
+  cancelled: !!g.cancelled,
+  spots: g.spots ?? 0,
+  note: g.note ?? null,
+  bookingUrl: g.booking_url ?? null,
+  linkCode: g.link_code ?? null,
+  friendsCanSee: !!g.friends_can_see,
+  guests: (g.guests ?? []).map((x) => ({ id: x.id, name: x.name, booked: x.booked, hasSpot: x.has_spot })),
 });
 const calendar = (c: RawCalendar): Calendar => ({ games: c.games.map(game), scans: c.scans });
 
@@ -112,31 +139,119 @@ export const getCalendar = async (from: string, to: string): Promise<Calendar> =
 
 export const getForecast = (slug: string, at?: string): Promise<Forecast | null> => ask(supabase.rpc("quest_forecast", at ? { club_slug: slug, play_at: at } : { club_slug: slug }));
 
+/** The same for up to 15 clubs at once, by slug. Clubs you can't scan at are left out. */
+export const getForecasts = (slugs: string[]): Promise<Record<string, Forecast>> => ask(supabase.rpc("quest_forecasts", { club_slugs: slugs }));
+
+/* ---------- games ---------- */
+
+/** One game as this player may see it, or null when it isn't theirs to see. */
+export async function getGame(id: string): Promise<Game | null> {
+  const g = await ask<RawGame | null>(supabase.rpc("game_detail", { game: id }));
+  return g && game(g);
+}
+
+export type GamePlan = { club: string; startsAt: string; spots: number; friendsCanSee: boolean; note: string; link: string | null };
+type Planned = { result: string; game?: RawGame };
+
+export async function planGame(p: GamePlan, invite: string[]): Promise<{ result: string; id: string | null }> {
+  const r = await ask<Planned>(
+    supabase.rpc("plan_game", { club_slug: p.club, starts: p.startsAt, player_spots: p.spots, invite, friends_can_see: p.friendsCanSee, game_note: p.note, link: p.link ?? "" }),
+  );
+  return { result: r.result, id: r.game?.id ?? null };
+}
+
+export async function changeGame(id: string, p: GamePlan): Promise<string> {
+  const r = await ask<Planned>(
+    supabase.rpc("change_game", { game: id, club_slug: p.club, starts: p.startsAt, player_spots: p.spots, friends_can_see: p.friendsCanSee, game_note: p.note, link: p.link ?? "" }),
+  );
+  return r.result;
+}
+
+export const cancelGame = (id: string): Promise<string> => ask(supabase.rpc("cancel_game", { game: id }));
+export const inviteToGame = (id: string, handles: string[]): Promise<number> => ask(supabase.rpc("invite_to_game", { game: id, handles }));
+/** The host gives someone who's interested a spot, or takes a player off the game. */
+export const setGamePlayer = (id: string, handle: string, spot: boolean): Promise<string> => ask(supabase.rpc("set_game_player", { game: id, player_handle: handle, has_spot: spot }));
+export const setGameGuest = (guest: number, spot: boolean): Promise<string> => ask(supabase.rpc("set_game_guest", { guest, gets_spot: spot }));
+export const removeGuest = (guest: number): Promise<boolean> => ask(supabase.rpc("remove_game_guest", { guest }));
+
+/** Opens a shared link while signed in, which puts you on the host's list as interested. */
+export async function openGameLink(code: string): Promise<{ result: string; id: string | null }> {
+  const r = await ask<Planned>(supabase.rpc("open_game_link", { code }));
+  return { result: r.result, id: r.game?.id ?? null };
+}
+
 /** Answers a game. The server says what actually happened: a full game answers "full". */
-export const answerGame = (id: string, answer: "in" | "interested" | "out"): Promise<string> => ask(supabase.rpc("answer_game", { game: id, answer }));
+export const answerGame = (id: string, answer: "in" | "interested" | "booked" | "out"): Promise<string> => ask(supabase.rpc("answer_game", { game: id, answer }));
 
 /* ---------- crews ---------- */
 
 export type CrewMember = Player & { captain: boolean; full: string | null; level: number; clubs: number };
-export type Crew = { id: number; name: string; isCaptain: boolean; max: number; streak: number; clubs: number; members: CrewMember[] };
+export type Crew = {
+  id: number;
+  name: string;
+  isCaptain: boolean;
+  max: number;
+  streak: number;
+  clubs: number;
+  members: CrewMember[];
+  /** Asked, and yet to answer. */
+  invited: (Player & { canCancel: boolean })[];
+  /** Friends who left less than a week ago, and the day they can come back. */
+  away: { handle: string; backOn: string }[];
+};
+export type CrewInvite = { crewId: number; name: string; by: string; byName: string | null; max: number; people: (Player & { full: string | null })[] };
 
-export async function getCrew(): Promise<Crew | null> {
-  const r = await ask<{
-    crew: { id: number; name: string; is_captain: boolean; max: number; streak: number; clubs: number; members: (RawPerson & { captain: boolean; full_path: string | null; level: number; clubs: number })[] } | null;
-  }>(supabase.rpc("my_crew"));
+type RawFull = RawPerson & { full_path: string | null };
+type RawCrew = {
+  id: number;
+  name: string;
+  is_captain: boolean;
+  max: number;
+  streak: number;
+  clubs: number;
+  members: (RawFull & { captain: boolean; level: number; clubs: number })[];
+  invited: (RawPerson & { can_cancel: boolean })[];
+  away: { handle: string; back_on: string }[];
+};
+const standing = (p: RawFull) => ({ ...person(p), full: p.full_path ? avatarUri(p.full_path) : null });
+
+/** Your crew, and any crews asking you to join. */
+export async function getCrews(): Promise<{ crew: Crew | null; invites: CrewInvite[] }> {
+  const r = await ask<{ crew: RawCrew | null; invites: { crew_id: number; name: string; by: string; by_name: string | null; max: number; people: RawFull[] | null }[] }>(supabase.rpc("my_crew"));
   const c = r.crew;
-  return (
-    c && {
+  return {
+    crew: c && {
       id: c.id,
       name: c.name,
       isCaptain: c.is_captain,
       max: c.max,
       streak: c.streak,
       clubs: c.clubs,
-      members: c.members.map((m) => ({ ...person(m), captain: m.captain, full: m.full_path ? avatarUri(m.full_path) : null, level: m.level, clubs: m.clubs })),
-    }
-  );
+      members: c.members.map((m) => ({ ...standing(m), captain: m.captain, level: m.level, clubs: m.clubs })),
+      invited: c.invited.map((p) => ({ ...person(p), canCancel: p.can_cancel })),
+      away: c.away.map((a) => ({ handle: a.handle, backOn: a.back_on })),
+    },
+    invites: r.invites.map((i) => ({ crewId: i.crew_id, name: i.name, by: i.by, byName: i.by_name, max: i.max, people: (i.people ?? []).map(standing) })),
+  };
 }
+
+export const getCrew = async (): Promise<Crew | null> => (await getCrews()).crew;
+
+/** A friend or crew mate you can invite to something. */
+export type FriendPick = Player & { level: number; clubs: number; mate: boolean; otherCrew: boolean };
+export async function getFriendPicks(): Promise<FriendPick[]> {
+  const rows = await ask<(RawPerson & { level: number; clubs: number; mate: boolean; other_crew: boolean })[]>(supabase.rpc("friend_picks"));
+  return rows.map((p) => ({ ...person(p), level: p.level, clubs: p.clubs, mate: p.mate, otherCrew: p.other_crew }));
+}
+
+export const inviteToCrew = (handle: string): Promise<string> => ask(supabase.rpc("invite_to_crew", { target_handle: handle }));
+export const cancelCrewInvite = (handle: string): Promise<string> => ask(supabase.rpc("cancel_crew_invite", { target_handle: handle }));
+/** `swap` leaves the crew you're in to join this one. */
+export const answerCrewInvite = (crew: number, accept: boolean, swap = false): Promise<string> => ask(supabase.rpc("respond_crew_invite", { crew, accept, switch: swap }));
+export const leaveCrew = (): Promise<string> => ask(supabase.rpc("leave_crew"));
+export const removeFromCrew = (handle: string): Promise<string> => ask(supabase.rpc("remove_from_crew", { target_handle: handle }));
+export const makeCaptain = (handle: string): Promise<string> => ask(supabase.rpc("make_captain", { target_handle: handle }));
+export const reportCrewName = (crew: number): Promise<string> => ask(supabase.rpc("report_crew_name", { crew }));
 
 export type CrewHunter = Player & { scans: number; added: number };
 export type CrewQuest = {
