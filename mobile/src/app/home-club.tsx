@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
 import { getCollection, saveHomeClub, useLoad, type Pin } from "@/lib/data";
@@ -28,6 +28,8 @@ export default function HomeClub() {
   const [wrong, setWrong] = useState<string | null>(null);
   const now = near.homeClub?.id ?? null;
   const at = near.at;
+  // One line on the narrowest phones too.
+  const title = Math.min(34, (useWindowDimensions().width - 32) / 11);
 
   const visits = useMemo(() => new Map((mine.data ?? []).map((c) => [c.slug, c.visits])), [mine.data]);
   const rows = useMemo(() => {
@@ -75,7 +77,7 @@ export default function HomeClub() {
         contentContainerStyle={{ paddingTop: insets.top + 76, paddingHorizontal: 16, paddingBottom: insets.bottom + 130, gap: 10 }}
         ListHeaderComponent={
           <View style={{ marginBottom: 10 }}>
-            <Txt v="display" numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header">
+            <Txt v="display" style={{ fontSize: title, lineHeight: title * 1.12 }} numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header">
               Where do you play most?
             </Txt>
             <Txt style={{ color: SOFT, marginTop: 7, marginBottom: 20 }}>Your home club opens five extra quests.</Txt>

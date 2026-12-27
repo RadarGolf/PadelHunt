@@ -10,6 +10,7 @@ import { scanUrl } from "@/lib/scan-url";
 import { monthLabel, starString } from "@/lib/reviews";
 import { limitsFrom, type MediaKind } from "@/lib/club-media";
 import { MediaManager } from "./media";
+import { Numbers, type ClubNumbers } from "./numbers";
 import { JoinHeader } from "@/app/join/ui";
 import {
   decideDeskRequest,
@@ -134,9 +135,10 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     supabase.rpc("club_boost_status", { club_slug: club.slug }),
   ]);
   const boost = boostRaw as BoostStatus | null;
-  const [{ data: crownRaw }, { data: todosRaw }] = await Promise.all([
+  const [{ data: crownRaw }, { data: todosRaw }, { data: numbers }] = await Promise.all([
     tier === "gold" ? supabase.rpc("club_crown_admin", { club_slug: club.slug }) : Promise.resolve({ data: null }),
     supabase.rpc("club_report_todos", { club_slug: club.slug }),
+    supabase.rpc("club_numbers", { club_slug: club.slug }),
   ]);
   const crown = crownRaw as CrownAdmin | null;
   const todos = (todosRaw ?? []) as { id: number; reason: string; message: string | null; sent_at: string }[];
@@ -169,6 +171,8 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           </Link>
         </p>
       </header>
+
+      {numbers && <Numbers numbers={numbers as unknown as ClubNumbers} card={card} />}
 
       <section className={card} aria-labelledby="plan">
         <h2 id="plan" className="text-xl font-bold">
@@ -526,7 +530,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             {WEEKDAYS.map((day, d) => {
               const h = hoursByDay.get(d);
               return (
-                <div key={day} className="grid grid-cols-[6rem_1fr_1fr_auto] items-center gap-2 text-sm">
+                <div key={day} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 text-sm max-sm:[&>span]:col-span-3 sm:grid-cols-[6rem_1fr_1fr_auto]">
                   <span>{day}</span>
                   <input
                     type="time"
