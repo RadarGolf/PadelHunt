@@ -1,11 +1,22 @@
 import { z } from "zod";
-import { parseRuleForm, type QuestRule } from "./quest-rules";
+import { audienceProblem, parseRuleForm, type QuestRule } from "./quest-rules";
 
 export const QUEST_CADENCES = {
   permanent: "Always live",
   monthly: "Monthly hunt",
   event: "One-off event",
   achievement: "Achievement (milestone badge)",
+} as const;
+
+export const QUEST_AUDIENCES = {
+  player: "Each player on their own",
+  crew: "A crew together (Crew Quest)",
+} as const;
+
+export const COIN_STYLES = {
+  metal: "Metal coin",
+  glass: "Glass coin",
+  trophy: "Glass trophy",
 } as const;
 
 /** A featured quest's poster colour until staff pick the brand's own. */
@@ -86,6 +97,8 @@ const schema = z
       .max(1000)
       .transform((s) => s || null),
     cadence: z.enum(Object.keys(QUEST_CADENCES) as [keyof typeof QUEST_CADENCES]),
+    audience: z.enum(["player", "crew"]),
+    coin_style: z.enum(["metal", "glass", "trophy"]),
     category: z
       .string()
       .trim()
@@ -134,6 +147,8 @@ const schema = z
         title: v.title,
         description: v.description,
         cadence: v.cadence,
+        audience: v.audience,
+        coin_style: v.coin_style,
         category: v.category,
         target: v.target,
         starts_at,
@@ -171,6 +186,8 @@ export function parseQuestForm(form: FormData): Parsed {
     slug: s("slug"),
     description: s("description"),
     cadence: s("cadence"),
+    audience: s("audience") || "player",
+    coin_style: s("coin_style") || (s("audience") === "crew" ? "glass" : "metal"),
     category: s("category"),
     target: s("target") || "1",
     starts: s("starts"),
@@ -191,13 +208,17 @@ export function parseQuestForm(form: FormData): Parsed {
   const rule = parseRuleForm(form);
   if (!rule.ok) return { success: false, error: rule.error };
   const { quest, clubs } = parsed.data;
+  const problem = audienceProblem(rule.rule, quest.audience);
+  if (problem) return { success: false, error: problem };
+  if (rule.rule.count === "together" && quest.target < 2)
+    return { success: false, error: "Ask for at least 2 crew members at the same club." };
   const clubSlugs = rule.rule.club?.quest_list ? clubs : [];
   if (rule.rule.club?.quest_list && !clubSlugs.length)
     return { success: false, error: "Add the clubs for “only clubs on the list”, one per line." };
   if (rule.rule.goal === "all" && quest.target !== 1) quest.target = 1;
   // Bronze, Silver and Gold steps: Gold is the target.
   let tier_targets: number[] | null = null;
-  if (form.get("tiered") === "on" && rule.rule.goal !== "all") {
+  if (form.get("tiered") === "on" && quest.audience === "player" && rule.rule.goal !== "all") {
     const bronze = Number(s("tier_bronze"));
     const silver = Number(s("tier_silver"));
     if (

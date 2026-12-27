@@ -14,8 +14,33 @@ export const COUNTS = {
   meetups: "Meet-ups: scans where friends scanned the same club",
   invites: "Friends invited who then scan a club",
   swaps: "Home club swaps with a friend in the same month",
+  together: "Crew mates at one club on one day",
 } as const;
 export type Count = keyof typeof COUNTS;
+
+/** What a Crew Quest can count: anything that makes sense for a whole crew's scans. */
+export const CREW_COUNTS: readonly Count[] = ["clubs", "visits", "days", "counties", "groups", "streak", "together"];
+
+/** Club filters that depend on one player (their home, friends or badges), so a crew can't use them. */
+const PLAYER_CLUB_FILTERS = [
+  "home",
+  "min_miles_from_home",
+  "max_miles_from_home",
+  "badge",
+  "friend_scanned",
+  "first_scanners",
+] as const;
+
+/** Why a rule can't be used for this kind of quest, or null when it can. The database checks the same. */
+export function audienceProblem(rule: QuestRule, audience: "player" | "crew"): string | null {
+  const count = rule.count ?? "clubs";
+  if (audience === "player")
+    return count === "together" ? "“Crew mates at one club” only works for Crew Quests." : null;
+  if (!CREW_COUNTS.includes(count)) return `A Crew Quest can't count “${COUNTS[count]}”.`;
+  if (PLAYER_CLUB_FILTERS.some((k) => rule.club?.[k] !== undefined))
+    return "Crew Quests can't use home, distance from home, club badge, friends or “among the first” filters.";
+  return null;
+}
 
 export const PERIODS = {
   "": "Any time",
@@ -284,6 +309,8 @@ export function ruleUnit(rule: QuestRule | null | undefined, n = 2): string {
       return plural("friend", "friends");
     case "swaps":
       return plural("swap", "swaps");
+    case "together":
+      return plural("hunter together", "hunters together");
     default:
       return plural("club", "clubs");
   }

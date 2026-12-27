@@ -26,7 +26,7 @@ async function Quests() {
     supabase
       .from("quests")
       .select(
-        "id, slug, title, category, rule, cadence, target, xp, coins, published, starts_at, ends_at, pro_only, sort_order, badges ( name ), rewards ( title )",
+        "id, slug, title, category, audience, rule, cadence, target, xp, coins, published, starts_at, ends_at, pro_only, sort_order, badges ( name ), rewards ( title )",
       )
       .order("sort_order")
       .order("title"),
@@ -79,6 +79,7 @@ async function Quests() {
                       {q.xp != null && ` · ${q.xp} XP`}
                       {q.coins ? ` · ${q.coins} coins` : ""}
                       {q.rewards?.title && ` · discount: ${q.rewards.title}`}
+                      {q.audience === "crew" && " · Crew Quest"}
                       {q.pro_only && " · Pro"}
                     </span>
                     <span className="basis-full text-xs text-cream/40">{describeRule((q.rule ?? {}) as QuestRule)}</span>

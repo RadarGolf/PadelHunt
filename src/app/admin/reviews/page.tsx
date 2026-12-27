@@ -6,6 +6,7 @@ import { HOLD_REASON_TEXT, REPORT_REASONS, starString } from "@/lib/reviews";
 import { createClient } from "@/lib/supabase/server";
 import { approveItem, releaseAccount, removeItem } from "./actions";
 import { ClubReports } from "./club-reports";
+import { CrewNames } from "./crew-names";
 
 const reasonLabel = (r: string) => REPORT_REASONS.find((x) => x.value === r)?.label ?? r;
 const input = "rounded-md border border-cream/20 bg-cream/5 px-3 py-2 text-sm";
@@ -266,10 +267,11 @@ function TargetFields({ it }: { it: Item }) {
 }
 
 async function Tabbed({ searchParams }: { searchParams: PageProps<"/admin/reviews">["searchParams"] }) {
-  const tab = (await searchParams).tab === "clubs" ? "clubs" : "reviews";
+  const { tab: asked } = await searchParams;
+  const tab = asked === "clubs" || asked === "crews" ? asked : "reviews";
   const link = (key: string, label: string) => (
     <Link
-      href={key === "clubs" ? "/admin/reviews?tab=clubs" : "/admin/reviews"}
+      href={key === "reviews" ? "/admin/reviews" : `/admin/reviews?tab=${key}`}
       aria-current={tab === key ? "page" : undefined}
       className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === key ? "bg-cream text-ink-950" : "bg-cream/10"}`}
     >
@@ -281,8 +283,9 @@ async function Tabbed({ searchParams }: { searchParams: PageProps<"/admin/review
       <nav aria-label="Queues" className="flex gap-2">
         {link("reviews", "Reviews and profiles")}
         {link("clubs", "Club reports")}
+        {link("crews", "Crew names")}
       </nav>
-      {tab === "clubs" ? <ClubReports /> : <Queue />}
+      {tab === "clubs" ? <ClubReports /> : tab === "crews" ? <CrewNames /> : <Queue />}
     </>
   );
 }
@@ -294,7 +297,8 @@ export default function ReviewsAdminPage(props: PageProps<"/admin/reviews">) {
         <h1 className="text-2xl font-bold">Reviews and reports</h1>
         <p className="text-cream/60">
           Reviews with links, contact details or bad language wait here automatically, as does anything
-          reported by enough players. Club reports are players telling us a club page is wrong.
+          reported by enough players. Club reports are players telling us a club page is wrong. Crew
+          names are ones a crew member has reported.
         </p>
       </div>
       <Suspense fallback={<p className="text-cream/60">Loading the queue…</p>}>

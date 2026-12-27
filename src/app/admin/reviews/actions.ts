@@ -78,3 +78,17 @@ export async function handleClubReport(_: FormState, form: FormData): Promise<Fo
     message: status === "sent_to_club" ? "Sent to the club." : status === "fixed" ? "Marked fixed. The player has been told." : "Done.",
   };
 }
+
+/** Keeps a reported crew name, or takes it away and asks the captain for a new one. */
+export async function decideCrewName(_: FormState, form: FormData): Promise<FormState> {
+  await requireStaff(["moderator"]);
+  const crew = Number(form.get("crew"));
+  const decision = String(form.get("decision") ?? "");
+  if (!Number.isInteger(crew) || crew <= 0) return { error: "Couldn't find that crew." };
+  if (decision !== "keep" && decision !== "remove") return { error: "Pick what to do." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("moderate_crew_name", { crew, remove: decision === "remove" });
+  if (error) return { error: friendlyError(error, "Couldn't save that decision.") };
+  refresh();
+  return { ok: true, message: decision === "remove" ? "Name removed. The captain has been asked for a new one." : "Kept." };
+}

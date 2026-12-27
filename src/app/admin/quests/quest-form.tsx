@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
-import { QUEST_CADENCES } from "@/lib/quest-form";
+import { COIN_STYLES, QUEST_AUDIENCES, QUEST_CADENCES } from "@/lib/quest-form";
 import {
   BADGES,
   COUNTS,
+  CREW_COUNTS,
   FRIEND_SCANNED,
   HOMES,
   MONTHS,
@@ -29,6 +30,8 @@ export type QuestFormValues = {
   slug: string;
   description: string;
   category: string;
+  audience: keyof typeof QUEST_AUDIENCES;
+  coin_style: keyof typeof COIN_STYLES;
   cadence: keyof typeof QUEST_CADENCES;
   target: number;
   tier_targets: number[] | null;
@@ -84,10 +87,21 @@ export function QuestForm({
   const [count, setCount] = useState<Count>(r.count ?? "clubs");
   const [cadence, setCadence] = useState(values.cadence);
   const [all, setAll] = useState(r.goal === "all");
-  const [tiered, setTiered] = useState(Boolean(values.tier_targets));
+  const [steps, setTiered] = useState(Boolean(values.tier_targets));
+  const [audience, setAudience] = useState(values.audience);
+  const [coinStyle, setCoinStyle] = useState(values.coin_style);
+  const crew = audience === "crew";
+  const tiered = steps && !crew;
   const [list, setList] = useState(Boolean(c.quest_list));
   const periodOk = ["clubs", "visits", "days", "counties", "groups"].includes(count);
   const tagGroups = [...new Set(tags.map((t) => t.group))];
+
+  /** Crew Quests start on glass, and drop a count that only makes sense for one player. */
+  function pickAudience(next: typeof audience) {
+    setAudience(next);
+    setCoinStyle(next === "crew" ? "glass" : "metal");
+    if (next === "crew" ? !CREW_COUNTS.includes(count) : count === "together") setCount("clubs");
+  }
 
   return (
     <ActionForm
@@ -147,14 +161,37 @@ export function QuestForm({
 
       <fieldset className={box}>
         <legend className={legend}>What counts</legend>
+        <Field
+          label="Who does it"
+          note={
+            crew
+              ? "Every crew member's scans add up. When it's finished, the members who scanned at least once for it get the coin, XP and coins."
+              : undefined
+          }
+        >
+          <select
+            name="audience"
+            value={audience}
+            onChange={(e) => pickAudience(e.target.value as typeof audience)}
+            className={select}
+          >
+            {Object.entries(QUEST_AUDIENCES).map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Count">
             <select name="count" value={count} onChange={(e) => setCount(e.target.value as Count)} className={select}>
-              {Object.entries(COUNTS).map(([k, l]) => (
-                <option key={k} value={k}>
-                  {l}
-                </option>
-              ))}
+              {Object.entries(COUNTS)
+                .filter(([k]) => (crew ? CREW_COUNTS.includes(k as Count) : k !== "together"))
+                .map(([k, l]) => (
+                  <option key={k} value={k}>
+                    {l}
+                  </option>
+                ))}
             </select>
           </Field>
           {!all && (
@@ -163,7 +200,7 @@ export function QuestForm({
             </Field>
           )}
         </div>
-        {!all && (
+        {!all && !crew && (
           <div className="flex flex-col gap-2">
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="tiered" checked={tiered} onChange={(e) => setTiered(e.target.checked)} />
@@ -300,15 +337,17 @@ export function QuestForm({
           </div>
         </details>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Where">
-            <select name="home" defaultValue={c.home ?? ""} className={select}>
-              {Object.entries(HOMES).map(([k, l]) => (
-                <option key={k} value={k}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </Field>
+          {!crew && (
+            <Field label="Where">
+              <select name="home" defaultValue={c.home ?? ""} className={select}>
+                {Object.entries(HOMES).map(([k, l]) => (
+                  <option key={k} value={k}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label="In this area">
             <select name="area_id" defaultValue={n(c.area_id)} className={select}>
               <option value="">Any area</option>
@@ -339,33 +378,37 @@ export function QuestForm({
               className={input}
             />
           </Field>
-          <Field label="At least this many miles from home" note="Home is the player's home club, or else their home town.">
-            <input name="min_miles_from_home" type="number" min={1} max={1000} defaultValue={n(c.min_miles_from_home)} className={input} />
-          </Field>
-          <Field label="At most this many miles from home">
-            <input name="max_miles_from_home" type="number" min={1} max={1000} defaultValue={n(c.max_miles_from_home)} className={input} />
-          </Field>
-          <Field label="Club badge the player needs there" note="Visit numbers are set in Settings (club_badge.*).">
-            <select name="badge" defaultValue={c.badge ?? ""} className={select}>
-              {Object.entries(BADGES).map(([k, l]) => (
-                <option key={k} value={k}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Friends">
-            <select name="friend_scanned" defaultValue={c.friend_scanned ?? ""} className={select}>
-              {Object.entries(FRIEND_SCANNED).map(([k, l]) => (
-                <option key={k} value={k}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Player is among the first … to scan the club" note="1 means the very first.">
-            <input name="first_scanners" type="number" min={1} max={1000} defaultValue={n(c.first_scanners)} className={input} />
-          </Field>
+          {!crew && (
+            <>
+              <Field label="At least this many miles from home" note="Home is the player's home club, or else their home town.">
+                <input name="min_miles_from_home" type="number" min={1} max={1000} defaultValue={n(c.min_miles_from_home)} className={input} />
+              </Field>
+              <Field label="At most this many miles from home">
+                <input name="max_miles_from_home" type="number" min={1} max={1000} defaultValue={n(c.max_miles_from_home)} className={input} />
+              </Field>
+              <Field label="Club badge the player needs there" note="Visit numbers are set in Settings (club_badge.*).">
+                <select name="badge" defaultValue={c.badge ?? ""} className={select}>
+                  {Object.entries(BADGES).map(([k, l]) => (
+                    <option key={k} value={k}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Friends">
+                <select name="friend_scanned" defaultValue={c.friend_scanned ?? ""} className={select}>
+                  {Object.entries(FRIEND_SCANNED).map(([k, l]) => (
+                    <option key={k} value={k}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Player is among the first … to scan the club" note="1 means the very first.">
+                <input name="first_scanners" type="number" min={1} max={1000} defaultValue={n(c.first_scanners)} className={input} />
+              </Field>
+            </>
+          )}
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="quest_list" checked={list} onChange={(e) => setList(e.target.checked)} />
@@ -441,6 +484,20 @@ export function QuestForm({
       <fieldset className={box}>
         <legend className={legend}>Rewards</legend>
         <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Coin style" note="How the quest's coin is drawn in the app.">
+            <select
+              name="coin_style"
+              value={coinStyle}
+              onChange={(e) => setCoinStyle(e.target.value as typeof coinStyle)}
+              className={select}
+            >
+              {Object.entries(COIN_STYLES).map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label="XP" note="Empty uses xp.quest_default, or no XP when the quest gives a discount.">
             <input name="xp" type="number" min={0} max={100000} defaultValue={values.xp} placeholder="Default" className={input} />
           </Field>
