@@ -3,6 +3,7 @@ import { useEffect, useRef, type ComponentRef } from "react";
 import { FlatList, Image, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import type { Pin } from "@/lib/data";
+import { noteSuggested } from "@/lib/usage";
 import { colors, fonts } from "@/theme";
 import { initialsOf, MetalCoin } from "./coin";
 import { growOpen, growWarm, measureOnScreen, MINI, useGrows, useTaken } from "./grow";
@@ -24,6 +25,7 @@ export function MapDeck({
   far,
   tiers,
   boosted,
+  from,
 }: {
   clubs: Pin[];
   /** The club the map is on, or null before the player has picked one. */
@@ -34,6 +36,8 @@ export function MapDeck({
   tiers: Map<number, Tier>;
   /** Clubs with a Double XP week on now, by slug. */
   boosted: Set<string>;
+  /** The filter that brought these clubs up, when the app is what suggested them. */
+  from?: "quest" | "crew";
 }) {
   const { width } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -83,7 +87,7 @@ export function MapDeck({
       onScroll={(e) => settle(e.nativeEvent.contentOffset.x)}
       scrollEventThrottle={32}
       renderItem={({ item }) => (
-        <MapCard c={item} w={w} far={far(item)} tier={tiers.get(item.id) ?? null} boosted={boosted.has(item.slug)} />
+        <MapCard c={item} w={w} far={far(item)} tier={tiers.get(item.id) ?? null} boosted={boosted.has(item.slug)} from={from} />
       )}
     />
   );
@@ -92,7 +96,7 @@ export function MapDeck({
 /** The one label on a card: which of the club's coins the player holds. */
 const BAGGED: Record<Tier, string> = { bronze: "Bronze Coin", silver: "Silver Coin", gold: "Gold Coin" };
 
-function MapCard({ c, w, far, tier, boosted }: { c: Pin; w: number; far: string | null; tier: Tier | null; boosted: boolean }) {
+function MapCard({ c, w, far, tier, boosted, from }: { from?: "quest" | "crew"; c: Pin; w: number; far: string | null; tier: Tier | null; boosted: boolean }) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const grows = useGrows();
   const out = useTaken(c.slug);
@@ -123,6 +127,7 @@ function MapCard({ c, w, far, tier, boosted }: { c: Pin; w: number; far: string 
   );
   const open = () => {
     tap();
+    if (from) noteSuggested(c.slug, from);
     const go = () => router.push({ pathname: "/club/[slug]", params: { slug: c.slug } });
     if (!grows || !photo || !box.current) return go();
     measureOnScreen(box, (at) => {

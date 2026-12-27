@@ -15,12 +15,14 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { useAuth } from "@/lib/auth";
-import { getCrownBoard, getPlayer, getQuests, isWaiting, monthName, questShare, timeLeft, useLoad, type PlayerSummary, type Quest } from "@/lib/data";
+import { avatarUri } from "@/lib/character";
+import { getCrownBoard, getFigures, getPlayer, getProfile, getQuests, isWaiting, monthName, questShare, timeLeft, useLoad, type PlayerSummary, type Quest } from "@/lib/data";
 import { enablePush } from "@/lib/push";
-import { describeScan, revealBeats, type RevealBeat, type ScanMessage, type ScanPrize, type ScanResult } from "@/lib/scan-result";
+import { describeScan, revealBeats, type RevealBeat, type ScanCrew, type ScanMessage, type ScanPrize, type ScanResult } from "@/lib/scan-result";
 import { isWin, takeReveal } from "@/lib/scanflow";
 import { coinLine, nth, nthWord, tierAt } from "@/lib/visit";
 import { openTab } from "@/lib/nav";
+import { crewLeft } from "@/lib/plan-words";
 import { colors, fonts } from "@/theme";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { Fade } from "@/ui/fx";
@@ -29,6 +31,7 @@ import { ChevronLeft, CrownIcon } from "@/ui/icons";
 import { Button, Txt, tap } from "@/ui/kit";
 import { Ember } from "@/ui/light";
 import { EASE, Sheen, fade, rise } from "@/ui/motion";
+import { CrewCoin, HotBar, LineUp } from "@/ui/plan";
 import { QuestCard, noWidow } from "@/ui/quest";
 import { ScanTrouble } from "@/ui/ScanTrouble";
 import { Ticket } from "@/ui/Ticket";
@@ -46,7 +49,7 @@ export default function RevealScreen() {
   const [reveal] = useState(() => takeReveal());
   const r = reveal?.result;
   const msg = useMemo(() => (r ? describeScan(r) : null), [r]);
-  const done = () => openTab("/map");
+  const done = () => openTab("/home");
   if (reveal && r && msg && isWin(r)) return <WinReveal r={r as Win} msg={msg} slug={reveal.slug} visits={reveal.visits} done={done} />;
   // A stand opened from the phone's own camera, so there's no scanner behind the panel.
   return (
@@ -121,7 +124,7 @@ function VisitRing({ visits, size }: { visits: number; size: number }) {
 const COIN_FACE = 0.8;
 
 /** How high the light climbs for each kind of win. */
-const LEVEL: Record<RevealBeat["kind"], FloodLevel> = { club: 1, quest: 2, step: 2, xp: 3, prize: 3, summary: 0 };
+const LEVEL: Record<RevealBeat["kind"], FloodLevel> = { club: 1, quest: 2, step: 2, xp: 3, prize: 3, crew: 3, summary: 0 };
 
 /**
  * A win, one page at a time (design overhaul, Sam 22 Dec): the club's coin, each quest coin, the level,
@@ -249,6 +252,7 @@ function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; s
             </Animated.View>
           ) : null}
           {beat.kind === "xp" ? <Level key={at} xp={beat.xp} level={beat.level} coins={beat.coins} player={player.data ?? null} top={insets.top + H * 0.14} /> : null}
+          {beat.kind === "crew" ? <Together key={at} crew={beat.crew} club={r.club} /> : null}
           {beat.kind === "prize" ? <Prize key={at} prize={beat.prize} top={insets.top + H * 0.17} /> : null}
         </Pressable>
       )}
@@ -357,6 +361,48 @@ function Level({ xp, level, coins, player, top }: { xp: number; level: number | 
   );
 }
 
+/** The crew's page: everyone here today, and what the scan did for your Crew Quests. */
+function Together({ crew, club }: { crew: ScanCrew; club: string }) {
+  const insets = useSafeAreaInsets();
+  const { height: H } = useWindowDimensions();
+  const { session } = useAuth();
+  const uid = session?.user.id;
+  const me = useLoad(async () => {
+    const handle = uid ? ((await getProfile(uid))?.handle ?? "") : "";
+    return { handle, me: true, full: (await getFigures([handle])).get(handle)?.full ?? null };
+  }, [uid]);
+  const others = crew.together.slice(0, 7).map((p) => ({ handle: p.handle, me: false, full: p.full_path ? avatarUri(p.full_path) : null }));
+  const tall = Math.min(330, H * 0.36);
+  return (
+    <View style={[StyleSheet.absoluteFill, { paddingTop: insets.top + Math.max(56, H * 0.075) }]}>
+      <Animated.View entering={rise(120, 700)} style={{ alignItems: "center", paddingHorizontal: 24 }}>
+        <Txt style={{ fontFamily: fonts.bodySemi, textAlign: "center" }}>{noWidow(club)}</Txt>
+        <Txt v="win" style={[s.win, { fontSize: 27, lineHeight: 36, letterSpacing: -1.2, marginTop: 8 }]} accessibilityRole="header">
+          {others.length ? "Bagged\ntogether" : "One for\nthe crew"}
+        </Txt>
+      </Animated.View>
+      <View style={{ marginTop: 14 }}>{me.data ? <LineUp people={[me.data, ...others]} height={tall} tappable={false} /> : <View style={{ height: tall }} />}</View>
+      <View style={{ paddingHorizontal: 16, gap: 10, marginTop: -26 }}>
+        {crew.quests.slice(0, 2).map((q, i) => (
+          <Animated.View key={q.slug} entering={rise(420 + i * 120, 700)} style={s.crewQuest}>
+            <CrewCoin slug={q.slug} coinStyle={q.coin_style} goal={q.goal} size={62} />
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
+                <Txt style={{ flex: 1, fontFamily: fonts.display, fontSize: 19, lineHeight: 23, letterSpacing: -0.4 }} numberOfLines={1}>
+                  {q.title}
+                </Txt>
+                <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 14.5 }}>{q.completed ? "Done" : `${q.progress} of ${q.goal ?? 0}`}</Txt>
+              </View>
+              <Txt style={{ fontSize: 14.5, color: "#EBD9CD", marginTop: 3, marginBottom: 9 }}>{crewLeft(q)}</Txt>
+              <HotBar value={q.completed ? 1 : q.goal ? q.progress / q.goal : 0} />
+            </View>
+          </Animated.View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const heldFor = (p: ScanPrize) => (p.hold_until ? timeLeft(p.hold_until) : "30 days");
 
 function Prize({ prize, top }: { prize: ScanPrize; top: number }) {
@@ -445,6 +491,7 @@ const s = StyleSheet.create({
   box: { alignSelf: "stretch", alignItems: "center", gap: 4, padding: 20, borderRadius: 28, backgroundColor: INK },
   foot: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   skip: { position: "absolute", right: 8, height: 44, paddingHorizontal: 14, justifyContent: "center" },
+  crewQuest: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 26, backgroundColor: "#160502" },
   actions: { position: "absolute", left: 16, right: 16 },
   pair: { flexDirection: "row", gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, borderRadius: 22, backgroundColor: "#1C1817", paddingHorizontal: 18 },

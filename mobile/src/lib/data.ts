@@ -339,18 +339,19 @@ export type Profile = {
   displayName: string | null;
   isPublic: boolean;
   homeArea: { id: number; name: string } | null;
+  homeClub: { id: number; slug: string; name: string } | null;
 };
 
 export async function getProfile(userId: string): Promise<Profile | null> {
   const { data: row, error } = await supabase
     .from("profiles")
-    .select("handle, display_name, is_public, home_area_id, areas ( id, name )")
+    .select("handle, display_name, is_public, home_area_id, areas ( id, name ), clubs ( id, slug, name )")
     .eq("id", userId)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!row) return null;
-  const area = (row as unknown as { areas: { id: number; name: string } | null }).areas;
-  return { handle: row.handle, displayName: row.display_name, isPublic: row.is_public, homeArea: area };
+  const { areas: area, clubs: club } = row as unknown as { areas: Profile["homeArea"]; clubs: Profile["homeClub"] };
+  return { handle: row.handle, displayName: row.display_name, isPublic: row.is_public, homeArea: area, homeClub: club };
 }
 
 export type ShowcaseBadge = { id: number; slug: string; name: string; tier: "bronze" | "silver" | "gold" | null };
@@ -606,6 +607,13 @@ export async function saveShowcase(ids: number[]): Promise<void> {
 export async function searchAreas(q: string) {
   if (q.trim().length < 2) return [];
   return must(await supabase.rpc("search_home_areas", { q: q.trim() })) ?? [];
+}
+
+/** Sets the club you play at most. Null when it worked, or why not, in words. */
+export async function saveHomeClub(userId: string, clubId: number): Promise<string | null> {
+  const { error } = await supabase.from("profiles").update({ home_club_id: clubId }).eq("id", userId);
+  if (!error) return null;
+  return /30 days|home club/i.test(error.message) ? `${error.message}.`.replace(/\.\.$/, ".") : "Couldn’t save it. Check your signal and try again.";
 }
 
 export async function saveHomeArea(userId: string, areaId: number) {
@@ -1021,13 +1029,26 @@ export async function reportClub(slug: string, reason: ReportReason, note: strin
   if (error) throw new Error(error.code === "P0001" || error.code === "P0002" ? error.message : "Couldn't send that. Try again.");
 }
 
-export async function getCrownPushes(): Promise<boolean> {
-  const { data } = await supabase.from("push_prefs").select("crown").maybeSingle();
-  return data?.crown ?? true;
+export type AlertPrefs = { crown: boolean; crew: boolean; games: boolean };
+/** Which alerts a player wants. All on until they say otherwise. */
+export async function getAlertPrefs(): Promise<AlertPrefs> {
+  const { data: r, error } = await supabase.from("push_prefs").select("crown, crew, games").maybeSingle();
+  if (error) throw new Error(error.message);
+  return { crown: r?.crown ?? true, crew: r?.crew ?? true, games: r?.games ?? true };
+}
+export async function setAlertPref(topic: keyof AlertPrefs, on: boolean): Promise<void> {
+  const { error } = await supabase.rpc("set_note_pref", { topic, wanted: on });
+  if (error) throw new Error(error.message);
 }
 
-export async function setCrownPushes(on: boolean): Promise<void> {
-  const { error } = await supabase.rpc("set_push_prefs", { crown: on });
+/** Whether we may follow a suggested club through to a visit. Null when they've never been asked. */
+export async function getUsageChoice(): Promise<boolean | null> {
+  const { data, error } = await supabase.from("usage_choices").select("follow").maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.follow ?? null;
+}
+export async function setUsageChoice(on: boolean): Promise<void> {
+  const { error } = await supabase.rpc("set_usage_choice", { wanted: on });
   if (error) throw new Error(error.message);
 }
 

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import type { Club, CrownBoard } from "@/lib/data";
 import { faceFor } from "@/lib/pictures";
+import { countClub } from "@/lib/usage";
 import { inWords, nth } from "@/lib/visit";
 import { initialsOf } from "@/ui/coin";
 import { ChevronLeft, Close } from "@/ui/icons";
@@ -245,6 +246,7 @@ const s = StyleSheet.create({
 });
 
 export function openDirections(c: Club) {
+  countClub("club_directions", c.slug);
   const ll = c.pin?.lat != null ? `${c.pin.lat},${c.pin.lng}` : encodeURIComponent(`${c.name} ${c.postcode ?? c.town ?? ""}`);
   Linking.openURL(Platform.OS === "ios" ? `maps://?daddr=${ll}` : `https://www.google.com/maps/dir/?api=1&destination=${ll}`).catch(() => {});
 }

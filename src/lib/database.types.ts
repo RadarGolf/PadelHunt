@@ -819,6 +819,112 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"crew_invites": {
+                  Row: {
+                    "created_at": string,"crew_id": number,"invited_by": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"crew_id": number,"invited_by": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"crew_id"?: number,"invited_by"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_invites_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"crew_members": {
+                  Row: {
+                    "crew_id": number,"id": number,"joined_at": string,"left_at": string | null,"removed": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "crew_id": number,"id"?: never,"joined_at"?: string,"left_at"?: string | null,"removed"?: boolean,"user_id": string
+                  }
+                  Update: {
+                    "crew_id"?: number,"id"?: never,"joined_at"?: string,"left_at"?: string | null,"removed"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_members_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"crew_name_reports": {
+                  Row: {
+                    "created_at": string,"crew_id": number,"decided_at": string | null,"decided_by": string | null,"id": number,"name": string,"reporter_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"crew_id": number,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: never,"name": string,"reporter_id": string,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"crew_id"?: number,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: never,"name"?: string,"reporter_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_name_reports_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"crew_quest_progress": {
+                  Row: {
+                    "completed_at": string | null,"crew_id": number,"goal": number | null,"hunters": number,"moved_at": string,"progress": number,"quest_id": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string | null,"crew_id": number,"goal"?: number | null,"hunters"?: number,"moved_at"?: string,"progress"?: number,"quest_id": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"crew_id"?: number,"goal"?: number | null,"hunters"?: number,"moved_at"?: string,"progress"?: number,"quest_id"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_quest_progress_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "crew_quest_progress_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "my_quests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "crew_quest_progress_quest_id_fkey"
+      columns: ["quest_id"]
+isOneToOne: false
+      referencedRelation: "quests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"crews": {
+                  Row: {
+                    "captain": string | null,"created_at": string,"id": number,"name": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"crown_winners": {
                   Row: {
                     "club_id": number,"created_at": string,"id": number,"month": string,"prize": Json | null,"prize_given_at": string | null,"prize_until": string | null,"seen_at": string | null,"user_id": string,"visits": number
@@ -878,6 +984,78 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"game_guests": {
+                  Row: {
+                    "booked": boolean,"created_at": string,"device": string,"game_id": string,"has_spot": boolean,"id": number,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booked"?: boolean,"created_at"?: string,"device": string,"game_id": string,"has_spot"?: boolean,"id"?: never,"name": string
+                  }
+                  Update: {
+                    "booked"?: boolean,"created_at"?: string,"device"?: string,"game_id"?: string,"has_spot"?: boolean,"id"?: never,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_guests_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"game_players": {
+                  Row: {
+                    "booked": boolean,"created_at": string,"game_id": string,"status": string,"updated_at": string,"user_id": string,"via": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booked"?: boolean,"created_at"?: string,"game_id": string,"status": string,"updated_at"?: string,"user_id": string,"via": string
+                  }
+                  Update: {
+                    "booked"?: boolean,"created_at"?: string,"game_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string,"via"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_players_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"games": {
+                  Row: {
+                    "booking_url": string | null,"cancelled_at": string | null,"club_id": number,"created_at": string,"friends_can_see": boolean,"host": string,"id": string,"link_code": string,"note": string | null,"reminded_at": string | null,"spots": number,"starts_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_url"?: string | null,"cancelled_at"?: string | null,"club_id": number,"created_at"?: string,"friends_can_see"?: boolean,"host": string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"starts_at": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "booking_url"?: string | null,"cancelled_at"?: string | null,"club_id"?: number,"created_at"?: string,"friends_can_see"?: boolean,"host"?: string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"starts_at"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "games_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "games_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "games_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    }
                   ]
                 },"held_rewards": {
                   Row: {
@@ -1101,6 +1279,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"name_words": {
+                  Row: {
+                    "created_at": string,"kind": string,"word": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"kind": string,"word": string
+                  }
+                  Update: {
+                    "created_at"?: string,"kind"?: string,"word"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"phone_verifications": {
                   Row: {
                     "phone_hash": string,"user_id": string,"verified_at": string
@@ -1291,14 +1483,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"handle": string | null,"held_at": string | null,"held_reason": string | null,"home_area_id": number | null,"home_area_set_at": string | null,"home_club_id": number | null,"id": string,"invited_by": string | null,"is_public": boolean,"phone_verified_at": string | null,"public_hidden_at": string | null,"updated_at": string
+                    "avatar_path": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"handle": string | null,"held_at": string | null,"held_reason": string | null,"home_area_id": number | null,"home_area_set_at": string | null,"home_club_id": number | null,"home_club_set_at": string | null,"id": string,"invited_by": string | null,"is_public": boolean,"phone_verified_at": string | null,"public_hidden_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"handle"?: string | null,"held_at"?: string | null,"held_reason"?: string | null,"home_area_id"?: number | null,"home_area_set_at"?: string | null,"home_club_id"?: number | null,"id": string,"invited_by"?: string | null,"is_public"?: boolean,"phone_verified_at"?: string | null,"public_hidden_at"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"handle"?: string | null,"held_at"?: string | null,"held_reason"?: string | null,"home_area_id"?: number | null,"home_area_set_at"?: string | null,"home_club_id"?: number | null,"home_club_set_at"?: string | null,"id": string,"invited_by"?: string | null,"is_public"?: boolean,"phone_verified_at"?: string | null,"public_hidden_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"handle"?: string | null,"held_at"?: string | null,"held_reason"?: string | null,"home_area_id"?: number | null,"home_area_set_at"?: string | null,"home_club_id"?: number | null,"id"?: string,"invited_by"?: string | null,"is_public"?: boolean,"phone_verified_at"?: string | null,"public_hidden_at"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string | null,"handle"?: string | null,"held_at"?: string | null,"held_reason"?: string | null,"home_area_id"?: number | null,"home_area_set_at"?: string | null,"home_club_id"?: number | null,"home_club_set_at"?: string | null,"id"?: string,"invited_by"?: string | null,"is_public"?: boolean,"phone_verified_at"?: string | null,"public_hidden_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1329,14 +1521,14 @@ isOneToOne: false
                   ]
                 },"push_prefs": {
                   Row: {
-                    "crown": boolean,"updated_at": string,"user_id": string
+                    "crew": boolean,"crown": boolean,"games": boolean,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "crown"?: boolean,"updated_at"?: string,"user_id": string
+                    "crew"?: boolean,"crown"?: boolean,"games"?: boolean,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "crown"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "crew"?: boolean,"crown"?: boolean,"games"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1427,14 +1619,14 @@ isOneToOne: false
                   ]
                 },"quests": {
                   Row: {
-                    "badge_id": number | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"created_at": string,"description": string | null,"ends_at": string | null,"featured_by": string | null,"featured_colour": string | null,"id": number,"only_scans_in_window": boolean,"prize_item_id": number | null,"pro_only": boolean,"published": boolean,"reward_id": number | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier_targets": (number)[] | null,"title": string,"updated_at": string,"xp": number | null,"quest_is_live": boolean | null,"quest_xp": number | null
+                    "audience": string,"badge_id": number | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coin_style": string,"coins": number | null,"created_at": string,"description": string | null,"ends_at": string | null,"featured_by": string | null,"featured_colour": string | null,"id": number,"only_scans_in_window": boolean,"prize_item_id": number | null,"pro_only": boolean,"published": boolean,"reward_id": number | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier_targets": (number)[] | null,"title": string,"updated_at": string,"xp": number | null,"quest_is_live": boolean | null,"quest_xp": number | null
                   }
                   ComputedFields: "quest_is_live" | "quest_xp"
                   Insert: {
-                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"featured_by"?: string | null,"featured_colour"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"prize_item_id"?: number | null,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug": string,"sort_order"?: number,"starts_at"?: string | null,"target": number,"tier_targets"?: (number)[] | null,"title": string,"updated_at"?: string,"xp"?: number | null
+                    "audience"?: string,"badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coin_style"?: string,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"featured_by"?: string | null,"featured_colour"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"prize_item_id"?: number | null,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug": string,"sort_order"?: number,"starts_at"?: string | null,"target": number,"tier_targets"?: (number)[] | null,"title": string,"updated_at"?: string,"xp"?: number | null
                   }
                   Update: {
-                    "badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"featured_by"?: string | null,"featured_colour"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"prize_item_id"?: number | null,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug"?: string,"sort_order"?: number,"starts_at"?: string | null,"target"?: number,"tier_targets"?: (number)[] | null,"title"?: string,"updated_at"?: string,"xp"?: number | null
+                    "audience"?: string,"badge_id"?: number | null,"cadence"?: Database["public"]['Enums']["quest_cadence"],"category"?: string | null,"coin_style"?: string,"coins"?: number | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string | null,"featured_by"?: string | null,"featured_colour"?: string | null,"id"?: never,"only_scans_in_window"?: boolean,"prize_item_id"?: number | null,"pro_only"?: boolean,"published"?: boolean,"reward_id"?: number | null,"rule"?: NonNullable<Json>,"slug"?: string,"sort_order"?: number,"starts_at"?: string | null,"target"?: number,"tier_targets"?: (number)[] | null,"title"?: string,"updated_at"?: string,"xp"?: number | null
                   }
                   Relationships: [
                     {
@@ -1809,6 +2001,84 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"suggested_opens": {
+                  Row: {
+                    "club_id": number,"day": string,"source": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": number,"day"?: string,"source": string,"user_id": string
+                  }
+                  Update: {
+                    "club_id"?: number,"day"?: string,"source"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "suggested_opens_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "suggested_opens_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "suggested_opens_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    }
+                  ]
+                },"usage_choices": {
+                  Row: {
+                    "answered_at": string,"follow": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string,"follow": boolean,"user_id": string
+                  }
+                  Update: {
+                    "answered_at"?: string,"follow"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"usage_counts": {
+                  Row: {
+                    "club_id": number | null,"day": string,"kind": string,"n": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id"?: number | null,"day"?: string,"kind": string,"n"?: number
+                  }
+                  Update: {
+                    "club_id"?: number | null,"day"?: string,"kind"?: string,"n"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "usage_counts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "usage_counts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "usage_counts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    }
+                  ]
                 },"user_badges": {
                   Row: {
                     "badge_id": number,"earned_at": string,"quest_id": number | null,"tier": Database["public"]['Enums']["badge_tier"] | null,"user_id": string
@@ -1974,7 +2244,7 @@ isOneToOne: false
                   ]
                 },"my_quests": {
                   Row: {
-                    "badge_name": string | null,"badge_tier": Database["public"]['Enums']["badge_tier"] | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coins": number | null,"completed_at": string | null,"description": string | null,"ends_at": string | null,"featured_by": string | null,"featured_colour": string | null,"goal": number | null,"id": number,"pro_only": boolean,"progress": number | null,"reward_result": string | null,"reward_title": string | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier": Database["public"]['Enums']["badge_tier"] | null,"tier_targets": (number)[] | null,"title": string,"xp": number | null
+                    "audience": string,"badge_name": string | null,"badge_tier": Database["public"]['Enums']["badge_tier"] | null,"cadence": Database["public"]['Enums']["quest_cadence"],"category": string | null,"coin_style": string,"coins": number | null,"completed_at": string | null,"description": string | null,"ends_at": string | null,"featured_by": string | null,"featured_colour": string | null,"goal": number | null,"id": number,"pro_only": boolean,"progress": number | null,"reward_result": string | null,"reward_title": string | null,"rule": NonNullable<Json>,"slug": string,"sort_order": number,"starts_at": string | null,"target": number,"tier": Database["public"]['Enums']["badge_tier"] | null,"tier_targets": (number)[] | null,"title": string,"xp": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2065,6 +2335,21 @@ isOneToOne: false
 "add_club_media":
 { Args: { "media_height"?: number,"media_seconds"?: number,"media_width"?: number,"object_path": string,"target_club": number }; Returns: Json
                            },
+"add_game_invites":
+{ Args: { "handles": (string)[],"inviter": string,"target_game": string,"whole_crew": boolean }; Returns: number
+                           },
+"add_note":
+{ Args: { "details": Json,"note_kind": string,"player": string }; Returns: undefined
+                           },
+"add_use":
+{ Args: { "club": number,"use_kind": string }; Returns: undefined
+                           },
+"admin_health":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"answer_game":
+{ Args: { "answer": string,"game": string }; Returns: string
+                           },
 "apply_club_places":
 { Args: { "ids": (number)[] }; Returns: number
                            },
@@ -2098,11 +2383,23 @@ isOneToOne: false
 "can_shop":
 { Args: { "player": string }; Returns: boolean
                            },
+"cancel_crew_invite":
+{ Args: { "target_handle": string }; Returns: string
+                           },
 "cancel_double_xp":
 { Args: { "boost": number }; Returns: undefined
                            },
+"cancel_game":
+{ Args: { "game": string }; Returns: string
+                           },
+"change_game":
+{ Args: { "club_slug": string,"friends_can_see": boolean,"game": string,"game_note"?: string,"link"?: string,"player_spots": number,"starts": string }; Returns: Json
+                           },
 "character_art":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"check_crew_name":
+{ Args: { "crew_name": string }; Returns: string
                            },
 "choose_club_plan":
 { Args: { "plan_billing": string,"plan_tier": string,"target_club": number }; Returns: Json
@@ -2175,6 +2472,9 @@ isOneToOne: false
               "club_id": number,"last_visit": string,"rnk": number,"user_id": string,"visits": number
             }[]
                            },
+"club_numbers":
+{ Args: { "club_slug": string }; Returns: Json
+                           },
 "club_recent_scans":
 { Args: { "days"?: number }; Returns: {
               "club_id": number,"scans": number
@@ -2218,14 +2518,52 @@ isOneToOne: false
               "hunters": number,"metal": Database["public"]['Enums']["badge_tier"],"owners": number,"quest_id": number
             }[]
                            },
+"count_game_link":
+{ Args: { "booked"?: boolean,"code": string }; Returns: undefined
+                           },
+"count_use":
+{ Args: { "club_slug"?: string,"use_kind": string }; Returns: undefined
+                           },
 "create_base_quests":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "create_club_invite":
 { Args: { "invite_email": string,"invite_name"?: string,"invite_offer"?: string,"target_club": number }; Returns: string
                            },
+"create_crew":
+{ Args: { "crew_name": string }; Returns: string
+                           },
 "create_starter_quests":
 { Args: { "min_partners"?: number }; Returns: Json
+                           },
+"crew_club_picks":
+{ Args: { "lat": number,"lng": number,"max_rows"?: number,"only_bagged"?: boolean,"radius_m"?: number }; Returns: Json
+                           },
+"crew_join_block":
+{ Args: { "player": string,"target_crew": number }; Returns: string
+                           },
+"crew_left_lately":
+{ Args: { "player": string,"target_crew": number }; Returns: boolean
+                           },
+"crew_of":
+{ Args: { "player": string }; Returns: number
+                           },
+"crew_quest_matches":
+{ Args: { "q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_crew": number }; Returns: {
+              "bucket": string,"club_id": number,"scan_day": string,"scan_id": number,"scanned_at": string,"user_id": string
+            }[]
+                           },
+"crew_quest_progress_for":
+{ Args: { "q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_crew": number }; Returns: number
+                           },
+"crew_rule_ok":
+{ Args: { "r": Json }; Returns: boolean
+                           },
+"crew_scan_result":
+{ Args: { "player": string,"target_club": number }; Returns: Json
+                           },
+"crew_streak":
+{ Args: { "target_crew": number }; Returns: number
                            },
 "crown_holders":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2262,10 +2600,34 @@ isOneToOne: false
 "friend_ids":
 { Args: { "target_user": string }; Returns: (string)[]
                            },
+"friend_picks":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "friends_bagged":
 { Args: Record<PropertyKey, never>; Returns: {
               "club_id": number,"friends": number
             }[]
+                           },
+"game_detail":
+{ Args: { "game": string }; Returns: Json
+                           },
+"game_jobs":
+{ Args: { "at"?: string }; Returns: number
+                           },
+"game_link":
+{ Args: { "code": string }; Returns: Json
+                           },
+"game_problem":
+{ Args: { "game_note": string,"link": string,"player_spots": number,"starts": string }; Returns: string
+                           },
+"game_taken":
+{ Args: { "target_game": string }; Returns: number
+                           },
+"game_view":
+{ Args: { "target_game": string,"viewer": string }; Returns: Json
+                           },
+"game_when":
+{ Args: { "at": string }; Returns: string
                            },
 "give_level_reward":
 { Args: { "reached": number,"target_user": string }; Returns: string
@@ -2282,11 +2644,17 @@ isOneToOne: false
 "grant_reward":
 { Args: { "target_reward": number,"target_user": string }; Returns: Json
                            },
+"guest_interested":
+{ Args: { "code": string,"device": string,"guest_name": string,"has_booked"?: boolean }; Returns: string
+                           },
 "handle_club_report":
 { Args: { "message"?: string,"new_status": string,"report": number }; Returns: undefined
                            },
 "has_staff_role":
 { Args: { "wanted"?: (Database["public"]['Enums']["staff_role"])[] }; Returns: boolean
+                           },
+"home_feed":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "i_hold_item":
 { Args: { "target_item": number }; Returns: boolean
@@ -2296,6 +2664,12 @@ isOneToOne: false
                            },
 "invite_preview":
 { Args: { "token": string }; Returns: Json
+                           },
+"invite_to_crew":
+{ Args: { "target_handle": string }; Returns: string
+                           },
+"invite_to_game":
+{ Args: { "game": string,"handles": (string)[],"whole_crew"?: boolean }; Returns: number
                            },
 "invite_token_hash":
 { Args: { "token": string }; Returns: string
@@ -2321,6 +2695,9 @@ isOneToOne: false
 "leaderboard":
 { Args: { "area"?: number,"max_rows"?: number,"metric"?: string,"period"?: string,"scope"?: string }; Returns: Json
                            },
+"leave_crew":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "level_road":
 { Args: { "max_level"?: number }; Returns: Json
                            },
@@ -2331,6 +2708,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "club_id": number,"ends_at": string,"multiplier": number,"slug": string,"starts_at": string
             }[]
+                           },
+"make_captain":
+{ Args: { "target_handle": string }; Returns: string
                            },
 "mark_crown_prize_given":
 { Args: { "given"?: boolean,"winner": number }; Returns: undefined
@@ -2350,6 +2730,9 @@ isOneToOne: false
 "moderate":
 { Args: { "decision": string,"hold_account"?: boolean,"profile"?: string,"reason"?: string,"review"?: number,"target": Database["public"]['Enums']["report_target"] }; Returns: undefined
                            },
+"moderate_crew_name":
+{ Args: { "crew": number,"remove": boolean }; Returns: undefined
+                           },
 "most_wanted_clubs":
 { Args: { "max_rows"?: number }; Returns: {
               "club_id": number,"last_want": string,"name": string,"slug": string,"status": Database["public"]['Enums']["club_status"],"town": string,"wants": number
@@ -2357,6 +2740,18 @@ isOneToOne: false
                            },
 "move_club_media":
 { Args: { "media_id": number,"step": number }; Returns: undefined
+                           },
+"my_calendar":
+{ Args: { "from_day": string,"to_day": string }; Returns: Json
+                           },
+"my_crew":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_crew_id":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"my_crew_quests":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_crown_coins":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2386,14 +2781,29 @@ isOneToOne: false
 "my_showcase":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"name_problem":
+{ Args: { "max_length"?: number,"name": string }; Returns: string
+                           },
 "nation_from_location":
 { Args: { "g": unknown }; Returns: string
                            },
 "nation_from_postcode":
 { Args: { "pc": string }; Returns: string
                            },
+"new_game_link":
+{ Args: { "game": string }; Returns: string
+                           },
+"note_suggested_club":
+{ Args: { "came_from": string,"club_slug": string }; Returns: undefined
+                           },
 "notification_inbox":
 { Args: { "max_rows"?: number }; Returns: Json
+                           },
+"on_game_list":
+{ Args: { "target_game": string }; Returns: boolean
+                           },
+"open_game_link":
+{ Args: { "code": string }; Returns: Json
                            },
 "ordinal":
 { Args: { "n": number }; Returns: string
@@ -2408,6 +2818,9 @@ isOneToOne: false
                            },
 "place_slug":
 { Args: { "name": string }; Returns: string
+                           },
+"plan_game":
+{ Args: { "club_slug": string,"friends_can_see"?: boolean,"game_note"?: string,"invite"?: (string)[],"link"?: string,"player_spots"?: number,"starts": string,"whole_crew"?: boolean }; Returns: Json
                            },
 "player_figures":
 { Args: { "handles": (string)[] }; Returns: {
@@ -2424,6 +2837,9 @@ isOneToOne: false
                            },
 "player_profile":
 { Args: { "profile_handle": string }; Returns: Json
+                           },
+"players_kept":
+{ Args: { "from_day": number,"to_day": number }; Returns: Json
                            },
 "pro_xp":
 { Args: { "base": number,"player": string }; Returns: number
@@ -2448,6 +2864,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"quest_forecast":
+{ Args: { "club_slug": string,"play_at"?: string }; Returns: Json
+                           },
+"quest_forecasts":
+{ Args: { "club_slugs": (string)[] }; Returns: Json
+                           },
 "quest_goal_for":
 { Args: { "ctx": Database["public"]['CompositeTypes']["quest_context"],"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: number
                            },
@@ -2458,6 +2880,9 @@ isOneToOne: false
 { Args: { "ctx": Database["public"]['CompositeTypes']["quest_context"],"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: {
               "bucket": string,"club_id": number,"scan_day": string,"scan_id": number,"scanned_at": string
             }[]
+                           },
+"quest_needs_friends":
+{ Args: { "rule": Json }; Returns: boolean
                            },
 "quest_payouts":
 { Args: { "target_user": string }; Returns: {
@@ -2472,6 +2897,9 @@ isOneToOne: false
                            },
 "quest_rule_ok":
 { Args: { "r": Json }; Returns: boolean
+                           },
+"quest_scan_counts":
+{ Args: { "ctx": Database["public"]['CompositeTypes']["quest_context"],"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"s": Omit<Database["public"]['Tables']["scans"]['Row'], Database["public"]['Tables']["scans"]['ComputedFields']> }; Returns: boolean
                            },
 "quest_scan_ok":
 { Args: { "at": string,"first_at": string,"local_at": string,"partner_since": string,"r": Json }; Returns: boolean
@@ -2494,8 +2922,14 @@ isOneToOne: false
 "record_scan_core":
 { Args: { "accuracy_m"?: number,"club_slug": string,"lat"?: number,"lng"?: number,"scan_code": string }; Returns: Json
                            },
+"record_scan_rewards":
+{ Args: { "accuracy_m"?: number,"club_slug": string,"lat"?: number,"lng"?: number,"scan_code": string }; Returns: Json
+                           },
+"refresh_crew_quests":
+{ Args: { "new_scan"?: Omit<Database["public"]['Tables']["scans"]['Row'], Database["public"]['Tables']["scans"]['ComputedFields']>,"scanner"?: string,"target_crew": number }; Returns: undefined
+                           },
 "refresh_quest_progress":
-{ Args: { "target_user": string }; Returns: undefined
+{ Args: { "friends_only"?: boolean,"target_user": string }; Returns: undefined
                            },
 "refresh_review_stats":
 { Args: { "target_club": number }; Returns: undefined
@@ -2512,6 +2946,15 @@ isOneToOne: false
 "remove_friend":
 { Args: { "other": string }; Returns: undefined
                            },
+"remove_from_crew":
+{ Args: { "target_handle": string }; Returns: string
+                           },
+"remove_game_guest":
+{ Args: { "guest": number }; Returns: boolean
+                           },
+"rename_crew":
+{ Args: { "crew_name": string }; Returns: string
+                           },
 "reply_to_review":
 { Args: { "body": string,"review": number }; Returns: Json
                            },
@@ -2520,6 +2963,12 @@ isOneToOne: false
                            },
 "report_content":
 { Args: { "note"?: string,"profile_handle"?: string,"reason": string,"review"?: number,"target": Database["public"]['Enums']["report_target"] }; Returns: string
+                           },
+"report_crew_name":
+{ Args: { "crew": number }; Returns: string
+                           },
+"respond_crew_invite":
+{ Args: { "accept": boolean,"crew": number,"switch"?: boolean }; Returns: string
                            },
 "respond_friend_request":
 { Args: { "accept": boolean,"other": string }; Returns: string
@@ -2567,8 +3016,17 @@ isOneToOne: false
 "set_crown_prize":
 { Args: { "club_slug": string,"offer": boolean,"prize_details"?: string,"prize_kind"?: string,"prize_title"?: string }; Returns: Json
                            },
+"set_game_guest":
+{ Args: { "gets_spot": boolean,"guest": number }; Returns: string
+                           },
+"set_game_player":
+{ Args: { "game": string,"has_spot": boolean,"player_handle": string }; Returns: string
+                           },
 "set_look_pictures":
 { Args: { "full_path": string,"head": string }; Returns: undefined
+                           },
+"set_note_pref":
+{ Args: { "topic": string,"wanted": boolean }; Returns: undefined
                            },
 "set_partner":
 { Args: { "active": boolean,"target_club": number }; Returns: undefined
@@ -2578,6 +3036,9 @@ isOneToOne: false
                            },
 "set_showcase":
 { Args: { "badge_ids": (number)[] }; Returns: number
+                           },
+"set_usage_choice":
+{ Args: { "wanted": boolean }; Returns: undefined
                            },
 "setting_bool":
 { Args: { "fallback": boolean,"k": string }; Returns: boolean
@@ -2651,6 +3112,9 @@ isOneToOne: false
 "text_needs_review":
 { Args: { "t": string }; Returns: string
                            },
+"tidy_crew":
+{ Args: { "target_crew": number }; Returns: undefined
+                           },
 "uk_month":
 { Args: { "at"?: string }; Returns: string
                            },
@@ -2665,6 +3129,9 @@ isOneToOne: false
                            },
 "unseen_crown_win":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"usage_jobs":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "username_free":
 { Args: { "name": string }; Returns: boolean

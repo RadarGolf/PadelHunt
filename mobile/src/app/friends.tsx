@@ -29,9 +29,9 @@ import { Lift, Segments } from "@/ui/Lift";
 import { Ember, Glass } from "@/ui/light";
 import { colors, fonts, radius } from "@/theme";
 
-type Tab = "feed" | "boards" | "crew";
+type Tab = "feed" | "boards" | "friends";
 
-/** Opened from the crew row on Me and the leaderboard strip on Quests, each on its own part (Sam, 23 Dec). */
+/** Opened from the friends row on Me and the leaderboard strip on Quests, each on its own part (Sam, 23 Dec). */
 export default function FriendsScreen() {
   const { tab: from } = useLocalSearchParams<{ tab?: string }>();
   const insets = useSafeAreaInsets();
@@ -40,7 +40,7 @@ export default function FriendsScreen() {
   const [handle, setHandle] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<Tab>(from === "crew" || from === "feed" ? from : "boards");
+  const [tab, setTab] = useState<Tab>(from === "friends" || from === "feed" ? from : "boards");
   const heads = useHeads((friends.data ?? []).map((f) => f.handle));
 
   const all = friends.data ?? [];
@@ -58,7 +58,7 @@ export default function FriendsScreen() {
         <Panel style={{ gap: 12, alignItems: "center", paddingVertical: 28 }}>
           <QuestCoin slug="ooo-friends" size={88} />
           <Txt v="h2" style={{ textAlign: "center" }}>
-            Hunt with your padel crew
+            Hunt with your friends
           </Txt>
           <Txt v="small" style={{ textAlign: "center" }}>
             Add friends to see who&apos;s bagged what and race them to new clubs.
@@ -118,19 +118,19 @@ export default function FriendsScreen() {
         <Chip label="Leaderboard" active={tab === "boards"} onPress={() => setTab("boards")} />
         <Chip label="Latest" active={tab === "feed"} onPress={() => setTab("feed")} />
         <Chip
-          label={incoming.length ? `Crew, ${incoming.length} new` : "Crew"}
-          active={tab === "crew"}
-          onPress={() => setTab("crew")}
+          label={incoming.length ? `Friends, ${incoming.length} new` : "Friends"}
+          active={tab === "friends"}
+          onPress={() => setTab("friends")}
         />
       </View>
 
       {tab === "feed" ? <FeedTab hasFriends={mates.length > 0} onInvite={invite} /> : null}
       {tab === "boards" ? <BoardsTab /> : null}
 
-      {tab === "crew" ? (
+      {tab === "friends" ? (
         <>
           <Txt v="display" accessibilityRole="header">
-            {mates.length ? `Your crew of ${mates.length + 1}` : "Your crew"}
+            {mates.length ? `${mates.length} ${mates.length === 1 ? "friend" : "friends"}` : "Your friends"}
           </Txt>
           <Panel style={{ gap: 10 }}>
             <Kicker>Add a friend</Kicker>
@@ -201,7 +201,7 @@ export default function FriendsScreen() {
                       <Txt v="h2" style={{ fontSize: 16 }}>
                         {f.displayName || `@${f.handle}`}
                       </Txt>
-                      <Txt v="small">{[f.displayName ? `@${f.handle}` : null, f.homeClub].filter(Boolean).join(", ") || "In your crew"}</Txt>
+                      <Txt v="small">{[f.displayName ? `@${f.handle}` : null, f.homeClub].filter(Boolean).join(", ") || "Friend"}</Txt>
                     </View>
                     <Txt style={{ color: colors.grey, fontSize: 20 }}>›</Txt>
                   </Panel>
@@ -234,7 +234,7 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
   return (
     <View style={{ gap: 12 }}>
       <Txt v="display" accessibilityRole="header" style={{ marginBottom: 4 }}>
-        {scope === "friends" ? "Latest from your crew" : feed.data?.area ? `Latest around ${feed.data.area}` : "Latest around your town"}
+        {scope === "friends" ? "Latest from your friends" : feed.data?.area ? `Latest around ${feed.data.area}` : "Latest around your town"}
       </Txt>
       {race.data && !race.data.needs_home && me ? (
         <Panel glow style={{ gap: 4 }}>
@@ -262,7 +262,7 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
           title={scope === "friends" ? "Quiet week" : "Be the first"}
           body={
             scope === "friends"
-              ? "Nobody in your crew has bagged a club lately."
+              ? "None of your friends has bagged a club lately."
               : "Nobody in your town has bagged a club yet. Your first one puts you top of the board."
           }
         />
@@ -275,7 +275,7 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
           <Txt v="small">
             Invite the people you play with. Race them up the board and see every club they bag.
           </Txt>
-          <Button kind="secondary" label="Invite your crew" onPress={onInvite} />
+          <Button kind="secondary" label="Invite your friends" onPress={onInvite} />
         </Panel>
       ) : null}
     </View>
@@ -284,7 +284,7 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
 
 const SCOPES = [
   ["town", "My town"],
-  ["friends", "My crew"],
+  ["friends", "My friends"],
   ["uk", "The UK"],
 ] as const satisfies readonly (readonly [BoardScope, string])[];
 const METRICS = [
@@ -305,7 +305,7 @@ function BoardsTab() {
   const [period, setPeriod] = useState<BoardPeriod>("month");
   const [lift, setLift] = useState(false);
   const board = useLoad(() => getLeaderboard(scope, metric, metric === "crowns" ? "all" : period), [scope, metric, period]);
-  const where = scope === "uk" ? "the UK" : scope === "friends" ? "my crew" : (board.data?.area ?? "my town");
+  const where = scope === "uk" ? "the UK" : scope === "friends" ? "my friends" : (board.data?.area ?? "my town");
   const when = metric === "crowns" ? "right now" : period === "month" ? "this month" : "of all time";
   return (
     <View style={{ gap: 12 }}>

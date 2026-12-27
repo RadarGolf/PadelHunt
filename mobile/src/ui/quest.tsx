@@ -45,11 +45,12 @@ export const noWidow = (t: string) => {
 
 export const prizeOf = (q: Quest) => q.reward ?? (q.xp ? `${q.xp} XP` : q.coins ? `${q.coins} coins` : null);
 
-export function daysLeft(q: Quest) {
-  if (!q.endsAt || q.completedAt) return null;
-  const days = Math.ceil((new Date(q.endsAt).getTime() - Date.now()) / 86400000);
+export function daysLeftOf(endsAt: string | null) {
+  if (!endsAt) return null;
+  const days = Math.ceil((new Date(endsAt).getTime() - Date.now()) / 86400000);
   return days < 0 ? null : days <= 1 ? "Last day" : `${days} days left`;
 }
+export const daysLeft = (q: Quest) => (q.completedAt ? null : daysLeftOf(q.endsAt));
 
 /** Light rising from below the bottom edge. `fill` 0 to 1 is how far it has climbed. */
 export function Rising({ fill, tint, stretch = 1 }: { fill: number; tint: Tint; stretch?: number }) {

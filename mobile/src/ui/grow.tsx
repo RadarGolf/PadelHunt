@@ -175,7 +175,7 @@ const setOff = () => {
 
 const goBack = () => {
   if (router.canGoBack()) router.back();
-  else router.replace("/map");
+  else router.replace("/home");
   // The list comes back under the dark, then the dark lifts.
   requestAnimationFrame(() => veil.set(withTiming(0, { duration: 240 })));
 };
@@ -230,7 +230,7 @@ export function growClose(slug: string, from = { x: 0, y: 0 }) {
   if (showing) return;
   if (flight?.slug !== slug) {
     if (router.canGoBack()) router.back();
-    else router.replace("/map");
+    else router.replace("/home");
     return;
   }
   showing = true;

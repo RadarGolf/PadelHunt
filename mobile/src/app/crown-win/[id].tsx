@@ -28,7 +28,7 @@ export default function CrownWinScreen() {
   useEffect(() => {
     if (w) tap("success");
   }, [w]);
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/map"));
+  const close = () => (router.canGoBack() ? router.back() : router.replace("/home"));
 
   return (
     <View style={{ flex: 1, backgroundColor: "#120A02" }}>

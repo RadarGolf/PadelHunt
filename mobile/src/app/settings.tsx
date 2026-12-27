@@ -5,9 +5,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { defaultLook, getWardrobe } from "@/lib/character";
 import { env } from "@/lib/env";
-import { getCrownPushes, getPro, getProfile, setCrownPushes, useLoad, type ProState } from "@/lib/data";
-import { setPrefs } from "@/lib/prefs";
+import { getAlertPrefs, getPro, getProfile, getUsageChoice, setAlertPref, setUsageChoice, useLoad, type AlertPrefs, type ProState } from "@/lib/data";
+import { setPrefs, usePrefs } from "@/lib/prefs";
 import { disablePush, enablePush, pushStatus } from "@/lib/push";
+import { canWatch, setWatching } from "@/lib/watch";
 import { supabase } from "@/lib/supabase";
 import { CharacterHead } from "@/ui/Character";
 import { BackButton, ChevronRight } from "@/ui/club";
@@ -63,14 +64,26 @@ export default function Settings() {
     setPush((await enablePush(true)) ? "granted" : await pushStatus());
   };
 
-  // Club Crown race alerts (top 10 only, more often in the last week). On by default.
-  const [crownPush, setCrownPush] = useState(true);
+  // Which alerts they want. All on by default.
+  const [alerts, setAlerts] = useState<AlertPrefs>({ crown: true, crew: true, games: true });
   useEffect(() => {
-    if (uid) getCrownPushes().then(setCrownPush).catch(() => {});
+    if (uid) getAlertPrefs().then(setAlerts).catch(() => {});
   }, [uid]);
-  const toggleCrown = async (on: boolean) => {
-    setCrownPush(on);
-    await setCrownPushes(on).catch(() => setCrownPush(!on));
+  const toggleAlert = (topic: keyof AlertPrefs) => async (on: boolean) => {
+    setAlerts((a) => ({ ...a, [topic]: on }));
+    await setAlertPref(topic, on).catch(() => setAlerts((a) => ({ ...a, [topic]: !on })));
+  };
+
+  // What the app may count. Following a suggestion to a visit is off until they say yes.
+  const [prefs, savePrefs] = usePrefs();
+  const [follow, setFollow] = useState(false);
+  useEffect(() => {
+    if (uid) getUsageChoice().then((v) => setFollow(!!v)).catch(() => {});
+  }, [uid]);
+  const toggleFollow = async (on: boolean) => {
+    setFollow(on);
+    savePrefs({ followAsked: true });
+    await setUsageChoice(on).catch(() => setFollow(!on));
   };
 
   const signOut = async () => {
@@ -130,6 +143,7 @@ export default function Settings() {
             <Group>
               <Row label="Username" value={p?.handle ? `@${p.handle}` : "Pick one"} onPress={() => router.push("/home-town")} />
               <Row label="Home town" value={p?.homeArea?.name ?? "Pick one"} onPress={() => router.push("/home-town")} />
+              <Row label="Home club" value={p?.homeClub?.name ?? "Pick one"} onPress={() => router.push("/home-club")} />
               <Row label="Hunter Pro" value={pro.data || !pro.loading ? proLine(pro.data) : ""} onPress={() => router.push("/pro")} />
             </Group>
             <Group>
@@ -137,7 +151,18 @@ export default function Settings() {
               {push !== "unavailable" ? (
                 <ToggleRow title="Notifications" sub={push === "denied" ? "Off in your phone's settings. Tap to open them" : "New clubs and prizes held for you"} value={push === "granted"} onChange={togglePush} />
               ) : null}
-              {push === "granted" ? <ToggleRow title="Club Crown alerts" sub="When you're in a club's top ten" value={crownPush} onChange={toggleCrown} /> : null}
+              {push === "granted" ? (
+                <>
+                  <ToggleRow title="Game alerts" sub="Invites, answers and reminders" value={alerts.games} onChange={toggleAlert("games")} />
+                  <ToggleRow title="Crew alerts" sub="Invites and finished Crew Quests" value={alerts.crew} onChange={toggleAlert("crew")} />
+                  <ToggleRow title="Club Crown alerts" sub="When you're in a club's top ten" value={alerts.crown} onChange={toggleAlert("crown")} />
+                </>
+              ) : null}
+            </Group>
+            <Group>
+              <ToggleRow title="Count my taps" sub="Daily totals, never your name" value={prefs?.count ?? true} onChange={(v) => savePrefs({ count: v })} />
+              <ToggleRow title="Learn from my visits" sub="When you play at a club we suggested" value={follow} onChange={toggleFollow} />
+              {canWatch ? <ToggleRow title="Crash reports" sub="Tells us what broke, never who you are" value={!!prefs?.crashes} onChange={(v) => setWatching(v)} /> : null}
             </Group>
           </>
         ) : null}

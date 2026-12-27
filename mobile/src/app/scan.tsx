@@ -5,9 +5,10 @@ import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from "react
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { parseStandQr } from "@/lib/qr";
-import { describeScan, type ScanMessage } from "@/lib/scan-result";
+import { describeScan, scanTrouble, type ScanMessage } from "@/lib/scan-result";
 import { collect } from "@/lib/scanflow";
 import { askLocation, useAtClub } from "@/lib/where";
+import { count } from "@/lib/usage";
 import { colors } from "@/theme";
 import { Close } from "@/ui/icons";
 import { Txt, tap } from "@/ui/kit";
@@ -32,9 +33,14 @@ export default function ScanScreen() {
 
   useEffect(() => {
     askLocation();
+    count("scan_open");
   }, []);
+  const noCamera = !!perm && !perm.granted && !perm.canAskAgain;
+  useEffect(() => {
+    if (noCamera) count("scan_camera_off");
+  }, [noCamera]);
 
-  const close = useCallback(() => (router.canGoBack() ? router.back() : router.replace("/map")), []);
+  const close = useCallback(() => (router.canGoBack() ? router.back() : router.replace("/home")), []);
 
   // The corners close in on the stand and it lights up behind them.
   const corners = useAnimatedStyle(() => ({ transform: [{ scale: 1 - snap.value * 0.14 }] }));
@@ -59,6 +65,7 @@ export default function ScanScreen() {
     const stand = parseStandQr(data);
     if (!stand) {
       tap("light");
+      count("scan_wrong_code");
       explain(WRONG);
       return;
     }
@@ -67,8 +74,13 @@ export default function ScanScreen() {
     snap.set(withTiming(1, { duration: 320, easing: EASE }));
     try {
       const result = await collect(stand.slug, stand.code, true);
-      if (result) explain(describeScan(result));
+      if (result) {
+        const why = scanTrouble(result);
+        if (why) count(why);
+        explain(describeScan(result));
+      }
     } catch {
+      count("scan_failed");
       explain({ tone: "error", title: "That didn't go through", body: "Check your signal, then scan the stand again." });
     }
   };

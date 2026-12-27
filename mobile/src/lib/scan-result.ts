@@ -25,6 +25,13 @@ export type ScanPrize = {
   value_pence?: number | null;
 };
 
+/** What the scan did for the player's crew: who else is here today, and the Crew Quests it moved. */
+export type ScanCrew = {
+  name: string;
+  together: { handle: string; name: string | null; full_path: string | null }[];
+  quests: { slug: string; title: string; progress: number; goal: number | null; coin_style: "metal" | "glass" | "trophy"; completed: boolean }[];
+};
+
 export type ScanResult =
   | {
       result: "collected" | "visited";
@@ -40,6 +47,7 @@ export type ScanResult =
       coins?: number;
       pro?: boolean;
       prizes?: ScanPrize[];
+      crew?: ScanCrew | null;
     }
   | { result: "already_today"; club: string }
   | {
@@ -64,10 +72,13 @@ export type ScanMessage = {
   xp?: number;
   levelUp?: { level: number; coins: number };
   prizes?: ScanPrize[];
+  crew?: ScanCrew;
 };
 
-function progressBits(r: { xp?: number; level_up?: number | null; coins?: number; steps?: QuestStep[]; prizes?: ScanPrize[] }) {
+function progressBits(r: { crew?: ScanCrew | null; xp?: number; level_up?: number | null; coins?: number; steps?: QuestStep[]; prizes?: ScanPrize[] }) {
   return {
+    // Only worth a page when someone is here with you or a Crew Quest moved.
+    crew: r.crew && (r.crew.together.length || r.crew.quests.length) ? r.crew : undefined,
     prizes: r.prizes?.length ? r.prizes : undefined,
     steps: r.steps?.length ? r.steps : undefined,
     xp: r.xp && r.xp > 0 ? r.xp : undefined,
@@ -140,6 +151,22 @@ export function describeScan(r: ScanResult): ScanMessage {
   }
 }
 
+/** Which count a scan that didn't work adds to. Null when nothing went wrong. */
+export function scanTrouble(r: ScanResult): "scan_no_location" | "scan_inaccurate" | "scan_too_far" | "scan_wrong_code" | "scan_failed" | null {
+  switch (r.result) {
+    case "needs_staff":
+      return r.reason === "no_location" ? "scan_no_location" : r.reason === "inaccurate" ? "scan_inaccurate" : "scan_too_far";
+    case "invalid_code":
+    case "not_partner":
+      return "scan_wrong_code";
+    case "rate_limited":
+    case "error":
+      return "scan_failed";
+    default:
+      return null;
+  }
+}
+
 const TIER_RANK = { gold: 3, silver: 2, bronze: 1 } as const;
 
 /** One tap-to-continue moment of the scan reveal. */
@@ -149,12 +176,13 @@ export type RevealBeat =
   | { kind: "step"; step: QuestStep }
   | { kind: "xp"; xp: number; level: number | null; coins: number }
   | { kind: "prize"; prize: ScanPrize }
+  | { kind: "crew"; crew: ScanCrew }
   | { kind: "summary" };
 
 /**
  * The reveal's beats, in order, only the ones this scan earned:
  * the club coin, one beat per finished quest (best badge first) and quest step,
- * XP with any level up and its coins, each prize, then the summary.
+ * XP with any level up and its coins, each prize, what it did for the crew, then the summary.
  * Going back to a club shows its XP with the visit, and needs no summary when nothing else was won.
  */
 export function revealBeats(msg: ScanMessage): RevealBeat[] {
@@ -166,6 +194,7 @@ export function revealBeats(msg: ScanMessage): RevealBeat[] {
   const back = msg.tone === "info";
   if (msg.levelUp || (msg.xp && !back)) beats.push({ kind: "xp", xp: msg.xp ?? 0, level: msg.levelUp?.level ?? null, coins: msg.levelUp?.coins ?? 0 });
   for (const p of msg.prizes ?? []) beats.push({ kind: "prize", prize: p });
+  if (msg.crew) beats.push({ kind: "crew", crew: msg.crew });
   if (back && beats.length === 1) return beats;
   beats.push({ kind: "summary" });
   return beats;

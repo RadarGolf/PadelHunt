@@ -51,6 +51,25 @@ describe("parseQuestForm", () => {
     expect(featured.data.quest).toMatchObject({ featured_by: "Volley", featured_colour: "#167B77" });
     expect(parseQuestForm(form({ ...base, featured_by: "Volley", featured_colour: "teal" })).success).toBe(false);
   });
+  it("builds Crew Quests on glass, without steps", () => {
+    const base = { title: "All In", audience: "crew", count: "together", cadence: "permanent", target: "4" };
+    const r = parseQuestForm(form({ ...base, tiered: "on", tier_bronze: "2", tier_silver: "3" }));
+    if (!r.success) throw new Error(r.error);
+    expect(r.data.quest).toMatchObject({ audience: "crew", coin_style: "glass", tier_targets: null, target: 4 });
+    const trophy = parseQuestForm(form({ ...base, coin_style: "trophy" }));
+    if (!trophy.success) throw new Error(trophy.error);
+    expect(trophy.data.quest.coin_style).toBe("trophy");
+    expect(parseQuestForm(form({ ...base, target: "1" })).success).toBe(false);
+  });
+  it("keeps player rules out of Crew Quests and crew rules out of player quests", () => {
+    const base = { title: "All In", cadence: "permanent", target: "4" };
+    expect(parseQuestForm(form({ ...base, audience: "crew", count: "swaps" })).success).toBe(false);
+    expect(parseQuestForm(form({ ...base, audience: "crew", count: "clubs", home: "club" })).success).toBe(false);
+    expect(parseQuestForm(form({ ...base, count: "together" })).success).toBe(false);
+    const plain = parseQuestForm(form({ ...base, count: "clubs" }));
+    if (!plain.success) throw new Error(plain.error);
+    expect(plain.data.quest).toMatchObject({ audience: "player", coin_style: "metal" });
+  });
   it("reports rule mistakes", () => {
     const r = parseQuestForm(form({ title: "Night Owl", cadence: "permanent", target: "2", from_time: "20:00" }));
     expect(r.success).toBe(false);

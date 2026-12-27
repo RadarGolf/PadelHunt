@@ -13,10 +13,10 @@ export default function StandLink() {
     if (done.current) return;
     done.current = true;
     if (!/^[a-z0-9-]{1,120}$/.test(slug ?? "") || !/^[A-Za-z0-9_-]{12,64}$/.test(code ?? "")) {
-      router.replace("/map");
+      router.replace("/home");
       return;
     }
-    collect(slug, code).catch(() => router.replace("/map"));
+    collect(slug, code).catch(() => router.replace("/home"));
   }, [slug, code]);
   return (
     <View style={{ flex: 1, backgroundColor: colors.black, alignItems: "center", justifyContent: "center", gap: 12 }}>

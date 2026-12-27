@@ -20,7 +20,7 @@ import { noWidow } from "@/ui/quest";
 import { Turn } from "@/ui/turn";
 import { colors, fonts } from "@/theme";
 
-const leave = () => (router.canGoBack() ? router.back() : router.replace("/map"));
+const leave = () => (router.canGoBack() ? router.back() : router.replace("/home"));
 
 /** One quest coin, up close. It grows out of the coin you tapped, and turns in your fingers. Uses the 768 px render. */
 export default function CoinViewer() {

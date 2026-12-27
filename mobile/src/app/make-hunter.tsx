@@ -8,6 +8,7 @@ import { getProfile, useLoad } from "@/lib/data";
 import { setPrefs } from "@/lib/prefs";
 import { clearPendingScan, collect, pendingScan } from "@/lib/scanflow";
 import { supabase } from "@/lib/supabase";
+import { count } from "@/lib/usage";
 import { cleanName, validName } from "@/lib/username";
 import { CHAR_RATIO, Character, CharacterHead } from "@/ui/Character";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
@@ -33,6 +34,10 @@ export default function MakeHunter() {
   useEffect(() => {
     if (!uid) router.replace("/welcome");
   }, [uid]);
+  // Coming here from Me to change a username isn't signing up.
+  useEffect(() => {
+    if (!named) count("join_hunter");
+  }, [named]);
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
       {data.data && uid ? (
@@ -173,7 +178,7 @@ function PickName({ w, look, uid }: { w: Wardrobe; look: Look; uid: string }) {
       try {
         await collect(scan.slug, scan.code);
       } catch {
-        router.replace("/map");
+        router.replace("/home");
       }
       return;
     }

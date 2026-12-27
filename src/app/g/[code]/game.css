@@ -1,0 +1,218 @@
+/* A shared game, opened on the web: the phone app's look, one column at phone width. */
+.game-shell {
+  --sand: #d9c3ab;
+  --soft: #e9ddd1;
+  flex: 1;
+  background: #050404;
+  color: #f9f9f9;
+  font-family: var(--font-game), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+body:has(.game-shell) {
+  background: #050404;
+  padding-bottom: 0;
+}
+.game-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 16px max(24px, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+.game-page > * {
+  position: relative;
+}
+.game-shell h1,
+.game-shell h2 {
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.game-shell h1 {
+  font-size: clamp(28px, 9vw, 36px);
+  line-height: 1.1;
+}
+.game-shell h1:focus {
+  outline: none;
+}
+.game-shell h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.game-mark {
+  padding-top: 56px;
+  text-align: center;
+  font-family: var(--font-wordmark), sans-serif;
+  font-size: 17px;
+}
+.game-photo {
+  position: absolute !important;
+  inset: 0 0 auto;
+  height: 400px;
+  background-size: cover;
+  background-position: center;
+}
+.game-title {
+  margin-top: 176px;
+}
+.game-where {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.game-soft {
+  color: var(--soft);
+  text-wrap: pretty;
+}
+.game-small {
+  color: var(--sand);
+  font-size: 14.5px;
+  text-align: center;
+  text-wrap: balance;
+}
+.game-small a {
+  color: #f9f9f9;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.game-book {
+  margin-top: 20px;
+}
+.game-book .game-small {
+  margin-top: 8px;
+}
+.game-main,
+.game-dark {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 28px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.game-main {
+  min-height: 56px;
+  background: #f9f9f9;
+  color: #050404;
+  font-size: 17px;
+}
+.game-dark {
+  min-height: 52px;
+  background: #2b2220;
+  color: #f9f9f9;
+}
+.game-main:active,
+.game-dark:active {
+  transform: scale(0.98);
+}
+.game-main:disabled,
+.game-dark:disabled {
+  opacity: 0.55;
+}
+.game-main:focus-visible,
+.game-dark:focus-visible,
+.game-small a:focus-visible {
+  outline: 2px solid #f9f9f9;
+  outline-offset: 3px;
+}
+.game-card {
+  margin-top: 24px;
+  padding: 18px;
+  border-radius: 28px;
+  background: #1a1210;
+}
+.game-card input {
+  width: 100%;
+  height: 56px;
+  margin-top: 14px;
+  padding: 0 18px;
+  border: 2px solid #5a4a42;
+  border-radius: 20px;
+  background: #0c0807;
+  color: #f9f9f9;
+  font-size: 17px;
+}
+.game-card input::placeholder {
+  color: var(--sand);
+  opacity: 1;
+}
+.game-card input:focus {
+  outline: none;
+  border-color: #f9f9f9;
+}
+.game-problem {
+  color: #ffb48c;
+  font-size: 15px;
+}
+.game-problem:not(:empty) {
+  margin-top: 10px;
+}
+.game-pair {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.game-privacy {
+  margin: 28px 20px;
+}
+.game-dark + .game-small {
+  min-height: 22px;
+  margin-top: 12px;
+}
+.game-centre {
+  text-align: center;
+}
+.game-glow {
+  position: absolute !important;
+  inset: 40px -60px auto;
+  height: 430px;
+  background: radial-gradient(closest-side, #f16001, #a81a02 45%, transparent);
+}
+.game-coin {
+  width: 200px;
+  height: 200px;
+  margin: 68px auto 46px;
+}
+.game-list-title + .game-soft {
+  margin-top: 12px;
+}
+.game-get {
+  margin: 68px 0 12px;
+  padding: 20px;
+}
+.game-get .game-soft {
+  max-width: 270px;
+  margin: 7px auto 16px;
+}
+.game-message {
+  text-align: center;
+}
+.game-message h1 {
+  margin: 200px 0 12px;
+}
+.game-message p:last-child {
+  max-width: 320px;
+  margin: 0 auto;
+  color: var(--soft);
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-main,
+  .game-dark {
+    transition: none;
+  }
+}
+@media (min-width: 481px) {
+  .game-photo {
+    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  }
+}

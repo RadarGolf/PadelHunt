@@ -1,18 +1,20 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
 import { getLeaderboard, getPro, getQuests, questShare, useLoad, type Quest } from "@/lib/data";
+import { getCrew, getCrewQuests } from "@/lib/plan";
 import { colors, TAB_SPACE } from "@/theme";
 import { BoardStrip } from "@/ui/boards";
+import { CrewQuests } from "@/ui/crew-quests";
 import { Button, Chip, Empty, ErrorNote, Loading, Panel, Txt, tap } from "@/ui/kit";
 import { Ember } from "@/ui/light";
 import { cascade, rise } from "@/ui/motion";
 import { FeaturedCard, FinishedCard, goalOf, LitCard, QuestCard } from "@/ui/quest";
 
-type Tab = "you" | "monthly" | "done";
+type Tab = "you" | "crew" | "monthly" | "done";
 
 export default function QuestsScreen() {
   const insets = useSafeAreaInsets();
@@ -21,7 +23,15 @@ export default function QuestsScreen() {
   const pro = useLoad(() => (session ? getPro() : Promise.resolve(null)), [session?.user.id]);
   const board = useLoad(() => (session ? getLeaderboard("town", "clubs", "month") : Promise.resolve(null)), [session?.user.id]);
   const isPro = !!pro.data?.pro;
+  const crew = useLoad(async () => (session ? { mine: await getCrew(), quests: await getCrewQuests() } : null), [session?.user.id]);
   const [tab, setTab] = useState<Tab>("you");
+  // The crew page opens this on its own part. `at` makes each visit count as a new one.
+  const { show, at } = useLocalSearchParams<{ show?: string; at?: string }>();
+  const [asked, setAsked] = useState<string | undefined>(undefined);
+  if (show === "crew" && at !== asked) {
+    setAsked(at);
+    setTab("crew");
+  }
   const [openGroup, setOpenGroup] = useState<string | null>(null);
 
   // Hunter Pro quests count for Pro players; free players see them locked in their own section.
@@ -56,7 +66,7 @@ export default function QuestsScreen() {
     return [...by.entries()].filter(([, g]) => g.rest.length).map(([name, g]) => ({ name, ...g }));
   }, [list, chase]);
 
-  const nothing = tab === "done" ? !done.length : tab === "monthly" ? !monthly.length : !list.length;
+  const nothing = tab === "crew" ? false : tab === "done" ? !done.length : tab === "monthly" ? !monthly.length : !list.length;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
@@ -66,13 +76,15 @@ export default function QuestsScreen() {
           Quests
         </Txt>
 
-        {session && board.data ? <BoardStrip board={board.data} /> : null}
+        {tab === "crew" ? <Txt style={{ color: "#EBD9CD", marginTop: -10 }}>Join in with one scan to earn the coin.</Txt> : null}
+        {session && board.data && tab !== "crew" ? <BoardStrip board={board.data} /> : null}
 
-        <View style={{ flexDirection: "row", gap: 8, marginBottom: 4 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0, marginBottom: 4 }} contentContainerStyle={{ gap: 7, paddingHorizontal: 16 }}>
           <Chip label="For you" active={tab === "you"} onPress={() => setTab("you")} />
+          {session ? <Chip label="Crew" active={tab === "crew"} onPress={() => setTab("crew")} /> : null}
           <Chip label="Limited time" active={tab === "monthly"} onPress={() => setTab("monthly")} />
           <Chip label={done.length ? `Finished, ${done.length}` : "Finished"} active={tab === "done"} onPress={() => setTab("done")} />
-        </View>
+        </ScrollView>
 
         {!session ? (
           <Panel style={{ gap: 10 }}>
@@ -82,14 +94,16 @@ export default function QuestsScreen() {
           </Panel>
         ) : null}
 
-        {quests.error ? <ErrorNote message={quests.error} onRetry={quests.reload} /> : null}
-        {quests.loading && !list.length ? <Loading /> : null}
+        {quests.error && tab !== "crew" ? <ErrorNote message={quests.error} onRetry={quests.reload} /> : null}
+        {quests.loading && !list.length && tab !== "crew" ? <Loading /> : null}
         {!quests.loading && nothing && !quests.error ? (
           <Empty
             title={tab === "done" ? "Nothing finished yet" : "No quests here right now"}
             body={tab === "done" ? "Finish a quest and its poster is kept here, ready to share." : "New ones drop every month."}
           />
         ) : null}
+
+        {tab === "crew" ? <CrewQuests state={crew} /> : null}
 
         {tab === "you" ? (
           <>

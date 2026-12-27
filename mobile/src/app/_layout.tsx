@@ -8,7 +8,7 @@ import {
 } from "@expo-google-fonts/hanken-grotesk";
 import { Michroma_400Regular } from "@expo-google-fonts/michroma";
 import { useFonts } from "expo-font";
-import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { enablePush, listenForTaps } from "@/lib/push";
+import { sawScreen, startWatching } from "@/lib/watch";
 import { GrowLayer } from "@/ui/grow";
 import { colors } from "@/theme";
 
@@ -33,6 +34,16 @@ function PushSetup() {
   useEffect(() => {
     if (uid) enablePush(false).catch(() => {});
   }, [uid]);
+  return null;
+}
+
+/** Crash reports, for players who said yes on a build that has them. */
+function Watch() {
+  const at = useSegments().join("/");
+  useEffect(() => {
+    startWatching().catch(() => {});
+  }, []);
+  useEffect(() => sawScreen(at.split("/")), [at]);
   return null;
 }
 
@@ -59,6 +70,7 @@ export default function RootLayout() {
           <AuthProvider>
             <StatusBar style="light" />
             <PushSetup />
+            <Watch />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.black }, animation: "fade" }}>
               <Stack.Screen name="index" />
               <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
@@ -95,6 +107,13 @@ export default function RootLayout() {
               <Stack.Screen name="level-road" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="showcase" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="character" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-name" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-add" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-invite" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="home-club" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="plan" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="pick-club" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="game/[id]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="friends" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="brand/[slug]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="item/[id]" options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" }, gestureEnabled: false }} />

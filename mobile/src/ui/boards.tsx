@@ -246,8 +246,8 @@ export function BoardStrip({ board }: { board: Board }) {
   );
 }
 
-/** Your crew, on Me. Opens the Friends page on the crew list, or on Latest when there's news. */
-export function CrewRow({ mates, waiting, latest }: { mates: Friend[]; waiting: number; latest: FeedItem | null }) {
+/** Your friends, on Me. Opens the Friends page on your list, or on Latest when there's news. */
+export function FriendsRow({ mates, waiting, latest }: { mates: Friend[]; waiting: number; latest: FeedItem | null }) {
   const faces = mates.slice(0, 3).map((f) => f.handle);
   const heads = useHeads(faces);
   const line = waiting
@@ -260,11 +260,11 @@ export function CrewRow({ mates, waiting, latest }: { mates: Friend[]; waiting: 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Your crew. ${line}`}
+      accessibilityLabel={`Friends. ${line}`}
       accessibilityHint="Opens your friends"
       onPress={() => {
         tap();
-        router.push({ pathname: "/friends", params: { tab: !waiting && latest ? "feed" : "crew" } });
+        router.push({ pathname: "/friends", params: { tab: !waiting && latest ? "feed" : "friends" } });
       }}
       style={({ pressed }) => [s.strip, { backgroundColor: colors.card, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
     >
@@ -285,7 +285,7 @@ export function CrewRow({ mates, waiting, latest }: { mates: Friend[]; waiting: 
       )}
       <View style={{ flex: 1 }}>
         <Txt v="h2" numberOfLines={1}>
-          Your crew
+          Friends
         </Txt>
         <Txt style={{ fontSize: 15, color: colors.sand }} numberOfLines={1}>
           {line}

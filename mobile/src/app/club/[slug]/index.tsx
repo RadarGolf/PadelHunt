@@ -37,6 +37,7 @@ import {
   type Figure,
 } from "@/lib/data";
 import { hoursRows, pounds, todayStatus } from "@/lib/hours";
+import { countClub } from "@/lib/usage";
 import { coinNext, inWords } from "@/lib/visit";
 import { metres, miles, useFix } from "@/lib/where";
 import { WantClub } from "@/ui/WantClub";
@@ -44,6 +45,7 @@ import { MetalCoin, initialsOf } from "@/ui/coin";
 import { BackButton, ChevronRight, ClubLogo, Face, GlassButton, InfoRow, Pill, PinnedBar, SOFT, Star, Stars, Steps, crownNudge, daysLeftWords, openDirections } from "@/ui/club";
 import { NavIcon, PlayIcon, ScanFrameIcon, ShareIcon } from "@/ui/club-icons";
 import { HERO, HeroShade, PAGE_NAME, PAGE_NAME_TOP, cameFromCard, cardPhoto, growClose, growForget, growReady, loadGrownClub, useOpening } from "@/ui/grow";
+import { CalendarIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Grain, Ribbed } from "@/ui/light";
 import { EASE, fade } from "@/ui/motion";
@@ -136,6 +138,10 @@ export default function ClubScreen() {
   }));
 
   const c = club.data;
+  const known = !!c;
+  useEffect(() => {
+    if (known) countClub("club_view", slug);
+  }, [known, slug]);
   if (!c)
     return (
       <View style={{ flex: 1, backgroundColor: GROUND, paddingTop: insets.top + 76, padding: 16 }}>
@@ -250,7 +256,10 @@ export default function ClubScreen() {
                 <InfoRow title="Contact" summary={listWords(contacts.map((x) => (x.label === "Call" ? "Phone" : x.label)))}>
                   <View style={s.pills}>
                     {contacts.map((x) => (
-                      <Pill key={x.label} label={`${x.label}, ${c.name}`} onPress={() => Linking.openURL(x.url).catch(() => {})}>
+                      <Pill key={x.label} label={`${x.label}, ${c.name}`} onPress={() => {
+                          countClub(x.label === "Website" ? "club_website" : "club_contact", c.slug);
+                          Linking.openURL(x.url).catch(() => {});
+                        }}>
                         {x.label}
                       </Pill>
                     ))}
@@ -319,7 +328,12 @@ export default function ClubScreen() {
 
       <TopShade y={y} />
       <BackButton onPress={() => growClose(c.slug)} />
-      <View style={{ position: "absolute", top: insets.top + 8, right: 16, zIndex: 6 }}>
+      <View style={{ position: "absolute", top: insets.top + 8, right: 16, zIndex: 6, flexDirection: "row", gap: 8 }}>
+        {session ? (
+          <GlassButton label={`Plan a game at ${c.name}`} onPress={() => router.push({ pathname: "/plan", params: { club: c.slug } })}>
+            <CalendarIcon color={colors.white} />
+          </GlassButton>
+        ) : null}
         <GlassButton label={`Share ${c.name}`} onPress={share}>
           <ShareIcon color={colors.white} />
         </GlassButton>
@@ -334,7 +348,11 @@ export default function ClubScreen() {
         <Button
           style={{ flex: 1, borderRadius: 28 }}
           label={c.booking_url ? "Book a court" : "Directions"}
-          onPress={() => (c.booking_url ? Linking.openURL(c.booking_url).catch(() => {}) : openDirections(c))}
+          onPress={() => {
+            if (!c.booking_url) return openDirections(c);
+            countClub("club_book", c.slug);
+            Linking.openURL(c.booking_url).catch(() => {});
+          }}
         />
         {partner ? (
           <GlassButton size={56} label="Scan at this club" onPress={() => router.push("/scan")}>

@@ -23,6 +23,11 @@ export default function Privacy() {
           <><b>Hunter Pro:</b> whether you&apos;re a member, your plan, renewal dates and any creator code you used. Apple or Google take the payment; we never see your card.</>,
           <><b>Prizes:</b> which codes you&apos;ve been given and whether you&apos;ve marked them used, and a delivery address if you win a physical prize.</>,
           <><b>Notifications:</b> your phone&apos;s push notification token, if you turn notifications on.</>,
+          <><b>Games you plan:</b> the club, day and time, who&apos;s invited, any note and any booking link you paste. Friends can see the club and day, never the time, unless you turn that off.</>,
+          <><b>Shared game links:</b> if you open a friend&apos;s link without the app and leave a first name, we keep that name, and a random code that stops you being added twice, until 30 days after the game.</>,
+          <><b>What gets used:</b> daily totals of taps, such as how many people opened a club&apos;s page or its booking link. These don&apos;t say who tapped, and you can turn yours off in Settings.</>,
+          <><b>Suggested clubs, only if you say yes:</b> which clubs you opened because we suggested them, and whether you then scanned in there. We delete these after 120 days, and you can change your mind in Settings.</>,
+          <><b>Crash reports, only if you say yes:</b> what went wrong in the app, which screens were open, and your phone&apos;s model and system. Never your name, email or messages.</>,
           <><b>Club staff:</b> name, email and the club details you enter, if you manage a club page.</>,
         ]}
       />
@@ -34,7 +39,8 @@ export default function Privacy() {
           "To check scans are genuine and keep the game fair (legitimate interests).",
           "To take Hunter Pro and club payments and keep records the law requires (contract and legal obligation).",
           "To send notifications you've turned on, such as a club you wanted joining or a prize about to expire (consent, which you can turn off in Settings).",
-          "To improve PadelHunt using overall usage figures (legitimate interests).",
+          "To improve PadelHunt and show clubs their totals using overall usage figures (legitimate interests, and you can opt out in Settings).",
+          "To learn whether our suggestions lead to visits, and to fix crashes (consent, which you can turn off in Settings).",
         ]}
       />
 
@@ -47,12 +53,13 @@ export default function Privacy() {
           "Expo (app updates and push notifications)",
           "RevenueCat, Apple and Google (Hunter Pro subscriptions)",
           "Stripe (club plan payments)",
+          "PostHog, stored in the EU (crash reports, if you turn them on)",
           "Email and SMS providers, once we use them, to send sign-in links and messages",
         ]}
       />
       <p>
         Partner retailers get the discount codes back when they&apos;re used, but not your name or email. Clubs see
-        overall numbers (scans, collectors) and, on public profiles, usernames. Other players see your username, home
+        overall numbers (scans, collectors, booking taps and how many players come back) and, on public profiles, usernames. Other players see your username, home
         town, coins and badges only if your profile is public.
       </p>
       <p>

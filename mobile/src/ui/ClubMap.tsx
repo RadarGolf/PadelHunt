@@ -7,10 +7,10 @@ import type { Pin } from "@/lib/data";
 import { cityCounts, visibleCities, type CityLabel } from "@/lib/cities";
 import { CityMark } from "./CityMark";
 import { darkMapStyle, LAND } from "./mapStyle";
-import { PinMark } from "./PinMark";
-import { pinKind, UK, visiblePins, type ClubMapProps, type PinKind, type Region } from "./clubmap-types";
+import { noteKey, noteWords, PinMark } from "./PinMark";
+import { pinKind, UK, visiblePins, type ClubMapProps, type PinKind, type PinNote, type Region } from "./clubmap-types";
 
-export function ClubMap({ pins, collected, tiers, selected, onSelect, focus, onRegion, bottomInset, showUser }: ClubMapProps) {
+export function ClubMap({ pins, collected, tiers, notes, selected, onSelect, focus, onRegion, bottomInset, showUser }: ClubMapProps) {
   const ref = useRef<MapView>(null);
   const [region, setRegion] = useState<Region>(focus ?? UK);
   useEffect(() => {
@@ -18,7 +18,7 @@ export function ClubMap({ pins, collected, tiers, selected, onSelect, focus, onR
   }, [focus]);
   const cover = useCover();
   const [size, setSize] = useState({ w: 400, h: 850 });
-  const shown = useMemo(() => visiblePins(pins, region, collected, selected), [pins, region, collected, selected]);
+  const shown = useMemo(() => visiblePins(pins, region, collected, selected, notes), [pins, region, collected, selected, notes]);
   const counts = useMemo(() => cityCounts(pins), [pins]);
   const cities = useMemo(() => visibleCities(region, size.w, size.h), [region, size]);
   return (
@@ -59,10 +59,11 @@ export function ClubMap({ pins, collected, tiers, selected, onSelect, focus, onR
         ))}
         {shown.map((p) => (
           <ClubMarker
-            key={`${p.id}-${p.id === selected ? "s" : ""}-${pinKind(p, collected)}`}
+            key={`${p.id}-${p.id === selected ? "s" : ""}-${pinKind(p, collected)}-${noteKey(notes?.get(p.id))}`}
             pin={p}
             kind={pinKind(p, collected)}
             tier={tiers.get(p.id) ?? null}
+            note={notes?.get(p.id)}
             selected={p.id === selected}
             onPress={() => onSelect(p)}
           />
@@ -139,7 +140,7 @@ function useCover() {
  * out: a club pin frozen then is only its faint outer halo. So keep the picture live while everything
  * lays out and loads, take a last one, then freeze it so panning stays smooth.
  */
-function useSettled(live = true) {
+function useSettled(live = true, ms = 800) {
   const ref = useRef<MapMarker>(null);
   const [track, setTrack] = useState(live);
   useEffect(() => {
@@ -147,25 +148,26 @@ function useSettled(live = true) {
     const t = setTimeout(() => {
       ref.current?.redraw();
       setTrack(false);
-    }, 800);
+    }, ms);
     return () => clearTimeout(t);
-  }, [live]);
+  }, [live, ms]);
   return { ref, tracksViewChanges: track };
 }
 
 /** A club's pin. The chosen one shows its coin. Plain grey dots are a single layer, so they can freeze at once. */
-function ClubMarker({ pin, kind, tier, selected, onPress }: { pin: Pin; kind: PinKind; tier: "bronze" | "silver" | "gold" | null; selected: boolean; onPress: () => void }) {
-  const settled = useSettled(selected || kind !== "other");
+function ClubMarker({ pin, kind, tier, note, selected, onPress }: { pin: Pin; kind: PinKind; tier: "bronze" | "silver" | "gold" | null; note?: PinNote; selected: boolean; onPress: () => void }) {
+  // A friend's face comes over the network, so that pin waits longer before it freezes.
+  const settled = useSettled(selected || !!note || kind !== "other", note?.kind === "friend" ? 3000 : 800);
   return (
     <Marker
       {...settled}
       coordinate={{ latitude: pin.lat, longitude: pin.lng }}
       onPress={onPress}
       anchor={{ x: 0.5, y: 0.5 }}
-      zIndex={selected ? 2 : 1}
-      accessibilityLabel={pin.name}
+      zIndex={selected ? 3 : note ? 2 : 1}
+      accessibilityLabel={noteWords(note, pin.name)}
     >
-      <PinMark kind={kind} selected={selected} name={pin.name} tier={tier} />
+      <PinMark kind={kind} selected={selected} name={pin.name} tier={tier} note={note} />
     </Marker>
   );
 }

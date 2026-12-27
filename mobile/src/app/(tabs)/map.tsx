@@ -5,12 +5,16 @@ import Animated, { FadeOutDown } from "react-native-reanimated";
 import { rise } from "@/ui/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth";
-import { boostNow, getBoosts, getCollection, getFriendsBagged, getNotifications, getPins, getRecentScans, getUnseenCrownWin, markNotificationsRead, timeLeft, useLoad, type Pin } from "@/lib/data";
+import { boostNow, getBoosts, getCollection, getFriendsBagged, getNotifications, getPins, getRecentScans, markNotificationsRead, timeLeft, useLoad, type Pin } from "@/lib/data";
 import { clubsInPlace, kmToMiles, placeHint, searchClubs, searchPlaces, type Place, type PlaceRow, type Ranked } from "@/lib/places";
 import UK_PLACES from "@/lib/uk-places.json";
 import { askLocation, metres, miles, sharePins, useFix } from "@/lib/where";
+import { useNear } from "@/lib/near";
+import { getCalendar, getCrew, getCrewClubs } from "@/lib/plan";
+import { addDays, clock, daysBetween, monthTitle, weekday } from "@/lib/plan-words";
+import { londonToday } from "@/lib/streak";
 import { ClubMap } from "@/ui/ClubMap";
-import type { Region } from "@/ui/clubmap-types";
+import type { PinNote, Region } from "@/ui/clubmap-types";
 import { Close, ListIcon, Locate, PlaceIcon, Search } from "@/ui/icons";
 import { Button, Chip, Kicker, Panel, Txt, tap } from "@/ui/kit";
 import { DECK_H, MapDeck } from "@/ui/MapDeck";
@@ -20,7 +24,7 @@ import { PlaceList, type Tier } from "@/ui/PlaceList";
 import { setTyping, useTyping } from "@/ui/typing";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
 
-type Filter = "all" | "partner" | "todo" | "quest";
+type Filter = "all" | "partner" | "todo" | "quest" | "crew";
 
 const NO_FRIENDS = new Map<number, number>();
 const PLACES = UK_PLACES as PlaceRow[];
@@ -57,20 +61,24 @@ export default function MapScreen() {
     markNotificationsRead([id]).catch(() => {});
   };
 
-  // A Club Crown won last month: the win screen opens once (it marks itself seen).
-  const uid = session?.user.id;
-  useEffect(() => {
-    if (!uid) return;
-    let live = true;
-    getUnseenCrownWin().then((id) => {
-      if (live && id) router.push({ pathname: "/crown-win/[id]", params: { id: String(id) } });
-    });
-    return () => {
-      live = false;
-    };
-  }, [uid]);
-
   const [filter, setFilter] = useState<Filter>("all");
+  const { town, show, at } = useLocalSearchParams<{ town?: string; show?: string; at?: string }>();
+  // The crew's clubs page opens the map on what the crew still needs. `at` makes each visit count as a new one.
+  const [asked, setAsked] = useState<string | undefined>(undefined);
+  if (show === "crew" && at !== asked) {
+    setAsked(at);
+    setFilter("crew");
+  }
+  const near = useNear();
+  const spot = near.at;
+  // Clubs somebody in the crew hasn't bagged. Null when there's no crew, and then there's no filter for it.
+  const crewNeeds = useLoad(async () => {
+    if (!session || !spot || !(await getCrew())) return null;
+    return new Set((await getCrewClubs(spot, { radius: 200_000, rows: 300 })).filter((c) => c.need > 0).map((c) => c.slug));
+  }, [session?.user.id, spot && Math.round(spot.lat * 4), spot && Math.round(spot.lng * 4)]);
+  // Where you and your friends are playing in the next few weeks.
+  const today = londonToday();
+  const games = useLoad(() => (session ? getCalendar(today, addDays(today, 28)).then((c) => c.games).catch(() => []) : Promise.resolve([])), [session?.user.id, today]);
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<Pin | null>(null);
   /** The pin the cards along the bottom are gathered around, once one has been tapped. */
@@ -81,10 +89,22 @@ export default function MapScreen() {
   const filtered = useMemo(
     () =>
       all.filter((p) =>
-        filter === "partner" ? p.partner : filter === "todo" ? p.partner && !collected.has(p.id) : filter === "quest" ? p.inQuest : true,
+        filter === "partner" ? p.partner : filter === "todo" ? p.partner && !collected.has(p.id) : filter === "quest" ? p.inQuest : filter === "crew" ? !!crewNeeds.data?.has(p.slug) : true,
       ),
-    [all, filter, collected],
+    [all, filter, collected, crewNeeds.data],
   );
+  const pinNotes = useMemo(() => {
+    const ids = new Map(all.map((p) => [p.slug, p.id]));
+    const out = new Map<number, PinNote>();
+    // Soonest first, and your own game wins over a friend's at the same club.
+    for (const g of [...(games.data ?? [])].sort((a, b) => Number(b.myStatus === "in") - Number(a.myStatus === "in") || a.day.localeCompare(b.day))) {
+      const id = ids.get(g.club.slug);
+      if (!id || out.has(id)) continue;
+      if (g.myStatus === "in" && g.startsAt) out.set(id, { kind: "game", day: daysBetween(today, g.day) < 7 ? weekday(g.day, "short") : `${Number(g.day.slice(8))} ${monthTitle(g.day.slice(0, 7), g.day).slice(0, 3)}`, time: clock(g.startsAt) });
+      else if (!g.isHost) out.set(id, { kind: "friend", handle: g.host.handle, head: g.host.head });
+    }
+    return out;
+  }, [all, games.data, today]);
 
   // Search: towns and cities first (each opens a list of every club there), then clubs by name.
   const [hunt, setHunt] = useState<Hunt | null>(null);
@@ -123,7 +143,6 @@ export default function MapScreen() {
     setFocus({ latitude: place.lat, longitude: place.lng, latitudeDelta: span, longitudeDelta: span });
   };
   // The welcome ends on the clubs around home.
-  const { town } = useLocalSearchParams<{ town?: string }>();
   const home = town && all.length ? searchPlaces(town, PLACES, 1)[0] : undefined;
   const [landed, setLanded] = useState<string | null>(null);
   if (home && landed !== town) {
@@ -228,6 +247,7 @@ export default function MapScreen() {
         collected={collected}
         selected={selected?.id ?? null}
         tiers={tiers}
+        notes={pinNotes}
         onSelect={tapPin}
         onRegion={(r) => {
           span.current = r.latitudeDelta;
@@ -327,6 +347,7 @@ export default function MapScreen() {
             <Chip label="All clubs" active={filter === "all"} onPress={() => setFilter("all")} />
             <Chip label="Partner clubs" active={filter === "partner"} onPress={() => setFilter("partner")} />
             <Chip label="Not bagged yet" active={filter === "todo"} onPress={() => setFilter("todo")} />
+            {crewNeeds.data ? <Chip label="Crew needs" active={filter === "crew"} onPress={() => setFilter("crew")} /> : null}
             <Chip label="In a live quest" active={filter === "quest"} onPress={() => setFilter("quest")} />
           </ScrollView>
         )}
@@ -396,7 +417,7 @@ export default function MapScreen() {
         </Animated.View>
       ) : deckShown ? (
         <Animated.View key="deck" onLayout={measure} entering={rise()} exiting={FadeOutDown} style={{ position: "absolute", left: 0, right: 0, bottom: TAB_SPACE + insets.bottom + 6 }}>
-          <MapDeck clubs={deck} current={selected?.id ?? null} onCurrent={swipeTo} far={far} tiers={tiers} boosted={boosted} />
+          <MapDeck clubs={deck} current={selected?.id ?? null} onCurrent={swipeTo} far={far} tiers={tiers} boosted={boosted} from={filter === "quest" || filter === "crew" ? filter : undefined} />
         </Animated.View>
       ) : !fix && !pins.loading && !firstRun ? (
         <Animated.View onLayout={measure} entering={rise()} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
@@ -421,6 +442,7 @@ export default function MapScreen() {
           friends={friends.data ?? NO_FRIENDS}
           filter={filter}
           onFilter={setFilter}
+          inCrew={!!crewNeeds.data}
           onBack={endHunt}
           onMap={() => {
             // A name search has no place to centre on, so show its first club.

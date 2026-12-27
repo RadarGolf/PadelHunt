@@ -13,20 +13,24 @@ export function Lift({
   onClose,
   onDone,
   title,
+  head,
   done,
   quiet,
   busy,
   off,
+  tall,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   /** What the main button does, when that isn't the same as closing. */ onDone?: () => void;
   title: string;
+  /** Stands in for the title, with a face or a picture. */ head?: ReactNode;
   done: string;
   /** The panel has its own main button, so this one steps back. */ quiet?: boolean;
   busy?: boolean;
   /** Nothing to send yet. */ off?: boolean;
+  /** What's inside scrolls, so only the top of the panel drags it down. */ tall?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -56,6 +60,22 @@ export function Lift({
   const scrim = useAnimatedStyle(() => ({ opacity: v.value * interpolate(drag.value, [0, 400], [0.74, 0.3]) }));
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - v.value) * height * 0.7 + drag.value }] }));
   if (!up) return null;
+  const top = (
+    <>
+      <View style={s.handle} />
+      {head ?? (
+        <Txt v="title" style={{ marginBottom: 18 }} accessibilityRole="header">
+          {title}
+        </Txt>
+      )}
+    </>
+  );
+  const rest = (
+    <>
+      {children}
+      <Button kind={quiet ? "ghost" : "primary"} label={done} busy={busy} disabled={off} onPress={onDone ?? onClose} style={{ marginTop: 6, borderRadius: 28 }} />
+    </>
+  );
   return (
     <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
       <GestureHandlerRootView style={{ flex: 1, justifyContent: "flex-end" }}>
@@ -63,16 +83,21 @@ export function Lift({
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         </Animated.View>
         <KeyboardAvoidingView behavior="padding" pointerEvents="box-none">
-          <GestureDetector gesture={pan}>
+          {tall ? (
             <Animated.View style={[s.panel, { marginBottom: Math.max(10, insets.bottom) }, panel]} accessibilityViewIsModal>
-              <View style={s.handle} />
-              <Txt v="title" style={{ marginBottom: 18 }} accessibilityRole="header">
-                {title}
-              </Txt>
-              {children}
-              <Button kind={quiet ? "ghost" : "primary"} label={done} busy={busy} disabled={off} onPress={onDone ?? onClose} style={{ marginTop: 6 }} />
+              <GestureDetector gesture={pan}>
+                <View collapsable={false}>{top}</View>
+              </GestureDetector>
+              {rest}
             </Animated.View>
-          </GestureDetector>
+          ) : (
+            <GestureDetector gesture={pan}>
+              <Animated.View style={[s.panel, { marginBottom: Math.max(10, insets.bottom) }, panel]} accessibilityViewIsModal>
+                {top}
+                {rest}
+              </Animated.View>
+            </GestureDetector>
+          )}
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
