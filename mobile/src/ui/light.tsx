@@ -142,3 +142,25 @@ export function Ribbed() {
 const s = StyleSheet.create({
   ember: { position: "absolute", left: 0, right: 0, top: 0, height: H, overflow: "hidden" },
 });
+
+/** A hot light behind the top of a page, for tables and results. `at` is how far down its middle sits, from 0 to 1 of `height`. */
+export function Heat({ height, at = 0.3 }: { height: number; at?: number }) {
+  const id = `heat${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <Defs>
+          <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={50} cy={at * 100} fx={50} fy={at * 100} r={82}>
+            <Stop offset="0" stopColor="#F16001" />
+            <Stop offset="0.3" stopColor="#D23501" />
+            <Stop offset="0.62" stopColor="#8F0A01" />
+            <Stop offset="1" stopColor="#2A0300" />
+          </RadialGradient>
+        </Defs>
+        <Rect width={100} height={100} fill={`url(#${id})`} />
+      </Svg>
+      <Grain opacity={0.05} />
+      <LinearGradient colors={["rgba(5,4,4,0)", "rgba(5,4,4,0.55)", colors.black]} locations={[0.42, 0.74, 1]} style={StyleSheet.absoluteFill} />
+    </View>
+  );
+}

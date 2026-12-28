@@ -240,7 +240,7 @@ export function ForecastCoin({ f, size }: { f: Forecast | null | undefined; size
 }
 
 /** A search box that's always open. */
-export function SearchBox({ value, onChange, label }: { value: string; onChange: (t: string) => void; label: string }) {
+export function SearchBox({ value, onChange, label, focus }: { value: string; onChange: (t: string) => void; label: string; focus?: boolean }) {
   return (
     <View style={s.search}>
       <Search color={SOFT} size={21} />
@@ -251,6 +251,7 @@ export function SearchBox({ value, onChange, label }: { value: string; onChange:
         placeholderTextColor={SOFT}
         selectionColor={colors.orangeHot}
         autoCorrect={false}
+        autoFocus={focus}
         returnKeyType="search"
         accessibilityLabel={label}
         style={s.searchText}

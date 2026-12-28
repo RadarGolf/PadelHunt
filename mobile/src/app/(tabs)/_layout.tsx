@@ -37,6 +37,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="calendar" options={{ title: "Calendar" }} />
       <Tabs.Screen name="crew" options={{ title: "Crew" }} />
       <Tabs.Screen name="crew-clubs" options={{ title: "Crew clubs" }} />
+      <Tabs.Screen name="courts" options={{ title: "Last-minute courts" }} />
+      <Tabs.Screen name="whats-on" options={{ title: "What’s on" }} />
     </Tabs>
   );
 }

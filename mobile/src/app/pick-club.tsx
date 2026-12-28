@@ -20,12 +20,14 @@ import { Ember } from "@/ui/light";
 import { ClubRow, ForecastCoin, SearchBox, SOFT } from "@/ui/plan";
 import { noWidow } from "@/ui/quest";
 
+/** Pages other than Plan a game that need a club picking, and get it back as `club`. */
+type Back = "/crew-score" | "/challenge" | "/fixture/[id]";
 type By = "quests" | "near" | "crew";
 type Row = { p: Pin; why: string | null; f?: Forecast };
 
 /** Where to play: the clubs that do most for your quests first, then the nearest, then what your crew still needs. */
 export default function PickClub() {
-  const { game } = useLocalSearchParams<{ game?: string }>();
+  const { game, to, id } = useLocalSearchParams<{ game?: string; to?: Back; id?: string }>();
   const insets = useSafeAreaInsets();
   const uid = useUserId();
   const near = useNear();
@@ -83,6 +85,8 @@ export default function PickClub() {
 
   const pick = (p: Pin) => {
     if (by !== "near" && !q) noteSuggested(p.slug, "plan");
+    if (to === "/fixture/[id]" && id) return router.dismissTo({ pathname: to, params: { id, club: p.slug } });
+    if (to === "/crew-score" || to === "/challenge") return router.dismissTo({ pathname: to, params: { club: p.slug } });
     router.dismissTo({ pathname: "/plan", params: game ? { club: p.slug, game } : { club: p.slug } });
   };
   const waiting = pins.loading || (by === "quests" && !q && does.loading && !does.data);

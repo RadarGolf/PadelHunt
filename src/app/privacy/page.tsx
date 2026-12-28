@@ -24,6 +24,10 @@ export default function Privacy() {
           <><b>Prizes:</b> which codes you&apos;ve been given and whether you&apos;ve marked them used, and a delivery address if you win a physical prize.</>,
           <><b>Notifications:</b> your phone&apos;s push notification token, if you turn notifications on.</>,
           <><b>Games you plan:</b> the club, day and time, who&apos;s invited, any note and any booking link you paste. Friends can see the club and day, never the time, unless you turn that off.</>,
+          <><b>Days you&apos;re free:</b> the mornings, afternoons and evenings you mark. Only your friends and your crew can see them, and past days are deleted.</>,
+          <><b>Club events:</b> the ones you say you&apos;re going to. If you join a club&apos;s PadelHunt list, the club sees the first name you give and whether you&apos;re coming, never your username. We ask if you&apos;re 18 or over when an event needs it, and don&apos;t keep the answer. Names are deleted 30 days after the event.</>,
+          <><b>Alerts you ask for:</b> if you want to hear about free courts or new events near you, we keep how far you&apos;ll travel and a rough location, rounded to about half a mile, until you turn the alert off.</>,
+          <><b>Crew games:</b> the scores your crew adds, who played, and matches against other crews. People in those crews can see them.</>,
           <><b>Shared game links:</b> if you open a friend&apos;s link without the app and leave a first name, we keep that name, and a random code that stops you being added twice, until 30 days after the game.</>,
           <><b>What gets used:</b> daily totals of taps, such as how many people opened a club&apos;s page or its booking link. These don&apos;t say who tapped, and you can turn yours off in Settings.</>,
           <><b>Suggested clubs, only if you say yes:</b> which clubs you opened because we suggested them, and whether you then scanned in there. We delete these after 120 days, and you can change your mind in Settings.</>,
@@ -59,7 +63,7 @@ export default function Privacy() {
       />
       <p>
         Partner retailers get the discount codes back when they&apos;re used, but not your name or email. Clubs see
-        overall numbers (scans, collectors, booking taps and how many players come back) and, on public profiles, usernames. Other players see your username, home
+        overall numbers (scans, collectors, booking taps, how many players come back, and how many plan to visit once five or more do), first names on an event list they run, and, on public profiles, usernames. Other players see your username, home
         town, coins and badges only if your profile is public.
       </p>
       <p>

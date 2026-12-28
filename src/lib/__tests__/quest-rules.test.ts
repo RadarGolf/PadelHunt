@@ -79,6 +79,24 @@ describe("parseRuleForm", () => {
   });
 });
 
+describe("club event quests", () => {
+  const form = (event: string) => {
+    const f = new FormData();
+    f.set("count", "visits");
+    f.set("event", event);
+    return parseRuleForm(f);
+  };
+  it("keeps the kind of event, and leaves it out when any scan will do", () => {
+    expect(form("americano")).toEqual({ ok: true, rule: { count: "visits", scan: { event: "americano" } } });
+    expect(form("")).toEqual({ ok: true, rule: { count: "visits" } });
+    expect(form("disco").ok).toBe(false);
+  });
+  it("describes it", () => {
+    expect(describeRule({ count: "visits", scan: { event: "americano" } })).toContain("at an Americano");
+    expect(describeRule({ count: "visits", scan: { event: "any" } })).toContain("at a club event");
+  });
+});
+
 describe("rule helpers", () => {
   it("names the unit for players", () => {
     expect(ruleUnit({ count: "counties" })).toBe("counties");

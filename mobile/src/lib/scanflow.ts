@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { getCollection, recordScan } from "./data";
 import { keepScan } from "./saved-scans";
 import { goodFix, nameFromSlug } from "./saved-words";
-import type { ScanResult } from "./scan-result";
+import { eventOf, type ScanResult } from "./scan-result";
 import { savedSession, supabase } from "./supabase";
 import { preciseFix, sharedPins } from "./where";
 
@@ -24,8 +24,8 @@ export const clearPendingScan = () => {
   pending = null;
 };
 
-/** A scan that won nothing. The scanner explains it in place, so it keeps the result when `stay` is set. */
-export const isWin = (r: ScanResult) => r.result === "collected" || r.result === "visited";
+/** Did it win something, or get them in to an event? When not, the scanner explains it in place, so it keeps the result when `stay` is set. */
+export const isWin = (r: ScanResult) => r.result === "collected" || r.result === "visited" || !!eventOf(r);
 
 const soon = <T,>(p: Promise<T>, ms: number) => Promise.race([p.catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), ms))]);
 

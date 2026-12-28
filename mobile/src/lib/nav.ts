@@ -1,7 +1,7 @@
 import { router, type Href } from "expo-router";
 
-/** Everything that lives beside the bottom bar. The last three have no button of their own: Home and Me lead to them. */
-const TABS = ["/home", "/map", "/quests", "/shop", "/me", "/calendar", "/crew", "/crew-clubs"] as const;
+/** Everything that lives beside the bottom bar. The ones after Me have no button of their own: Home and Me lead to them. */
+const TABS = ["/home", "/map", "/quests", "/shop", "/me", "/calendar", "/crew", "/crew-clubs", "/courts", "/whats-on"] as const;
 type Tab = (typeof TABS)[number];
 
 /**

@@ -10,8 +10,7 @@ import { scanUrl } from "@/lib/scan-url";
 import { monthLabel, starString } from "@/lib/reviews";
 import { limitsFrom, type MediaKind } from "@/lib/club-media";
 import { MediaManager } from "./media";
-import { Numbers, type ClubNumbers } from "./numbers";
-import { JoinHeader } from "@/app/join/ui";
+import { ClubTabs, clubFont } from "./tabs";
 import {
   decideDeskRequest,
   openBilling,
@@ -135,10 +134,9 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     supabase.rpc("club_boost_status", { club_slug: club.slug }),
   ]);
   const boost = boostRaw as BoostStatus | null;
-  const [{ data: crownRaw }, { data: todosRaw }, { data: numbers }] = await Promise.all([
+  const [{ data: crownRaw }, { data: todosRaw }] = await Promise.all([
     tier === "gold" ? supabase.rpc("club_crown_admin", { club_slug: club.slug }) : Promise.resolve({ data: null }),
     supabase.rpc("club_report_todos", { club_slug: club.slug }),
-    supabase.rpc("club_numbers", { club_slug: club.slug }),
   ]);
   const crown = crownRaw as CrownAdmin | null;
   const todos = (todosRaw ?? []) as { id: number; reason: string; message: string | null; sent_at: string }[];
@@ -159,6 +157,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 
   return (
     <>
+      <ClubTabs slug={club.slug} name={club.name} at="page" />
       <header className="flex flex-col gap-2">
         <span className="kicker">
           {tier === "gold" ? "Gold club" : tier === "basic" ? "Basic club" : "Not live yet"}
@@ -171,8 +170,6 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           </Link>
         </p>
       </header>
-
-      {numbers && <Numbers numbers={numbers as unknown as ClubNumbers} card={card} />}
 
       <section className={card} aria-labelledby="plan">
         <h2 id="plan" className="text-xl font-bold">
@@ -189,6 +186,14 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             {plan.status === "past_due" && (
               <p role="alert" className="text-amber-300">
                 Your last payment didn&apos;t go through. Update your card so players can keep collecting you.
+              </p>
+            )}
+            {plan.tier === "basic" && (
+              <p className="text-sm text-cream/70">
+                Gold is £50 a month: unlimited and weekly events, Double XP nights, the Club Crown and who comes back.{" "}
+                <a href="mailto:hello@padelhunt.co.uk?subject=Move%20us%20to%20Gold" className="text-paper underline decoration-hunt underline-offset-4">
+                  Ask us to move you up
+                </a>
               </p>
             )}
             {plan.stripe_customer_id && (
@@ -826,19 +831,10 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 
 export default function ManageClubPage(props: PageProps<"/manage/[slug]">) {
   return (
-    <>
-      <JoinHeader
-        right={
-          <Link href="/manage" className="text-sm font-semibold text-mist hover:text-paper">
-            Your clubs
-          </Link>
-        }
-      />
-      <main className="rise mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-10">
-        <Suspense fallback={<p className="text-mist">Loading…</p>}>
-          <Dashboard params={props.params} />
-        </Suspense>
-      </main>
-    </>
+    <main className={`${clubFont} rise mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pb-10`}>
+      <Suspense fallback={<p className="py-10 text-mist">Loading…</p>}>
+        <Dashboard params={props.params} />
+      </Suspense>
+    </main>
   );
 }

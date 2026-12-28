@@ -10,7 +10,7 @@ import { BackButton, Face } from "@/ui/club";
 import { useTopRoom } from "@/ui/club-page";
 import { BellIcon, GiftIcon } from "@/ui/club-icons";
 import { MetalCoin, initialsOf } from "@/ui/coin";
-import { CheckIcon, FriendsIcon } from "@/ui/icons";
+import { BoltIcon, CalendarIcon, CheckIcon, FriendsIcon } from "@/ui/icons";
 import { ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Ember, Pool } from "@/ui/light";
 import { cascade, rise } from "@/ui/motion";
@@ -39,7 +39,7 @@ function Sign({ n }: { n: InboxNote }) {
   const prize = n.kind.startsWith("prize");
   return (
     <View style={[s.disc, prize && { backgroundColor: colors.orange }]}>
-      {prize ? <GiftIcon size={23} color={colors.black} /> : n.kind === "friend_accepted" ? <FriendsIcon size={22} color={colors.white} /> : n.kind === "report_fixed" ? <CheckIcon size={22} color={colors.white} /> : <BellIcon size={21} color={colors.white} />}
+      {prize ? <GiftIcon size={23} color={colors.black} /> : n.kind === "friend_accepted" ? <FriendsIcon size={22} color={colors.white} /> : n.kind === "report_fixed" ? <CheckIcon size={22} color={colors.white} /> : n.kind.startsWith("event_") ? <CalendarIcon size={22} color={colors.white} /> : n.kind.startsWith("court_") ? <BoltIcon size={22} color={colors.white} /> : n.kind.startsWith("crew_") ? <FriendsIcon size={22} color={colors.white} /> : <BellIcon size={21} color={colors.white} />}
     </View>
   );
 }

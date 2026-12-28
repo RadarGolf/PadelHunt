@@ -68,6 +68,19 @@ export const FRIEND_SCANNED = {
   before: "A friend scanned it first",
 } as const;
 
+/** Scans made at a club's own event. These match the kinds clubs pick on their dashboard. */
+export const SCAN_EVENTS = {
+  "": "Any scan",
+  any: "Any club event",
+  americano: "An Americano",
+  social: "A social",
+  women: "A women's session",
+  beginners: "A beginners' session",
+  coaching: "Coaching",
+  tournament: "A tournament",
+  open_day: "An open day",
+} as const;
+
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export const MONTHS = [
   "January",
@@ -134,6 +147,7 @@ export type QuestRule = {
     to_day?: number;
     new_club_only?: boolean;
     joined_within_days?: number;
+    event?: Exclude<keyof typeof SCAN_EVENTS, "">;
   };
 };
 
@@ -274,6 +288,11 @@ export function parseRuleForm(form: FormData): Result {
   if (on("new_club_only")) scan.new_club_only = true;
   const joined = num("joined_within_days", "Days after joining", 1, 365);
   if (joined) scan.joined_within_days = joined;
+  const event = s("event");
+  if (event) {
+    if (!(event in SCAN_EVENTS)) errors.push("Pick a kind of club event.");
+    else scan.event = event as NonNullable<QuestRule["scan"]>["event"];
+  }
   if (Object.keys(scan).length) rule.scan = scan;
 
   if (rule.goal === "all" && !rule.club)
@@ -354,6 +373,7 @@ export function describeRule(rule: QuestRule, tagLabel: (t: string) => string = 
   if (s?.weekdays) parts.push(s.weekdays.map((d) => WEEKDAYS[d - 1]).join(", "));
   if (s?.month) parts.push(MONTHS[s.month - 1]);
   if (s?.from_day || s?.to_day) parts.push(`days ${s.from_day ?? 1}–${s.to_day ?? 31}`);
+  if (s?.event) parts.push(s.event === "any" ? "at a club event" : `at ${SCAN_EVENTS[s.event].replace(/^[A-Z]n? /, (w) => w.toLowerCase()).replace(/^Coaching/, "coaching")}`);
   if (s?.new_club_only) parts.push("new clubs only");
   if (s?.joined_within_days) parts.push(`within ${s.joined_within_days} days of the club joining`);
   return parts.join(" · ");

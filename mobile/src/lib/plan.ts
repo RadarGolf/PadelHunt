@@ -1,16 +1,16 @@
 /** Everything Home, the calendar and crews read from the server. */
-import { avatarUri } from "./character";
 import type { FeedItem } from "./data";
+import { event, type ClubEvent, type RawEvent } from "./events";
+import { ask, person, standing, type Player, type RawFull, type RawPerson } from "./people";
 import type { Forecast } from "./plan-words";
 import { supabase } from "./supabase";
 
+export type { Player } from "./people";
 export type { Forecast, ForecastQuest } from "./plan-words";
 
 type Metal = "bronze" | "silver" | "gold";
 export type CoinStyle = "metal" | "glass" | "trophy";
 
-/** Someone in a game or a crew. `head` is a full address, ready to show. */
-export type Player = { handle: string; name: string | null; me: boolean; head: string | null };
 export type GamePlayer = Player & { status: "in" | "interested" | "invited" | "out"; host: boolean; /** They say they've booked their spot. */ booked: boolean; /** They scanned in at this club that day. */ scanned: boolean };
 
 export type Game = {
@@ -37,7 +37,9 @@ export type Game = {
 };
 export type Guest = { id: number; name: string; booked: boolean; hasSpot: boolean };
 export type DayScan = { day: string; slug: string; name: string; new: boolean };
-export type Calendar = { games: Game[]; scans: DayScan[] };
+/** A date in a crew fixture. */
+export type DayFixture = { id: string; day: string; starts_at: string; home: boolean; club: string | null; slug: string | null; them: string; in: boolean };
+export type Calendar = { games: Game[]; scans: DayScan[]; events: ClubEvent[]; fixtures: DayFixture[] };
 
 export type NextQuest = {
   slug: string;
@@ -62,7 +64,6 @@ export type HomeFeed = {
   latest: FeedItem[];
 };
 
-type RawPerson = { handle: string; name?: string | null; me?: boolean; head_path?: string | null };
 type RawGame = {
   id: string;
   day: string;
@@ -82,9 +83,8 @@ type RawGame = {
   friends_can_see?: boolean;
   guests?: { id: number; name: string; booked: boolean; has_spot: boolean }[];
 };
-type RawCalendar = { games: RawGame[]; scans: DayScan[] };
+type RawCalendar = { games: RawGame[]; scans: DayScan[]; events?: RawEvent[]; fixtures?: DayFixture[] };
 
-const person = (p: RawPerson): Player => ({ handle: p.handle, name: p.name ?? null, me: !!p.me, head: p.head_path ? avatarUri(p.head_path) : null });
 const game = (g: RawGame): Game => ({
   id: g.id,
   day: g.day,
@@ -104,13 +104,7 @@ const game = (g: RawGame): Game => ({
   friendsCanSee: !!g.friends_can_see,
   guests: (g.guests ?? []).map((x) => ({ id: x.id, name: x.name, booked: x.booked, hasSpot: x.has_spot })),
 });
-const calendar = (c: RawCalendar): Calendar => ({ games: c.games.map(game), scans: c.scans });
-
-async function ask<T>(call: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T> {
-  const { data, error } = await call;
-  if (error) throw new Error(error.message);
-  return data as T;
-}
+const calendar = (c: RawCalendar): Calendar => ({ games: c.games.map(game), scans: c.scans, events: (c.events ?? []).map(event), fixtures: c.fixtures ?? [] });
 
 /* ---------- home and calendar ---------- */
 
@@ -205,7 +199,6 @@ export type Crew = {
 };
 export type CrewInvite = { crewId: number; name: string; by: string; byName: string | null; max: number; people: (Player & { full: string | null })[] };
 
-type RawFull = RawPerson & { full_path: string | null };
 type RawCrew = {
   id: number;
   name: string;
@@ -217,7 +210,6 @@ type RawCrew = {
   invited: (RawPerson & { can_cancel: boolean })[];
   away: { handle: string; back_on: string }[];
 };
-const standing = (p: RawFull) => ({ ...person(p), full: p.full_path ? avatarUri(p.full_path) : null });
 
 /** Your crew, and any crews asking you to join. */
 export async function getCrews(): Promise<{ crew: Crew | null; invites: CrewInvite[] }> {

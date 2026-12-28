@@ -65,7 +65,7 @@ export default function Settings() {
   };
 
   // Which alerts they want. All on by default.
-  const [alerts, setAlerts] = useState<AlertPrefs>({ crown: true, crew: true, games: true, friends: true });
+  const [alerts, setAlerts] = useState<AlertPrefs>({ crown: true, crew: true, games: true, friends: true, events: true });
   useEffect(() => {
     if (uid) getAlertPrefs().then(setAlerts).catch(() => {});
   }, [uid]);
@@ -155,7 +155,8 @@ export default function Settings() {
                 <>
                   <ToggleRow title="Game alerts" sub="Invites, answers and reminders" value={alerts.games} onChange={toggleAlert("games")} />
                   <ToggleRow title="Friend alerts" sub="Requests, and when someone says yes" value={alerts.friends} onChange={toggleAlert("friends")} />
-                  <ToggleRow title="Crew alerts" sub="Invites and finished Crew Quests" value={alerts.crew} onChange={toggleAlert("crew")} />
+                  <ToggleRow title="Crew alerts" sub="Invites, scores and Crew Quests" value={alerts.crew} onChange={toggleAlert("crew")} />
+                  <ToggleRow title="Event alerts" sub="Your places, and clubs you follow" value={alerts.events} onChange={toggleAlert("events")} />
                   <ToggleRow title="Club Crown alerts" sub="When you're in a club's top ten" value={alerts.crown} onChange={toggleAlert("crown")} />
                 </>
               ) : null}

@@ -36,14 +36,18 @@ import {
   type CrownBoard,
   type Figure,
 } from "@/lib/data";
+import type { Court } from "@/lib/courts";
+import { followClub, getClubWhatsOn } from "@/lib/events";
 import { hoursRows, pounds, todayStatus } from "@/lib/hours";
+import { enablePush } from "@/lib/push";
+import { londonToday } from "@/lib/streak";
 import { countClub } from "@/lib/usage";
 import { coinNext, inWords } from "@/lib/visit";
 import { metres, miles, useFix } from "@/lib/where";
 import { WantClub } from "@/ui/WantClub";
 import { MetalCoin, initialsOf } from "@/ui/coin";
 import { BackButton, ChevronRight, ClubLogo, Face, GlassButton, InfoRow, Pill, PinnedBar, SOFT, Star, Stars, Steps, crownNudge, daysLeftWords, openDirections } from "@/ui/club";
-import { NavIcon, PlayIcon, ScanFrameIcon, ShareIcon } from "@/ui/club-icons";
+import { BellIcon, NavIcon, PlayIcon, ScanFrameIcon, ShareIcon } from "@/ui/club-icons";
 import { HERO, HeroShade, PAGE_NAME, PAGE_NAME_TOP, cameFromCard, cardPhoto, growClose, growForget, growReady, loadGrownClub, useOpening } from "@/ui/grow";
 import { CalendarIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
@@ -52,6 +56,7 @@ import { EASE, fade } from "@/ui/motion";
 import { noWidow } from "@/ui/quest";
 import { ReportLift } from "@/ui/ReportLift";
 import { Ticket } from "@/ui/Ticket";
+import { BoltRow, courtBolt, EventRow, openCourt } from "@/ui/when";
 import { colors, fonts } from "@/theme";
 
 const GROUND = colors.club;
@@ -75,6 +80,7 @@ export default function ClubScreen() {
   const [wantsTap, setWantsTap] = useState<{ key: string; value: ClubWants } | null>(null);
   const wantsKey = `${slug}:${session?.user.id ?? ""}`;
   const wants = wantsTap?.key === wantsKey ? wantsTap.value : wantsLoad.data;
+  const on = useLoad(() => (session ? getClubWhatsOn(slug).catch(() => null) : Promise.resolve(null)), [slug, session?.user.id]);
   const [reporting, setReporting] = useState(false);
   const here = useFix();
   // The best review with something to say, and the face of whoever wrote it.
@@ -208,6 +214,8 @@ export default function ClubScreen() {
         {opening ? null : (
           <Animated.View entering={fade(0, 240)} style={{ paddingHorizontal: 18, marginTop: 22, gap: 12 }}>
             {boost ? <BoostCard boost={boost} onPress={() => go("double-xp")} /> : null}
+
+            {on.data && (on.data.events.length || on.data.courts.length) ? <WhatsOn slug={slug} on={on.data} photo={c.photos[0]?.uri ?? null} /> : null}
 
             {partner ? (
               <CoinCard name={c.name} tier={visit?.tier ?? null} visits={visit?.visits ?? 0} onPress={visit ? () => go("coin") : undefined} />
@@ -369,6 +377,52 @@ const closesAt = (today: string | null) => today?.split(" to ")[1] ?? "late";
 const listWords = (all: string[]) => {
   const t = all.map((w, i) => (i && w !== "Instagram" && /^[A-Z][a-z]+( |$)/.test(w) ? w[0]!.toLowerCase() + w.slice(1) : w));
   return t.length < 2 ? t.join("") : `${t.slice(0, -1).join(", ")} and ${t[t.length - 1]}`;
+};
+
+/** The club's next few events, any court it has going spare, and a way to hear about more. */
+function WhatsOn({ slug, on, photo }: { slug: string; on: NonNullable<Awaited<ReturnType<typeof getClubWhatsOn>>>; photo: string | null }) {
+  const [following, setFollowing] = useState(on.following);
+  const [all, setAll] = useState(false);
+  const follow = async () => {
+    const next = !following;
+    tap(next ? "success" : "light");
+    setFollowing(next);
+    const ok = await followClub(slug, next).then(
+      () => true,
+      () => false,
+    );
+    if (!ok) setFollowing(!next);
+    // They've just asked to hear from a club, so it's the right time for the phone's question.
+    else if (next) enablePush("first-time").catch(() => {});
+  };
+  const events = all ? on.events : on.events.slice(0, 3);
+  const court = on.courts[0];
+  return (
+    <View style={{ gap: 10, marginBottom: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2, minHeight: 44 }}>
+        <Txt v="title" style={{ fontSize: 23 }} accessibilityRole="header">
+          What’s on
+        </Txt>
+        <Pressable onPress={follow} accessibilityRole="button" accessibilityState={{ selected: following }} accessibilityLabel={following ? "Following. Stop hearing about new events" : "Follow this club to hear about new events"} style={({ pressed }) => [s.follow, following && { backgroundColor: colors.white }, { opacity: pressed ? 0.8 : 1 }]}>
+          <BellIcon size={18} color={following ? colors.black : colors.white} />
+          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: following ? colors.black : colors.white }}>{following ? "Following" : "Follow"}</Txt>
+        </Pressable>
+      </View>
+      {events.map((e) => (
+        <EventRow key={e.id} e={e} photo={photo} at="club" />
+      ))}
+      {on.events.length > events.length ? (
+        <Pressable onPress={() => setAll(true)} accessibilityRole="button" style={{ height: 44, justifyContent: "center" }}>
+          <Txt style={{ textAlign: "center", fontFamily: fonts.bodySemi, fontSize: 15.5 }}>{`See all ${on.events.length}`}</Txt>
+        </Pressable>
+      ) : null}
+      {court ? <BoltRow {...bolt(court)} onPress={() => openCourt(court.id)} /> : null}
+    </View>
+  );
+}
+const bolt = (c: Court) => {
+  const [title, line] = courtBolt(c, londonToday());
+  return { title, line };
 };
 
 /** Keeps the back and share buttons readable once the page has scrolled under them. */
@@ -624,6 +678,7 @@ function Mosaic({ c, onPress }: { c: Club; onPress: () => void }) {
 }
 
 const s = StyleSheet.create({
+  follow: { flexDirection: "row", alignItems: "center", gap: 7, height: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: "#2A211E" },
   about: { fontSize: 18, lineHeight: 26, paddingHorizontal: 2, marginTop: 14, marginBottom: 4 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   dots: { position: "absolute", right: 20, top: PAGE_NAME_TOP - 26, flexDirection: "row", gap: 5 },

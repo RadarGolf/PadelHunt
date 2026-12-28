@@ -12,7 +12,9 @@ import { getCrewClubs, getCrews, getCrewQuests, type Crew, type CrewInvite, type
 import { callOf, cap, leaderLine } from "@/lib/plan-words";
 import { inWords } from "@/lib/visit";
 import { colors, fonts, TAB_SPACE } from "@/theme";
-import { GlassButton } from "@/ui/club";
+import { getCrewTable, type CrewTable } from "@/lib/league";
+import { placeWord } from "@/lib/league-words";
+import { ChevronRight, GlassButton } from "@/ui/club";
 import { crewShare } from "@/ui/crew-quests";
 import { LeaveLift, MemberLift } from "@/ui/crew";
 import { ChevronLeft, PenIcon, PlusIcon } from "@/ui/icons";
@@ -40,6 +42,7 @@ export default function CrewScreen() {
   const crew = data.data?.crew ?? null;
   const at = near.at;
   const clubs = useLoad(() => (crew && at ? getCrewClubs(at, { rows: 60 }).catch(() => []) : Promise.resolve([])), [crew?.id, at && Math.round(at.lat * 20), at && Math.round(at.lng * 20)]);
+  const table = useLoad(() => (crew ? getCrewTable().catch(() => null) : Promise.resolve(null)), [crew?.id]);
   const [pulled, setPulled] = useState(false);
   const [who, setWho] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -70,7 +73,7 @@ export default function CrewScreen() {
           <LinearGradient pointerEvents="none" colors={["rgba(5,4,4,0)", colors.black]} style={s.ground} />
         </View>
         <View style={{ paddingHorizontal: 16, marginTop: -14 }}>
-          {crew ? <Mine crew={crew} quest={quest} clubs={clubs.data ?? []} /> : null}
+          {crew ? <Mine crew={crew} quest={quest} clubs={clubs.data ?? []} place={table.data ? tableLine(table.data) : "See who’s on top"} /> : null}
           {crew && data.data?.invites.length ? <Asked invites={data.data.invites} /> : null}
           {crew ? (
             <Pressable onPress={() => setLeaving(true)} accessibilityRole="button" style={({ pressed }) => ({ height: 52, alignItems: "center", justifyContent: "center", marginTop: 14, opacity: pressed ? 0.7 : 1 })}>
@@ -130,7 +133,38 @@ const Asked = ({ invites }: { invites: CrewInvite[] }) => (
   </View>
 );
 
-function Mine({ crew, quest, clubs }: { crew: Crew; quest: CrewQuest | null; clubs: { been: string[]; metres: number }[] }) {
+/** The table in one short line: a score to check comes first. */
+function tableLine(t: CrewTable): string {
+  if (t.toAnswer.length) return "A score to check";
+  const me = t.rows.find((r) => r.me);
+  return !t.played || !me ? "Play each other" : `You’re ${placeWord(me.rank)}`;
+}
+
+function Tile({ title, line, onPress }: { title: string; line: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${line}`}
+      style={({ pressed }) => [s.tile, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      <View style={{ flex: 1 }}>
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16 }} numberOfLines={1}>
+          {title}
+        </Txt>
+        <Txt style={{ fontSize: 14, color: SAND }} numberOfLines={1}>
+          {line}
+        </Txt>
+      </View>
+      <ChevronRight color={SAND} size={16} />
+    </Pressable>
+  );
+}
+
+function Mine({ crew, quest, clubs, place }: { crew: Crew; quest: CrewQuest | null; clubs: { been: string[]; metres: number }[]; place: string }) {
   const none = clubs.filter((c) => !c.been.length);
   const close = none.filter((c) => c.metres <= TEN_MILES).length;
   const nearest = none.length ? Math.max(1, Math.round(Math.min(...none.map((c) => c.metres)) / 1609.34)) : 0;
@@ -154,12 +188,12 @@ function Mine({ crew, quest, clubs }: { crew: Crew; quest: CrewQuest | null; clu
           </Animated.View>
         ) : null}
         <Animated.View entering={rise(cascade(1))}>
-          <OpenRow
-            title={none.length ? "Clubs none of you have" : "Clubs between you"}
-            line={close ? `${cap(inWords(close))} within ten miles` : none.length ? `The closest is ${nearest} ${nearest === 1 ? "mile" : "miles"} away` : "See who has bagged what"}
-            onPress={() => router.navigate("/crew-clubs")}
-          />
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Tile title="Crew table" line={place} onPress={() => router.push("/crew-table")} />
+            <Tile title={none.length ? "New clubs" : "Your clubs"} line={close ? `${cap(inWords(close))} nearby` : none.length ? `${nearest} ${nearest === 1 ? "mile" : "miles"} away` : "All between you"} onPress={() => router.navigate("/crew-clubs")} />
+          </View>
         </Animated.View>
+        <Button label="Plan a game together" onPress={() => router.push({ pathname: "/plan", params: { who: crew.members.filter((m) => !m.me).slice(0, 3).map((m) => m.handle).join(",") } })} style={{ borderRadius: 28 }} />
       </View>
     </>
   );
@@ -208,5 +242,6 @@ function CrewQuestCard({ q }: { q: CrewQuest }) {
 }
 
 const s = StyleSheet.create({
+  tile: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 68, paddingLeft: 15, paddingRight: 12, borderRadius: 24, backgroundColor: colors.card },
   ground: { position: "absolute", left: 0, right: 0, bottom: 0, height: 84 },
 });

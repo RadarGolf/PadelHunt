@@ -12,6 +12,7 @@ import {
   MONTHS,
   PERIODS,
   STREAK_UNITS,
+  SCAN_EVENTS,
   WEEKDAYS,
   type Count,
   type QuestRule,
@@ -465,6 +466,15 @@ export function QuestForm({
             <input name="to_day" type="number" min={1} max={31} defaultValue={n(s.to_day)} className={input} />
           </Field>
         </div>
+        <Field label="At a club event" note="Only counts players who signed up or said they'd booked, then scanned in while it was on.">
+          <select name="event" defaultValue={s.event ?? ""} className={input}>
+            {Object.entries(SCAN_EVENTS).map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </Field>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="new_club_only" defaultChecked={s.new_club_only} /> Only the first scan at each club
           (clubs new to the player)

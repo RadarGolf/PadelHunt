@@ -117,6 +117,17 @@ export default function RootLayout() {
               <Stack.Screen name="plan" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="pick-club" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="game/[id]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="free-days" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="court/[id]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="quest-plan/[slug]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="event/[id]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-table" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-score" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="fixtures" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="fixture/[id]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="fixture-score" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="challenge" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="season-end" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="friends" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="brand/[slug]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="item/[id]" options={{ presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" }, gestureEnabled: false }} />

@@ -22,7 +22,7 @@ const LABEL = { home: "Home", quests: "Quests", shop: "Shop", me: "Me" } as cons
 type Name = keyof typeof ICON;
 const ORDER: Name[] = ["home", "quests", "shop", "me"];
 /** Pages with no button of their own light the one they belong to. */
-const UNDER: Record<string, Name> = { calendar: "home", crew: "me", "crew-clubs": "me" };
+const UNDER: Record<string, Name> = { calendar: "home", courts: "home", "whats-on": "home", crew: "me", "crew-clubs": "me" };
 const SCAN = 66;
 const LIT = 58;
 /** The round map button, and the gap between it and the bar. */

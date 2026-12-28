@@ -32,6 +32,18 @@ export type ScanCrew = {
   quests: { slug: string; title: string; progress: number; goal: number | null; coin_style: "metal" | "glass" | "trophy"; completed: boolean }[];
 };
 
+/** The club event this scan checked them in to, and the event quest it moved. */
+export type ScanEvent = {
+  id: string;
+  title: string;
+  /** They'd already bagged the club today, so the scan only checks them in. */ again: boolean;
+  club: string;
+  town: string | null;
+  visits: number;
+  xp: number;
+  quest: { slug: string; title: string; progress: number; goal: number; done: boolean } | null;
+};
+
 export type ScanResult =
   | {
       result: "collected" | "visited";
@@ -48,8 +60,9 @@ export type ScanResult =
       pro?: boolean;
       prizes?: ScanPrize[];
       crew?: ScanCrew | null;
+      event?: ScanEvent | null;
     }
-  | { result: "already_today"; club: string }
+  | { result: "already_today"; club: string; event?: ScanEvent | null }
   | {
       result: "needs_staff";
       club: string;
@@ -169,6 +182,9 @@ export function describeScan(r: ScanResult): ScanMessage {
       return { tone: "error", title: "Something went wrong", body: r.message };
   }
 }
+
+/** The event a scan checked them in to. */
+export const eventOf = (r: ScanResult): ScanEvent | null => ("event" in r ? (r.event ?? null) : null);
 
 /** Which count a scan that didn't work adds to. Null when nothing went wrong. */
 export function scanTrouble(r: ScanResult): "scan_no_location" | "scan_inaccurate" | "scan_too_far" | "scan_wrong_code" | "scan_failed" | null {

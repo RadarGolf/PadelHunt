@@ -1041,12 +1041,12 @@ export async function reportClub(slug: string, reason: ReportReason, note: strin
   if (error) throw new Error(error.code === "P0001" || error.code === "P0002" ? error.message : "Couldn't send that. Try again.");
 }
 
-export type AlertPrefs = { crown: boolean; crew: boolean; games: boolean; friends: boolean };
+export type AlertPrefs = { crown: boolean; crew: boolean; games: boolean; friends: boolean; events: boolean };
 /** Which alerts a player wants. All on until they say otherwise. */
 export async function getAlertPrefs(): Promise<AlertPrefs> {
-  const { data: r, error } = await supabase.from("push_prefs").select("crown, crew, games, friends").maybeSingle();
+  const { data: r, error } = await supabase.from("push_prefs").select("crown, crew, games, friends, events").maybeSingle();
   if (error) throw new Error(error.message);
-  return { crown: r?.crown ?? true, crew: r?.crew ?? true, games: r?.games ?? true, friends: r?.friends ?? true };
+  return { crown: r?.crown ?? true, crew: r?.crew ?? true, games: r?.games ?? true, friends: r?.friends ?? true, events: r?.events ?? true };
 }
 export async function setAlertPref(topic: keyof AlertPrefs, on: boolean): Promise<void> {
   const { error } = await supabase.rpc("set_note_pref", { topic, wanted: on });
