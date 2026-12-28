@@ -76,7 +76,7 @@ export const dropCrewScore = (id: number): Promise<boolean> => ask(supabase.rpc(
 /* ---------- fixtures ---------- */
 
 export type CrewCard = { id: number; name: string; hunters: number; town: string | null; people: Figure[] };
-export type CourtScore = { /** Our points on this court: 3, 1 or 0. */ us: 3 | 1 | 0; pair: Player[] };
+export type CourtScore = { /** Our points for this match: 3, 1 or 0. */ us: 3 | 1 | 0; pair: Player[] };
 export type FixtureDate = {
   id: number;
   home: boolean;

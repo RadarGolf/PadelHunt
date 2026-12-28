@@ -28,7 +28,7 @@ import { SharePreview } from "@/ui/SharePicture";
 import { Thumb } from "@/ui/when";
 
 const dayOf = (d: FixtureDate) => (d.startsAt ? londonClock(d.startsAt).day : null);
-const COURT = ["Court one", "Court two", "Court three", "Court four"];
+const MATCH = ["Match one", "Match two", "Match three", "Match four"];
 
 /** One match against another crew, from the challenge to the final score. */
 export default function FixtureScreen() {
@@ -113,7 +113,7 @@ function Challenge({ f, reload }: { f: Fixture; reload: () => void }) {
   };
 
   const need = f.courts * 2;
-  const courts = `${cap(inWords(f.courts))} ${f.courts === 1 ? "court" : "courts"}${f.twoDates ? " each time" : ""}, so you need ${inWords(need)} players.`;
+  const size = `${cap(inWords(f.courts))} ${f.courts === 1 ? "match" : "matches"}${f.twoDates ? " each time" : ""}, so you need ${inWords(need)} players.`;
   // Only worth saying while the dates are the ones they've marked against.
   const free = f.dates.every((d) => d.startsAt) && f.bothFree ? ` ${cap(inWords(f.bothFree))} of your crew ${f.bothFree === 1 ? "is" : "are"} free${f.twoDates ? " on both dates" : ""}.` : "";
   const bar = decide ? (
@@ -158,7 +158,7 @@ function Challenge({ f, reload }: { f: Fixture; reload: () => void }) {
           onWhen={decide ? setHome : undefined}
         />
       ) : null}
-      <Small left>{f.ourTurn ? (decide ? `${courts}${free}` : "Your captain decides on this one.") : `Waiting for ${f.them.name} to answer.`}</Small>
+      <Small left>{f.ourTurn ? (decide ? `${size}${free}` : "Your captain decides on this one.") : `Waiting for ${f.them.name} to answer.`}</Small>
     </Stage>
   );
 }
@@ -225,7 +225,7 @@ function On({ f, reload }: { f: Fixture; reload: () => void }) {
               <Row
                 front={<Thumb photo={d.club ? photoOf(pins.data, d.club.slug) : null} name={d.club?.name ?? "?"} size={68} />}
                 title={d.club?.name ?? "Club to pick"}
-                line={`${d.home ? "Home" : "Away"}, ${at ? `${shortDate(dayOf(d)!)}\n${clock(at)}, ` : ""}${d.home ? `${inWords(f.courts)} ${f.courts === 1 ? "court" : "courts"}` : d.club?.new && !d.points ? "a new club for you" : (d.club?.town ?? "")}`}
+                line={`${d.home ? "Home" : "Away"}, ${at ? `${shortDate(dayOf(d)!)}\n${clock(at)}, ` : ""}${d.home ? `${inWords(f.courts)} ${f.courts === 1 ? "match" : "matches"}` : d.club?.new && !d.points ? "a new club for you" : (d.club?.town ?? "")}`}
                 right={
                   d.points ? (
                     <View style={{ alignItems: "flex-end", paddingRight: 8 }}>
@@ -335,7 +335,7 @@ function AgreeLift({ f, d, open, onClose, onDone }: { f: Fixture; d: FixtureDate
           <View key={i}>
             {i ? <Rule /> : null}
             <View style={{ flexDirection: "row", alignItems: "center", minHeight: 58 }}>
-              <Txt style={{ flex: 1, fontFamily: fonts.bodySemi, fontSize: 16.5 }}>{COURT[i]}</Txt>
+              <Txt style={{ flex: 1, fontFamily: fonts.bodySemi, fontSize: 16.5 }}>{MATCH[i]}</Txt>
               <Txt style={{ flex: 1, textAlign: "center", fontSize: 15 }}>{SAYS[c.us]}</Txt>
               <Txt style={{ flex: 1, textAlign: "right", fontFamily: fonts.bodySemi, fontSize: 16.5 }}>{c.us === 3 ? "3 to 0" : c.us === 1 ? "1 to 1" : "0 to 3"}</Txt>
             </View>
@@ -391,7 +391,7 @@ function FullTime({ f }: { f: Fixture }) {
               </Txt>
             </View>
             {f.dates.map((d) => line(String(d.id), d.points![0], shortDay(dayOf(d)!), courtsLine(d.score!.map((c) => c.us)), d.points![1]))}
-            {f.dates.length > 1 ? line("total", us, "Total", `${cap(inWords(courts))} courts played`, them) : null}
+            {f.dates.length > 1 ? line("total", us, "Total", `${cap(inWords(courts))} matches played`, them) : null}
           </Card>
           <Small>{f.dates.every((d) => d.agreed) ? "Both captains agreed the score. XP still comes from your scans." : "Nobody objected, so the score stands. XP still comes from your scans."}</Small>
         </View>

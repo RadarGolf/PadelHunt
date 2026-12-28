@@ -109,11 +109,11 @@ export default function ChallengeScreen() {
             <Chip label="Home and away" active={two} onPress={() => setTwo(true)} />
             <Chip label="One date" active={!two} onPress={() => setTwo(false)} />
           </View>
-          <Txt style={{ fontSize: 14.5, lineHeight: 21, color: SAND, marginTop: 12 }}>{noWidow(`${two ? "One date at each home club." : "One date, at your home club."} Every court pays 3 points for a win, 1 for a draw and 0 for a loss.`)}</Txt>
+          <Txt style={{ fontSize: 14.5, lineHeight: 21, color: SAND, marginTop: 12 }}>{noWidow(`${two ? "One date at each home club." : "One date, at your home club."} Every match pays 3 points for a win, 1 for a draw and 0 for a loss.`)}</Txt>
           <Label>Your home date</Label>
           <DateCard name={club?.name ?? null} photo={slug ? photoOf(pins.data, slug) : null} iso={at} onClub={pick} onWhen={setAt} />
           <Card style={{ marginTop: 10 }}>
-            <Row title="Courts" line={`${cap(inWords(courts * 4))} players`} right={<Stepper value={courts} min={1} max={4} onChange={setCourts} label="courts" />} />
+            <Row title="Matches" line={`${cap(inWords(courts * 4))} players`} right={<Stepper value={courts} min={1} max={4} onChange={setCourts} label="matches" />} />
           </Card>
         </>
       ) : null}

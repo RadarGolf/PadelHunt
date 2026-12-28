@@ -247,7 +247,7 @@ function RivalsView({ r }: { r: Rivals }) {
           <Txt v="display" style={{ fontSize: 30, lineHeight: 35, textAlign: "center" }} accessibilityRole="header">
             Find your rivals
           </Txt>
-          <Txt style={{ color: SOFT, textAlign: "center", marginTop: 10, maxWidth: 290 }}>{noWidow("Play another crew and your table starts here. Every court is worth points.")}</Txt>
+          <Txt style={{ color: SOFT, textAlign: "center", marginTop: 10, maxWidth: 290 }}>{noWidow("Play another crew and your table starts here. Every match is worth points.")}</Txt>
           <Tiles />
         </View>
       )}

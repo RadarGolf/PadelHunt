@@ -13,14 +13,14 @@ import { Card, Page, Pair, Small } from "@/ui/Page";
 import { Faces, RowButton, SAND, SOFT } from "@/ui/plan";
 import { LitCard, noWidow } from "@/ui/quest";
 
-const COURT = ["Court one", "Court two", "Court three", "Court four"];
+const MATCH = ["Match one", "Match two", "Match three", "Match four"];
 const ANSWERS = [
   [3, "Won"],
   [1, "Drew"],
   [0, "Lost"],
 ] as const;
 
-/** A captain says how each court went. The other captain checks it. */
+/** A captain says how each match went. The other captain checks it. */
 export default function FixtureScoreScreen() {
   const { id, date } = useLocalSearchParams<{ id: string; date: string }>();
   const uid = useUserId();
@@ -69,12 +69,12 @@ function Form({ f, d }: { f: Fixture; d: FixtureDate }) {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 13, minHeight: 46 }}>
               {pairs[i]!.length ? <Faces people={pairs[i]!} size={40} ring={colors.card} /> : null}
               <View style={{ flex: 1 }}>
-                <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }}>{COURT[i]}</Txt>
+                <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }}>{MATCH[i]}</Txt>
                 {pairs[i]!.length ? <Txt style={{ fontSize: 14.5, color: SAND }}>{pairName(pairs[i]!)}</Txt> : null}
               </View>
               {w == null ? null : <Txt style={{ fontFamily: fonts.display, fontSize: 25, lineHeight: 30 }}>{`+${w}`}</Txt>}
             </View>
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }} accessibilityRole="radiogroup" accessibilityLabel={COURT[i]}>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }} accessibilityRole="radiogroup" accessibilityLabel={MATCH[i]}>
               {ANSWERS.map(([v, l]) => (
                 <Pressable
                   key={v}
@@ -84,7 +84,7 @@ function Form({ f, d }: { f: Fixture; d: FixtureDate }) {
                   }}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: w === v }}
-                  accessibilityLabel={`${COURT[i]}, ${l}`}
+                  accessibilityLabel={`${MATCH[i]}, ${l}`}
                   style={[s.answer, w === v && { backgroundColor: colors.white }]}
                 >
                   <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15.5, color: w === v ? colors.black : colors.white }}>{l}</Txt>
@@ -102,7 +102,7 @@ function Form({ f, d }: { f: Fixture; d: FixtureDate }) {
             </View>
             {f.courts > 1 ? (
               <View style={{ flex: 1 }}>
-                <RowButton label="Swap courts" onPress={() => setPeople([...people.slice(2), ...people.slice(0, 2)])} />
+                <RowButton label="Swap matches" onPress={() => setPeople([...people.slice(2), ...people.slice(0, 2)])} />
               </View>
             ) : null}
           </Pair>

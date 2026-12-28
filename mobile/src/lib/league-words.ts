@@ -84,7 +84,7 @@ export function fixturesLine(coming: number, toAnswer: number): string {
   return bits.length ? cap(bits.join(", ")) : "None coming up";
 }
 
-/** Points for both sides from our score on each court. */
+/** Points for both sides from our result in each match. */
 export function courtPoints(courts: (3 | 1 | 0)[]): [number, number] {
   return courts.reduce<[number, number]>(([a, b], us) => [a + us, b + (us === 3 ? 0 : us === 1 ? 1 : 3)], [0, 0]);
 }
@@ -94,7 +94,7 @@ export function courtsLine(courts: (3 | 1 | 0)[]): string {
   return cap([n(3) ? `won ${inWords(n(3))}` : null, n(1) ? `drew ${inWords(n(1))}` : null, n(0) ? `lost ${inWords(n(0))}` : null].filter(Boolean).join(", "));
 }
 
-/** Everyone who's playing, paired off in order, one pair a court. */
+/** Everyone who's playing, paired off in order, one pair a match. */
 export function pairUp<T>(people: T[], courts: number): T[][] {
   return Array.from({ length: courts }, (_, i) => people.slice(i * 2, i * 2 + 2));
 }
