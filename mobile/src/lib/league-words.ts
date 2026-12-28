@@ -118,6 +118,8 @@ export function leagueProblem(result: string): string | null {
       return null;
     case "no_crew":
       return "You need a crew for this.";
+    case "asked_lately":
+      return "They said not this time. You can ask them again in a week.";
     case "not_captain":
       return "Only your captain can do that.";
     case "no_club":

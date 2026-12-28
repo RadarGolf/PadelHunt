@@ -767,6 +767,14 @@ export async function sendFriendRequest(handle: string): Promise<string> {
   return FRIEND_WORDS[data ?? ""] ?? "Done.";
 }
 
+/** The same request from a button beside someone, with what to do next as well as the words. */
+export async function askToBeFriends(handle: string): Promise<{ ok: boolean; friends: boolean; words: string }> {
+  const { data, error } = await supabase.rpc("send_friend_request", { target_handle: handle });
+  if (error) return { ok: false, friends: false, words: "Couldn’t send that. Try again." };
+  const friends = data === "accepted" || data === "already_friends";
+  return { ok: friends || data === "sent" || data === "already_sent", friends, words: FRIEND_WORDS[data ?? ""] ?? "Couldn’t send that. Try again." };
+}
+
 export async function respondFriend(other: string, accept: boolean) {
   const { error } = await supabase.rpc("respond_friend_request", { other, accept });
   if (error) throw new Error(error.message);

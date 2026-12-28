@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useUserId } from "@/lib/auth";
 import { useLoad } from "@/lib/data";
-import { challengeCrew, getCrewsToChallenge } from "@/lib/league";
+import { challengeCrew, findCrews, type CrewFound } from "@/lib/league";
 import { leagueProblem } from "@/lib/league-words";
 import { clubPins, photoOf, useNear } from "@/lib/near";
 import { addDays, cap, firstPick, londonIso } from "@/lib/plan-words";
@@ -15,7 +15,7 @@ import { DateCard } from "@/ui/fixture";
 import { Stepper } from "@/ui/game";
 import { Button, Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Card, Label, Page, Row } from "@/ui/Page";
-import { SAND, SOFT, Tick } from "@/ui/plan";
+import { SAND, SearchBox, SOFT, Tick } from "@/ui/plan";
 import { noWidow } from "@/ui/quest";
 
 /** A captain picks a crew, a date and a club, and sends it over. */
@@ -24,9 +24,17 @@ export default function ChallengeScreen() {
   const uid = useUserId();
   const today = londonToday();
   const near = useNear();
-  const crews = useLoad(() => (uid ? getCrewsToChallenge() : Promise.resolve([])), [uid]);
+  const [text, setText] = useState("");
+  const [words, setWords] = useState("");
+  useEffect(() => {
+    const wait = setTimeout(() => setWords(text.trim()), 300);
+    return () => clearTimeout(wait);
+  }, [text]);
+  const crews = useLoad(() => (uid && near.ready ? findCrews(words, near.at) : Promise.resolve(null)), [uid, near.ready, words]);
   const pins = useLoad(clubPins);
   const [picked, setPicked] = useState<number | null>(params.crew ? Number(params.crew) : null);
+  // Kept when a new search no longer lists it.
+  const [chosen, setChosen] = useState<CrewFound | null>(null);
   const [two, setTwo] = useState(true);
   const [courts, setCourts] = useState(2);
   // A couple of weeks' notice, at the weekend.
@@ -35,7 +43,8 @@ export default function ChallengeScreen() {
   const [wrong, setWrong] = useState<string | null>(null);
   const slug = params.club ?? near.homeClub?.slug ?? null;
   const club = pins.data?.find((p) => p.slug === slug) ?? null;
-  const crew = crews.data?.find((c) => c.id === picked) ?? null;
+  const list = crews.data ?? [];
+  const crew = list.find((c) => c.id === picked) ?? (chosen?.id === picked ? chosen : null);
   const pick = () => router.push({ pathname: "/pick-club", params: { to: "/challenge" } });
 
   const send = async () => {
@@ -51,34 +60,49 @@ export default function ChallengeScreen() {
     router.replace({ pathname: "/fixture/[id]", params: { id: r.id } });
   };
 
-  return (
-    <Page title="Challenge a crew" home="/fixtures" said={wrong} bar={crews.data?.length ? <Button label={club ? "Send the challenge" : "Pick your home club"} busy={busy} onPress={send} style={{ borderRadius: 28 }} /> : undefined}>
-      <Label style={{ marginTop: 0 }}>Crews your friends are in</Label>
-      {crews.error ? <ErrorNote message={crews.error} onRetry={crews.reload} /> : !crews.data ? <Loading /> : null}
-      {crews.data && !crews.data.length ? <Txt style={{ color: SOFT }}>{noWidow("None of your friends are in another crew yet. Add friends who are, or get them to start one.")}</Txt> : null}
-      <View style={{ gap: 10 }} accessibilityRole="radiogroup">
-        {(crews.data ?? []).map((c) => (
-          <Pressable
-            key={c.id}
-            onPress={() => {
-              tap();
-              setPicked(c.id);
-            }}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: picked === c.id }}
-            accessibilityLabel={`${c.name}. ${c.hunters} hunters`}
-            style={[s.crew, picked === c.id && { borderColor: colors.white }]}
-          >
-            <Face handle={c.name} head={c.people[0]?.head} size={46} ground="#7A3216" />
-            <View style={{ flex: 1 }}>
-              <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }}>{c.name}</Txt>
-              <Txt style={{ fontSize: 14.5, color: SAND }}>{`${cap(inWords(c.hunters))} ${c.hunters === 1 ? "hunter" : "hunters"}${c.town ? `, plays in ${c.town}` : ""}`}</Txt>
-            </View>
-            {picked === c.id ? <Tick size={28} /> : null}
-          </Pressable>
-        ))}
+  const row = (c: CrewFound) => (
+    <Pressable
+      key={c.id}
+      onPress={() => {
+        tap();
+        setPicked(c.id);
+        setChosen(c);
+      }}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: picked === c.id }}
+      accessibilityLabel={`${c.name}. ${c.hunters} hunters`}
+      style={[s.crew, picked === c.id && { borderColor: colors.white }]}
+    >
+      <Face handle={c.name} head={c.people[0]?.head} size={46} ground="#7A3216" />
+      <View style={{ flex: 1 }}>
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }}>{c.name}</Txt>
+        <Txt style={{ fontSize: 14.5, color: SAND }}>{`${cap(inWords(c.hunters))} ${c.hunters === 1 ? "hunter" : "hunters"}${c.town ? `, plays in ${c.town}` : ""}`}</Txt>
       </View>
-      {crews.data?.length ? (
+      {picked === c.id ? <Tick size={28} /> : null}
+    </Pressable>
+  );
+  const group = (label: string, some: CrewFound[]) =>
+    some.length ? (
+      <>
+        <Label>{label}</Label>
+        <View style={{ gap: 10 }} accessibilityRole="radiogroup">
+          {some.map(row)}
+        </View>
+      </>
+    ) : null;
+  const gone = crew && !list.some((c) => c.id === crew.id) ? [crew] : [];
+
+  return (
+    <Page title="Challenge a crew" home="/fixtures" said={wrong} bar={crew ? <Button label={club ? "Send the challenge" : "Pick your home club"} busy={busy} onPress={send} style={{ borderRadius: 28 }} /> : undefined}>
+      <SearchBox value={text} onChange={setText} label="Crew name or town" />
+      {crews.error ? <ErrorNote message={crews.error} onRetry={crews.reload} /> : !crews.data ? <Loading /> : null}
+      {group("You picked", gone)}
+      {crews.data && !list.length ? (
+        <Txt style={{ color: SOFT, marginTop: 18 }}>{noWidow(words ? "No crew by that name. Check the spelling, or try their town." : "There are no other crews yet. Tell a rival to start one.")}</Txt>
+      ) : null}
+      {group("Crews you know", list.filter((c) => c.known))}
+      {group(words ? "Other crews" : near.at ? "Crews near you" : "Other crews", list.filter((c) => !c.known))}
+      {crew ? (
         <>
           <Label>How you’ll play</Label>
           <View style={{ flexDirection: "row", gap: 8 }}>

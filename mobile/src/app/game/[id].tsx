@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
-import { getClub, getClubWants, useLoad, type ClubWants } from "@/lib/data";
+import { askToBeFriends, getClub, getClubWants, getFriends, useLoad, type ClubWants } from "@/lib/data";
 import { env } from "@/lib/env";
 import { openHunter } from "@/lib/hunter";
 import { clubPins, photoOf } from "@/lib/near";
@@ -141,6 +141,8 @@ const LINE: Record<GamePlayer["status"], string> = { in: "In", interested: "Inte
 function People({ g, over, reload, say }: Bit & { over: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [who, setWho] = useState<{ p?: GamePlayer; x?: Guest } | null>(null);
+  // Where I stand with everyone here. Null while loading, so nobody is offered as a new friend by mistake.
+  const friends = useLoad(() => getFriends().catch(() => null), []);
   // A friend who isn't in the game sees the host and nothing else.
   if (!g.full)
     return (
@@ -161,6 +163,24 @@ function People({ g, over, reload, say }: Bit & { over: boolean }) {
     else tap("success");
     reload();
   };
+  const standing = (p: GamePlayer) => (p.me || !friends.data ? "friend" : (friends.data.find((f) => f.handle.toLowerCase() === p.handle.toLowerCase())?.state ?? "none"));
+  const befriend = async (p: GamePlayer) => {
+    setBusy(p.handle);
+    say(null);
+    const r = await askToBeFriends(p.handle);
+    setBusy(null);
+    setWho(null);
+    if (r.ok) tap("success");
+    say(r.ok && r.friends ? `You and ${callOf(p)} are friends now.` : r.ok ? null : r.words);
+    friends.reload();
+  };
+  /** Add, accept, or already asked. Nothing for friends. */
+  const friendBit = (p: GamePlayer) => {
+    const st = standing(p);
+    if (st === "outgoing") return <Txt style={{ fontSize: 14.5, color: SAND }}>Friend request sent</Txt>;
+    if (st === "incoming") return <RowButton label="Accept" says={`Accept ${callOf(p)}’s friend request`} busy={busy === p.handle} onPress={() => befriend(p)} />;
+    return st === "none" ? <RowButton label="Add friend" says={`Add ${callOf(p)} as a friend`} busy={busy === p.handle} onPress={() => befriend(p)} /> : null;
+  };
   const line = (p: GamePlayer) => (p.scanned ? "Scanned in" : p.host ? (p.me ? "You’re the host" : "Hosting") : p.booked ? (p.status === "in" ? "In, and booked" : "Says they’ve booked") : LINE[p.status]);
   const target = who?.p ? callOf(who.p) : (who?.x?.name ?? "");
   return (
@@ -170,7 +190,7 @@ function People({ g, over, reload, say }: Bit & { over: boolean }) {
       </Txt>
       {g.players.map((p) => (
         <PersonRow key={p.handle} handle={p.handle} head={p.head} name={p.name} me={p.me} line={line(p)} onPress={p.me ? undefined : () => (host ? setWho({ p }) : openHunter(p.handle))} hint={host ? "See their profile, or take them off" : "Opens their profile"}>
-          {host && p.status === "interested" && g.spotsLeft > 0 ? <RowButton label="Give a spot" says={`Give ${callOf(p)} a spot`} lit busy={busy === p.handle} onPress={() => act(p.handle, () => setGamePlayer(g.id, p.handle, true))} /> : null}
+          {host && p.status === "interested" && g.spotsLeft > 0 ? <RowButton label="Give a spot" says={`Give ${callOf(p)} a spot`} lit busy={busy === p.handle} onPress={() => act(p.handle, () => setGamePlayer(g.id, p.handle, true))} /> : friendBit(p)}
         </PersonRow>
       ))}
       {g.guests.map((x) => (
@@ -190,6 +210,9 @@ function People({ g, over, reload, say }: Bit & { over: boolean }) {
               }}
               style={{ borderRadius: 28 }}
             />
+          ) : null}
+          {who?.p && (standing(who.p) === "none" || standing(who.p) === "incoming") ? (
+            <Button kind="secondary" label={standing(who.p) === "none" ? "Add friend" : "Accept friend request"} busy={busy === who.p.handle} onPress={() => befriend(who.p!)} style={{ borderRadius: 28 }} />
           ) : null}
           <Button kind="secondary" label="Take them off the game" busy={!!busy} onPress={() => act("off", () => (who?.p ? setGamePlayer(g.id, who.p.handle, false) : removeGuest(who!.x!.id)))} style={{ borderRadius: 28 }} />
         </View>

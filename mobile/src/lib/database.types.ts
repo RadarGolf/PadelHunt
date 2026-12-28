@@ -2842,6 +2842,9 @@ isOneToOne: false
 "call_off_event":
 { Args: { "event": string,"message"?: string }; Returns: Json
                            },
+"can_challenge":
+{ Args: { "player": string,"them": number,"us": number }; Returns: boolean
+                           },
 "can_edit_club_media":
 { Args: { "target_club": number }; Returns: boolean
                            },
@@ -3067,6 +3070,9 @@ isOneToOne: false
 "crew_game_message":
 { Args: { "extra": Json,"kind": string,"player": string }; Returns: Json
                            },
+"crew_home":
+{ Args: { "target_crew": number }; Returns: unknown
+                           },
 "crew_join_block":
 { Args: { "player": string,"target_crew": number }; Returns: string
                            },
@@ -3186,6 +3192,9 @@ isOneToOne: false
                            },
 "faces":
 { Args: { "people": (string)[],"viewer": string }; Returns: Json
+                           },
+"find_crews":
+{ Args: { "lat"?: number,"lng"?: number,"words"?: string }; Returns: Json
                            },
 "fixture_date_problem":
 { Args: { "club": number,"starts": string }; Returns: string
@@ -3321,6 +3330,9 @@ isOneToOne: false
                            },
 "join_waitlist":
 { Args: { "clubs"?: (number)[],"consent"?: boolean,"email": string,"home_area"?: number,"via"?: string }; Returns: Json
+                           },
+"knows_crew":
+{ Args: { "player": string,"them": number,"us": number }; Returns: boolean
                            },
 "leaderboard":
 { Args: { "area"?: number,"max_rows"?: number,"metric"?: string,"period"?: string,"scope"?: string }; Returns: Json

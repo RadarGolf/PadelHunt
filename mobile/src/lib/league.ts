@@ -174,7 +174,11 @@ export async function getFixture(id: string): Promise<Fixture | null> {
   const r = await ask<RawFixture | null>(supabase.rpc("crew_fixture", { fixture: id }));
   return r && fixture(r);
 }
-export const getCrewsToChallenge = async (): Promise<CrewCard[]> => (await ask<RawCard[]>(supabase.rpc("crews_to_challenge"))).map(card);
+/** A crew to challenge. `known`: a friend is in it, or we've played it before. */
+export type CrewFound = CrewCard & { known: boolean };
+/** Crews we know first, then the rest with the nearest first. `words` looks in names and towns. */
+export const findCrews = async (words: string, at: { lat: number; lng: number } | null): Promise<CrewFound[]> =>
+  (await ask<(RawCard & { known: boolean })[]>(supabase.rpc("find_crews", { ...(words.trim() ? { words: words.trim() } : {}), ...(at ?? {}) }))).map((c) => ({ ...card(c), known: c.known }));
 export const challengeCrew = (c: { crew: number; twoDates: boolean; courts: number; club: string; startsAt: string }): Promise<{ result: string; id?: string }> =>
   ask(supabase.rpc("challenge_crew", { crew: c.crew, two_dates: c.twoDates, courts: c.courts, club_slug: c.club, starts: c.startsAt }));
 export const answerChallenge = (id: string, answer: "accept" | "decline" | "dates", home?: { club?: string; startsAt?: string }, otherStarts?: string): Promise<string> =>
