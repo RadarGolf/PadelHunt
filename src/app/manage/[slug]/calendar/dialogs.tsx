@@ -76,7 +76,7 @@ export function TokenDialog({ open, title, day, night, runs, left, busy, wrong, 
   return (
     <Dialog open={open} onClose={onClose} label={`Make ${day} Double XP?`} narrow>
       <h2>{`Make ${day} Double XP?`}</h2>
-      <p className="mt-2 text-balance text-mist">{`Everyone who scans in at ${title} on ${night} gets twice the XP. Other ${day}s stay the same.`}</p>
+      <p className="mt-2 text-balance text-mist">{`Everyone who scans in at ${title} on ${night.replace(" ", "\u00a0")} gets twice the XP. Other ${day}s stay the same.`}</p>
       <dl className="mt-5 rounded-3xl border border-paper/10 px-5">
         {rows.map(([k, v], i) => (
           <div key={k} className={`flex min-h-13 items-center justify-between gap-4 ${i ? "border-t border-paper/10" : ""}`}>

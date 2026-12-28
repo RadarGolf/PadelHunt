@@ -225,7 +225,7 @@ function On({ f, reload }: { f: Fixture; reload: () => void }) {
               <Row
                 front={<Thumb photo={d.club ? photoOf(pins.data, d.club.slug) : null} name={d.club?.name ?? "?"} size={68} />}
                 title={d.club?.name ?? "Club to pick"}
-                line={`${d.home ? "Home" : "Away"}, ${at ? `${shortDate(dayOf(d)!)}\n${clock(at)}, ` : ""}${d.home ? `${inWords(f.courts)} ${f.courts === 1 ? "court" : "courts"}` : d.club?.new ? "a new club for you" : (d.club?.town ?? "")}`}
+                line={`${d.home ? "Home" : "Away"}, ${at ? `${shortDate(dayOf(d)!)}\n${clock(at)}, ` : ""}${d.home ? `${inWords(f.courts)} ${f.courts === 1 ? "court" : "courts"}` : d.club?.new && !d.points ? "a new club for you" : (d.club?.town ?? "")}`}
                 right={
                   d.points ? (
                     <View style={{ alignItems: "flex-end", paddingRight: 8 }}>

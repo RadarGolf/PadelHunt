@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import { clubFont } from "./tabs";
 
 /** The wide layout the calendar and numbers pages share. */
 export function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-[1096px] flex-1 px-4 pb-16 sm:px-6">
+    <main className={`${clubFont} mx-auto w-full max-w-[1096px] flex-1 px-4 pb-16 sm:px-6`}>
       <Suspense fallback={<p className="py-10 text-mist">Loading…</p>}>{children}</Suspense>
     </main>
   );

@@ -10,7 +10,7 @@ import { scanUrl } from "@/lib/scan-url";
 import { monthLabel, starString } from "@/lib/reviews";
 import { limitsFrom, type MediaKind } from "@/lib/club-media";
 import { MediaManager } from "./media";
-import { ClubTabs } from "./tabs";
+import { ClubTabs, clubFont } from "./tabs";
 import {
   decideDeskRequest,
   openBilling,
@@ -831,7 +831,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
 
 export default function ManageClubPage(props: PageProps<"/manage/[slug]">) {
   return (
-    <main className="rise mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pb-10">
+    <main className={`${clubFont} rise mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pb-10`}>
       <Suspense fallback={<p className="py-10 text-mist">Loading…</p>}>
         <Dashboard params={props.params} />
       </Suspense>

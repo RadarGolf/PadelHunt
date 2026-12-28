@@ -179,7 +179,7 @@ export default function CalendarScreen() {
           ) : null}
           {past || !uid ? null : (
             <>
-              {court && who !== "events" ? <BoltRow title={courtBolt(court, today)[0]} line={`${court.club.name}, and any others near you`} onPress={() => router.navigate("/courts")} /> : null}
+              {court && who !== "events" ? <BoltRow title={courtBolt(court, today)[0]} line={`${court.club.name}, and others nearby`} onPress={() => router.navigate("/courts")} /> : null}
               <OpenRow
                 front={
                   <RoundIcon>

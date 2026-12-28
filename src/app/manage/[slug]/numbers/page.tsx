@@ -71,7 +71,7 @@ async function Page({ params }: Pick<PageProps<"/manage/[slug]/numbers">, "param
             <table className="mt-3 w-full min-w-[640px] border-collapse">
               <thead>
                 <tr className="border-b border-paper/10">
-                  <th scope="col" className={`${th} text-left`}>Event</th>
+                  <th scope="col" className={th.replace("text-right", "text-left")}>Event</th>
                   <th scope="col" className={th}>Times run</th>
                   <th scope="col" className={th}>Booking taps</th>
                   <th scope="col" className={th}>Scanned in</th>

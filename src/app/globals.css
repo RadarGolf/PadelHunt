@@ -274,6 +274,10 @@ body:has(.club-theme) {
 /* ---------------------------------------------------------------------------
    Club calendar and numbers: the app's round buttons and choice chips, for a mouse as well as a thumb.
    --------------------------------------------------------------------------- */
+.club-font {
+  --font-body: var(--font-club);
+  font-family: var(--font-club), system-ui, sans-serif;
+}
 .club-theme .club-title {
   font-family: var(--font-body), system-ui, sans-serif;
   font-size: clamp(30px, 4vw, 40px);

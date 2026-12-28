@@ -82,7 +82,7 @@ export default function FixturesScreen() {
             <Row
               front={face(f)}
               title={f.them.name}
-              line={f.dates.some((d) => d.points && !d.counts) ? "Waiting for them to agree the score" : `${when(next(f).startsAt)}, ${next(f).home ? "at home" : "away"}`}
+              line={f.dates.some((d) => d.points && !d.counts) ? "Waiting for them to agree the score" : Date.parse(next(f).startsAt ?? "") < Number(now) ? "Ready for the score" : `${when(next(f).startsAt)}, ${next(f).home ? "at home" : "away"}`}
               right={<ChevronRight color={SAND} />}
               onPress={() => open(f.id)}
             />
@@ -98,7 +98,7 @@ export default function FixturesScreen() {
             <Row
               front={face(f)}
               title={f.them.name}
-              line={`${when(f.dates.at(-1)!.startsAt)}, ${f.twoDates ? "home and away" : "one date"}`}
+              line={`${when(f.dates.at(-1)!.startsAt)}, ${f.twoDates ? "two dates" : "one date"}`}
               right={
                 <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 20 }} accessibilityLabel={`${us} to ${them}`}>
                   {us}

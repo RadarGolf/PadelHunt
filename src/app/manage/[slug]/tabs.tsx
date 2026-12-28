@@ -1,4 +1,9 @@
+import { Hanken_Grotesk } from "next/font/google";
 import Link from "next/link";
+
+/** The app's own lettering, for every page of a club's dashboard. */
+const hanken = Hanken_Grotesk({ variable: "--font-club", subsets: ["latin"] });
+export const clubFont = `${hanken.variable} club-font`;
 
 const pill = "inline-flex min-h-11 items-center rounded-full px-[18px] text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper";
 

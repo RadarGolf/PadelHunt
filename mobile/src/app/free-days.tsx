@@ -120,7 +120,11 @@ function Slot({ day, part, on, game, onPress }: { day: string; part: Part; on: b
       style={({ pressed }) => [s.slot, { opacity: pressed ? 0.8 : 1 }]}
     >
       {on ? <LinearGradient colors={["#C10801", "#D94A00"]} style={StyleSheet.absoluteFill} /> : null}
-      {on ? <CheckIcon color={colors.white} size={21} /> : null}
+      {on ? (
+        <View>
+          <CheckIcon color={colors.white} size={21} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }

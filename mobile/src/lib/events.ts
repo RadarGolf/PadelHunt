@@ -90,7 +90,7 @@ export const event = (e: RawEvent): ClubEvent => ({
   adultsOnly: e.adults_only,
   booking: e.booking,
   bookingUrl: e.booking_url,
-  price: e.price_pence,
+  price: e.booking === "list" ? 0 : e.price_pence,
   places: e.places,
   taken: e.taken,
   waiting: e.waiting,
