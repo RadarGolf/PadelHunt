@@ -59,10 +59,14 @@ export type ScanResult =
     }
   | { result: "invalid_code" | "not_partner"; club?: string }
   | { result: "rate_limited" }
-  | { result: "error"; message: string };
+  /** Only ever the answer to a scan the phone had kept. */
+  | { result: "too_late" | "not_placed"; club?: string }
+  /** No signal: kept on the phone, or not, because we can't tell where they are. */
+  | { result: "saved" | "not_saved"; club: string }
+  | { result: "error"; message: string; offline?: boolean };
 
 export type ScanMessage = {
-  tone: "win" | "info" | "desk" | "error";
+  tone: "win" | "info" | "desk" | "saved" | "error";
   title: string;
   body: string;
   code?: string;
@@ -146,6 +150,21 @@ export function describeScan(r: ScanResult): ScanMessage {
         title: "Slow down",
         body: "You've scanned a lot in a short time. Try again later.",
       };
+    case "saved":
+      return {
+        tone: "saved",
+        title: "No signal, but your scan is safe",
+        body: "Open PadelHunt once you're back online. As long as it's within six hours, it counts.",
+      };
+    case "not_saved":
+      return {
+        tone: "error",
+        title: "There's no signal here",
+        body: "We can keep your scan if we know where you are. Check location is on, then scan again.",
+      };
+    case "too_late":
+    case "not_placed":
+      return { tone: "info", title: "That scan didn't count", body: "Scan the stand next time you're there." };
     default:
       return { tone: "error", title: "Something went wrong", body: r.message };
   }
@@ -159,6 +178,7 @@ export function scanTrouble(r: ScanResult): "scan_no_location" | "scan_inaccurat
     case "invalid_code":
     case "not_partner":
       return "scan_wrong_code";
+    case "not_saved":
     case "rate_limited":
     case "error":
       return "scan_failed";

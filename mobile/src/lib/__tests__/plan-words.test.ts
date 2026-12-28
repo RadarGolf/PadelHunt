@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanLink, firstPick, forecastMore, forecastScore, londonClock, londonIso, siteOf, spotsLine, timeLabel, TIMES, addMonths, clock, countdown, crewLeft, crewNameProblem, forecastLine, gameHelps, gameWhen, leaderLine, monthGrid, monthTitle, newsLine, whoLine, type ForecastQuest } from "../plan-words.ts";
+import { scanTime, scannedLine, streakLine, cleanLink, firstPick, forecastMore, forecastScore, londonClock, londonIso, siteOf, spotsLine, timeLabel, TIMES, addMonths, clock, countdown, crewLeft, crewNameProblem, forecastLine, gameHelps, gameWhen, leaderLine, monthGrid, monthTitle, newsLine, whoLine, type ForecastQuest } from "../plan-words.ts";
 
 const quest = (q: Partial<ForecastQuest>): ForecastQuest => ({ slug: "a", title: "Outdoorsy", audience: "player", coin_style: "metal", from: 1, to: 2, goal: 4, finishes: false, step: null, xp: 0, ...q });
 
@@ -107,4 +107,21 @@ test("spots and what a visit does for you", () => {
   assert.equal(forecastMore({ can_scan: true, new_club: true, quests: [a] }), "600 XP when you scan in");
   assert.ok(forecastScore({ can_scan: true, new_club: false, quests: [b] }) > forecastScore({ can_scan: true, new_club: true, quests: [] }));
   assert.equal(forecastScore({ can_scan: false, new_club: true, quests: [] }), -1);
+});
+
+test("game day: when to scan, who has, and the streak", () => {
+  const g = { day: "2026-12-28", startsAt: "2026-12-28T18:00:00Z" };
+  const t = (time: string) => Date.parse(`2026-12-28T${time}:00Z`);
+  assert.equal(scanTime(g, "2026-12-28", t("16:30"), false), false);
+  assert.equal(scanTime(g, "2026-12-28", t("16:30"), true), true, "early, but already at the club");
+  assert.equal(scanTime(g, "2026-12-28", t("17:00"), false), true);
+  assert.equal(scanTime(g, "2026-12-28", t("22:00"), false), true);
+  assert.equal(scanTime(g, "2026-12-29", t("22:00"), true), false);
+  const p = (scanned: boolean, status = "in") => ({ status, scanned });
+  assert.equal(scannedLine([p(false), p(false)]), null);
+  assert.equal(scannedLine([p(true), p(true), p(false), p(false, "out")]), "Two of three scanned in");
+  assert.equal(scannedLine([p(true), p(true)]), "Everyone scanned in");
+  assert.equal(streakLine("2026-12-28", true), "Safe this week");
+  assert.equal(streakLine("2026-12-28", false), "Scan by Sunday to keep it");
+  assert.equal(streakLine("2027-01-03", false), "Scan today to keep it");
 });

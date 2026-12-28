@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { Pin } from "./data";
 
 /** Shared, best-effort location + the clubs list, so the tab bar can glow when you're at a partner club. */
-type Fix = { lat: number; lng: number; accuracy: number | null };
+type Fix = { lat: number; lng: number; accuracy: number | null; /** When we got it, in milliseconds. */ at: number };
 let fix: Fix | null = null;
 let pins: Pin[] = [];
 const subs = new Set<() => void>();
@@ -61,7 +61,7 @@ export async function preciseFix(): Promise<Fix | null> {
   if (!(await locationAllowed())) return null;
   try {
     const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-    fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy ?? null };
+    fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy ?? null, at: Date.now() };
     emit();
     return fix;
   } catch {
@@ -74,11 +74,11 @@ export async function refreshFix() {
   try {
     const last = await Location.getLastKnownPositionAsync();
     if (last) {
-      fix = { lat: last.coords.latitude, lng: last.coords.longitude, accuracy: last.coords.accuracy ?? null };
+      fix = { lat: last.coords.latitude, lng: last.coords.longitude, accuracy: last.coords.accuracy ?? null, at: last.timestamp };
       emit();
     }
     const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy ?? null };
+    fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy ?? null, at: Date.now() };
     emit();
   } catch {
     /* best effort */

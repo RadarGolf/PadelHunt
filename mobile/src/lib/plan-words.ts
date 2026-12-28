@@ -167,6 +167,27 @@ export function crewNameProblem(result: string): string | null {
   }
 }
 
+/* ---------- game day ---------- */
+
+/** Is it time to scan in? From an hour before the start until midnight, or as soon as they're at the club. */
+export const scanTime = (g: { day: string; startsAt: string | null }, today: string, now: number, here: boolean) =>
+  g.day === today && (here || (!!g.startsAt && now >= new Date(g.startsAt).getTime() - 3_600_000));
+
+/** "Two of three scanned in", once anyone has. */
+export function scannedLine(players: { status: string; scanned: boolean }[]): string | null {
+  const playing = players.filter((p) => p.status === "in");
+  const n = playing.filter((p) => p.scanned).length;
+  if (!n) return null;
+  if (playing.length === 1) return "Scanned in";
+  return n === playing.length ? "Everyone scanned in" : `${cap(inWords(n))} of ${inWords(playing.length)} scanned in`;
+}
+
+/** What to do about a weekly streak: nothing once they've scanned this week. */
+export function streakLine(today: string, scanned: boolean): string {
+  if (scanned) return "Safe this week";
+  return noon(today).getUTCDay() === 0 ? "Scan today to keep it" : "Scan by Sunday to keep it";
+}
+
 /* ---------- planning a game ---------- */
 
 /** The moment a clock in London shows this day and time, wherever the phone is. */

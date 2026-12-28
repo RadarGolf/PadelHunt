@@ -6,6 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient as SvgLinear, Mask, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useAuth } from "@/lib/auth";
+import { unblockPlayer } from "@/lib/blocks";
 import { dayLabel, getPlayerPage, getProfile, sendFriendRequest, useLoad, type PlayerPage } from "@/lib/data";
 import { inWords } from "@/lib/visit";
 import { openTab } from "@/lib/nav";
@@ -75,14 +76,14 @@ export default function HunterProfile() {
         </>
       )}
       <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace("/friends"))} />
-      {p && p.rel !== "me" ? (
+      {p && p.rel !== "me" && p.rel !== "blocked" ? (
         <>
           <View style={{ position: "absolute", top: insets.top + 8, right: 16 }}>
-            <GlassButton label="Share or report" onPress={() => setMore(true)}>
+            <GlassButton label="Share, report or block" onPress={() => setMore(true)}>
               <MoreIcon color={colors.white} />
             </GlassButton>
           </View>
-          <HunterLift handle={p.handle} name={nameOf(p)} canReport={!p.private} open={more} onClose={() => setMore(false)} />
+          <HunterLift handle={p.handle} name={nameOf(p)} canReport={!p.private} open={more} onClose={() => setMore(false)} onBlocked={page.reload} />
         </>
       ) : null}
     </View>
@@ -335,6 +336,14 @@ function FriendButton({ p, onChange }: { p: PlayerPage; onChange: () => void }) 
 function Private({ p, onChange }: { p: PlayerPage; onChange: () => void }) {
   const insets = useSafeAreaInsets();
   const them = firstName(p);
+  const blocked = p.rel === "blocked";
+  const [busy, setBusy] = useState(false);
+  const unblock = async () => {
+    setBusy(true);
+    await unblockPlayer(p.handle);
+    setBusy(false);
+    onChange();
+  };
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
       <View style={{ height: insets.top + 316, alignItems: "center", justifyContent: "center", paddingTop: insets.top + 24 }}>
@@ -347,9 +356,9 @@ function Private({ p, onChange }: { p: PlayerPage; onChange: () => void }) {
       <View style={{ paddingHorizontal: 16 }}>
         <Title p={p} sub={about(p)} />
         <Txt style={{ fontSize: 18, lineHeight: 26, textAlign: "center", color: SOFT, marginTop: 24, marginBottom: 24, paddingHorizontal: 14 }}>
-          {noWidow(`${them} keeps their hunt private. Friends can see their hunter, coins and clubs.`)}
+          {noWidow(blocked ? `You blocked ${them}. They can’t add you, invite you or open your page.` : `${them} keeps their hunt private. Friends can see their hunter, coins and clubs.`)}
         </Txt>
-        <FriendButton p={p} onChange={onChange} />
+        {blocked ? <Button kind="secondary" label="Unblock" busy={busy} onPress={unblock} /> : <FriendButton p={p} onChange={onChange} />}
       </View>
     </ScrollView>
   );

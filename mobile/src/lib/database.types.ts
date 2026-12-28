@@ -97,6 +97,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"blocks": {
+                  Row: {
+                    "blocked": string,"blocker": string,"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked": string,"blocker": string,"created_at"?: string
+                  }
+                  Update: {
+                    "blocked"?: string,"blocker"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"character_backup_art": {
                   Row: {
                     "build": string | null,"created_at": string | null,"gender": string | null,"id": number | null,"item_id": number | null,"layer": string | null,"opacity": number | null,"part": string | null,"path": string | null,"tone": string | null,"variant": string | null
@@ -1027,14 +1041,14 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "booking_url": string | null,"cancelled_at": string | null,"club_id": number,"created_at": string,"friends_can_see": boolean,"host": string,"id": string,"link_code": string,"note": string | null,"reminded_at": string | null,"spots": number,"starts_at": string,"updated_at": string
+                    "booking_url": string | null,"cancelled_at": string | null,"club_id": number,"created_at": string,"friends_can_see": boolean,"host": string,"id": string,"link_code": string,"note": string | null,"reminded_at": string | null,"spots": number,"started_note_at": string | null,"starts_at": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_url"?: string | null,"cancelled_at"?: string | null,"club_id": number,"created_at"?: string,"friends_can_see"?: boolean,"host": string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"starts_at": string,"updated_at"?: string
+                    "booking_url"?: string | null,"cancelled_at"?: string | null,"club_id": number,"created_at"?: string,"friends_can_see"?: boolean,"host": string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"started_note_at"?: string | null,"starts_at": string,"updated_at"?: string
                   }
                   Update: {
-                    "booking_url"?: string | null,"cancelled_at"?: string | null,"club_id"?: number,"created_at"?: string,"friends_can_see"?: boolean,"host"?: string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"starts_at"?: string,"updated_at"?: string
+                    "booking_url"?: string | null,"cancelled_at"?: string | null,"club_id"?: number,"created_at"?: string,"friends_can_see"?: boolean,"host"?: string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"started_note_at"?: string | null,"starts_at"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1521,14 +1535,14 @@ isOneToOne: false
                   ]
                 },"push_prefs": {
                   Row: {
-                    "crew": boolean,"crown": boolean,"games": boolean,"updated_at": string,"user_id": string
+                    "crew": boolean,"crown": boolean,"friends": boolean,"games": boolean,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "crew"?: boolean,"crown"?: boolean,"games"?: boolean,"updated_at"?: string,"user_id": string
+                    "crew"?: boolean,"crown"?: boolean,"friends"?: boolean,"games"?: boolean,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "crew"?: boolean,"crown"?: boolean,"games"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "crew"?: boolean,"crown"?: boolean,"friends"?: boolean,"games"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1895,14 +1909,14 @@ isOneToOne: false
                   ]
                 },"scans": {
                   Row: {
-                    "accuracy_m": number | null,"club_id": number,"confirmed_by": string | null,"distance_m": number | null,"flag_reason": string | null,"flagged": boolean,"id": number,"method": Database["public"]['Enums']["scan_method"],"scan_day": string,"scanned_at": string,"user_id": string
+                    "accuracy_m": number | null,"club_id": number,"confirmed_by": string | null,"distance_m": number | null,"flag_reason": string | null,"flagged": boolean,"id": number,"method": Database["public"]['Enums']["scan_method"],"scan_day": string,"scanned_at": string,"sent_late_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accuracy_m"?: number | null,"club_id": number,"confirmed_by"?: string | null,"distance_m"?: number | null,"flag_reason"?: string | null,"flagged"?: boolean,"id"?: never,"method": Database["public"]['Enums']["scan_method"],"scan_day"?: string,"scanned_at"?: string,"user_id": string
+                    "accuracy_m"?: number | null,"club_id": number,"confirmed_by"?: string | null,"distance_m"?: number | null,"flag_reason"?: string | null,"flagged"?: boolean,"id"?: never,"method": Database["public"]['Enums']["scan_method"],"scan_day"?: string,"scanned_at"?: string,"sent_late_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "accuracy_m"?: number | null,"club_id"?: number,"confirmed_by"?: string | null,"distance_m"?: number | null,"flag_reason"?: string | null,"flagged"?: boolean,"id"?: never,"method"?: Database["public"]['Enums']["scan_method"],"scan_day"?: string,"scanned_at"?: string,"user_id"?: string
+                    "accuracy_m"?: number | null,"club_id"?: number,"confirmed_by"?: string | null,"distance_m"?: number | null,"flag_reason"?: string | null,"flagged"?: boolean,"id"?: never,"method"?: Database["public"]['Enums']["scan_method"],"scan_day"?: string,"scanned_at"?: string,"sent_late_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -2368,6 +2382,12 @@ isOneToOne: false
 "award_crowns":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"block_player":
+{ Args: { "target_handle": string }; Returns: string
+                           },
+"blocked_between":
+{ Args: { "a": string,"b": string }; Returns: boolean
+                           },
 "board_visible":
 { Args: { "player": string }; Returns: boolean
                            },
@@ -2620,6 +2640,9 @@ isOneToOne: false
 "game_problem":
 { Args: { "game_note": string,"link": string,"player_spots": number,"starts": string }; Returns: string
                            },
+"game_start_notes":
+{ Args: { "at"?: string }; Returns: number
+                           },
 "game_taken":
 { Args: { "target_game": string }; Returns: number
                            },
@@ -2628,6 +2651,9 @@ isOneToOne: false
                            },
 "game_when":
 { Args: { "at": string }; Returns: string
+                           },
+"games_without_coin":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "give_level_reward":
 { Args: { "reached": number,"target_user": string }; Returns: string
@@ -2741,6 +2767,9 @@ isOneToOne: false
 "move_club_media":
 { Args: { "media_id": number,"step": number }; Returns: undefined
                            },
+"my_blocks":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_calendar":
 { Args: { "from_day": string,"to_day": string }; Returns: Json
                            },
@@ -2838,6 +2867,9 @@ isOneToOne: false
 "player_profile":
 { Args: { "profile_handle": string }; Returns: Json
                            },
+"player_profile_core":
+{ Args: { "profile_handle": string }; Returns: Json
+                           },
 "players_kept":
 { Args: { "from_day": number,"to_day": number }; Returns: Json
                            },
@@ -2915,6 +2947,9 @@ isOneToOne: false
                            },
 "random_code":
 { Args: { "len"?: number }; Returns: string
+                           },
+"record_saved_scan":
+{ Args: { "accuracy_m"?: number,"club_slug": string,"lat"?: number,"lng"?: number,"scan_code": string,"taken_at": string }; Returns: Json
                            },
 "record_scan":
 { Args: { "accuracy_m"?: number,"club_slug": string,"lat"?: number,"lng"?: number,"scan_code": string }; Returns: Json
@@ -3005,6 +3040,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "send_friend_request":
+{ Args: { "target_handle": string }; Returns: string
+                           },
+"send_friend_request_core":
 { Args: { "target_handle": string }; Returns: string
                            },
 "send_pushes":
@@ -3120,6 +3158,9 @@ isOneToOne: false
                            },
 "uk_month_end":
 { Args: { "month": string }; Returns: string
+                           },
+"unblock_player":
+{ Args: { "target_handle": string }; Returns: boolean
                            },
 "unread_notification_count":
 { Args: Record<PropertyKey, never>; Returns: number

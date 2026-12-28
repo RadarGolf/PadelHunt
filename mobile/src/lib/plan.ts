@@ -11,7 +11,7 @@ export type CoinStyle = "metal" | "glass" | "trophy";
 
 /** Someone in a game or a crew. `head` is a full address, ready to show. */
 export type Player = { handle: string; name: string | null; me: boolean; head: string | null };
-export type GamePlayer = Player & { status: "in" | "interested" | "invited" | "out"; host: boolean; /** They say they've booked their spot. */ booked: boolean };
+export type GamePlayer = Player & { status: "in" | "interested" | "invited" | "out"; host: boolean; /** They say they've booked their spot. */ booked: boolean; /** They scanned in at this club that day. */ scanned: boolean };
 
 export type Game = {
   id: string;
@@ -51,6 +51,8 @@ export type NextQuest = {
 };
 export type HomeFeed = {
   today: string;
+  /** Weeks in a row with a scan. */
+  streak: number;
   clubs: number;
   unread: number;
   nextGame: (Game & { forecast: Forecast | null }) | null;
@@ -70,7 +72,7 @@ type RawGame = {
   is_host: boolean;
   my_status: GamePlayer["status"] | null;
   spots_left: number;
-  players?: (RawPerson & { status: GamePlayer["status"]; host: boolean; booked: boolean })[];
+  players?: (RawPerson & { status: GamePlayer["status"]; host: boolean; booked: boolean; scanned?: boolean })[];
   full?: boolean;
   cancelled?: boolean;
   spots?: number;
@@ -92,7 +94,7 @@ const game = (g: RawGame): Game => ({
   isHost: g.is_host,
   myStatus: g.my_status,
   spotsLeft: g.spots_left,
-  players: (g.players ?? []).map((p) => ({ ...person(p), status: p.status, host: p.host, booked: !!p.booked })),
+  players: (g.players ?? []).map((p) => ({ ...person(p), status: p.status, host: p.host, booked: !!p.booked, scanned: !!p.scanned })),
   full: !!g.full,
   cancelled: !!g.cancelled,
   spots: g.spots ?? 0,
@@ -115,6 +117,7 @@ async function ask<T>(call: PromiseLike<{ data: unknown; error: { message: strin
 export async function getHome(): Promise<HomeFeed> {
   const r = await ask<{
     today: string;
+    streak: number;
     clubs: number;
     unread: number;
     next_game: (RawGame & { forecast: Forecast | null }) | null;
@@ -125,6 +128,7 @@ export async function getHome(): Promise<HomeFeed> {
   }>(supabase.rpc("home_feed"));
   return {
     today: r.today,
+    streak: r.streak,
     clubs: r.clubs,
     unread: r.unread,
     nextGame: r.next_game && { ...game(r.next_game), forecast: r.next_game.forecast },

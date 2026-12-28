@@ -1,9 +1,11 @@
 import { useFocusEffect } from "expo-router";
 import { ownersOf, type Owned, type OwnerRow } from "@/lib/coinOwners";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { maskBlocked, withoutBlocked } from "./blocks";
 import { env } from "./env";
 import { supabase } from "./supabase";
 import { londonToday, streakSince, weekStreak, type StreakWeek } from "./streak";
+import type { SavedScan } from "./saved-words";
 import type { ScanResult } from "./scan-result";
 
 /* ---------- a tiny fetch hook: loads on mount and again whenever the screen comes back into focus ---------- */
@@ -239,7 +241,7 @@ export async function setClubWant(slug: string, wanted: boolean): Promise<ClubWa
 
 export type PlayerNote = {
   id: number;
-  kind: "club_joined" | "prize_held" | "prize_expiring" | "prize_released" | "crown_won" | "crown_on_board" | "crown_nudge" | "report_fixed";
+  kind: "club_joined" | "prize_held" | "prize_expiring" | "prize_released" | "crown_won" | "crown_on_board" | "crown_nudge" | "report_fixed" | "friend_request" | "friend_accepted";
   created_at: string;
   club_slug: string | null;
   club_name: string | null;
@@ -526,8 +528,8 @@ export async function getClubReviews(clubId: number, sort: ReviewSort = "recent"
   if (sort === "replied") q = q.not("reply_body", "is", null);
   q = sort === "highest" || sort === "lowest" ? q.order("overall", { ascending: sort === "lowest" }).order("created_at", { ascending: false })
     : q.order("created_at", { ascending: false });
-  const rows = must(await q.limit(max));
-  return (rows ?? []).map((r) => ({
+  const rows = await withoutBlocked(must(await q.limit(max)) ?? [], (r) => r.author_handle);
+  return rows.map((r) => ({
     id: r.id!,
     overall: r.overall!,
     body: r.body,
@@ -754,6 +756,7 @@ const FRIEND_WORDS: Record<string, string> = {
   self: "That's you!",
   held: "You can't add friends right now.",
   too_many: "You've sent a lot of requests. Try again tomorrow.",
+  blocked: "You blocked them. Unblock them in Settings first.",
 };
 
 export async function sendFriendRequest(handle: string): Promise<string> {
@@ -771,26 +774,32 @@ export async function respondFriend(other: string, accept: boolean) {
 
 /* ---------- scanning ---------- */
 
-export async function recordScan(
-  slug: string,
-  code: string,
-  where: { lat: number; lng: number; accuracy: number | null } | null,
-): Promise<ScanResult> {
-  const { data, error } = await supabase.rpc("record_scan", {
-    club_slug: slug,
-    scan_code: code,
-    lat: where?.lat,
-    lng: where?.lng,
-    accuracy_m: where?.accuracy ?? undefined,
-  });
+/** How long to wait for an answer before treating it as no signal. */
+const SCAN_WAIT = 12_000;
+type ScanCall = PromiseLike<{ data: unknown; error: { code?: string } | null; status: number }>;
+
+async function scanAnswer(call: ScanCall): Promise<ScanResult> {
+  const { data, error, status } = await Promise.race([
+    call,
+    new Promise<Awaited<ScanCall>>((ok) => setTimeout(() => ok({ data: null, error: {}, status: 0 }), SCAN_WAIT)),
+  ]).catch(() => ({ data: null, error: {} as { code?: string }, status: 0 }));
   if (error) {
     return {
       result: "error",
+      // Nothing answered at all, so it never reached us (or we never heard back).
+      offline: status === 0,
       message: error.code === "28000" ? "Sign in to collect clubs." : "Couldn't record the scan. Check your signal and try again.",
     };
   }
-  return data as unknown as ScanResult;
+  return data as ScanResult;
 }
+
+export const recordScan = (slug: string, code: string, where: { lat: number; lng: number; accuracy: number | null } | null): Promise<ScanResult> =>
+  scanAnswer(supabase.rpc("record_scan", { club_slug: slug, scan_code: code, lat: where?.lat, lng: where?.lng, accuracy_m: where?.accuracy ?? undefined }));
+
+/** Sends a scan the phone kept. Answers the same way, plus "too_late" and "not_placed". */
+export const sendSavedScan = (s: SavedScan): Promise<ScanResult> =>
+  scanAnswer(supabase.rpc("record_saved_scan", { club_slug: s.slug, scan_code: s.code, taken_at: new Date(s.at).toISOString(), lat: s.lat, lng: s.lng, accuracy_m: s.accuracy }));
 
 /* ---------- crowns, leaderboards, feed ---------- */
 
@@ -817,7 +826,8 @@ export type CrownBoard = {
 export async function getCrownBoard(slug: string, rows = 10): Promise<CrownBoard | null> {
   const { data, error } = await supabase.rpc("club_crown_board", { club_slug: slug, max_rows: rows });
   if (error) throw new Error(error.message);
-  return (data as unknown as CrownBoard | null) ?? null;
+  const b = data as unknown as CrownBoard | null;
+  return b && { ...b, rows: await maskBlocked(b.rows), near: await maskBlocked(b.near), history: await maskBlocked(b.history), holder: b.holder && (await maskBlocked([b.holder]))[0]! };
 }
 
 export type BoardScope = "friends" | "town" | "uk";
@@ -838,7 +848,8 @@ export type Board = {
 export async function getLeaderboard(scope: BoardScope, metric: BoardMetric, period: BoardPeriod): Promise<Board> {
   const { data, error } = await supabase.rpc("leaderboard", { scope, metric, period, max_rows: 50 });
   if (error) throw new Error(error.message);
-  return data as unknown as Board;
+  const b = data as unknown as Board;
+  return { ...b, rows: await maskBlocked(b.rows) };
 }
 
 export type FeedItem = {
@@ -855,7 +866,8 @@ export type Feed = { scope: "friends" | "town"; area: string | null; needs_home?
 export async function getFeed(scope: "friends" | "town"): Promise<Feed> {
   const { data, error } = await supabase.rpc("activity_feed", { scope, max_rows: 40 });
   if (error) throw new Error(error.message);
-  return data as unknown as Feed;
+  const f = data as unknown as Feed;
+  return { ...f, items: await withoutBlocked(f.items, (x) => x.handle) };
 }
 
 /** Clubs where the player has won the Crown (wins = month-end wins) or leads it right now. */
@@ -1029,12 +1041,12 @@ export async function reportClub(slug: string, reason: ReportReason, note: strin
   if (error) throw new Error(error.code === "P0001" || error.code === "P0002" ? error.message : "Couldn't send that. Try again.");
 }
 
-export type AlertPrefs = { crown: boolean; crew: boolean; games: boolean };
+export type AlertPrefs = { crown: boolean; crew: boolean; games: boolean; friends: boolean };
 /** Which alerts a player wants. All on until they say otherwise. */
 export async function getAlertPrefs(): Promise<AlertPrefs> {
-  const { data: r, error } = await supabase.from("push_prefs").select("crown, crew, games").maybeSingle();
+  const { data: r, error } = await supabase.from("push_prefs").select("crown, crew, games, friends").maybeSingle();
   if (error) throw new Error(error.message);
-  return { crown: r?.crown ?? true, crew: r?.crew ?? true, games: r?.games ?? true };
+  return { crown: r?.crown ?? true, crew: r?.crew ?? true, games: r?.games ?? true, friends: r?.friends ?? true };
 }
 export async function setAlertPref(topic: keyof AlertPrefs, on: boolean): Promise<void> {
   const { error } = await supabase.rpc("set_note_pref", { topic, wanted: on });
@@ -1058,7 +1070,7 @@ export const monthName = (month: string, style: "long" | "short" = "long") =>
 
 /* ---------- player profiles ---------- */
 
-export type ProfileRel = "me" | "friend" | "outgoing" | "incoming" | "none";
+export type ProfileRel = "me" | "friend" | "outgoing" | "incoming" | "none" | "blocked";
 export type ProfileEvent = { kind: "club" | "quest" | "crown"; title: string; slug: string; at: string };
 export type PlayerPage = {
   handle: string;

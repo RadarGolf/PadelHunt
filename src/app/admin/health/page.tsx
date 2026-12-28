@@ -26,6 +26,8 @@ const box = "flex min-w-0 flex-col gap-4 rounded-lg border border-cream/10 p-4";
 /** "12 of 40 (30%)": the count always goes with the share, because a share of a few people means little. */
 const share = (n: number, of: number) => `${n.toLocaleString("en-GB")} of ${of.toLocaleString("en-GB")}${of ? ` (${Math.round((n / of) * 100)}%)` : ""}`;
 
+type NoCoin = { games: number; clubs: { slug: string; name: string; town: string | null; games: number; hosts: number; wants: number }[] };
+
 function Box({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <section className={box}>
@@ -40,9 +42,12 @@ function Box({ title, note, children }: { title: string; note?: string; children
 
 async function Report() {
   await requireStaff();
-  const { data, error } = await (await createClient()).rpc("admin_health");
+  const db = await createClient();
+  const [{ data, error }, plain] = await Promise.all([db.rpc("admin_health"), db.rpc("games_without_coin")]);
   if (error) throw new Error(`Could not load the numbers: ${error.message}`);
+  if (plain.error) throw new Error(`Could not load the games: ${plain.error.message}`);
   const h = data as unknown as Health;
+  const noCoin = plain.data as unknown as NoCoin;
   const c = (kind: string) => h.counts[kind] ?? 0;
   const week = h.weeks.at(-1);
   const weekly = (key: "joined" | "active" | "scans") => h.weeks.map((w) => ({ week: w.week, value: w[key] }));
@@ -145,6 +150,41 @@ async function Report() {
             { label: "Of those, new to the club", value: h.suggested.new_club, note: share(h.suggested.new_club, h.suggested.visited) },
           ]}
         />
+      </Box>
+
+      <Box
+        title="Games planned at clubs that haven’t joined"
+        note={`${noCoin.games.toLocaleString("en-GB")} in the last 30 days. Good clubs to call next.`}
+      >
+        {noCoin.clubs.length === 0 ? (
+          <p className="text-sm text-cream/60">Nothing yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[26rem] text-sm">
+              <thead>
+                <tr className="text-cream/60">
+                  <th scope="col" className="py-2 text-left font-normal">Club</th>
+                  {["Games", "Players planning", "Want a coin"].map((t) => (
+                    <th key={t} scope="col" className="py-2 pl-4 text-right font-normal">{t}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {noCoin.clubs.map((club) => (
+                  <tr key={club.slug} className="border-t border-cream/10">
+                    <th scope="row" className="py-2 text-left font-normal">
+                      <Link href={`/manage/${club.slug}`} className="hover:underline">{club.name}</Link>
+                      {club.town && <span className="text-cream/60">, {club.town}</span>}
+                    </th>
+                    {[club.games, club.hosts, club.wants].map((v, i) => (
+                      <td key={i} className="py-2 pl-4 text-right tabular-nums">{v.toLocaleString("en-GB")}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Box>
 
       <Box title="Busiest clubs" note="Last 30 days.">

@@ -3,23 +3,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
-import { getClub, useLoad } from "@/lib/data";
+import { getClub, getClubWants, useLoad, type ClubWants } from "@/lib/data";
 import { env } from "@/lib/env";
 import { openHunter } from "@/lib/hunter";
 import { clubPins, photoOf } from "@/lib/near";
+import { useNow } from "@/lib/now";
 import { answerGame, getForecast, getFriendPicks, getGame, inviteToGame, removeGuest, setGameGuest, setGamePlayer, type Game, type GamePlayer, type Guest } from "@/lib/plan";
-import { answerProblem, callOf, clock, forecastLine, forecastMore, gameWhen, longDay, siteOf, spotsLine } from "@/lib/plan-words";
+import { answerProblem, callOf, clock, forecastLine, forecastMore, gameWhen, longDay, scannedLine, scanTime, siteOf, spotsLine } from "@/lib/plan-words";
 import { londonToday } from "@/lib/streak";
 import { countClub } from "@/lib/usage";
+import { useAtClub } from "@/lib/where";
 import { colors, fonts } from "@/theme";
 import { Face, GlassButton, openDirections } from "@/ui/club";
-import { ShareIcon } from "@/ui/club-icons";
+import { ScanFrameIcon, ShareIcon } from "@/ui/club-icons";
 import { FriendsLift, GamePhoto, inviteLabel } from "@/ui/game";
 import { ChevronLeft, OutIcon, PenIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Lift } from "@/ui/Lift";
 import { ForecastCoin, PersonRow, RowButton, SAND, SOFT } from "@/ui/plan";
 import { LitCard, noWidow } from "@/ui/quest";
+import { WantClub } from "@/ui/WantClub";
 
 /** One game: when, where, who, and the one thing you need to do about it. */
 export default function GameScreen() {
@@ -35,6 +38,11 @@ export default function GameScreen() {
   const over = !!g && (g.cancelled || g.day < today);
   const does = over ? null : forecastLine(f.data);
   const asked = !!g && g.myStatus === "invited" && !over;
+  const here = useAtClub()?.slug === g?.club.slug;
+  const now = useNow();
+  const scanned = !!g?.players.find((p) => p.me)?.scanned;
+  const scan = !!g && !over && g.club.canScan && g.myStatus === "in" && !scanned && scanTime(g, today, now, here);
+  const plain = g && !g.club.canScan && !over ? g.club.slug : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
@@ -67,6 +75,7 @@ export default function GameScreen() {
                 </View>
               </LitCard>
             ) : null}
+            {plain ? <NoCoin slug={plain} /> : null}
             <People g={g} over={over} reload={load.reload} say={setSaid} />
             {g.note ? <Txt style={{ fontSize: 15, lineHeight: 21, color: SOFT, marginTop: 14 }}>{`“${noWidow(g.note)}”`}</Txt> : null}
           </>
@@ -87,7 +96,13 @@ export default function GameScreen() {
               {noWidow(said)}
             </Txt>
           ) : null}
-          {over ? <Txt style={{ textAlign: "center", color: SOFT }}>{g.cancelled ? "This game’s been called off." : "This one’s been played."}</Txt> : g.isHost ? <HostBar g={g} reload={load.reload} say={setSaid} /> : <PlayerBar g={g} reload={load.reload} say={setSaid} />}
+          {over ? <Txt style={{ textAlign: "center", color: SOFT }}>{g.cancelled ? "This game’s been called off." : "This one’s been played."}</Txt> : (
+            <>
+              {scan ? <Button label="Scan the stand" icon={<ScanFrameIcon color={colors.black} />} onPress={() => router.push("/scan")} style={{ borderRadius: 28 }} /> : null}
+              {scanned ? <Txt style={{ textAlign: "center", color: SOFT }}>You’re scanned in. Enjoy the game.</Txt> : null}
+              {g.isHost ? <HostBar g={g} quiet={scan} reload={load.reload} say={setSaid} /> : scanned ? null : <PlayerBar g={g} scan={scan} reload={load.reload} say={setSaid} />}
+            </>
+          )}
         </View>
       ) : null}
       <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 10, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" }}>
@@ -100,6 +115,20 @@ export default function GameScreen() {
           </GlassButton>
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/** The club hasn't joined, so there's nothing to bag. They can still ask for a coin. */
+function NoCoin({ slug }: { slug: string }) {
+  const uid = useUserId();
+  const wants = useLoad(() => getClubWants(slug).catch(() => null), [slug]);
+  const [mine, setMine] = useState<ClubWants | null>(null);
+  const w = mine ?? wants.data;
+  if (wants.loading && !w) return null;
+  return (
+    <View style={{ marginTop: 14 }}>
+      {w?.open ? <WantClub slug={slug} wants={w} signedIn={!!uid} onChange={setMine} over="No coin here yet" /> : <Txt style={{ color: SOFT }}>There’s no coin to bag at this club yet.</Txt>}
     </View>
   );
 }
@@ -132,12 +161,12 @@ function People({ g, over, reload, say }: Bit & { over: boolean }) {
     else tap("success");
     reload();
   };
-  const line = (p: GamePlayer) => (p.host ? (p.me ? "You’re the host" : "Hosting") : p.booked ? (p.status === "in" ? "In, and booked" : "Says they’ve booked") : LINE[p.status]);
+  const line = (p: GamePlayer) => (p.scanned ? "Scanned in" : p.host ? (p.me ? "You’re the host" : "Hosting") : p.booked ? (p.status === "in" ? "In, and booked" : "Says they’ve booked") : LINE[p.status]);
   const target = who?.p ? callOf(who.p) : (who?.x?.name ?? "");
   return (
     <View style={{ marginTop: 18 }}>
       <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, marginBottom: 6 }} accessibilityRole="header">
-        {spotsLine(g.spots - g.spotsLeft, g.spotsLeft)}
+        {scannedLine(g.players) ?? spotsLine(g.spots - g.spotsLeft, g.spotsLeft)}
       </Txt>
       {g.players.map((p) => (
         <PersonRow key={p.handle} handle={p.handle} head={p.head} name={p.name} me={p.me} line={line(p)} onPress={p.me ? undefined : () => (host ? setWho({ p }) : openHunter(p.handle))} hint={host ? "See their profile, or take them off" : "Opens their profile"}>
@@ -177,7 +206,7 @@ export function shareGame(g: Game) {
   Share.share({ message: `Padel at ${g.club.name}, ${longDay(g.day)} at ${clock(g.startsAt)}. Are you in? ${env.siteUrl}/g/${g.linkCode}` }).catch(() => {});
 }
 
-function HostBar({ g, reload, say }: Bit) {
+function HostBar({ g, quiet, reload, say }: Bit & { /** Scanning is the thing to do now. */ quiet: boolean }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -199,7 +228,7 @@ function HostBar({ g, reload, say }: Bit) {
   };
   return (
     <View style={{ flexDirection: "row", gap: 10 }}>
-      <Button label="Share the link" icon={<ShareIcon color={colors.black} />} onPress={() => shareGame(g)} style={{ flex: 1, borderRadius: 28 }} />
+      <Button kind={quiet ? "secondary" : "primary"} label="Share the link" icon={<ShareIcon color={quiet ? colors.white : colors.black} />} onPress={() => shareGame(g)} style={{ flex: 1, borderRadius: 28 }} />
       <Button kind="secondary" label="Invite" onPress={() => setOpen(true)} style={{ borderRadius: 28 }} />
       <FriendsLift
         open={open}
@@ -224,7 +253,7 @@ function HostBar({ g, reload, say }: Bit) {
 }
 
 /** Says yes or no, or books first on the club's own site and says so when they come back. */
-function PlayerBar({ g, reload, say }: Bit) {
+function PlayerBar({ g, scan, reload, say }: Bit & { scan: boolean }) {
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const went = useRef(false);
@@ -270,6 +299,7 @@ function PlayerBar({ g, reload, say }: Bit) {
       .then((c) => c && openDirections(c))
       .catch(() => {});
 
+  if (scan) return <Button kind="secondary" label="Directions" onPress={directions} style={{ borderRadius: 26, height: 52 }} />;
   if (g.myStatus === "in")
     return (
       <View style={{ gap: 10 }}>

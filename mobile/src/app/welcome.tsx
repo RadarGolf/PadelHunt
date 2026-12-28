@@ -102,7 +102,7 @@ export default function Welcome() {
     [At.Card]: { title: "Every club is a card", body: "Yours starts locked. Go\nand play there to bag it.", cta: "Show me how", next: () => go(At.Scan) },
     [At.Scan]: { title: "Scan the stand\nat the desk", body: "This one is for practice, so have a go now.", cta: "Scan it", next: scan },
     [At.Win]: { cta: "Keep going", next: () => go(At.Map) },
-    [At.Map]: { title: `That's one. There\nare over ${over} more`, body: "Every light is a club in the UK you could bag.", cta: session ? "Back to the hunt" : "I'm in", next: joinOrLeave },
+    [At.Map]: { title: `That's one. There\nare over ${over} more`, body: "The bright lights are ready to bag.\nThe rest are still to join.", cta: session ? "Back to the hunt" : "I'm in", next: joinOrLeave },
   };
   const p = page[at];
 
