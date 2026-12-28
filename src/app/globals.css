@@ -270,3 +270,158 @@ body:has(.club-theme) {
 .club-theme input[type="radio"] {
   accent-color: #e85002;
 }
+
+/* ---------------------------------------------------------------------------
+   Club calendar and numbers: the app's round buttons and choice chips, for a mouse as well as a thumb.
+   --------------------------------------------------------------------------- */
+.club-theme .club-title {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.club-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  background: #222222;
+  color: #f9f9f9;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    transform 160ms var(--ease-out-soft, ease-out);
+}
+.club-pill:hover:not(:disabled) {
+  background: #2c2c2c;
+}
+.club-pill:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.club-pill:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.club-pill:focus-visible,
+.club-chip:has(:focus-visible) {
+  outline: 2px solid #f9f9f9;
+  outline-offset: 2px;
+}
+.club-pill-hot {
+  background: #e85002;
+  color: #000000;
+}
+.club-pill-hot:hover:not(:disabled) {
+  background: #f26a12;
+}
+.club-pill-small {
+  min-height: 44px;
+  padding: 0 18px;
+}
+.club-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: #222222;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.club-chip:hover {
+  background: #2c2c2c;
+}
+.club-chip:has(:checked) {
+  background: #f9f9f9;
+  color: #000000;
+}
+.club-chip input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.club-switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  appearance: none;
+  border-radius: 16px;
+  background: #3a3431;
+  cursor: pointer;
+  transition: background-color 200ms ease-out;
+}
+.club-switch::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #cbbfb8;
+  transition: transform 200ms var(--ease-out-soft, ease-out);
+}
+.club-switch:checked {
+  background: #e85002;
+}
+.club-switch:checked::after {
+  background: #ffffff;
+  transform: translateX(20px);
+}
+.club-switch:focus-visible {
+  outline: 2px solid #f9f9f9;
+  outline-offset: 2px;
+}
+.club-switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.club-dialog {
+  margin: auto;
+  width: min(600px, calc(100vw - 32px));
+  padding: 32px;
+  border: 1px solid rgba(249, 249, 249, 0.12);
+  border-radius: 28px;
+  background: #161616;
+  color: #f9f9f9;
+}
+.club-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+.club-dialog h2 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+@media print {
+  .club-theme,
+  body:has(.club-theme) {
+    background: #ffffff;
+    color: #000000;
+  }
+  .club-theme .club-panel {
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-pill,
+  .club-switch,
+  .club-switch::after {
+    transition: none;
+  }
+}

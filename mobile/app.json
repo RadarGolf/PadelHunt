@@ -29,6 +29,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "blockedPermissions": ["android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR"],
       "predictiveBackGestureEnabled": false,
       "intentFilters": [
         {
@@ -98,6 +99,15 @@
         "expo-notifications",
         {
           "color": "#E85002"
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "PadelHunt adds a game or an event to your calendar when you ask it to.",
+          "writeOnlyCalendarPermission": "PadelHunt adds a game or an event to your calendar when you ask it to.",
+          "remindersPermission": false,
+          "writeOnlyAccess": true
         }
       ]
     ],

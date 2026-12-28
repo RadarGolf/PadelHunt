@@ -15,14 +15,14 @@ export type ClubNumbers = {
 };
 
 /** What the club gets from PadelHunt. Totals only: a club never sees which players these are. */
-export function Numbers({ numbers: x, card }: { numbers: ClubNumbers; card: string }) {
+export function Numbers({ numbers: x, card, title }: { numbers: ClubNumbers; card: string; title: string }) {
   if (x.tier === "inactive") return null;
   const back = x.visitors ? Math.round(((x.repeat_visitors ?? 0) / x.visitors) * 100) : 0;
   return (
     <section className={card} aria-labelledby="numbers">
       <div>
         <h2 id="numbers" className="text-xl font-bold">
-          Your numbers
+          {title}
         </h2>
         <p className="text-sm text-mist">The last 30 days. Totals only, so players stay private.</p>
       </div>
