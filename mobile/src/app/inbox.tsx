@@ -10,7 +10,7 @@ import { BackButton, Face } from "@/ui/club";
 import { useTopRoom } from "@/ui/club-page";
 import { BellIcon, GiftIcon } from "@/ui/club-icons";
 import { MetalCoin, initialsOf } from "@/ui/coin";
-import { CheckIcon } from "@/ui/icons";
+import { CheckIcon, FriendsIcon } from "@/ui/icons";
 import { ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Ember, Pool } from "@/ui/light";
 import { cascade, rise } from "@/ui/motion";
@@ -39,7 +39,7 @@ function Sign({ n }: { n: InboxNote }) {
   const prize = n.kind.startsWith("prize");
   return (
     <View style={[s.disc, prize && { backgroundColor: colors.orange }]}>
-      {prize ? <GiftIcon size={23} color={colors.black} /> : n.kind === "report_fixed" ? <CheckIcon size={22} color={colors.white} /> : <BellIcon size={21} color={colors.white} />}
+      {prize ? <GiftIcon size={23} color={colors.black} /> : n.kind === "friend_accepted" ? <FriendsIcon size={22} color={colors.white} /> : n.kind === "report_fixed" ? <CheckIcon size={22} color={colors.white} /> : <BellIcon size={21} color={colors.white} />}
     </View>
   );
 }
@@ -55,10 +55,12 @@ export default function Inbox() {
     return list.map((f) => ({ ...f, head: heads.get(f.handle)?.head ?? null }));
   });
   const [said, setSaid] = useState<Record<string, "yes" | "no" | "wait" | "failed">>({});
-  const list = notes.data ?? [];
+  // Requests waiting for an answer have their own rows, with the buttons on them.
+  const all = notes.data ?? [];
+  const list = all.filter((n) => n.kind !== "friend_request");
 
   // Opening the inbox reads everything in it.
-  const unread = list.some((n) => !n.read);
+  const unread = all.some((n) => !n.read);
   useEffect(() => {
     if (unread) markNotificationsRead(null).catch(() => {});
   }, [unread]);

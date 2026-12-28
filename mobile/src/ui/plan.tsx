@@ -55,7 +55,7 @@ export function CrewCoin({ slug, coinStyle, goal, size }: { slug: string; coinSt
 }
 
 /** This week, Monday to Sunday: today in white, your games lit. Opens the calendar. */
-export function WeekStrip({ today, booked, bagged, onPress }: { today: string; booked: Set<string>; bagged: Set<string>; onPress: () => void }) {
+export function WeekStrip({ today, booked, bagged, foot, onPress }: { today: string; booked: Set<string>; bagged: Set<string>; /** One line under the days, such as the streak. */ foot?: [string, string] | null; onPress: () => void }) {
   const monday = addDays(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7));
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const games = days.filter((d) => booked.has(d));
@@ -66,10 +66,11 @@ export function WeekStrip({ today, booked, bagged, onPress }: { today: string; b
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel={`Your week. ${games.length ? `Playing on ${games.map((d) => weekday(d)).join(" and ")}` : "No games booked"}`}
+      accessibilityLabel={`Your week. ${games.length ? `Playing on ${games.map((d) => weekday(d)).join(" and ")}` : "No games booked"}${foot ? `. ${foot.join(". ")}` : ""}`}
       accessibilityHint="Opens the calendar"
       style={({ pressed }) => [s.week, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
+      <View style={{ flexDirection: "row", gap: 4 }}>
       {days.map((d) => {
         const on = d === today;
         const game = booked.has(d);
@@ -82,6 +83,13 @@ export function WeekStrip({ today, booked, bagged, onPress }: { today: string; b
           </View>
         );
       })}
+      </View>
+      {foot ? (
+        <View style={s.foot}>
+          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16 }}>{foot[0]}</Txt>
+          <Txt style={{ fontSize: 14.5, color: SAND }}>{foot[1]}</Txt>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -375,7 +383,8 @@ const s = StyleSheet.create({
   personWho: { flex: 1, flexDirection: "row", alignItems: "center", gap: 13, minHeight: 60 },
   small: { height: 44, paddingHorizontal: 17, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#2A211E" },
   track: { height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.14)", overflow: "hidden" },
-  week: { flexDirection: "row", gap: 4, padding: 6, borderRadius: 26, backgroundColor: "rgba(26,19,17,0.92)" },
+  foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingTop: 9, paddingBottom: 6 },
+  week: { padding: 6, borderRadius: 26, backgroundColor: "rgba(26,19,17,0.92)" },
   day: { flex: 1, height: 62, borderRadius: 20, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   mark: { position: "absolute", bottom: 5, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.orangeHot },
   photo: { borderRadius: 30, overflow: "hidden", justifyContent: "flex-end", padding: 18, paddingBottom: 16, backgroundColor: colors.card },

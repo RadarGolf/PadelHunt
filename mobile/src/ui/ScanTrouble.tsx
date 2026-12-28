@@ -14,7 +14,7 @@ export function ScanTrouble({ msg, onRetry, onLeave }: { msg: ScanMessage | null
       onClose={onRetry}
       onDone={retry ? onRetry : onLeave}
       title={noWidow(msg?.title ?? "")}
-      done={retry ? "Try again" : msg?.tone === "desk" ? "Done" : "Back to the map"}
+      done={retry ? "Try again" : msg?.tone === "desk" || msg?.tone === "saved" ? "Done" : "Back to the map"}
     >
       <Txt style={{ fontSize: 17, lineHeight: 24, color: "#E3D8D1", marginTop: -8, marginBottom: 18 }}>{noWidow(msg?.body ?? "")}</Txt>
       {msg?.code ? (

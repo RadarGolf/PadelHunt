@@ -18,6 +18,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { enablePush, listenForTaps } from "@/lib/push";
 import { sawScreen, startWatching } from "@/lib/watch";
 import { GrowLayer } from "@/ui/grow";
+import { SendSavedScans } from "@/ui/SavedScan";
 import { colors } from "@/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -71,6 +72,7 @@ export default function RootLayout() {
             <StatusBar style="light" />
             <PushSetup />
             <Watch />
+            <SendSavedScans />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.black }, animation: "fade" }}>
               <Stack.Screen name="index" />
               <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
@@ -96,6 +98,7 @@ export default function RootLayout() {
               <Stack.Screen name="home-town" options={({ route }) => ({ animation: (route.params as { first?: string } | undefined)?.first ? "fade" : "slide_from_right" })} />
               <Stack.Screen name="u/[handle]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="settings" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="blocked" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="collection" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="passes" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="rewards" options={{ animation: "slide_from_right" }} />

@@ -5,12 +5,13 @@ import Animated from "react-native-reanimated";
 import { setClubWant, type ClubWants } from "@/lib/data";
 import { fade } from "@/ui/motion";
 import { Button, Txt, tap } from "@/ui/kit";
+import { colors, fonts } from "@/theme";
 
 /**
  * Shown on clubs that aren't partners yet: players tap to say they want to collect the club.
  * One vote each. The running tally is what we show clubs in the sales pitch.
  */
-export function WantClub({ slug, wants, signedIn, onChange }: { slug: string; wants: ClubWants; signedIn: boolean; onChange: (next: ClubWants) => void }) {
+export function WantClub({ slug, wants, signedIn, onChange, over }: { slug: string; wants: ClubWants; signedIn: boolean; onChange: (next: ClubWants) => void; /** A few words above the title. */ over?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { count, mine } = wants;
@@ -35,6 +36,7 @@ export function WantClub({ slug, wants, signedIn, onChange }: { slug: string; wa
 
   return (
     <View style={{ borderRadius: 34, padding: 22, backgroundColor: "rgba(255,255,255,0.06)" }}>
+      {over ? <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.sand, marginBottom: 4 }}>{over}</Txt> : null}
       <Animated.View key={count} entering={fade(0, 320)}>
         <Txt v="title" accessibilityRole="header">
           {count === 0 ? "Be the first to want it" : count === 1 ? "One hunter wants\nto collect this club" : `${count} hunters want\nto collect this club`}

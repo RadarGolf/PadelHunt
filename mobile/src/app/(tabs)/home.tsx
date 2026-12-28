@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AppState, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
@@ -10,15 +10,16 @@ import { getCollection, useLoad, type Pin } from "@/lib/data";
 import { takeGameLink } from "@/lib/game-link";
 import { clubPins, photoOf, TEN_MILES, useNear } from "@/lib/near";
 import { getForecast, getHome, type HomeFeed } from "@/lib/plan";
-import { cap, countdown, forecastLine, gameHelps, gameWhen, newsLine, whoLine, type Forecast } from "@/lib/plan-words";
+import { cap, countdown, forecastLine, gameHelps, gameWhen, newsLine, scannedLine, scanTime, streakLine, whoLine, type Forecast } from "@/lib/plan-words";
+import { useNow } from "@/lib/now";
 import { noteSuggested } from "@/lib/usage";
 import { inWords } from "@/lib/visit";
-import { metres, miles } from "@/lib/where";
+import { metres, miles, useAtClub } from "@/lib/where";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 import { CHAR_RATIO, Character } from "@/ui/Character";
 import { AskLift } from "@/ui/AskLift";
 import { GlassButton } from "@/ui/club";
-import { BellIcon } from "@/ui/club-icons";
+import { BellIcon, ScanFrameIcon } from "@/ui/club-icons";
 import { questMetal, QuestCoin } from "@/ui/coin";
 import { CalendarIcon, FriendsIcon, HomeIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt } from "@/ui/kit";
@@ -26,6 +27,7 @@ import { Ember, Halo } from "@/ui/light";
 import { cascade, fade, rise } from "@/ui/motion";
 import { Faces, ForecastCoin, OpenRow, PhotoCard, QuestRow, SOFT, WeekStrip } from "@/ui/plan";
 import { noWidow } from "@/ui/quest";
+import { SavedScanRow } from "@/ui/SavedScan";
 
 /** Home: what's next for you. The app opens here (Sam, 27 Dec). */
 export default function HomeScreen() {
@@ -43,6 +45,14 @@ export default function HomeScreen() {
       if (code) router.push({ pathname: "/g/[code]", params: { code } });
     }, []),
   );
+  // Left open overnight, Home would still be showing yesterday.
+  const { reload } = home;
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") reload();
+    });
+    return () => sub.remove();
+  }, [reload]);
   const h = home.data;
   const first = !!h && h.clubs === 0 && !h.nextGame;
 
@@ -67,7 +77,7 @@ export default function HomeScreen() {
           <FirstDay h={h} pins={pins.data ?? []} near={near} />
         ) : (
           <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, gap: 12 }}>
-            {h ? <Main h={h} pins={pins.data ?? []} near={near} /> : null}
+            {h ? <Main h={h} pins={pins.data ?? []} near={near} /> : <SavedScanRow />}
             {!h && home.error ? <ErrorNote message={home.error} onRetry={home.reload} /> : null}
             {!h && home.loading ? <Loading /> : null}
           </View>
@@ -115,8 +125,9 @@ function Main({ h, pins, near }: { h: HomeFeed; pins: Pin[]; near: Near }) {
         </Txt>
         <Tools unread={h.unread} />
       </View>
+      <SavedScanRow />
       <Animated.View entering={rise(cascade(0))}>
-        <WeekStrip today={h.today} booked={booked} bagged={bagged} onPress={() => router.navigate("/calendar")} />
+        <WeekStrip today={h.today} booked={booked} bagged={bagged} foot={h.streak > 0 ? [`${h.streak} week streak`, streakLine(h.today, h.week.scans.length > 0)] : null} onPress={() => router.navigate("/calendar")} />
       </Animated.View>
       <Animated.View entering={rise(cascade(1))}>{g ? <NextGame g={g} today={h.today} photo={photoOf(pins, g.club.slug)} /> : <NextClub pins={pins} near={near} />}</Animated.View>
       {q ? (
@@ -136,7 +147,7 @@ function Main({ h, pins, near }: { h: HomeFeed; pins: Pin[]; near: Near }) {
           <OpenRow
             front={<Faces people={crew.members} size={36} ring={colors.card} max={3} />}
             title={crew.name}
-            line={news ? `${news.name?.split(/\s+/)[0] || news.handle} ${newsLine(news, h.today)}` : crew.members.length === 1 ? "Just you so far" : `${cap(inWords(crew.members.length))} hunters, one crew`}
+            line={news ? `${news.name?.split(/\s+/)[0] || news.handle} ${newsLine(news, h.today)}` : crew.members.length === 1 ? "Just you so far" : crew.streak > 1 ? `${cap(inWords(crew.streak))} weeks in a row together` : `${cap(inWords(crew.members.length))} hunters, one crew`}
             hint="Opens your crew"
             onPress={() => router.navigate("/crew")}
           />
@@ -161,18 +172,30 @@ const StartCrew = () => (
 function NextGame({ g, today, photo }: { g: NonNullable<HomeFeed["nextGame"]>; today: string; photo: string | null }) {
   const playing = g.players.filter((p) => p.status === "in");
   const when = gameWhen(today, g.day, g.startsAt);
-  return (
-    <PhotoCard photo={photo} height={318} label={`${when}, ${g.club.name}. ${whoLine(playing, g.spotsLeft)}`} hint="Opens the game" onPress={() => router.push({ pathname: "/game/[id]", params: { id: g.id } })}>
+  const here = useAtClub()?.slug === g.club.slug;
+  const now = useNow();
+  const scanned = !!g.players.find((p) => p.me)?.scanned;
+  const scan = g.club.canScan && !scanned && scanTime(g, today, now, here);
+  const who = scannedLine(g.players) ?? whoLine(playing, g.spotsLeft);
+  const card = (
+    <PhotoCard photo={photo} height={318} label={`${when}, ${g.club.name}. ${who}`} hint="Opens the game" onPress={() => router.push({ pathname: "/game/[id]", params: { id: g.id } })}>
       <Txt style={s.over}>{when}</Txt>
       <Txt v="title" style={s.club} numberOfLines={2}>
         {g.club.name}
       </Txt>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Faces people={[...playing].sort((a, b) => Number(b.me) - Number(a.me))} size={34} ring="#2A120A" />
-        <Txt style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>{noWidow(whoLine(playing, g.spotsLeft))}</Txt>
+        <Txt style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>{noWidow(who)}</Txt>
       </View>
       <ForecastStrip f={g.forecast} />
     </PhotoCard>
+  );
+  if (!scan) return card;
+  return (
+    <View style={{ gap: 10 }}>
+      {card}
+      <Button label="Scan the stand" icon={<ScanFrameIcon color={colors.black} />} onPress={() => router.push("/scan")} style={{ borderRadius: 28 }} />
+    </View>
   );
 }
 
@@ -274,6 +297,7 @@ function FirstDay({ h, pins, near }: { h: HomeFeed; pins: Pin[]; near: Near }) {
             {noWidow(count > 1 ? `${cap(inWords(count))} partner clubs ${where} are waiting` : count === 1 ? `One partner club ${where} is waiting` : "Play at a partner club, then scan in at the desk")}
           </Txt>
         </View>
+        <SavedScanRow />
         <Button label={count ? "Find a club near you" : "Find a club"} onPress={find} style={{ height: 52, borderRadius: 26 }} />
         {h.crew ? (
           <OpenRow front={<Faces people={h.crew.members} size={36} ring={colors.card} max={3} />} title={h.crew.name} line={h.crew.members.length === 1 ? "Just you so far" : `${cap(inWords(h.crew.members.length))} hunters, one crew`} onPress={() => router.navigate("/crew")} />

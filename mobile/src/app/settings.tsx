@@ -65,7 +65,7 @@ export default function Settings() {
   };
 
   // Which alerts they want. All on by default.
-  const [alerts, setAlerts] = useState<AlertPrefs>({ crown: true, crew: true, games: true });
+  const [alerts, setAlerts] = useState<AlertPrefs>({ crown: true, crew: true, games: true, friends: true });
   useEffect(() => {
     if (uid) getAlertPrefs().then(setAlerts).catch(() => {});
   }, [uid]);
@@ -154,10 +154,12 @@ export default function Settings() {
               {push === "granted" ? (
                 <>
                   <ToggleRow title="Game alerts" sub="Invites, answers and reminders" value={alerts.games} onChange={toggleAlert("games")} />
+                  <ToggleRow title="Friend alerts" sub="Requests, and when someone says yes" value={alerts.friends} onChange={toggleAlert("friends")} />
                   <ToggleRow title="Crew alerts" sub="Invites and finished Crew Quests" value={alerts.crew} onChange={toggleAlert("crew")} />
                   <ToggleRow title="Club Crown alerts" sub="When you're in a club's top ten" value={alerts.crown} onChange={toggleAlert("crown")} />
                 </>
               ) : null}
+              <Row label="Blocked hunters" onPress={() => router.push("/blocked")} />
             </Group>
             <Group>
               <ToggleRow title="Count my taps" sub="Daily totals, never your name" value={prefs?.count ?? true} onChange={(v) => savePrefs({ count: v })} />
