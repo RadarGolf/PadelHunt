@@ -52,6 +52,16 @@ export const levelWords = (p: { clubs: number; handle: string | null }): ShareWo
   sub: p.clubs > 0 ? `${cap(inWords(p.clubs))} ${p.clubs === 1 ? "club" : "clubs"} so far` : null,
 });
 
+/** Where you are in a table: "2nd", then which table and how close it is. */
+export const placeWords = (p: { place: string; of: string; line: string; sub: string | null }): ShareWords => ({ top: p.place, under: p.of, line: p.line, sub: p.sub });
+
+/** The big words for a finished fixture, on two lines so they fit across the picture. */
+export function resultWords(us: number, them: number): [string, string] {
+  return us > them ? ["Your crew", "takes it"] : us < them ? ["They", "take it"] : ["Nothing", "between you"];
+}
+/** The same, for people who'll see it without the app: "We take it". */
+export const sharedResult = (us: number, them: number): [string, string] => (us > them ? ["Our crew", "takes it"] : us < them ? ["Good game", "you win"] : ["Nothing", "between us"]);
+
 /** A long name on two even lines, so it never leaves one word alone. */
 export function evenLines(name: string, most = 22): string[] {
   const words = name.trim().split(/\s+/);

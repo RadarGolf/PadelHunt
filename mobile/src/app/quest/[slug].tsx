@@ -7,6 +7,9 @@ import { useAuth } from "@/lib/auth";
 import { getQuestPrizeItems } from "@/lib/character";
 import { hasCoin, oneOf, ownedBy, rarity } from "@/lib/coinOwners";
 import { getPro, getQuests, isWaiting, questShare, useLoad, type Quest } from "@/lib/data";
+import { getQuestPlan } from "@/lib/courts";
+import { useNear } from "@/lib/near";
+import { shortDay } from "@/lib/when-words";
 import { tintFrom, type Tint } from "@/lib/tint";
 import { openTab } from "@/lib/nav";
 import { colors, fonts, tierColor } from "@/theme";
@@ -128,6 +131,14 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
     return { opacity: o, transform: [{ translateY: (1 - interpolate(v.value, [0.45, 1], [0, 1], Extrapolation.CLAMP)) * 24 }] };
   });
 
+  // A quest we can work out gets a plan. Ones about friends or brand-new events just get played.
+  const near = useNear();
+  const canPlan = !!session && !done && !locked && !isWaiting(q);
+  const plan = useLoad(() => (canPlan && near.ready ? getQuestPlan(q.slug, near.at).catch(() => null) : Promise.resolve(null)), [q.slug, canPlan, near.ready, near.at?.lat, near.at?.lng]);
+  const plans = plan.data?.result === "ok" || plan.data?.result === "no_days";
+  const finish = plan.data?.result === "ok" ? plan.data.finish : null;
+  const openPlan = () => router.push({ pathname: "/quest-plan/[slug]", params: { slug: q.slug } });
+
   const left = daysLeft(q);
   const goal = goalOf(q);
   const steps = goal > 1 && goal <= 10 && !done;
@@ -158,7 +169,7 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
           <Txt style={[st.top, { top: insets.top + 24 }]} numberOfLines={1}>
             {done ? "Quest complete" : q.featuredBy ? `Featured by ${q.featuredBy}` : q.proOnly ? "Hunter Pro quest" : (left ?? q.category ?? "Quest")}
           </Txt>
-          <View style={[st.words, { top: top + size + H * 0.035, bottom: insets.bottom + 104 }]}>
+          <View style={[st.words, { top: top + size + H * 0.035, bottom: insets.bottom + (plans ? 172 : 104) }]}>
             <Txt v={done ? "win" : "display"} style={done ? st.won : st.title} numberOfLines={3} adjustsFontSizeToFit accessibilityRole="header">
               {noWidow(q.title)}
             </Txt>
@@ -209,7 +220,17 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
             ) : null}
           </View>
           <View style={[st.actions, { bottom: insets.bottom + 24 }]}>
-            <Button label={cta.label} onPress={cta.go} />
+            {plans ? (
+              <>
+                {finish ? (
+                  <Txt style={st.finish}>{`You could finish by ${shortDay(finish)}, on days you’re free`}</Txt>
+                ) : null}
+                <Button label="Plan it for me" onPress={openPlan} />
+                <Button kind="secondary" label="See the clubs" onPress={() => leaveTo("/map")} />
+              </>
+            ) : (
+              <Button label={cta.label} onPress={cta.go} />
+            )}
           </View>
           <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={[st.close, { top: insets.top + 12 }]}>
             <Glass radius={23} style={st.closeIn}>
@@ -257,7 +278,8 @@ const st = StyleSheet.create({
   oneOf: { fontSize: 22, lineHeight: 30, letterSpacing: -0.8, textAlign: "center" },
   rarity: { fontSize: 16, lineHeight: 22, textAlign: "center", color: "#EADFD8" },
   item: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16, marginTop: 10, borderRadius: 99, backgroundColor: "rgba(10,5,4,0.55)" },
-  actions: { position: "absolute", left: 18, right: 18 },
+  actions: { position: "absolute", left: 18, right: 18, gap: 10 },
+  finish: { fontFamily: fonts.bodySemi, fontSize: 15, textAlign: "center", marginBottom: 4 },
   close: { position: "absolute", right: 16 },
   closeIn: { width: 46, height: 46, alignItems: "center", justifyContent: "center" },
 });

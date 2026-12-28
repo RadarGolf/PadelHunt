@@ -1,5 +1,5 @@
 import * as Sharing from "expo-sharing";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Image, StyleSheet, useWindowDimensions, View, type HostInstance, type ImageSourcePropType, type TextStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,7 +10,7 @@ import { avatarUri, defaultLook, getWardrobe } from "@/lib/character";
 import { getProfile, useLoad } from "@/lib/data";
 import { RAISE, standing } from "@/lib/lineup";
 import type { Metal } from "@/lib/questMetal";
-import { clubWords, crewWords, crownWords, evenLines, levelWords, questWords, type ShareWords } from "@/lib/share-words";
+import { clubWords, crewWords, crownWords, evenLines, levelWords, placeWords, questWords, sharedResult, type ShareWords } from "@/lib/share-words";
 import { tierAt } from "@/lib/visit";
 import { colors, fonts } from "@/theme";
 import { Character } from "@/ui/Character";
@@ -27,10 +27,20 @@ export type Moment =
   | { kind: "quest"; slug: string; title: string; metal?: Metal; tier?: string | null; with?: string | null; owners?: number | null }
   | { kind: "crew"; crew: string; club: string; visits: number | null; others: { handle: string; full_path: string | null }[] }
   | { kind: "crown"; month: string; club: string; visits: number; margin: number }
-  | { kind: "level"; level: number; clubs: number };
+  | { kind: "level"; level: number; clubs: number }
+  /** Where you are in the crew table, or your crew among its rivals. */
+  | { kind: "place"; place: string; of: string; line: string; sub: string | null }
+  /** Your crew's result against another. */
+  | { kind: "fixture"; us: string; them: string; score: [number, number]; people: Someone[] }
+  /** Who won three months of crew games. The winner is first. */
+  | { kind: "season"; title: string; season: string; crew: string; people: Someone[] };
+/** `full` is a full address, ready to show. */
+type Someone = { handle: string; me: boolean; full: string | null };
 
 const wordsFor = (m: Moment, handle: string | null): ShareWords =>
-  m.kind === "club" ? clubWords({ ...m, handle }) : m.kind === "quest" ? questWords({ ...m, handle }) : m.kind === "crew" ? crewWords(m) : m.kind === "crown" ? crownWords(m) : levelWords({ ...m, handle });
+  m.kind === "club" ? clubWords({ ...m, handle }) : m.kind === "quest" ? questWords({ ...m, handle }) : m.kind === "crew" ? crewWords(m) : m.kind === "crown" ? crownWords(m) : m.kind === "place" ? placeWords(m) : m.kind === "level" ? levelWords({ ...m, handle }) : groupWords(m);
+const groupWords = (m: Extract<Moment, { kind: "fixture" | "season" }>): ShareWords =>
+  m.kind === "season" ? { top: m.title, line: m.season, sub: m.crew } : { top: sharedResult(...m.score).join(" "), line: null, sub: null };
 
 /* The pictures are drawn on a 1080 x 1920 page; `u` turns that into whatever size is on screen. */
 const PAGE = { w: 1080, h: 1920 };
@@ -68,6 +78,8 @@ const CREW: Record<number, { h: number; step: number; mid: number; coin: [number
   8: { h: 950, step: 180, mid: 512, coin: [976, 176] },
 };
 
+type Other = { handle: string; full_path: string | null; uri?: string; me?: boolean };
+
 /** Michroma is very wide: about a letter's height for each letter. */
 const winSize = (text: string, most: number) => Math.min(most, 940 / (Math.max(1, text.length) * 0.975));
 
@@ -86,10 +98,12 @@ function Picture({ m, me, w, onReady }: { m: Moment; me: Me; w: number; onReady:
   }, [me.wardrobe]);
   const [back, front] = ART[m.kind === "crown" ? "gold" : m.kind === "level" ? "level" : "ember"];
   const digits = m.kind === "level" ? String(m.level).split("").map(Number) : [];
-  const others = m.kind === "crew" ? m.others.slice(0, 7) : [];
+  const others: Other[] = m.kind === "crew" ? m.others.slice(0, 7) : m.kind === "fixture" || m.kind === "season" ? m.people.slice(0, 4).map((p) => ({ handle: p.handle, full_path: p.full, uri: p.full ?? undefined, me: p.me })) : [];
+  const group = m.kind === "fixture" || m.kind === "season";
 
   const [loaded, setLoaded] = useState<string[]>([]);
-  const need = 2 + (look ? 1 : 0) + others.filter((o) => o.full_path).length + digits.length + (m.kind === "crown" || (m.kind === "quest" && hasCoinArt(m.slug)) ? 1 : 0);
+  // In a group you're drawn from your saved picture like everyone else, so the row matches.
+  const need = 2 + (look && !group ? 1 : 0) + others.filter((o) => o.full_path).length + digits.length + (m.kind === "crown" || (m.kind === "quest" && hasCoinArt(m.slug)) ? 1 : 0);
   const [gone, setGone] = useState<string[]>([]);
   const done = (key: string) => setLoaded((l) => (l.includes(key) ? l : [...l, key]));
   const all = loaded.length >= need;
@@ -100,7 +114,7 @@ function Picture({ m, me, w, onReady }: { m: Moment; me: Me; w: number; onReady:
 
   const box = (left: number, top: number, width: number, height: number, zIndex = 0) => ({ position: "absolute" as const, left: left * u, top: top * u, width: width * u, height: height * u, zIndex });
   /** A hunter whose picture is `h` tall, standing with their middle at `cx`. */
-  const hunter = (cx: number, top: number, h: number, z: number, who: { handle: string; full_path: string | null } | null) => {
+  const hunter = (cx: number, top: number, h: number, z: number, who: Other | null) => {
     const at = box(cx - h / RATIO / 2, top, h / RATIO, h, z);
     if (!who && look)
       return (
@@ -112,7 +126,7 @@ function Picture({ m, me, w, onReady }: { m: Moment; me: Me; w: number; onReady:
       return (
         <Image
           key={who.handle}
-          source={{ uri: avatarUri(who.full_path) }}
+          source={{ uri: who.uri ?? avatarUri(who.full_path) }}
           style={at}
           resizeMode="contain"
           fadeDuration={0}
@@ -150,7 +164,14 @@ function Picture({ m, me, w, onReady }: { m: Moment; me: Me; w: number; onReady:
       return hunter(c.mid + s.at * c.step, base + (two && !s.back ? c.h * RAISE : 0), c.h, (s.back ? 2 : 4) + (who ? 0 : 1), who);
     });
     coin = { x: c.coin[0], y: base + (two ? c.h * RAISE : 0) + c.h * 0.17, w: c.coin[1] };
-  } else if (m.kind === "crown") people = hunter(540, 503, 1557, 5, null);
+  } else if (m.kind === "fixture" || m.kind === "season") {
+    // Side by side and all one size. The winner of a season stands in the middle.
+    const n = Math.max(1, others.length);
+    const h = [0, 1040, 1000, 960, 860][n]!;
+    const step = Math.min(h * 0.31, 700 / Math.max(1, n - 1));
+    const row = m.kind === "season" && n > 2 ? [others[1]!, others[0]!, ...others.slice(2)] : others;
+    people = row.map((o, i) => hunter(556 + (i - (n - 1) / 2) * step, m.kind === "fixture" ? 440 : 420, h, 3 + (o.me ? 1 : 0), o));
+  } else if (m.kind === "crown" || m.kind === "place") people = m.kind === "place" ? hunter(540, 470, 1500, 5, null) : hunter(540, 503, 1557, 5, null);
   else if (m.kind === "level") people = hunter(digits.length > 1 ? 540 : 596, 501, 1580, 5, null);
   else {
     people = hunter(400, 320, 1708, 5, null);
@@ -179,7 +200,7 @@ function Picture({ m, me, w, onReady }: { m: Moment; me: Me; w: number; onReady:
   return (
     <View style={{ width: w, height: (w * PAGE.h) / PAGE.w, overflow: "hidden", backgroundColor: colors.black }}>
       <Image source={back} style={box(0, 0, PAGE.w, PAGE.h)} {...watch("back")} />
-      {m.kind === "crown" ? null : words.top ? win(words.top, topAt, 162, 1) : null}
+      {m.kind === "crown" ? null : m.kind === "fixture" ? sharedResult(...m.score).map((l, i) => <Fragment key={l}>{win(l, 226 + i * 132, 118, 1)}</Fragment>) : words.top ? win(words.top, topAt, m.kind === "place" ? 230 : 162, 1) : null}
       {digits.length ? (
         <View style={[box(0, 300, PAGE.w, numberH, 1), { flexDirection: "row", justifyContent: "center", gap: numberH * 0.06 * u }]}>
           {digits.map((d, i) => (
@@ -212,6 +233,26 @@ function Picture({ m, me, w, onReady }: { m: Moment; me: Me; w: number; onReady:
               {l}
             </Txt>
           ))}
+        </View>
+      ) : null}
+      {m.kind === "fixture" ? (
+        <View style={[box(70, 1290, PAGE.w - 140, 320, 9), { flexDirection: "row", alignItems: "flex-start" }]}>
+          {([[m.score[0], m.us, colors.white], null, [m.score[1], m.them, colors.sand]] as const).map((side, i) =>
+            side ? (
+              <View key={i} style={{ flex: 1, alignItems: "center" }}>
+                <Txt allowFontScaling={false} style={{ fontFamily: fonts.display, fontSize: 210 * u, lineHeight: 220 * u, letterSpacing: -8 * u, color: side[2] }}>
+                  {side[0]}
+                </Txt>
+                <Txt allowFontScaling={false} numberOfLines={2} style={{ fontFamily: fonts.bodySemi, fontSize: 42 * u, lineHeight: 50 * u, textAlign: "center" }}>
+                  {side[1]}
+                </Txt>
+              </View>
+            ) : (
+              <Txt key={i} allowFontScaling={false} style={{ width: 90 * u, textAlign: "center", fontSize: 48 * u, lineHeight: 60 * u, marginTop: 88 * u, color: colors.sand }}>
+                to
+              </Txt>
+            ),
+          )}
         </View>
       ) : null}
       <View style={[box(60, 1468, PAGE.w - 120, 150, 9), { alignItems: "center" }]}>

@@ -80,6 +80,7 @@ export function Button({
   busy,
   disabled,
   icon,
+  after,
   style,
   accessibilityHint,
 }: {
@@ -89,6 +90,8 @@ export function Button({
   busy?: boolean;
   disabled?: boolean;
   icon?: ReactNode;
+  /** An icon after the words, such as the one for leaving the app. */
+  after?: ReactNode;
   style?: StyleProp<ViewStyle>;
   accessibilityHint?: string;
 }) {
@@ -108,6 +111,7 @@ export function Button({
           >
             {label}
           </Text>
+          {after}
         </>
       )}
     </View>

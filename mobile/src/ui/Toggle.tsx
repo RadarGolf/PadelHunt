@@ -6,7 +6,7 @@ import { Txt, tap } from "./kit";
 import { EASE } from "./motion";
 
 /** One setting that is on or off. The whole row is the switch. */
-export function ToggleRow({ title, sub, value, onChange }: { title: string; sub: string; value: boolean; onChange: (v: boolean) => void }) {
+export function ToggleRow({ title, sub, value, onChange }: { title: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
   const reduce = useReducedMotion();
   const v = useSharedValue(value ? 1 : 0);
   useEffect(() => {
@@ -28,7 +28,7 @@ export function ToggleRow({ title, sub, value, onChange }: { title: string; sub:
     >
       <View style={{ flex: 1 }}>
         <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 17 }}>{title}</Txt>
-        <Txt style={{ fontSize: 14.5, lineHeight: 19, color: "#CBBFB8" }}>{sub}</Txt>
+        {sub ? <Txt style={{ fontSize: 14.5, lineHeight: 19, color: "#CBBFB8" }}>{sub}</Txt> : null}
       </View>
       <Animated.View style={[{ width: 54, height: 32, borderRadius: 16, padding: 4 }, track]}>
         <Animated.View style={[{ width: 24, height: 24, borderRadius: 12 }, knob]} />

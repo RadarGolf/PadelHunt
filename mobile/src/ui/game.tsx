@@ -27,8 +27,8 @@ export function GamePhoto({ photo, height }: { photo: string | null; height: num
 const WEEKS = 52;
 
 /** Pick a day: this week first, and swipe for the ones after. */
-export function DayPicker({ today, day, onPick }: { today: string; day: string; onPick: (d: string) => void }) {
-  const width = useWindowDimensions().width - 32;
+export function DayPicker({ today, day, onPick, inset = 32 }: { today: string; day: string; onPick: (d: string) => void; /** What its page or card takes off the width of the screen. */ inset?: number }) {
+  const width = useWindowDimensions().width - inset;
   const monday = addDays(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7));
   const weeks = useMemo(() => Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, i) => addDays(monday, w * 7 + i))), [monday]);
   const at = Math.max(0, weeks.findIndex((w) => w.includes(day)));
@@ -89,8 +89,9 @@ const TIME_W = 68;
 const GAP = 7;
 
 /** Pick a start time, on the hour or the half. */
-export function TimePicker({ time, onPick }: { time: string; onPick: (t: string) => void }) {
-  const width = useWindowDimensions().width - 32;
+export function TimePicker({ time, onPick, inset = 32 }: { time: string; onPick: (t: string) => void; inset?: number }) {
+  const width = useWindowDimensions().width - inset;
+  const side = inset === 32 ? 16 : 10;
   const start = Math.max(0, TIMES.indexOf(time) * (TIME_W + GAP) - (width - TIME_W) / 2);
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   const placed = useRef(false);
@@ -105,8 +106,8 @@ export function TimePicker({ time, onPick }: { time: string; onPick: (t: string)
         if (!placed.current) list.current?.scrollTo({ x: start, animated: false });
         placed.current = true;
       }}
-      style={{ marginHorizontal: -16 }}
-      contentContainerStyle={{ gap: GAP, paddingHorizontal: 16 }}
+      style={{ marginHorizontal: -side }}
+      contentContainerStyle={{ gap: GAP, paddingHorizontal: side }}
       accessibilityRole="radiogroup"
       accessibilityLabel="Start time"
     >

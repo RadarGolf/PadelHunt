@@ -21,7 +21,7 @@ import { ToggleRow } from "@/ui/Toggle";
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace("/calendar"));
 
-/** Plans a game, or with `game` changes one you host. `club` and `day` fill in what's already known. */
+/** Plans a game, or with `game` changes one you host. `club` and `day`, `time` and `who` fill in what's already known. */
 export default function PlanScreen() {
   const { game: id } = useLocalSearchParams<{ game?: string }>();
   const uid = useUserId();
@@ -57,7 +57,7 @@ function Shell({ title, children, bar }: { title: string; children: React.ReactN
 }
 
 function Form({ had }: { had: Game | null }) {
-  const params = useLocalSearchParams<{ club?: string; day?: string }>();
+  const params = useLocalSearchParams<{ club?: string; day?: string; time?: string; who?: string }>();
   const uid = useUserId();
   const near = useNear();
   const today = londonToday();
@@ -66,12 +66,12 @@ function Form({ had }: { had: Game | null }) {
   const was = had?.startsAt ? londonClock(had.startsAt) : null;
   const slug = params.club ?? had?.club.slug ?? null;
   const [day, setDay] = useState(was?.day ?? (params.day && params.day >= today ? params.day : firstPick(today)));
-  const [time, setTime] = useState(was?.time ?? "18:00");
+  const [time, setTime] = useState(was?.time ?? params.time ?? "18:00");
   const [spots, setSpots] = useState(had?.spots ?? 4);
   const [seen, setSeen] = useState(had?.friendsCanSee ?? true);
   const [link, setLink] = useState(had?.bookingUrl ?? null);
   const [note, setNote] = useState(had?.note ?? "");
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(params.who?.split(",").filter(Boolean)));
   const [open, setOpen] = useState<"link" | "note" | "friends" | "off" | null>(null);
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);

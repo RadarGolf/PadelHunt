@@ -189,3 +189,9 @@ export const OutIcon = ({ size = 20, color }: P) => (
     <Path d="M14 5h5v5M19 5l-8 8M10 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3" />
   </Svg>
 );
+/** Something happening now: a court that's just come free. */
+export const BoltIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" />
+  </Svg>
+);
