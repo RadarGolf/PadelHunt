@@ -17,7 +17,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { CANVAS, pickLayers, type Art, type HatType } from "../mobile/src/lib/layers";
+import { CANVAS, pickLayers, type ArtRow as Art, type HatType } from "../src/lib/wardrobe";
 import type { Database, Json } from "../src/lib/database.types";
 
 const MARK = "crew";
