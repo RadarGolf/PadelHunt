@@ -34,7 +34,7 @@ create table public.matches (
   crew_a bigint not null references public.crews (id) on delete cascade,
   crew_b bigint not null references public.crews (id) on delete cascade,
   status text not null default 'asking' check (status in ('choosing', 'asking', 'on', 'done', 'off')),
-  off_reason text check (off_reason in ('declined', 'called_off', 'no_answer', 'no_scan', 'no_score', 'not_played')),
+  off_reason text check (off_reason in ('declined', 'called_off', 'no_answer', 'no_scan', 'no_score', 'not_played', 'league_over')),
   started_by uuid references auth.users (id) on delete set null,
   club_id bigint references public.clubs (id) on delete set null,
   starts_at timestamptz,
@@ -56,6 +56,13 @@ create table public.matches (
   scored_at timestamptz,
   confirmed_by uuid references auth.users (id) on delete set null,
   confirmed_at timestamptz,
+  -- City Leagues only (migration 67): which League and pairs, who offered a time first, and who gets an unplayed match.
+  league_id bigint,
+  pair_a bigint,
+  pair_b bigint,
+  offered_a timestamptz,
+  offered_b timestamptz,
+  walkover text check (walkover in ('a', 'b', 'none')),
   nudged_at timestamptz,
   tomorrow_at timestamptz,
   asked_score_at timestamptz,
@@ -63,6 +70,7 @@ create table public.matches (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check ((kind = 'crew') = (crew_a = crew_b)),
+  check ((kind = 'league') = (league_id is not null)),
   check ((status = 'off') = (off_reason is not null)),
   check (status <> 'done' or (sets is not null and winner is not null and scored_at is not null and starts_at is not null)),
   check (status <> 'on' or starts_at is not null)
@@ -241,7 +249,7 @@ begin
     'result', case when m.winner is null then null when m.winner = 'draw' then 'draw' when m.winner = us then 'won' else 'lost' end,
     'scored_by', public.face(m.scored_by, viewer, public.can_name(viewer, m.scored_by) or mine is not null), 'i_scored', coalesce(m.scored_by = viewer, false),
     'can_confirm', public.can_confirm(m, viewer),
-    'game_id', m.game_id);
+    'game_id', m.game_id, 'league_id', m.league_id);
 end $$;
 
 /** Who can choose or swap a side's pair: its captain, or a member who's playing on it. The starter can too, on their side. */
@@ -536,8 +544,11 @@ begin
   select id into club from public.clubs c where c.slug = club_slug and public.club_is_listed(c.status);
   problem := public.fixture_date_problem(club, starts);
   if problem is not null then return problem; end if;
+  if m.kind = 'league' and (starts at time zone 'Europe/London')::date > (select l.ends_on from public.leagues l where l.id = m.league_id) then return 'league_over'; end if;
   update public.matches set club_id = club, starts_at = starts, suggested_by = uid, status = 'asking', booked_by = null, booked_at = null, booking_url = null,
-         tomorrow_at = null, nudged_at = null where id = m.id;
+         tomorrow_at = null, nudged_at = null,
+         offered_a = case when public.side_of(m.id, uid) = 'a' then coalesce(offered_a, now()) else offered_a end,
+         offered_b = case when public.side_of(m.id, uid) = 'b' then coalesce(offered_b, now()) else offered_b end where id = m.id;
   update public.match_players set answer = case when user_id = uid then 'in' end where match_id = m.id;
   perform public.match_note(m.id, 'crew_match_time', public.match_people(m.id), uid);
   return 'sent';
