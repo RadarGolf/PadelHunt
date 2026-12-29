@@ -401,9 +401,9 @@ isOneToOne: false
                   ]
                 },"club_events": {
                   Row: {
-                    "adults_only": boolean,"booking": string,"booking_url": string | null,"club_id": number,"created_at": string,"created_by": string | null,"details": string | null,"ends_at": string,"id": string,"kind": string,"level": string,"listed": number | null,"off_message": string | null,"places": number | null,"price_pence": number | null,"reminded_at": string | null,"repeats": boolean,"series_id": string | null,"starts_at": string,"status": string,"taps": number,"tidied_at": string | null,"title": string,"told_at": string | null,"updated_at": string
+                    "adults_only": boolean,"booking": string,"booking_url": string | null,"club_id": number,"created_at": string,"created_by": string | null,"details": string | null,"ends_at": string,"id": string,"kind": string,"level": string,"listed": number | null,"off_message": string | null,"places": number | null,"price_pence": number | null,"reminded_at": string | null,"repeats": boolean,"series_id": string | null,"starts_at": string,"status": string,"taps": number,"tidied_at": string | null,"title": string,"told_at": string | null,"updated_at": string,"event_scan_from": string | null,"event_scan_until": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "event_scan_from" | "event_scan_until"
                   Insert: {
                     "adults_only"?: boolean,"booking": string,"booking_url"?: string | null,"club_id": number,"created_at"?: string,"created_by"?: string | null,"details"?: string | null,"ends_at": string,"id"?: string,"kind": string,"level"?: string,"listed"?: number | null,"off_message"?: string | null,"places"?: number | null,"price_pence"?: number | null,"reminded_at"?: string | null,"repeats"?: boolean,"series_id"?: string | null,"starts_at": string,"status"?: string,"taps"?: number,"tidied_at"?: string | null,"title": string,"told_at"?: string | null,"updated_at"?: string
                   }
@@ -887,14 +887,14 @@ isOneToOne: false
                   ]
                 },"coin_events": {
                   Row: {
-                    "amount": number,"created_at": string,"id": number,"item_id": number | null,"level": number | null,"product_id": string | null,"quest_id": number | null,"quest_step": number,"reason": string,"reward_id": number | null,"store_event": string | null,"user_id": string
+                    "amount": number,"created_at": string,"id": number,"item_id": number | null,"level": number | null,"product_id": string | null,"quest_id": number | null,"quest_step": number,"reason": string,"reward_id": number | null,"season": string | null,"store_event": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"id"?: never,"item_id"?: number | null,"level"?: number | null,"product_id"?: string | null,"quest_id"?: number | null,"quest_step"?: number,"reason": string,"reward_id"?: number | null,"store_event"?: string | null,"user_id": string
+                    "amount": number,"created_at"?: string,"id"?: never,"item_id"?: number | null,"level"?: number | null,"product_id"?: string | null,"quest_id"?: number | null,"quest_step"?: number,"reason": string,"reward_id"?: number | null,"season"?: string | null,"store_event"?: string | null,"user_id": string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"id"?: never,"item_id"?: number | null,"level"?: number | null,"product_id"?: string | null,"quest_id"?: number | null,"quest_step"?: number,"reason"?: string,"reward_id"?: number | null,"store_event"?: string | null,"user_id"?: string
+                    "amount"?: number,"created_at"?: string,"id"?: never,"item_id"?: number | null,"level"?: number | null,"product_id"?: string | null,"quest_id"?: number | null,"quest_step"?: number,"reason"?: string,"reward_id"?: number | null,"season"?: string | null,"store_event"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1163,6 +1163,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"crew_levels": {
+                  Row: {
+                    "banners": (string)[],"level": number,"unlock": string | null,"xp": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "banners"?: (string)[],"level": number,"unlock"?: string | null,"xp": number
+                  }
+                  Update: {
+                    "banners"?: (string)[],"level"?: number,"unlock"?: string | null,"xp"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"crew_matches": {
                   Row: {
                     "a1": string | null,"a2": string | null,"added_by": string | null,"agreed_at": string | null,"b1": string | null,"b2": string | null,"club_id": number,"created_at": string,"crew_id": number,"finished": boolean,"id": number,"played_on": string,"scored_at": string,"sets": NonNullable<Json>,"waiting_on": string,"winner": string
@@ -1287,16 +1301,36 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"crews": {
+                },"crew_xp_events": {
                   Row: {
-                    "captain": string | null,"created_at": string,"id": number,"name": string | null,"updated_at": string
+                    "amount": number,"created_at": string,"crew_id": number,"id": number,"reason": string,"ref": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
+                    "amount": number,"created_at"?: string,"crew_id": number,"id"?: never,"reason": string,"ref": string
                   }
                   Update: {
-                    "captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
+                    "amount"?: number,"created_at"?: string,"crew_id"?: number,"id"?: never,"reason"?: string,"ref"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_xp_events_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"crews": {
+                  Row: {
+                    "banner": string,"captain": string | null,"created_at": string,"id": number,"name": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1457,16 +1491,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"games": {
+                },"game_scores": {
                   Row: {
-                    "booking_url": string | null,"cancelled_at": string | null,"club_id": number,"created_at": string,"friends_can_see": boolean,"host": string,"id": string,"link_code": string,"note": string | null,"reminded_at": string | null,"spots": number,"started_note_at": string | null,"starts_at": string,"updated_at": string
+                    "a1": string | null,"a2": string | null,"added_at": string,"added_by": string | null,"b1": string | null,"b2": string | null,"finished": boolean,"game_id": string,"sets": NonNullable<Json>,"winner": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_url"?: string | null,"cancelled_at"?: string | null,"club_id": number,"created_at"?: string,"friends_can_see"?: boolean,"host": string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"started_note_at"?: string | null,"starts_at": string,"updated_at"?: string
+                    "a1"?: string | null,"a2"?: string | null,"added_at"?: string,"added_by"?: string | null,"b1"?: string | null,"b2"?: string | null,"finished"?: boolean,"game_id": string,"sets": NonNullable<Json>,"winner": string
                   }
                   Update: {
-                    "booking_url"?: string | null,"cancelled_at"?: string | null,"club_id"?: number,"created_at"?: string,"friends_can_see"?: boolean,"host"?: string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"started_note_at"?: string | null,"starts_at"?: string,"updated_at"?: string
+                    "a1"?: string | null,"a2"?: string | null,"added_at"?: string,"added_by"?: string | null,"b1"?: string | null,"b2"?: string | null,"finished"?: boolean,"game_id"?: string,"sets"?: NonNullable<Json>,"winner"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_scores_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"games": {
+                  Row: {
+                    "asked_score_at": string | null,"booking_url": string | null,"cancelled_at": string | null,"club_id": number,"created_at": string,"friends_can_see": boolean,"host": string,"id": string,"link_code": string,"note": string | null,"reminded_at": string | null,"spots": number,"started_note_at": string | null,"starts_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asked_score_at"?: string | null,"booking_url"?: string | null,"cancelled_at"?: string | null,"club_id": number,"created_at"?: string,"friends_can_see"?: boolean,"host": string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"started_note_at"?: string | null,"starts_at": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "asked_score_at"?: string | null,"booking_url"?: string | null,"cancelled_at"?: string | null,"club_id"?: number,"created_at"?: string,"friends_can_see"?: boolean,"host"?: string,"id"?: string,"link_code"?: string,"note"?: string | null,"reminded_at"?: string | null,"spots"?: number,"started_note_at"?: string | null,"starts_at"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1633,6 +1687,92 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"league_cities": {
+                  Row: {
+                    "area_id": number,"open": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area_id": number,"open"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "area_id"?: number,"open"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "league_cities_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: true
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"league_crews": {
+                  Row: {
+                    "crew_id": number,"entered_at": string,"entered_by": string | null,"league_id": number,"place": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "crew_id": number,"entered_at"?: string,"entered_by"?: string | null,"league_id": number,"place"?: number | null
+                  }
+                  Update: {
+                    "crew_id"?: number,"entered_at"?: string,"entered_by"?: string | null,"league_id"?: number,"place"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "league_crews_crew_id_fkey"
+      columns: ["crew_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "league_crews_league_id_fkey"
+      columns: ["league_id"]
+isOneToOne: false
+      referencedRelation: "leagues"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"league_pairs": {
+                  Row: {
+                    "crew_id": number,"id": number,"league_id": number,"no": number,"p1": string | null,"p2": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "crew_id": number,"id"?: never,"league_id": number,"no": number,"p1"?: string | null,"p2"?: string | null
+                  }
+                  Update: {
+                    "crew_id"?: number,"id"?: never,"league_id"?: number,"no"?: number,"p1"?: string | null,"p2"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "league_pairs_league_id_crew_id_fkey"
+      columns: ["league_id","crew_id"]
+isOneToOne: false
+      referencedRelation: "league_crews"
+      referencedColumns: ["league_id","crew_id"]
+    }
+                  ]
+                },"leagues": {
+                  Row: {
+                    "area_id": number,"created_at": string,"ends_on": string | null,"finished_at": string | null,"id": number,"starts_on": string | null,"status": string,"test": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area_id": number,"created_at"?: string,"ends_on"?: string | null,"finished_at"?: string | null,"id"?: never,"starts_on"?: string | null,"status"?: string,"test"?: boolean
+                  }
+                  Update: {
+                    "area_id"?: number,"created_at"?: string,"ends_on"?: string | null,"finished_at"?: string | null,"id"?: never,"starts_on"?: string | null,"status"?: string,"test"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leagues_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"level_items": {
                   Row: {
                     "item_id": number,"level": number
@@ -1710,6 +1850,94 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"match_players": {
+                  Row: {
+                    "answer": string | null,"guest": boolean,"match_id": string,"side": string,"slot": number,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer"?: string | null,"guest"?: boolean,"match_id": string,"side": string,"slot": number,"user_id"?: string | null
+                  }
+                  Update: {
+                    "answer"?: string | null,"guest"?: boolean,"match_id"?: string,"side"?: string,"slot"?: number,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "match_players_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"matches": {
+                  Row: {
+                    "asked_score_at": string | null,"booked_at": string | null,"booked_by": string | null,"booking_url": string | null,"club_id": number | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"crew_a": number,"crew_b": number,"finished": boolean | null,"game_id": string | null,"guest_code": string | null,"id": string,"kind": string,"last_call_at": string | null,"league_id": number | null,"nudged_at": string | null,"off_reason": string | null,"offered_a": string | null,"offered_b": string | null,"pair_a": number | null,"pair_b": number | null,"scanned_at": string | null,"scanned_by": string | null,"scored_at": string | null,"scored_by": string | null,"scored_side": string | null,"sets": Json | null,"started_by": string | null,"starts_at": string | null,"status": string,"suggested_by": string | null,"tomorrow_at": string | null,"updated_at": string,"walkover": string | null,"winner": string | null,"match_confirmers": (string)[] | null,"match_needs_scan": boolean | null
+                  }
+                  ComputedFields: "match_confirmers" | "match_needs_scan"
+                  Insert: {
+                    "asked_score_at"?: string | null,"booked_at"?: string | null,"booked_by"?: string | null,"booking_url"?: string | null,"club_id"?: number | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"crew_a": number,"crew_b": number,"finished"?: boolean | null,"game_id"?: string | null,"guest_code"?: string | null,"id"?: string,"kind": string,"last_call_at"?: string | null,"league_id"?: number | null,"nudged_at"?: string | null,"off_reason"?: string | null,"offered_a"?: string | null,"offered_b"?: string | null,"pair_a"?: number | null,"pair_b"?: number | null,"scanned_at"?: string | null,"scanned_by"?: string | null,"scored_at"?: string | null,"scored_by"?: string | null,"scored_side"?: string | null,"sets"?: Json | null,"started_by"?: string | null,"starts_at"?: string | null,"status"?: string,"suggested_by"?: string | null,"tomorrow_at"?: string | null,"updated_at"?: string,"walkover"?: string | null,"winner"?: string | null
+                  }
+                  Update: {
+                    "asked_score_at"?: string | null,"booked_at"?: string | null,"booked_by"?: string | null,"booking_url"?: string | null,"club_id"?: number | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"crew_a"?: number,"crew_b"?: number,"finished"?: boolean | null,"game_id"?: string | null,"guest_code"?: string | null,"id"?: string,"kind"?: string,"last_call_at"?: string | null,"league_id"?: number | null,"nudged_at"?: string | null,"off_reason"?: string | null,"offered_a"?: string | null,"offered_b"?: string | null,"pair_a"?: number | null,"pair_b"?: number | null,"scanned_at"?: string | null,"scanned_by"?: string | null,"scored_at"?: string | null,"scored_by"?: string | null,"scored_side"?: string | null,"sets"?: Json | null,"started_by"?: string | null,"starts_at"?: string | null,"status"?: string,"suggested_by"?: string | null,"tomorrow_at"?: string | null,"updated_at"?: string,"walkover"?: string | null,"winner"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "matches_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "matches_crew_a_fkey"
+      columns: ["crew_a"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_crew_b_fkey"
+      columns: ["crew_b"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_league_fk"
+      columns: ["league_id"]
+isOneToOne: false
+      referencedRelation: "leagues"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_pair_a_fk"
+      columns: ["pair_a"]
+isOneToOne: false
+      referencedRelation: "league_pairs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_pair_b_fk"
+      columns: ["pair_b"]
+isOneToOne: false
+      referencedRelation: "league_pairs"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"name_words": {
                   Row: {
@@ -2293,6 +2521,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"scan_reminders": {
+                  Row: {
+                    "ref": string,"sent_at": string,"stage": string,"starts_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ref": string,"sent_at"?: string,"stage": string,"starts_at": string
+                  }
+                  Update: {
+                    "ref"?: string,"sent_at"?: string,"stage"?: string,"starts_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"scan_requests": {
                   Row: {
                     "club_id": number,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": number,"reason": string,"short_code": string,"status": string,"user_id": string
@@ -2327,9 +2569,9 @@ isOneToOne: false
                   ]
                 },"scans": {
                   Row: {
-                    "accuracy_m": number | null,"club_id": number,"confirmed_by": string | null,"distance_m": number | null,"flag_reason": string | null,"flagged": boolean,"id": number,"method": Database["public"]['Enums']["scan_method"],"scan_day": string,"scanned_at": string,"sent_late_at": string | null,"user_id": string
+                    "accuracy_m": number | null,"club_id": number,"confirmed_by": string | null,"distance_m": number | null,"flag_reason": string | null,"flagged": boolean,"id": number,"method": Database["public"]['Enums']["scan_method"],"scan_day": string,"scanned_at": string,"sent_late_at": string | null,"user_id": string,"crew_scan_xp": number | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "crew_scan_xp"
                   Insert: {
                     "accuracy_m"?: number | null,"club_id": number,"confirmed_by"?: string | null,"distance_m"?: number | null,"flag_reason"?: string | null,"flagged"?: boolean,"id"?: never,"method": Database["public"]['Enums']["scan_method"],"scan_day"?: string,"scanned_at"?: string,"sent_late_at"?: string | null,"user_id": string
                   }
@@ -2356,6 +2598,158 @@ isOneToOne: false
       referencedRelation: "waitlist_report"
       referencedColumns: ["club_id"]
     }
+                  ]
+                },"season_coins": {
+                  Row: {
+                    "area_id": number | null,"id": number,"kind": string,"season": string,"tier": Database["public"]['Enums']["badge_tier"],"title": string,"user_id": string,"value": number,"won_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area_id"?: number | null,"id"?: never,"kind": string,"season": string,"tier": Database["public"]['Enums']["badge_tier"],"title": string,"user_id": string,"value": number,"won_at"?: string
+                  }
+                  Update: {
+                    "area_id"?: number | null,"id"?: never,"kind"?: string,"season"?: string,"tier"?: Database["public"]['Enums']["badge_tier"],"title"?: string,"user_id"?: string,"value"?: number,"won_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "season_coins_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"season_intros": {
+                  Row: {
+                    "seen_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "seen_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "seen_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"season_players": {
+                  Row: {
+                    "country": string | null,"county_id": number | null,"new_clubs": number,"points": number,"reached_at": string | null,"season": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "country"?: string | null,"county_id"?: number | null,"new_clubs"?: number,"points"?: number,"reached_at"?: string | null,"season": string,"user_id": string
+                  }
+                  Update: {
+                    "country"?: string | null,"county_id"?: number | null,"new_clubs"?: number,"points"?: number,"reached_at"?: string | null,"season"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "season_players_county_id_fkey"
+      columns: ["county_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"season_results": {
+                  Row: {
+                    "app_rank": number | null,"county_id": number | null,"county_rank": number | null,"new_clubs": number,"points": number,"season": string,"seen_at": string | null,"shop_coins": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_rank"?: number | null,"county_id"?: number | null,"county_rank"?: number | null,"new_clubs": number,"points": number,"season": string,"seen_at"?: string | null,"shop_coins"?: number,"user_id": string
+                  }
+                  Update: {
+                    "app_rank"?: number | null,"county_id"?: number | null,"county_rank"?: number | null,"new_clubs"?: number,"points"?: number,"season"?: string,"seen_at"?: string | null,"shop_coins"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "season_results_county_id_fkey"
+      columns: ["county_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"season_scans": {
+                  Row: {
+                    "at": string,"club_id": number,"kind": string,"points": number,"scan_id": number,"season": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"club_id": number,"kind": string,"points": number,"scan_id": number,"season": string,"user_id": string
+                  }
+                  Update: {
+                    "at"?: string,"club_id"?: number,"kind"?: string,"points"?: number,"scan_id"?: number,"season"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "season_scans_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "season_scans_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "season_scans_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "season_scans_scan_id_fkey"
+      columns: ["scan_id"]
+isOneToOne: true
+      referencedRelation: "scans"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"season_tables": {
+                  Row: {
+                    "county_id": number,"season": string,"table_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "county_id": number,"season": string,"table_id": number
+                  }
+                  Update: {
+                    "county_id"?: number,"season"?: string,"table_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "season_tables_county_id_fkey"
+      columns: ["county_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "season_tables_table_id_fkey"
+      columns: ["table_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"seasons_closed": {
+                  Row: {
+                    "closed_at": string,"season": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string,"season": string
+                  }
+                  Update: {
+                    "closed_at"?: string,"season"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"settings": {
                   Row: {
@@ -2782,6 +3176,9 @@ isOneToOne: false
 "admin_health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"against":
+{ Args: { "other": string,"player": string }; Returns: Json
+                           },
 "answer_challenge":
 { Args: { "answer": string,"club_slug"?: string,"fixture": string,"other_starts"?: string,"starts"?: string }; Returns: string
                            },
@@ -2793,6 +3190,12 @@ isOneToOne: false
                            },
 "answer_game":
 { Args: { "answer": string,"game": string }; Returns: string
+                           },
+"answer_match":
+{ Args: { "match": string,"yes": boolean }; Returns: string
+                           },
+"answer_match_score":
+{ Args: { "finished"?: boolean,"match": string,"sets"?: Json }; Returns: string
                            },
 "apply_club_places":
 { Args: { "ids": (number)[] }; Returns: number
@@ -2824,8 +3227,14 @@ isOneToOne: false
 "blocked_between":
 { Args: { "a": string,"b": string }; Returns: boolean
                            },
+"board_rows":
+{ Args: { "season": string,"them": number,"us": number,"viewer": string,"which": string }; Returns: Json
+                           },
 "board_visible":
 { Args: { "player": string }; Returns: boolean
+                           },
+"book_match":
+{ Args: { "link"?: string,"match": string }; Returns: string
                            },
 "buy_item":
 { Args: { "target_item": number }; Returns: Json
@@ -2842,11 +3251,23 @@ isOneToOne: false
 "call_off_event":
 { Args: { "event": string,"message"?: string }; Returns: Json
                            },
+"call_off_match":
+{ Args: { "match": string }; Returns: string
+                           },
 "can_challenge":
 { Args: { "player": string,"them": number,"us": number }; Returns: boolean
                            },
+"can_confirm":
+{ Args: { "m": Omit<Database["public"]['Tables']["matches"]['Row'], Database["public"]['Tables']["matches"]['ComputedFields']>,"player": string }; Returns: boolean
+                           },
 "can_edit_club_media":
 { Args: { "target_club": number }; Returns: boolean
+                           },
+"can_name":
+{ Args: { "player": string,"viewer": string }; Returns: boolean
+                           },
+"can_pick_pair":
+{ Args: { "m": Omit<Database["public"]['Tables']["matches"]['Row'], Database["public"]['Tables']["matches"]['ComputedFields']>,"player": string,"which": string }; Returns: boolean
                            },
 "can_shop":
 { Args: { "player": string }; Returns: boolean
@@ -2872,6 +3293,9 @@ isOneToOne: false
 "change_game":
 { Args: { "club_slug": string,"friends_can_see": boolean,"game": string,"game_note"?: string,"link"?: string,"player_spots": number,"starts": string }; Returns: Json
                            },
+"change_league_pair":
+{ Args: { "pair": number,"players": (string)[] }; Returns: string
+                           },
 "character_art":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2893,6 +3317,9 @@ isOneToOne: false
 "claim_pending_rewards":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"clock":
+{ Args: { "at": string }; Returns: string
+                           },
 "club_badge_visits":
 { Args: { "tier": string }; Returns: number
                            },
@@ -2909,6 +3336,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "booking_url": string,"club_id": number,"logo_path": string,"photos": Json,"tier": string
             }[]
+                           },
+"club_country":
+{ Args: { "target_club": number }; Returns: string
                            },
 "club_crown_admin":
 { Args: { "club_slug": string }; Returns: Json
@@ -3016,11 +3446,17 @@ isOneToOne: false
               "hunters": number,"metal": Database["public"]['Enums']["badge_tier"],"owners": number,"quest_id": number
             }[]
                            },
+"compete_home":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "count_game_link":
 { Args: { "booked"?: boolean,"code": string }; Returns: undefined
                            },
 "count_use":
 { Args: { "club_slug"?: string,"use_kind": string }; Returns: undefined
+                           },
+"country_name":
+{ Args: { "code": string }; Returns: string
                            },
 "court_audience":
 { Args: { "starts": string,"target_club": number }; Returns: (string)[]
@@ -3055,8 +3491,17 @@ isOneToOne: false
 "create_starter_quests":
 { Args: { "min_partners"?: number }; Returns: Json
                            },
+"crew_allowed":
+{ Args: { "player": string }; Returns: boolean
+                           },
+"crew_board":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "crew_card":
 { Args: { "target_crew": number,"viewer": string }; Returns: Json
+                           },
+"crew_city":
+{ Args: { "target_crew": number }; Returns: number
                            },
 "crew_club_picks":
 { Args: { "lat": number,"lng": number,"max_rows"?: number,"only_bagged"?: boolean,"radius_m"?: number }; Returns: Json
@@ -3070,6 +3515,9 @@ isOneToOne: false
 "crew_game_message":
 { Args: { "extra": Json,"kind": string,"player": string }; Returns: Json
                            },
+"crew_head_to_head":
+{ Args: { "crew": number }; Returns: Json
+                           },
 "crew_home":
 { Args: { "target_crew": number }; Returns: unknown
                            },
@@ -3078,6 +3526,15 @@ isOneToOne: false
                            },
 "crew_left_lately":
 { Args: { "player": string,"target_crew": number }; Returns: boolean
+                           },
+"crew_level_no":
+{ Args: { "target_crew": number }; Returns: number
+                           },
+"crew_level_view":
+{ Args: { "target_crew": number }; Returns: Json
+                           },
+"crew_match":
+{ Args: { "match": string }; Returns: Json
                            },
 "crew_match_view":
 { Args: { "target_match": number,"viewer": string }; Returns: Json
@@ -3101,6 +3558,9 @@ isOneToOne: false
                            },
 "crew_scan_result":
 { Args: { "player": string,"target_club": number }; Returns: Json
+                           },
+"crew_scan_xp":
+{ Args: { "s": Omit<Database["public"]['Tables']["scans"]['Row'], Database["public"]['Tables']["scans"]['ComputedFields']> }; Returns: number
                            },
 "crew_standings":
 { Args: { "season": string,"target_crew": number }; Returns: {
@@ -3154,8 +3614,14 @@ isOneToOne: false
 "drop_crew_score":
 { Args: { "match": number }; Returns: boolean
                            },
+"drop_game_score":
+{ Args: { "game": string }; Returns: boolean
+                           },
 "email_domain_matches":
 { Args: { "email": string,"website": string }; Returns: boolean
+                           },
+"enter_league":
+{ Args: { "league": number,"players": (string)[] }; Returns: string
                            },
 "event_check_in":
 { Args: { "at": string,"club": number,"player": string,"scan": number }; Returns: number
@@ -3181,6 +3647,12 @@ isOneToOne: false
 "event_quest":
 { Args: { "event_kind": string,"viewer": string }; Returns: Json
                            },
+"event_scan_from":
+{ Args: { "e": Omit<Database["public"]['Tables']["club_events"]['Row'], Database["public"]['Tables']["club_events"]['ComputedFields']> }; Returns: string
+                           },
+"event_scan_until":
+{ Args: { "e": Omit<Database["public"]['Tables']["club_events"]['Row'], Database["public"]['Tables']["club_events"]['ComputedFields']> }; Returns: string
+                           },
 "event_taken":
 { Args: { "event": string }; Returns: number
                            },
@@ -3190,17 +3662,29 @@ isOneToOne: false
 "extend_weekly_events":
 { Args: { "only_series"?: string }; Returns: number
                            },
+"face":
+{ Args: { "named"?: boolean,"player": string,"viewer": string }; Returns: Json
+                           },
 "faces":
 { Args: { "people": (string)[],"viewer": string }; Returns: Json
                            },
 "find_crews":
 { Args: { "lat"?: number,"lng"?: number,"words"?: string }; Returns: Json
                            },
+"find_guests":
+{ Args: { "words"?: string }; Returns: Json
+                           },
+"finish_league":
+{ Args: { "target_league": number }; Returns: undefined
+                           },
 "fixture_date_problem":
 { Args: { "club": number,"starts": string }; Returns: string
                            },
 "fixture_view":
 { Args: { "target_fixture": string,"viewer": string }; Returns: Json
+                           },
+"flip_sets":
+{ Args: { "flip": boolean,"sets": Json }; Returns: Json
                            },
 "follow_club":
 { Args: { "club_slug": string,"following": boolean }; Returns: boolean
@@ -3232,6 +3716,12 @@ isOneToOne: false
 "from_point":
 { Args: { "lat": number,"lng": number,"player": string }; Returns: unknown
                            },
+"game_after":
+{ Args: { "game": string }; Returns: Json
+                           },
+"game_as_match":
+{ Args: { "target_game": string,"viewer": string }; Returns: Json
+                           },
 "game_detail":
 { Args: { "game": string }; Returns: Json
                            },
@@ -3244,9 +3734,6 @@ isOneToOne: false
 "game_problem":
 { Args: { "game_note": string,"link": string,"player_spots": number,"starts": string }; Returns: string
                            },
-"game_start_notes":
-{ Args: { "at"?: string }; Returns: number
-                           },
 "game_taken":
 { Args: { "target_game": string }; Returns: number
                            },
@@ -3258,6 +3745,9 @@ isOneToOne: false
                            },
 "games_without_coin":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"give_crew_xp":
+{ Args: { "how_much": number,"target_crew": number,"what_for": string,"why": string }; Returns: number
                            },
 "give_level_reward":
 { Args: { "reached": number,"target_user": string }; Returns: string
@@ -3277,17 +3767,35 @@ isOneToOne: false
 "guest_interested":
 { Args: { "code": string,"device": string,"guest_name": string,"has_booked"?: boolean }; Returns: string
                            },
+"guest_ok":
+{ Args: { "asker": string,"crew": number,"player": string }; Returns: boolean
+                           },
 "handle_club_report":
 { Args: { "message"?: string,"new_status": string,"report": number }; Returns: undefined
                            },
 "has_staff_role":
 { Args: { "wanted"?: (Database["public"]['Enums']["staff_role"])[] }; Returns: boolean
                            },
+"head_to_head":
+{ Args: { "lat"?: number,"lng"?: number,"player": string }; Returns: Json
+                           },
+"home_country":
+{ Args: { "player": string }; Returns: string
+                           },
+"home_county":
+{ Args: { "player": string }; Returns: number
+                           },
 "home_feed":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"hunt_numbers":
+{ Args: { "player": string }; Returns: Json
+                           },
 "i_hold_item":
 { Args: { "target_item": number }; Returns: boolean
+                           },
+"ids_of":
+{ Args: { "handles": (string)[] }; Returns: (string)[]
                            },
 "import_clubs":
 { Args: { "rows": Json }; Returns: Json
@@ -3328,6 +3836,9 @@ isOneToOne: false
 "join_fixture":
 { Args: { "coming": boolean,"date_id": number }; Returns: string
                            },
+"join_match":
+{ Args: { "code": string }; Returns: Json
+                           },
 "join_waitlist":
 { Args: { "clubs"?: (number)[],"consent"?: boolean,"email": string,"home_area"?: number,"via"?: string }; Returns: Json
                            },
@@ -3337,11 +3848,43 @@ isOneToOne: false
 "leaderboard":
 { Args: { "area"?: number,"max_rows"?: number,"metric"?: string,"period"?: string,"scope"?: string }; Returns: Json
                            },
+"league_admin":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"league_jobs":
+{ Args: { "at"?: string }; Returns: number
+                           },
+"league_matches":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"league_message":
+{ Args: { "extra": Json,"note": string,"player": string }; Returns: Json
+                           },
+"league_open_to":
+{ Args: { "city": number,"test": boolean,"viewer": string }; Returns: boolean
+                           },
+"league_pairs_to_enter":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"league_standings":
+{ Args: { "target_league": number }; Returns: {
+              "crew_id": number,"d": number,"l": number,"played": number,"pts": number,"rnk": number,"w": number
+            }[]
+                           },
+"league_view":
+{ Args: { "target_league": number,"viewer": string }; Returns: Json
+                           },
 "leave_crew":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "leave_event":
 { Args: { "event": string }; Returns: boolean
+                           },
+"leave_league":
+{ Args: { "league": number }; Returns: string
+                           },
+"level_message":
+{ Args: { "extra": Json }; Returns: Json
                            },
 "level_road":
 { Args: { "max_level"?: number }; Returns: Json
@@ -3368,6 +3911,64 @@ isOneToOne: false
                            },
 "mark_shipment":
 { Args: { "new_status": string,"shipment": number }; Returns: undefined
+                           },
+"match_check_in":
+{ Args: { "at": string,"club": number,"player": string }; Returns: number
+                           },
+"match_confirmers":
+{ Args: { "m": Omit<Database["public"]['Tables']["matches"]['Row'], Database["public"]['Tables']["matches"]['ComputedFields']> }; Returns: (string)[]
+                           },
+"match_free":
+{ Args: { "match": string }; Returns: Json
+                           },
+"match_from_game":
+{ Args: { "game": string }; Returns: Json
+                           },
+"match_jobs":
+{ Args: { "at"?: string }; Returns: number
+                           },
+"match_link":
+{ Args: { "code": string }; Returns: Json
+                           },
+"match_message":
+{ Args: { "extra": Json,"note": string,"player": string }; Returns: Json
+                           },
+"match_needs_scan":
+{ Args: { "m": Omit<Database["public"]['Tables']["matches"]['Row'], Database["public"]['Tables']["matches"]['ComputedFields']> }; Returns: boolean
+                           },
+"match_not_played":
+{ Args: { "match": string }; Returns: string
+                           },
+"match_note":
+{ Args: { "by_who": string,"note_kind": string,"people": (string)[],"target_match": string }; Returns: undefined
+                           },
+"match_offer":
+{ Args: { "game": string }; Returns: Json
+                           },
+"match_people":
+{ Args: { "only_side"?: string,"target_match": string }; Returns: (string)[]
+                           },
+"match_rows":
+{ Args: { "season": string,"them": number,"us": number,"which": string }; Returns: {
+              "at": string,"crew_id": number,"games_up": number,"match_id": string,"pts": number,"r": string,"sets_up": number,"user_id": string
+            }[]
+                           },
+"match_settle":
+{ Args: { "by_who": string,"target_match": string }; Returns: string
+                           },
+"match_side":
+{ Args: { "m": Omit<Database["public"]['Tables']["matches"]['Row'], Database["public"]['Tables']["matches"]['ComputedFields']>,"viewer": string,"which": string }; Returns: Json
+                           },
+"match_standings":
+{ Args: { "season": string,"them": number,"us": number,"which": string }; Returns: {
+              "crew_id": number,"form": Json,"played": number,"pts": number,"rnk": number,"user_id": string
+            }[]
+                           },
+"match_view":
+{ Args: { "target_match": string,"viewer": string }; Returns: Json
+                           },
+"matches_for":
+{ Args: { "player": string }; Returns: Json
                            },
 "merge_clubs":
 { Args: { "keep": number,"remove": number }; Returns: undefined
@@ -3438,7 +4039,13 @@ isOneToOne: false
 "my_crew_id":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"my_crew_level":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_crew_quests":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_crew_record":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_crown_coins":
@@ -3463,6 +4070,12 @@ isOneToOne: false
 "my_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"my_league":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_matches":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_notifications":
 { Args: { "max_rows"?: number }; Returns: Json
                            },
@@ -3470,6 +4083,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_pro":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_rivals":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_season":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_showcase":
@@ -3496,11 +4115,17 @@ isOneToOne: false
 "notification_inbox":
 { Args: { "max_rows"?: number }; Returns: Json
                            },
+"nudge_match":
+{ Args: { "match": string }; Returns: string
+                           },
 "on_game_list":
 { Args: { "target_game": string }; Returns: boolean
                            },
 "open_game_link":
 { Args: { "code": string }; Returns: Json
+                           },
+"open_test_league":
+{ Args: { "city": number }; Returns: string
                            },
 "ordinal":
 { Args: { "n": number }; Returns: string
@@ -3513,6 +4138,9 @@ isOneToOne: false
                            },
 "part_start":
 { Args: { "day": string,"part": string }; Returns: string
+                           },
+"pick_match_pair":
+{ Args: { "match": string,"pair": (string)[],"side"?: string }; Returns: string
                            },
 "place_quest_steps":
 { Args: { "partners": number }; Returns: (number)[]
@@ -3588,6 +4216,9 @@ isOneToOne: false
 "quest_is_live":
 { Args: { "q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']> }; Returns: boolean
                            },
+"quest_match_count":
+{ Args: { "player": string,"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']> }; Returns: number
+                           },
 "quest_matches":
 { Args: { "ctx": Database["public"]['CompositeTypes']["quest_context"],"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: {
               "bucket": string,"club_id": number,"scan_day": string,"scan_id": number,"scanned_at": string
@@ -3608,6 +4239,9 @@ isOneToOne: false
 { Args: { "day": string,"part": string,"r": Json }; Returns: string
                            },
 "quest_progress_for":
+{ Args: { "ctx": Database["public"]['CompositeTypes']["quest_context"],"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: number
+                           },
+"quest_progress_from_scans":
 { Args: { "ctx": Database["public"]['CompositeTypes']["quest_context"],"q": Omit<Database["public"]['Tables']["quests"]['Row'], Database["public"]['Tables']["quests"]['ComputedFields']>,"target_user": string }; Returns: number
                            },
 "quest_rule_club_count":
@@ -3697,6 +4331,11 @@ isOneToOne: false
 "respond_friend_request":
 { Args: { "accept": boolean,"other": string }; Returns: string
                            },
+"results_of":
+{ Args: { "player": string }; Returns: {
+              "at": string,"club_id": number,"crew_id": number,"decider": string,"finished": boolean,"games_lost": number,"games_won": number,"lost": number,"mate": string,"opp": (string)[],"r": string,"ref": string,"sets": Json,"src": string,"won": number
+            }[]
+                           },
 "retune_quest_xp":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -3705,6 +4344,15 @@ isOneToOne: false
                            },
 "revoke_club_invite":
 { Args: { "invite": number }; Returns: undefined
+                           },
+"rival_board":
+{ Args: { "crew": number }; Returns: Json
+                           },
+"rival_players":
+{ Args: { "crew": number }; Returns: Json
+                           },
+"rival_points":
+{ Args: { "season": string,"them": number,"us": number }; Returns: Record<string, unknown>
                            },
 "rivals_rows":
 { Args: { "season": string,"us": number,"viewer": string }; Returns: Json
@@ -3742,6 +4390,15 @@ isOneToOne: false
 "score_fixture":
 { Args: { "courts"?: Json,"date_id": number }; Returns: string
                            },
+"score_game":
+{ Args: { "against": (string)[],"finished"?: boolean,"game": string,"partner": string,"sets": Json }; Returns: string
+                           },
+"score_match":
+{ Args: { "finished"?: boolean,"match": string,"sets": Json }; Returns: string
+                           },
+"score_problem":
+{ Args: { "finished": boolean,"sets": Json }; Returns: string
+                           },
 "search_clubs":
 { Args: { "q": string }; Returns: {
               "id": number,"name": string,"partner": boolean,"town": string
@@ -3752,16 +4409,66 @@ isOneToOne: false
               "id": number,"kind": Database["public"]['Enums']["area_kind"],"name": string,"parent": string
             }[]
                            },
+"season_board":
+{ Args: { "scope"?: string }; Returns: Json
+                           },
+"season_card":
+{ Args: { "player": string }; Returns: Json
+                           },
+"season_coins_of":
+{ Args: { "profile_handle"?: string }; Returns: Json
+                           },
 "season_courts":
 { Args: { "crews": (number)[],"season": string }; Returns: {
               "against": number,"crew": number,"pts": number
             }[]
+                           },
+"season_ending":
+{ Args: { "only_new"?: boolean }; Returns: Json
+                           },
+"season_ending_seen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"season_finish":
+{ Args: { "which": string }; Returns: number
+                           },
+"season_group_counties":
+{ Args: { "which": string }; Returns: undefined
+                           },
+"season_intro_seen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"season_jobs":
+{ Args: { "at"?: string }; Returns: number
+                           },
+"season_message":
+{ Args: { "extra": Json,"note": string,"player": string }; Returns: Json
+                           },
+"season_prizes_from":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"season_ranks":
+{ Args: { "for_table"?: number,"which": string }; Returns: {
+              "new_clubs": number,"points": number,"rnk": number,"user_id": string
+            }[]
+                           },
+"season_rebuild":
+{ Args: { "player": string,"which": string }; Returns: undefined
+                           },
+"season_row":
+{ Args: { "clubs": number,"place": number,"player": string,"points": number,"viewer": string }; Returns: Json
+                           },
+"season_scan_result":
+{ Args: { "player": string,"scan": number }; Returns: Json
                            },
 "season_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "season_start":
 { Args: { "day": string }; Returns: string
+                           },
+"season_table_of":
+{ Args: { "player": string,"which": string }; Returns: number
                            },
 "season_view":
 { Args: { "starts": string }; Returns: Json
@@ -3778,11 +4485,17 @@ isOneToOne: false
 "send_pushes":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"send_scan_reminders":
+{ Args: { "at"?: string }; Returns: number
+                           },
 "set_account_hold":
 { Args: { "hold": boolean,"reason"?: string,"target_user": string }; Returns: undefined
                            },
 "set_court_alerts":
 { Args: { "lat"?: number,"lng"?: number,"miles": number,"only_free": boolean,"only_new": boolean }; Returns: string
+                           },
+"set_crew_banner":
+{ Args: { "colour": string }; Returns: string
                            },
 "set_crown_prize":
 { Args: { "club_slug": string,"offer": boolean,"prize_details"?: string,"prize_kind"?: string,"prize_title"?: string }; Returns: Json
@@ -3795,6 +4508,9 @@ isOneToOne: false
                            },
 "set_game_player":
 { Args: { "game": string,"has_spot": boolean,"player_handle": string }; Returns: string
+                           },
+"set_league_city":
+{ Args: { "city": number,"turn_on": boolean }; Returns: string
                            },
 "set_look_pictures":
 { Args: { "full_path": string,"head": string }; Returns: undefined
@@ -3814,6 +4530,9 @@ isOneToOne: false
 "set_usage_choice":
 { Args: { "wanted": boolean }; Returns: undefined
                            },
+"sets_tally":
+{ Args: { "finished": boolean,"sets": Json }; Returns: Record<string, unknown>
+                           },
 "sets_winner":
 { Args: { "finished": boolean,"sets": Json }; Returns: string
                            },
@@ -3829,8 +4548,14 @@ isOneToOne: false
 "showcase_for":
 { Args: { "player": string }; Returns: Json
                            },
+"side_of":
+{ Args: { "player": string,"target_match": string }; Returns: string
+                           },
 "slugify":
 { Args: { "input": string }; Returns: string
+                           },
+"soon_message":
+{ Args: { "extra": Json,"note": string,"player": string }; Returns: Json
                            },
 "staff_adjust_coins":
 { Args: { "amount": number,"target_user": string }; Returns: number
@@ -3859,6 +4584,12 @@ isOneToOne: false
 "start_double_xp":
 { Args: { "as_staff_gift"?: boolean,"club_slug": string,"start_day"?: string }; Returns: Json
                            },
+"start_league":
+{ Args: { "target_league": number }; Returns: undefined
+                           },
+"start_match":
+{ Args: { "against"?: (string)[],"partner": string,"rival"?: number }; Returns: Json
+                           },
 "stop_court_alerts":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -3873,6 +4604,12 @@ isOneToOne: false
                            },
 "suggest_county_neighbours":
 { Args: { "miles"?: number }; Returns: number
+                           },
+"suggest_match_time":
+{ Args: { "club_slug": string,"match": string,"starts": string }; Returns: string
+                           },
+"swap_match_partner":
+{ Args: { "match": string,"partner": string }; Returns: string
                            },
 "sync_partner_from_plan":
 { Args: { "target_club": number }; Returns: undefined
