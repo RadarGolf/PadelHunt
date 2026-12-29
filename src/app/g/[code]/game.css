@@ -205,6 +205,15 @@ body:has(.game-shell) {
   color: var(--soft);
   text-wrap: balance;
 }
+.game-open {
+  display: block;
+  margin-top: 32px;
+  padding: 16px;
+  border-radius: 28px;
+  background: #fff;
+  color: #050404;
+  font-weight: 600;
+}
 @media (prefers-reduced-motion: reduce) {
   .game-main,
   .game-dark {

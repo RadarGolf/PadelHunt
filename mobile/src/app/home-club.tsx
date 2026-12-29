@@ -80,7 +80,7 @@ export default function HomeClub() {
             <Txt v="display" style={{ fontSize: title, lineHeight: title * 1.12 }} numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header">
               Where do you play most?
             </Txt>
-            <Txt style={{ color: SOFT, marginTop: 7, marginBottom: 20 }}>Your home club opens five extra quests.</Txt>
+            <Txt style={{ color: SOFT, marginTop: 7, marginBottom: 20 }}>Your home club opens five extra Quests.</Txt>
             <SearchBox value={q} onChange={setQ} label="Search for your club" />
           </View>
         }

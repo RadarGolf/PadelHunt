@@ -325,7 +325,7 @@ function Account() {
         <Txt v="display" accessibilityRole="header" style={{ fontSize: 31 }}>
           Keep your hunt
         </Txt>
-        <Txt style={[s.body, { textAlign: "left", marginBottom: 28 }]}>{noWidow("Your coins, level and hunter are saved, and friends can find you.")}</Txt>
+        <Txt style={[s.body, { textAlign: "left", marginBottom: 28 }]}>{noWidow("Your Coins, Level and Hunter are saved.")}</Txt>
         <SocialButtons social={social} onEmail={() => router.push({ pathname: "/sign-in", params: { mode: "up", from: "welcome" } })} />
       </Glass>
     </Animated.View>

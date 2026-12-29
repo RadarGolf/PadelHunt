@@ -9,6 +9,8 @@ import {
   CREW_COUNTS,
   FRIEND_SCANNED,
   HOMES,
+  MATCH_COUNTS,
+  MATCH_KINDS,
   MONTHS,
   PERIODS,
   STREAK_UNITS,
@@ -92,6 +94,7 @@ export function QuestForm({
   const [audience, setAudience] = useState(values.audience);
   const [coinStyle, setCoinStyle] = useState(values.coin_style);
   const crew = audience === "crew";
+  const byMatch = MATCH_COUNTS.includes(count);
   const tiered = steps && !crew;
   const [list, setList] = useState(Boolean(c.quest_list));
   const periodOk = ["clubs", "visits", "days", "counties", "groups"].includes(count);
@@ -244,6 +247,17 @@ export function QuestForm({
             </select>
           </Field>
         )}
+        {byMatch && (
+          <Field label="Which matches" note="Only matches with a confirmed score count, from the start date on.">
+            <select name="match" defaultValue={r.match ?? ""} className={select}>
+              {Object.entries(MATCH_KINDS).map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         {count === "streak" && (
           <div className="flex flex-wrap items-end gap-4">
             <Field label="Streak of">
@@ -293,6 +307,8 @@ export function QuestForm({
         )}
       </fieldset>
 
+      {!byMatch && (
+        <>
       <fieldset className={box}>
         <legend className={legend}>Which clubs count</legend>
         <details open={Boolean(c.tags_any || c.tags_all || c.tags_none)}>
@@ -490,6 +506,8 @@ export function QuestForm({
           />
         </Field>
       </fieldset>
+        </>
+      )}
 
       <fieldset className={box}>
         <legend className={legend}>Rewards</legend>

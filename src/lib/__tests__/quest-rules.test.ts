@@ -119,3 +119,21 @@ describe("rule helpers", () => {
     expect(ruleClubFacts({ club: { max_coast_miles: 5 } })).toEqual(["miles from the coast"]);
   });
 });
+
+describe("match quests", () => {
+  const form = (o: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(o)) f.set(k, v);
+    return f;
+  };
+  it("keeps the kind of match and leaves out club and time filters", () => {
+    expect(parseRuleForm(form({ count: "match_wins", match: "rival", min_courts: "4" }))).toEqual({ ok: true, rule: { count: "match_wins", match: "rival" } });
+    expect(parseRuleForm(form({ count: "matches", match: "" }))).toEqual({ ok: true, rule: { count: "matches" } });
+  });
+  it("won't look for a Rival inside your own Crew", () => {
+    expect(parseRuleForm(form({ count: "match_same_rival", match: "crew" })).ok).toBe(false);
+  });
+  it("counts in matches and wins", () => {
+    expect([ruleUnit({ count: "matches" }, 1), ruleUnit({ count: "match_wins" }, 3)]).toEqual(["match", "wins"]);
+  });
+});

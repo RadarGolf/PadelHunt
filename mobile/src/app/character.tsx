@@ -69,7 +69,7 @@ export default function CharacterStudio() {
         {!session ? (
           <>
             <Txt v="display" style={{ textAlign: "center" }} accessibilityRole="header">
-              Sign in to make your hunter
+              Sign in to make your Hunter
             </Txt>
             <Button label="Sign in or join" onPress={() => router.push("/sign-in")} />
           </>
@@ -215,7 +215,7 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
   }
   const main = (() => {
     const page = () => trying && router.push({ pathname: "/item/[id]", params: { id: String(trying.id) } });
-    if (forSale) return short > 0 ? { label: `You need ${short.toLocaleString("en-GB")} more coins`, go: page } : { label: `Buy for ${forSale.price.toLocaleString("en-GB")} coins`, go: buy };
+    if (forSale) return short > 0 ? { label: `You need ${short.toLocaleString("en-GB")} more Coins`, go: page } : { label: `Buy for ${forSale.price.toLocaleString("en-GB")} Coins`, go: buy };
     if (trying) return { label: prizes.get(trying.id)?.how ?? "See how to win it", go: page };
     if (walk) return { label: "Done, carry on", go: save };
     if (first) return { label: "This is me", go: save };
@@ -387,7 +387,7 @@ function Stage({ w, look, near, children }: { w: Wardrobe; look: Look; near: boo
     <>
       {/* Cut off just behind the tray's rounded top, so nothing shows beside or under it. */}
       <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, overflow: "hidden" }, cut]}>
-        <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, hunter]} accessible accessibilityRole="image" accessibilityLabel="Your hunter">
+        <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, hunter]} accessible accessibilityRole="image" accessibilityLabel="Your Hunter">
           <Character wardrobe={w} look={look} width={big} />
         </Animated.View>
       </Animated.View>
@@ -453,7 +453,7 @@ function Tile({
   const full = width / peek.size;
   const view = useMemo(() => ({ ...peek, size: peek.size * 1.08 }), [peek]);
   const art = useMemo(() => ({ position: "absolute" as const, left: width / 2 - peek.cx * full, top: height / 2 - peek.cy * full }), [width, height, peek, full]);
-  const cost = tag == null ? "" : locked ? ", needs Hunter Pro" : typeof tag === "number" ? `, ${tag} coins` : `, ${tag} prize`;
+  const cost = tag == null ? "" : locked ? ", needs Hunter Pro" : typeof tag === "number" ? `, ${tag} Coins` : `, ${tag} prize`;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label ?? ""}${cost}`} accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => ({ width, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       <View style={[s.tile, { height }]}>

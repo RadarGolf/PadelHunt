@@ -61,7 +61,7 @@ export default function FriendsScreen() {
             Hunt with your friends
           </Txt>
           <Txt v="small" style={{ textAlign: "center" }}>
-            Add friends to see who&apos;s bagged what and race them to new clubs.
+            Add friends to see who&apos;s bagged what.
           </Txt>
           <Button
             label="Sign in or join"
@@ -211,7 +211,7 @@ export default function FriendsScreen() {
             {!mates.length && !friends.loading ? (
               <Empty
                 title="No friends yet"
-                body="Add someone by their handle or share your invite link. You both get a head start."
+                body="Add someone by their handle, or share your link."
               />
             ) : null}
             {outgoing.length ? (
@@ -241,7 +241,7 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
           <Kicker>{race.data.area ? `${race.data.area} this month` : "This month"}</Kicker>
           <Txt v="h2">
             {me.score > 0
-              ? `#${me.rank} of ${race.data.players ?? me.rank} hunters`
+              ? `#${me.rank} of ${race.data.players ?? me.rank} Hunters`
               : "Bag a club to get on the board"}
           </Txt>
           {me.to_next && me.next_handle ? (
@@ -254,7 +254,7 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
       {feed.error ? <ErrorNote message={feed.error} onRetry={feed.reload} /> : null}
       {feed.loading && !feed.data ? <Loading /> : null}
       {feed.data?.needs_home ? (
-        <Empty title="Pick your home town" body="Your town's hunters and their latest clubs show here.">
+        <Empty title="Pick your home town" body="Your town's Hunters and their latest clubs show here.">
           <Button label="Pick home town" onPress={() => router.push("/home-town")} />
         </Empty>
       ) : feed.data && !feed.data.items.length ? (
@@ -263,7 +263,7 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
           body={
             scope === "friends"
               ? "None of your friends has bagged a club lately."
-              : "Nobody in your town has bagged a club yet. Your first one puts you top of the board."
+              : "Bag a club and you’re top of the board."
           }
         />
       ) : feed.data ? (
@@ -273,7 +273,7 @@ function FeedTab({ hasFriends, onInvite }: { hasFriends: boolean; onInvite: () =
         <Panel style={{ gap: 8 }}>
           <Txt v="h2">Padel is better with your four</Txt>
           <Txt v="small">
-            Invite the people you play with. Race them up the board and see every club they bag.
+            Invite the people you play with.
           </Txt>
           <Button kind="secondary" label="Invite your friends" onPress={onInvite} />
         </Panel>
@@ -332,7 +332,7 @@ function BoardsTab() {
       {board.error ? <ErrorNote message={board.error} onRetry={board.reload} /> : null}
       {board.loading && !board.data ? <Loading /> : null}
       {board.data?.needs_home ? (
-        <Empty title="Pick your home town" body="Town boards show the hunters who call your town home.">
+        <Empty title="Pick your home town" body="Town boards show the Hunters who call your town home.">
           <Button label="Pick home town" onPress={() => router.push("/home-town")} />
         </Empty>
       ) : board.data && !board.data.rows.length ? (

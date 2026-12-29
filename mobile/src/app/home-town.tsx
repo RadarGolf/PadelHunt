@@ -139,7 +139,7 @@ function PickTown() {
             Where do you play?
           </Txt>
           <Txt style={s.body} accessibilityLiveRegion="polite">
-            {error ?? noWidow("It sets your local quests and leaderboards.")}
+            {error ?? noWidow("It sets your local Quests and leaderboards.")}
           </Txt>
         </Animated.View>
         <Button label={area ? "This is home" : "Find my town"} busy={busy} onPress={save} />
@@ -324,7 +324,7 @@ function AboutYou() {
                   </Animated.View>
                 ))
               : null}
-            {q && q.trim().length > 1 && !results.length ? <Txt style={{ color: "#CFC5BF" }}>Try the nearest bigger town.</Txt> : <Txt style={{ color: "#CFC5BF" }}>It sets your local quests and leaderboards.</Txt>}
+            {q && q.trim().length > 1 && !results.length ? <Txt style={{ color: "#CFC5BF" }}>Try the nearest bigger town.</Txt> : <Txt style={{ color: "#CFC5BF" }}>It sets your local Quests and leaderboards.</Txt>}
           </View>
           <Pressable
             onPress={() => {
@@ -335,10 +335,10 @@ function AboutYou() {
             style={({ pressed }) => [s.town, { backgroundColor: pressed ? colors.panel2 : colors.panel }]}
           >
             <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 18 }}>{club ?? "Pick your home club"}</Txt>
-            <Txt style={{ fontSize: 15, color: "#CFC5BF" }}>{club ? "Your home club" : "It opens five extra quests"}</Txt>
+            <Txt style={{ fontSize: 15, color: "#CFC5BF" }}>{club ? "Your home club" : "It opens five extra Quests"}</Txt>
           </Pressable>
           <View>
-            <Segments label="Your hunter's body" options={[["female", "Female"], ["male", "Male"], ["unsaid", "Not saying"]] as const} value={gender ?? "unsaid"} onChange={setGender} />
+            <Segments label="Your Hunter's body" options={[["female", "Female"], ["male", "Male"], ["unsaid", "Not saying"]] as const} value={gender ?? "unsaid"} onChange={setGender} />
             <Txt style={{ color: "#CFC5BF", marginTop: -8 }}>Only you can see this.</Txt>
           </View>
         </View>

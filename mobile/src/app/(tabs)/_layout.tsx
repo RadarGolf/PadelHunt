@@ -31,12 +31,13 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="home" options={{ title: "Home" }} />
       <Tabs.Screen name="quests" options={{ title: "Quests" }} />
-      <Tabs.Screen name="shop" options={{ title: "Shop" }} />
+      <Tabs.Screen name="compete" options={{ title: "Compete" }} />
       <Tabs.Screen name="me" options={{ title: "Me" }} />
+      <Tabs.Screen name="shop" options={{ title: "Shop" }} />
       <Tabs.Screen name="map" options={{ title: "Map" }} />
       <Tabs.Screen name="calendar" options={{ title: "Calendar" }} />
       <Tabs.Screen name="crew" options={{ title: "Crew" }} />
-      <Tabs.Screen name="crew-clubs" options={{ title: "Crew clubs" }} />
+      <Tabs.Screen name="crew-clubs" options={{ title: "Crew Clubs" }} />
       <Tabs.Screen name="courts" options={{ title: "Last-minute courts" }} />
       <Tabs.Screen name="whats-on" options={{ title: "What’s on" }} />
     </Tabs>

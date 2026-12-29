@@ -33,6 +33,7 @@ import { Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Lift } from "@/ui/Lift";
 import { Ember, Glass } from "@/ui/light";
 import { rise } from "@/ui/motion";
+import { BackGlass } from "@/ui/Page";
 import { noWidow } from "@/ui/quest";
 import { Backdrop, LockBadge, Price, Purse, Shelves, type Shelf } from "@/ui/shop";
 import { colors, fonts, radius, TAB_SPACE } from "@/theme";
@@ -67,7 +68,8 @@ export default function ShopScreen() {
     <View style={{ flex: 1, backgroundColor: colors.black }}>
       <Ember shift={-90} strength={0.7} />
       <View style={[s.top, { paddingTop: insets.top + 12 }]}>
-        <Txt v="display" style={{ flex: 1 }} accessibilityRole="header">
+        <BackGlass to="/me" />
+        <Txt v="display" style={{ flex: 1, fontSize: 30, lineHeight: 36 }} accessibilityRole="header">
           Shop
         </Txt>
         {d && uid ? <Purse coins={d.coins} /> : null}
@@ -121,7 +123,7 @@ function Front({ shelf, uid, bottom, reload, won }: { shelf: Shelf; uid: string 
       <View>
         <View style={s.shut}>
           <Txt v="title">{shop.enabled ? "The shelves are empty" : "The Shop is shut for now"}</Txt>
-          <Txt style={{ color: colors.sand }}>{noWidow("Keep earning coins. They’ll be here when new kit lands.")}</Txt>
+          <Txt style={{ color: colors.sand }}>{noWidow("New kit is on its way.")}</Txt>
         </View>
         {won != null ? <Codes line={won} /> : null}
       </View>
@@ -136,7 +138,7 @@ function Front({ shelf, uid, bottom, reload, won }: { shelf: Shelf; uid: string 
         <Animated.View entering={rise(80)} style={s.pro}>
           <LockIcon size={22} color={colors.sand} />
           <Txt style={{ flex: 1, fontSize: 15, lineHeight: 20, color: colors.sand }}>
-            {noWidow(uid && coins ? `Your ${coins.toLocaleString("en-GB")} coins are safe. Go Pro to spend them.` : "Earn coins as you play. Go Pro to spend them.")}
+            {noWidow(uid && coins ? `Your ${coins.toLocaleString("en-GB")} Coins are safe. Go Pro to spend them.` : "Earn Coins as you play. Go Pro to spend them.")}
           </Txt>
           <Chip label="Go Pro" active onPress={() => router.push("/pro")} />
         </Animated.View>
@@ -238,12 +240,12 @@ function Window({ p, i, x, W, H, step, shelf }: { p: Pane; i: number; x: SharedV
   const floor = floorOf(tint);
   const small = p.kind === "brand" ? (p.brand.headline ? `${p.brand.name} for PadelHunt` : "New in the Shop") : p.headline;
   const big = p.kind === "brand" ? (p.brand.headline ?? p.brand.name) : p.item.name;
-  const more = p.kind === "brand" ? `${p.pieces.length} ${p.pieces.length === 1 ? "piece" : "pieces"} for your hunter` : p.ends ? `${timeLeft(p.ends)} left` : null;
+  const more = p.kind === "brand" ? `${p.pieces.length} ${p.pieces.length === 1 ? "piece" : "pieces"} for your Hunter` : p.ends ? `${timeLeft(p.ends)} left` : null;
   const wide = (H * 1.1) / CHAR_RATIO;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[small, big, more, p.kind === "item" ? `${p.item.price} coins` : null, locked ? "Locked, opens Hunter Pro" : null].filter(Boolean).join(", ")}
+      accessibilityLabel={[small, big, more, p.kind === "item" ? `${p.item.price} Coins` : null, locked ? "Locked, opens Hunter Pro" : null].filter(Boolean).join(", ")}
       onPress={() => {
         tap();
         if (p.kind === "item") openItem({ item: p.item, ...shelf, from: null });
@@ -319,7 +321,7 @@ function CoinPacks({ products, per100, uid, coins, onBought }: { products: CoinP
   return (
     <View style={{ gap: 10, marginTop: 38 }}>
       <Txt v="title" style={{ marginBottom: 4 }} accessibilityRole="header">
-        Top up your coins
+        Top up your Coins
       </Txt>
       {products.map((p) => {
         const price = store.get(p.product_id)?.priceString ?? pounds(packPence(p.coins, per100, p.discount_pct));
@@ -328,7 +330,7 @@ function CoinPacks({ products, per100, uid, coins, onBought }: { products: CoinP
           <Pressable
             key={p.product_id}
             accessibilityRole="button"
-            accessibilityLabel={`${p.coins.toLocaleString("en-GB")} coins for ${price}${saves ? `, save ${p.discount_pct}%` : ""}`}
+            accessibilityLabel={`${p.coins.toLocaleString("en-GB")} Coins for ${price}${saves ? `, save ${p.discount_pct}%` : ""}`}
             onPress={() => buy(p)}
             disabled={busy != null}
             style={({ pressed }) => [s.pack, { transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy && busy !== p.product_id ? 0.5 : 1 }]}

@@ -86,7 +86,7 @@ export default function SignIn() {
     setView(v);
   };
 
-  const title = sent ? "Check your inbox" : scanned && view !== "in" ? "Keep this coin" : view === "hello" ? "Welcome back" : view === "in" ? "Sign in" : "Join the hunt";
+  const title = sent ? "Check your inbox" : scanned && view !== "in" ? "Keep this Coin" : view === "hello" ? "Welcome back" : view === "in" ? "Sign in" : "Join the hunt";
   const body = sent
     ? sent === "confirm"
       ? `We've sent a link to ${email.trim()}. Tap it, then come back here and sign in.`
@@ -94,7 +94,7 @@ export default function SignIn() {
     : scanned && view !== "in"
       ? "Join and this club is yours straight away."
       : view === "hello"
-        ? "Your clubs and coins\nare where you left them."
+        ? "Your clubs and Coins\nare where you left them."
         : null;
 
   return (

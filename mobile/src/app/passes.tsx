@@ -70,7 +70,7 @@ export default function Passes() {
               {front >= 0 && n > 1 ? <LinearGradient pointerEvents="none" colors={["rgba(5,4,4,0)", colors.black]} style={s.fade} /> : null}
             </View>
             <Txt style={{ color: colors.sand, textAlign: "center", marginTop: 20, paddingHorizontal: 20 }}>
-              {n > 1 && front < 0 ? "Tap a pass to bring it to the front." : "Show this at the desk. The clock keeps ticking so staff can see it’s live."}
+              {n > 1 && front < 0 ? "Tap a pass to bring it to the front." : "Show this at the desk."}
             </Txt>
           </>
         ) : null}
@@ -78,7 +78,7 @@ export default function Passes() {
         {!passes.loading && !passes.error && !n ? (
           <View style={s.none}>
             <Txt v="title">No passes today</Txt>
-            <Txt style={{ color: colors.sand }}>{noWidow("Scan at a club with a perk and its pass goes live here until midnight.")}</Txt>
+            <Txt style={{ color: colors.sand }}>{noWidow("Scan at a club with a perk to get its pass.")}</Txt>
             <Button label="Find a club" onPress={() => openTab("/map")} style={{ marginTop: 10 }} />
           </View>
         ) : null}

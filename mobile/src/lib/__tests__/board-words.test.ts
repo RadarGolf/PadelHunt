@@ -17,7 +17,7 @@ test("the strip says your place and who's next", () => {
 });
 
 test("no place is claimed before the first club, for private players, or with no home town", () => {
-  assert.equal(stripWords(board({ ...me, score: 0 }))[0], "Top hunters in Sheffield");
-  assert.equal(stripWords(board({ ...me, ranked: false }))[0], "Top hunters in Sheffield");
+  assert.equal(stripWords(board({ ...me, score: 0 }))[0], "Top Hunters in Sheffield");
+  assert.equal(stripWords(board({ ...me, ranked: false }))[0], "Top Hunters in Sheffield");
   assert.equal(stripWords(board(null, { needs_home: true }))[1], "Pick your home town to see");
 });

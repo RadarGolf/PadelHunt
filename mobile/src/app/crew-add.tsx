@@ -62,7 +62,7 @@ export default function CrewAdd() {
       const n = Math.max(1, daysBetween(today, back));
       return `Left lately, back in ${n} ${n === 1 ? "day" : "days"}`;
     }
-    return p.otherCrew ? "In another crew" : `Level ${p.level}, ${p.clubs} ${p.clubs === 1 ? "club" : "clubs"}`;
+    return p.otherCrew ? "In another Crew" : `Level ${p.level}, ${p.clubs} ${p.clubs === 1 ? "club" : "clubs"}`;
   };
 
   return (
@@ -74,15 +74,15 @@ export default function CrewAdd() {
             <ChevronLeft color={colors.white} size={23} />
           </GlassButton>
           <Txt v="display" style={{ flex: 1, fontSize: 28, lineHeight: 33 }} numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header">
-            Add to your crew
+            Add to your Crew
           </Txt>
         </View>
         {data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : null}
         {!data.data && data.loading ? <Loading /> : null}
-        {data.data && !crew ? <Txt style={{ color: SOFT, marginTop: 20 }}>Start a crew first, then add your friends.</Txt> : null}
+        {data.data && !crew ? <Txt style={{ color: SOFT, marginTop: 20 }}>Start a Crew first.</Txt> : null}
         {crew ? (
           <>
-            <Txt style={{ color: SOFT, marginTop: 12, marginBottom: 16 }}>{room > 0 ? `${cap(inWords(crew.members.length))} in, room for ${inWords(room)} more.` : `${cap(inWords(crew.members.length))} in, and that’s a full crew.`}</Txt>
+            <Txt style={{ color: SOFT, marginTop: 12, marginBottom: 16 }}>{room > 0 ? `${cap(inWords(crew.members.length))} in, room for ${inWords(room)} more.` : `${cap(inWords(crew.members.length))} in, and that’s a full Crew.`}</Txt>
             <SearchBox value={q} onChange={setQ} label="Search your friends" />
             {wrong ? (
               <Txt accessibilityRole="alert" style={{ marginTop: 14, marginHorizontal: 4 }}>
@@ -108,11 +108,11 @@ export default function CrewAdd() {
                       {p.canCancel ? <RowButton label="Cancel" says={`Cancel ${callOf(p)}’s invite`} busy={busy === p.handle} onPress={() => act(p.handle, cancelCrewInvite)} /> : null}
                     </PersonRow>
                   ))}
-              {friends.length || (!t && others.length) ? null : <Txt style={{ color: SOFT, textAlign: "center", paddingVertical: 20 }}>{t ? "No friends by that name" : noWidow("All your friends here are in the crew already.")}</Txt>}
+              {friends.length || (!t && others.length) ? null : <Txt style={{ color: SOFT, textAlign: "center", paddingVertical: 20 }}>{t ? "No friends by that name" : noWidow("All your friends here are in the Crew already.")}</Txt>}
             </View>
             <View style={[s.card, { marginTop: 14, paddingVertical: 18 }]}>
               <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16.5 }}>Not on PadelHunt yet?</Txt>
-              <Txt style={{ fontSize: 15, lineHeight: 21, color: SOFT, marginTop: 4, marginBottom: 14 }}>{noWidow("Send them a link. Once you’re friends you can add them here.")}</Txt>
+              <Txt style={{ fontSize: 15, lineHeight: 21, color: SOFT, marginTop: 4, marginBottom: 14 }}>{noWidow("Send them a link, then add them here.")}</Txt>
               <Button kind="secondary" label="Share an invite" icon={<ShareIcon color={colors.white} />} onPress={invite} style={{ borderRadius: 26, height: 52 }} />
             </View>
           </>

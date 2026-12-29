@@ -222,7 +222,7 @@ export default function ClubScreen() {
             ) : !visit && wants?.open ? (
               <WantClub slug={c.slug} wants={wants} signedIn={!!session} onChange={(value) => setWantsTap({ key: wantsKey, value })} />
             ) : !visit && !wantsLoad.loading ? (
-              <Txt style={s.about}>It&apos;s open to play, but there&apos;s no coin to collect here yet.</Txt>
+              <Txt style={s.about}>There&apos;s no Coin to collect here yet.</Txt>
             ) : null}
 
             {c.description ? <Txt style={s.about}>{noWidow(c.description)}</Txt> : null}
@@ -294,7 +294,7 @@ export default function ClubScreen() {
             {gold && sm ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={sm.count ? `${Number(sm.average).toFixed(1)} from ${sm.count} hunter reviews. Read them` : "No reviews yet"}
+                accessibilityLabel={sm.count ? `${Number(sm.average).toFixed(1)} from ${sm.count} Hunter reviews. Read them` : "No reviews yet"}
                 onPress={() => {
                   tap();
                   go("reviews");
@@ -306,7 +306,7 @@ export default function ClubScreen() {
                     <Txt style={{ fontFamily: fonts.display, fontSize: 54, lineHeight: 58, letterSpacing: -2.6 }}>{Number(sm.average).toFixed(1)}</Txt>
                     <View style={{ gap: 5 }}>
                       <Stars n={sm.average ?? 0} />
-                      <Txt style={{ fontSize: 16, color: SOFT }}>{`${sm.count} hunter ${sm.count === 1 ? "review" : "reviews"}`}</Txt>
+                      <Txt style={{ fontSize: 16, color: SOFT }}>{`${sm.count} Hunter ${sm.count === 1 ? "review" : "reviews"}`}</Txt>
                     </View>
                   </View>
                 ) : (
@@ -320,7 +320,7 @@ export default function ClubScreen() {
                     <Txt style={{ fontSize: 19, lineHeight: 27, marginTop: 14 }} numberOfLines={5}>{`“${noWidow(quote.body!)}”`}</Txt>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }}>
                       <Face handle={quote.handle ?? quote.author ?? "H"} head={writer.data} size={40} />
-                      <Txt style={{ fontFamily: fonts.bodySemi }}>{quote.handle ?? quote.author ?? "A hunter"}</Txt>
+                      <Txt style={{ fontFamily: fonts.bodySemi }}>{quote.handle ?? quote.author ?? "A Hunter"}</Txt>
                     </View>
                   </>
                 ) : null}
@@ -543,7 +543,7 @@ function BoostCard({ boost, onPress }: { boost: Boost; onPress: () => void }) {
 /** Your coin at this club, and how far it is from the next metal. */
 function CoinCard({ name, tier, visits, onPress }: { name: string; tier: "bronze" | "silver" | "gold" | null; visits: number; onPress?: () => void }) {
   const { width } = useWindowDimensions();
-  const title = tier ? `Your coin is ${tier}` : "Bag your coin here";
+  const title = tier ? `Your Coin is ${tier}` : "Bag your Coin here";
   const line = tier ? coinNext(visits) : "Scan the stand on the desk";
   return (
     <Pressable

@@ -28,15 +28,15 @@ const ENOUGH = 20;
 
 /** The line under "1 of 12". */
 export function rarity(o: Owned): string {
-  if (o.owners === 1) return "You're the only hunter with this coin.";
-  if (o.hunters < ENOUGH) return `${count(o.owners)} hunters have this coin.`;
+  if (o.owners === 1) return "You're the only Hunter with this Coin.";
+  if (o.hunters < ENOUGH) return `${count(o.owners)} Hunters have this Coin.`;
   const pc = (o.owners / o.hunters) * 100;
-  return `${pc < 1 ? "Under 1" : Math.round(pc)}% of hunters have this coin.`;
+  return `${pc < 1 ? "Under 1" : Math.round(pc)}% of Hunters have this Coin.`;
 }
 
 /** On a coin you're still chasing. `short` fits a card. */
 export function ownedBy(o: Owned, short = false): string {
-  if (!o.owners) return short ? "Be the first" : "Nobody has this coin yet. Be the first.";
-  const who = o.owners === 1 ? "1 hunter has" : `${count(o.owners)} hunters have`;
-  return short ? `${who} it` : `${who} this coin.`;
+  if (!o.owners) return short ? "Be the first" : "Nobody has this Coin yet. Be the first.";
+  const who = o.owners === 1 ? "1 Hunter has" : `${count(o.owners)} Hunters have`;
+  return short ? `${who} it` : `${who} this Coin.`;
 }

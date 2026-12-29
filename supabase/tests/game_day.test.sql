@@ -25,7 +25,7 @@ create function pg_temp.game(k int) returns uuid language sql security definer a
   select g.id from public.games g join ids on ids.id = g.club_id where ids.n = k order by g.created_at desc limit 1 $$;
 grant execute on function pg_temp.game(int) to authenticated;
 
--- As the game starts ---------------------------------------------------------------
+-- The games (reminders are in scan_reminders.test.sql) ---------------------------------------------------------------
 set local role authenticated;
 select pg_temp.act('a');
 select is(public.plan_game((select slug from ids where n = 1), now() + interval '1 hour', 4, array['day_b']) ->> 'result', 'planned', 'a game an hour from now');
@@ -33,20 +33,9 @@ select is(public.plan_game((select slug from ids where n = 2), now() + interval 
 select pg_temp.act('b');
 select is(public.answer_game(pg_temp.game(1), 'in'), 'in', 'b is in');
 reset role;
-select is(public.game_start_notes(), 0, 'nothing before it starts');
-select is(public.game_start_notes(now() + interval '61 minutes'), 2, 'both players are told as it starts');
-select is(public.game_start_notes(now() + interval '66 minutes'), 0, 'and only once');
-select is(pg_temp.notes('a', 'game_on'), 1, 'not for the club with no coin');
-select is(public.push_message((select max(id) from public.player_notifications where kind = 'game_on')) ->> 'title', 'You''re on', 'in our words');
-select is(public.push_message((select max(id) from public.player_notifications where kind = 'game_on')) ->> 'url', '/game/' || pg_temp.game(1), 'and opens the game');
 update public.games set starts_at = now() + interval '3 hours' where id = pg_temp.game(1);
 insert into public.scans (user_id, club_id, method, scan_day)
   select pg_temp.id('b'), id, 'location', ((now() + interval '3 hours') at time zone 'Europe/London')::date from ids where n = 1;
-select is(public.game_start_notes(now() + interval '181 minutes'), 1, 'a new time tells people again, but not someone already scanned in');
-update public.games set starts_at = now() - interval '2 hours' where id = pg_temp.game(1);
-select is(public.game_start_notes(), 0, 'a game found too late is left alone');
-update public.games set starts_at = now() + interval '3 hours' where id = pg_temp.game(1);
-select ok(not has_function_privilege('authenticated', 'public.game_start_notes(timestamptz)', 'execute'), 'players cannot send these');
 
 -- Who scanned in --------------------------------------------------------------------
 set local role authenticated;

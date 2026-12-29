@@ -114,7 +114,7 @@ function Coin({ c, onShare }: { c: Club; onShare: (m: Moment) => void }) {
             );
           })}
         </View>
-        <Button label={tier ? "Share my coin" : "Scan to bag it"} style={{ borderRadius: 28 }} onPress={() => (tier ? onShare({ kind: "club", club: c.name, visits, kept: true }) : router.push("/scan"))} />
+        <Button label={tier ? "Share my Coin" : "Scan to bag it"} style={{ borderRadius: 28 }} onPress={() => (tier ? onShare({ kind: "club", club: c.name, visits, kept: true }) : router.push("/scan"))} />
       </View>
     </View>
   );

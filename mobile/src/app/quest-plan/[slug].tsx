@@ -38,10 +38,10 @@ export default function QuestPlanScreen() {
     p.result === "no_days"
       ? (["Tell us when you can play, and we’ll fit the clubs around it.", "Pick my free days", () => router.push("/free-days")] as const)
       : p.result === "no_place"
-        ? (["We need to know where you start from. Pick a home town, or turn on location.", "Pick a home town", () => router.push("/home-town")] as const)
+        ? (["Pick a home town, or turn on location.", "Pick a home town", () => router.push("/home-town")] as const)
         : p.result === "no_clubs"
           ? (["There aren’t enough clubs near you for this one yet.", "See the map", () => router.dismissTo("/map")] as const)
-          : ([p.result === "done" ? "You’ve already finished this one." : "This quest can’t be planned. Just play, and it’ll fill up.", "Back to the quest", () => router.back()] as const);
+          : ([p.result === "done" ? "You’ve already finished this one." : "This Quest can’t be planned.", "Back to the Quest", () => router.back()] as const);
   return (
     <Page title="Your plan" home="/quests" bar={<Button label={button} onPress={go} style={{ borderRadius: 28 }} />}>
       <Txt style={{ fontSize: 18, lineHeight: 26, color: SOFT, marginTop: 10 }}>{noWidow(says)}</Txt>
@@ -141,7 +141,7 @@ function Plan({ p, q, pins }: { p: Extract<QuestPlan, { result: "ok" }>; q: Ques
             </View>
           ))}
         </View>
-        <Small left>These are only plans, so book each court with the club. You earn the XP when you scan in.</Small>
+        <Small left>Book each court with the club.</Small>
       </Page>
       <DayLift key={`d${day}`} v={day == null ? null : visits[day]!} days={p.days.filter((d) => (!finish || d.day <= finish) && !visits.some((v, n) => n !== day && v.day === d.day))} finish={finish} step={step} onClose={() => setDay(null)} onPick={(d) => { change(day!, { day: d.day, part: d.part, starts_at: d.starts_at, friends: d.friends }); setDay(null); }} />
       <SwapLift key={`s${swap}`} v={swap == null ? null : visits[swap]!} clubs={p.clubs.filter((c) => !visits.some((v) => v.club.slug === c.slug)).slice(0, 8)} step={step} pins={pins} onClose={() => setSwap(null)} onPick={(club) => { change(swap!, { club }); setSwap(null); }} />

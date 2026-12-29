@@ -49,6 +49,11 @@
             {
               "scheme": "https",
               "host": "padelhunt.co.uk",
+              "pathPrefix": "/m/"
+            },
+            {
+              "scheme": "https",
+              "host": "padelhunt.co.uk",
               "pathPrefix": "/e/"
             },
             {
@@ -60,6 +65,11 @@
               "scheme": "https",
               "host": "padel-hunt.vercel.app",
               "pathPrefix": "/g/"
+            },
+            {
+              "scheme": "https",
+              "host": "padel-hunt.vercel.app",
+              "pathPrefix": "/m/"
             },
             {
               "scheme": "https",

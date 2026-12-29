@@ -3,6 +3,7 @@ import { ownersOf, type Owned, type OwnerRow } from "@/lib/coinOwners";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { maskBlocked, withoutBlocked } from "./blocks";
 import { env } from "./env";
+import { avatarUri } from "./character";
 import { supabase } from "./supabase";
 import { londonToday, streakSince, weekStreak, type StreakWeek } from "./streak";
 import type { SavedScan } from "./saved-words";
@@ -263,7 +264,9 @@ export async function getNotifications(): Promise<PlayerNote[]> {
 /** Inbox row: the same title and body the push carries, and the screen it opens. */
 export type InboxNote = {
   id: number;
-  kind: PlayerNote["kind"];
+  kind: string;
+  /** The face of whoever it's about. */
+  head: string | null;
   created_at: string;
   read: boolean;
   title: string | null;
@@ -274,7 +277,7 @@ export type InboxNote = {
 export async function getInbox(): Promise<InboxNote[]> {
   const { data, error } = await supabase.rpc("notification_inbox", { max_rows: 40 });
   if (error) throw new Error(error.message);
-  return (data as unknown as InboxNote[] | null) ?? [];
+  return ((data as unknown as (Omit<InboxNote, "head"> & { head_path: string | null })[] | null) ?? []).map(({ head_path, ...n }) => ({ ...n, head: head_path ? avatarUri(head_path) : null }));
 }
 
 export async function getUnreadCount(): Promise<number> {
@@ -767,6 +770,14 @@ export async function sendFriendRequest(handle: string): Promise<string> {
   return FRIEND_WORDS[data ?? ""] ?? "Done.";
 }
 
+/** The same request from a button beside someone, with what to do next as well as the words. */
+export async function askToBeFriends(handle: string): Promise<{ ok: boolean; friends: boolean; words: string }> {
+  const { data, error } = await supabase.rpc("send_friend_request", { target_handle: handle });
+  if (error) return { ok: false, friends: false, words: "Couldn’t send that. Try again." };
+  const friends = data === "accepted" || data === "already_friends";
+  return { ok: friends || data === "sent" || data === "already_sent", friends, words: FRIEND_WORDS[data ?? ""] ?? "Couldn’t send that. Try again." };
+}
+
 export async function respondFriend(other: string, accept: boolean) {
   const { error } = await supabase.rpc("respond_friend_request", { other, accept });
   if (error) throw new Error(error.message);
@@ -1095,7 +1106,7 @@ export type PlayerPage = {
 /** A hunter's profile as the signed-in player may see it: friend, stranger or private (null if not found). */
 export async function getPlayerPage(handle: string): Promise<PlayerPage | null> {
   const { data, error } = await supabase.rpc("player_profile", { profile_handle: handle });
-  if (error) throw new Error("Couldn't load this hunter. Try again.");
+  if (error) throw new Error("Couldn't load this Hunter. Try again.");
   if (!data) return null;
   const r = data as Record<string, unknown>;
   const uri = (p: unknown) =>
@@ -1124,5 +1135,5 @@ export async function getPlayerPage(handle: string): Promise<PlayerPage | null> 
 export async function reportProfile(handle: string, reason: "spam" | "offensive" | "fake" | "personal_info" | "other"): Promise<string> {
   const { data, error } = await supabase.rpc("report_content", { target: "profile", reason, profile_handle: handle });
   if (error) return "Couldn't send that. Try again.";
-  return data === "already_reported" ? "You've already reported this hunter." : "Thanks. Our moderators will take a look.";
+  return data === "already_reported" ? "You've already reported this Hunter." : "Thanks. Our moderators will take a look.";
 }

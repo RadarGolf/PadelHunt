@@ -1,4 +1,5 @@
 /** Everything Home, the calendar and crews read from the server. */
+import { matches, people, type Match, type SeasonCard } from "./compete";
 import type { FeedItem } from "./data";
 import { event, type ClubEvent, type RawEvent } from "./events";
 import { ask, person, standing, type Player, type RawFull, type RawPerson } from "./people";
@@ -34,12 +35,12 @@ export type Game = {
   friendsCanSee: boolean;
   /** People who came by the shared link, without the app. */
   guests: Guest[];
+  /** The Crew Match it became. */
+  matchId: string | null;
 };
 export type Guest = { id: number; name: string; booked: boolean; hasSpot: boolean };
 export type DayScan = { day: string; slug: string; name: string; new: boolean };
-/** A date in a crew fixture. */
-export type DayFixture = { id: string; day: string; starts_at: string; home: boolean; club: string | null; slug: string | null; them: string; in: boolean };
-export type Calendar = { games: Game[]; scans: DayScan[]; events: ClubEvent[]; fixtures: DayFixture[] };
+export type Calendar = { games: Game[]; scans: DayScan[]; events: ClubEvent[]; /** Crew Matches with a time: mine, and my Crew’s. */ matches: Match[] };
 
 export type NextQuest = {
   slug: string;
@@ -57,7 +58,12 @@ export type HomeFeed = {
   streak: number;
   clubs: number;
   unread: number;
+  coins: number;
   nextGame: (Game & { forecast: Forecast | null }) | null;
+  nextMatch: Match | null;
+  /** Played, scanned in, and still without a score. */
+  toScore: Match | null;
+  season: SeasonCard;
   week: Calendar;
   nextQuest: NextQuest | null;
   crew: { name: string; streak: number; members: Player[] } | null;
@@ -82,8 +88,9 @@ type RawGame = {
   link_code?: string | null;
   friends_can_see?: boolean;
   guests?: { id: number; name: string; booked: boolean; has_spot: boolean }[];
+  match_id?: string | null;
 };
-type RawCalendar = { games: RawGame[]; scans: DayScan[]; events?: RawEvent[]; fixtures?: DayFixture[] };
+type RawCalendar = { games: RawGame[]; scans: DayScan[]; events?: RawEvent[]; matches?: unknown };
 
 const game = (g: RawGame): Game => ({
   id: g.id,
@@ -103,8 +110,9 @@ const game = (g: RawGame): Game => ({
   linkCode: g.link_code ?? null,
   friendsCanSee: !!g.friends_can_see,
   guests: (g.guests ?? []).map((x) => ({ id: x.id, name: x.name, booked: x.booked, hasSpot: x.has_spot })),
+  matchId: g.match_id ?? null,
 });
-const calendar = (c: RawCalendar): Calendar => ({ games: c.games.map(game), scans: c.scans, events: (c.events ?? []).map(event), fixtures: c.fixtures ?? [] });
+const calendar = (c: RawCalendar): Calendar => ({ games: c.games.map(game), scans: c.scans, events: (c.events ?? []).map(event), matches: matches(c.matches) });
 
 /* ---------- home and calendar ---------- */
 
@@ -114,6 +122,10 @@ export async function getHome(): Promise<HomeFeed> {
     streak: number;
     clubs: number;
     unread: number;
+    coins: number;
+    next_match: unknown;
+    to_score: unknown;
+    season: unknown;
     next_game: (RawGame & { forecast: Forecast | null }) | null;
     week: RawCalendar;
     next_quest: { slug: string; title: string; description: string | null; progress: number; goal: number; tier: Metal | null; tier_targets: number[] | null; xp: number | null } | null;
@@ -125,6 +137,10 @@ export async function getHome(): Promise<HomeFeed> {
     streak: r.streak,
     clubs: r.clubs,
     unread: r.unread,
+    coins: r.coins,
+    nextMatch: matches([r.next_match])[0] ?? null,
+    toScore: matches([r.to_score])[0] ?? null,
+    season: people<SeasonCard>(r.season),
     nextGame: r.next_game && { ...game(r.next_game), forecast: r.next_game.forecast },
     week: calendar(r.week),
     nextQuest: r.next_quest && { ...r.next_quest, tierTargets: r.next_quest.tier_targets },

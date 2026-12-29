@@ -55,12 +55,12 @@ function Reviews({ c }: { c: Club }) {
               <View
                 style={{ flexDirection: "row", gap: 16, alignItems: "flex-end" }}
                 accessible
-                accessibilityLabel={`${Number(sm.average).toFixed(1)} from ${sm.count} hunter reviews`}
+                accessibilityLabel={`${Number(sm.average).toFixed(1)} from ${sm.count} Hunter reviews`}
               >
                 <Txt style={{ fontFamily: fonts.display, fontSize: 88, lineHeight: 88, letterSpacing: -5 }}>{Number(sm.average).toFixed(1)}</Txt>
                 <View style={{ paddingBottom: 12, gap: 6 }}>
                   <Stars n={sm.average ?? 0} size={20} />
-                  <Txt style={{ fontSize: 17, color: "#EBD9CD" }}>{`${sm.count} hunter ${sm.count === 1 ? "review" : "reviews"}`}</Txt>
+                  <Txt style={{ fontSize: 17, color: "#EBD9CD" }}>{`${sm.count} Hunter ${sm.count === 1 ? "review" : "reviews"}`}</Txt>
                 </View>
               </View>
             ) : (
@@ -114,7 +114,7 @@ function Reviews({ c }: { c: Club }) {
 }
 
 function Review({ rv, club, head }: { rv: ClubReview; club: string; head?: string | null }) {
-  const who = rv.handle ?? rv.author ?? "A hunter";
+  const who = rv.handle ?? rv.author ?? "A Hunter";
   return (
     <View style={{ paddingTop: 20, paddingBottom: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>

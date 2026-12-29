@@ -113,13 +113,13 @@ export default function LevelRoad() {
                         <>
                           <Txt accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 21, lineHeight: 26, letterSpacing: -0.4, paddingTop: x.reached ? 11 : 0 }}>{`Level ${x.level}`}</Txt>
                           {x.reached ? null : (
-                            <Txt style={{ fontSize: 15.5, lineHeight: 20, color: "#CBBFB8" }}>{`${n(x.xp_required)} XP${x.coins ? `, pays ${n(x.coins)} coins` : ""}`}</Txt>
+                            <Txt style={{ fontSize: 15.5, lineHeight: 20, color: "#CBBFB8" }}>{`${n(x.xp_required)} XP${x.coins ? `, pays ${n(x.coins)} Coins` : ""}`}</Txt>
                           )}
                         </>
                       )}
                       {x.prize ? <Prize step={x} pro={d!.pro} /> : null}
                       {items.map((i) => (
-                        <Won key={i.id} name={i.name} sub={d!.wardrobe!.owned.has(i.id) || (x.reached && d!.pro) ? "In your wardrobe" : d!.pro ? "For your hunter" : "With Hunter Pro"} onPress={d!.wardrobe!.owned.has(i.id) ? () => router.push("/character") : undefined}>
+                        <Won key={i.id} name={i.name} sub={d!.wardrobe!.owned.has(i.id) || (x.reached && d!.pro) ? "In your wardrobe" : d!.pro ? "For your Hunter" : "With Hunter Pro"} onPress={d!.wardrobe!.owned.has(i.id) ? () => router.push("/character") : undefined}>
                           {look ? <ItemArt wardrobe={d!.wardrobe!} look={look} item={i} size={62} /> : null}
                         </Won>
                       ))}

@@ -178,7 +178,7 @@ select is(public.record_scan('ev-gold', 'evcode1234567890', 40, -20, 10) ->> 'ev
 -- Scanned earlier the same day, before the event: the second scan checks in.
 reset role;
 insert into public.scans (user_id, club_id, method, scanned_at, scan_day)
-  select pg_temp.id('b'), id, 'location', now() - interval '45 minutes', (now() at time zone 'Europe/London')::date from public.clubs where slug = 'ev-gold';
+  select pg_temp.id('b'), id, 'location', now() - interval '75 minutes', (now() at time zone 'Europe/London')::date from public.clubs where slug = 'ev-gold';
 select is((select count(*)::int from public.club_event_scans where user_id = pg_temp.id('b')), 0, 'too early to be at the event');
 set local role authenticated;
 select pg_temp.act('b');

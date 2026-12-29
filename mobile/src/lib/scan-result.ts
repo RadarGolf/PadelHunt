@@ -1,3 +1,6 @@
+import { cap } from "./plan-words.ts";
+import { inWords, nth } from "./visit.ts";
+
 /** What record_scan() returns. Kept in one place so the scan screen and tests agree. */
 export type CompletedQuest = {
   /** Quest slug, picks the quest's coin art (older servers may not send it). */
@@ -44,6 +47,25 @@ export type ScanEvent = {
   quest: { slug: string; title: string; progress: number; goal: number; done: boolean } | null;
 };
 
+/** What the scan did for my Season. */
+export type ScanSeason = {
+  points: number;
+  kind: "new" | "abroad" | "again";
+  country: string | null;
+  total: number;
+  area: string | null;
+  rank: number | null;
+  /** My place before it. Null when I had no points. */
+  was: number | null;
+  next_coin: number | null;
+  /** The Season Coin it won. */
+  coin: number | null;
+  near: { handle: string; name: string | null; me: boolean; head_path: string | null; points: number; clubs: number; rank: number | null }[] | null;
+};
+
+/** The Crew Match it proved, and what that gave the Crew. */
+export type ScanMatch = { id: string; kind: "crew" | "rival" | "league"; again: boolean; level: number | null; rival: string | null; crew_xp: number | null; club_xp: { amount: number; new: boolean } | null };
+
 export type ScanResult =
   | {
       result: "collected" | "visited";
@@ -61,8 +83,10 @@ export type ScanResult =
       prizes?: ScanPrize[];
       crew?: ScanCrew | null;
       event?: ScanEvent | null;
+      season?: ScanSeason | null;
+      match?: ScanMatch | null;
     }
-  | { result: "already_today"; club: string; event?: ScanEvent | null }
+  | { result: "already_today"; club: string; event?: ScanEvent | null; match?: ScanMatch | null }
   | {
       result: "needs_staff";
       club: string;
@@ -90,12 +114,35 @@ export type ScanMessage = {
   levelUp?: { level: number; coins: number };
   prizes?: ScanPrize[];
   crew?: ScanCrew;
+  season?: ScanSeason;
 };
 
-function progressBits(r: { crew?: ScanCrew | null; xp?: number; level_up?: number | null; coins?: number; steps?: QuestStep[]; prizes?: ScanPrize[] }) {
+/** How many places it moved you up your table. */
+export const climbed = (x: Pick<ScanSeason, "rank" | "was">) => (x.rank && x.was ? Math.max(0, x.was - x.rank) : 0);
+
+/** Over the points: "New in Wales", "New club" or "Back again". */
+export const seasonTitle = (x: ScanSeason): [string, string] => (x.kind === "abroad" && x.country ? ["New in", x.country] : x.kind === "again" ? ["Back", "again"] : ["New", "club"]);
+/** What it did, as [title, line]. */
+export function seasonMove(x: ScanSeason): [string, string | null] {
+  const n = climbed(x);
+  if (!x.rank || !x.area) return [`${x.total} ${x.total === 1 ? "point" : "points"} this Season`, null];
+  if (n) return [`Up ${n === 1 ? "a place" : `${inWords(n)} places`} in ${x.area}`, `You were ${nth(x.was!)} before this scan`];
+  return [`${nth(x.rank)} in ${x.area}`, x.was ? null : "Your first points this Season"];
+}
+/** What's next for Season Coins. */
+export function seasonCoinLine(x: ScanSeason): string | null {
+  if (x.coin) return `You’ve won the ${x.coin} point Season Coin.`;
+  if (!x.next_coin) return null;
+  const left = x.next_coin - x.total;
+  return `${cap(inWords(left))} more ${left === 1 ? "point" : "points"} for your next Season Coin.`;
+}
+
+function progressBits(r: { crew?: ScanCrew | null; season?: ScanSeason | null; xp?: number; level_up?: number | null; coins?: number; steps?: QuestStep[]; prizes?: ScanPrize[] }) {
   return {
     // Only worth a page when someone is here with you or a Crew Quest moved.
     crew: r.crew && (r.crew.together.length || r.crew.quests.length) ? r.crew : undefined,
+    // One point for going back isn't a page, unless it moved you up or won a Coin.
+    season: r.season && (r.season.kind !== "again" || r.season.coin || climbed(r.season) > 0) ? r.season : undefined,
     prizes: r.prizes?.length ? r.prizes : undefined,
     steps: r.steps?.length ? r.steps : undefined,
     xp: r.xp && r.xp > 0 ? r.xp : undefined,
@@ -120,7 +167,7 @@ export function describeScan(r: ScanResult): ScanMessage {
       return {
         tone: "info",
         title: `Welcome back to ${r.club}`,
-        body: "Visit logged. It counts towards your quests.",
+        body: "Visit logged. It counts towards your Quests.",
         perk: r.perk ?? undefined,
         completed: r.completed?.length ? r.completed : undefined,
         ...progressBits(r),
@@ -149,7 +196,7 @@ export function describeScan(r: ScanResult): ScanMessage {
       return {
         tone: "error",
         title: "Not on PadelHunt yet",
-        body: `${r.club ?? "This club"} hasn't joined yet, so there's no coin to bag. Tell the desk you'd like one.`,
+        body: `${r.club ?? "This club"} hasn't joined yet, so there's no Coin to bag. Tell the desk you'd like one.`,
       };
     case "invalid_code":
       return {
@@ -186,6 +233,9 @@ export function describeScan(r: ScanResult): ScanMessage {
 /** The event a scan checked them in to. */
 export const eventOf = (r: ScanResult): ScanEvent | null => ("event" in r ? (r.event ?? null) : null);
 
+/** The Crew Match it proved. */
+export const matchOf = (r: ScanResult): ScanMatch | null => ("match" in r ? (r.match ?? null) : null);
+
 /** Which count a scan that didn't work adds to. Null when nothing went wrong. */
 export function scanTrouble(r: ScanResult): "scan_no_location" | "scan_inaccurate" | "scan_too_far" | "scan_wrong_code" | "scan_failed" | null {
   switch (r.result) {
@@ -213,6 +263,7 @@ export type RevealBeat =
   | { kind: "xp"; xp: number; level: number | null; coins: number }
   | { kind: "prize"; prize: ScanPrize }
   | { kind: "crew"; crew: ScanCrew }
+  | { kind: "season"; season: ScanSeason }
   | { kind: "summary" };
 
 /**
@@ -231,6 +282,7 @@ export function revealBeats(msg: ScanMessage): RevealBeat[] {
   if (msg.levelUp || (msg.xp && !back)) beats.push({ kind: "xp", xp: msg.xp ?? 0, level: msg.levelUp?.level ?? null, coins: msg.levelUp?.coins ?? 0 });
   for (const p of msg.prizes ?? []) beats.push({ kind: "prize", prize: p });
   if (msg.crew) beats.push({ kind: "crew", crew: msg.crew });
+  if (msg.season) beats.push({ kind: "season", season: msg.season });
   if (back && beats.length === 1) return beats;
   beats.push({ kind: "summary" });
   return beats;

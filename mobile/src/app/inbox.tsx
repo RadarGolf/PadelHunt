@@ -1,53 +1,67 @@
-import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getFigures, getFriends, getInbox, markNotificationsRead, respondFriend, useLoad, type Friend, type InboxNote } from "@/lib/data";
 import { openHunter } from "@/lib/hunter";
 import { openLink } from "@/lib/nav";
-import { BackButton, Face } from "@/ui/club";
-import { useTopRoom } from "@/ui/club-page";
-import { BellIcon, GiftIcon } from "@/ui/club-icons";
+import { useNow } from "@/lib/now";
+import { agoShort } from "@/lib/when-words";
+import { Face } from "@/ui/club";
+import { BellIcon, ClockIcon, GiftIcon, ScanFrameIcon } from "@/ui/club-icons";
 import { MetalCoin, initialsOf } from "@/ui/coin";
-import { BoltIcon, CalendarIcon, CheckIcon, FriendsIcon } from "@/ui/icons";
+import { BoltIcon, CalendarIcon, CheckIcon, FriendsIcon, TrophyIcon } from "@/ui/icons";
 import { ErrorNote, Loading, Txt, tap } from "@/ui/kit";
-import { Ember, Pool } from "@/ui/light";
 import { cascade, rise } from "@/ui/motion";
+import { Hot, Page } from "@/ui/Page";
+import { SAND, SOFT } from "@/ui/plan";
 import { Crown } from "@/ui/podium";
 import { noWidow } from "@/ui/quest";
 import { colors, fonts } from "@/theme";
 
-const TZ = { timeZone: "Europe/London" } as const;
-const dayOf = (d: Date) => d.toLocaleDateString("en-GB", TZ);
-const GROUPS = ["Today", "This week", "Earlier"] as const;
-type Group = (typeof GROUPS)[number];
-
-/** Which part of the inbox something belongs in, and how its time reads there: "9:12", "Sat" or "1 Dec". */
-function when(iso: string): { group: Group; time: string } {
-  const d = new Date(iso);
-  if (dayOf(d) === dayOf(new Date())) return { group: "Today", time: d.toLocaleTimeString("en-GB", { ...TZ, hour: "numeric", minute: "2-digit" }) };
-  if (Date.now() - d.getTime() < 6 * 86_400_000) return { group: "This week", time: d.toLocaleDateString("en-GB", { ...TZ, weekday: "short" }) };
-  return { group: "Earlier", time: d.toLocaleDateString("en-GB", { ...TZ, day: "numeric", month: "short" }) };
-}
-
+/** Which icon each kind of news gets, by how its name starts. The first match wins. */
+const SIGNS: [string, (p: { size: number; color: string }) => ReactNode][] = [
+  ["crew_match_score", TrophyIcon],
+  ["crew_match_time", CalendarIcon],
+  ["crew_match_booked", CalendarIcon],
+  ["crew_match_unscanned", ScanFrameIcon],
+  ["crew_match_soon", ScanFrameIcon],
+  ["crew_match_unplayed", ClockIcon],
+  ["crew_match_off", CalendarIcon],
+  ["crew_match", TrophyIcon],
+  ["crew_level", TrophyIcon],
+  ["crew_season", TrophyIcon],
+  ["league", TrophyIcon],
+  ["season", TrophyIcon],
+  ["game_score", ClockIcon],
+  ["game_soon", ScanFrameIcon],
+  ["game_on", ScanFrameIcon],
+  ["event_soon", ScanFrameIcon],
+  ["event_last_call", ScanFrameIcon],
+  ["game", CalendarIcon],
+  ["event", CalendarIcon],
+  ["court", BoltIcon],
+  ["crew", FriendsIcon],
+  ["friend", FriendsIcon],
+  ["prize", GiftIcon],
+  ["report", CheckIcon],
+];
 const slugOf = (url: string | null) => url?.match(/^\/club\/([^/]+)/)?.[1]?.replace(/-/g, " ") ?? "";
 
 function Sign({ n }: { n: InboxNote }) {
+  if (n.head) return <Face handle="?" head={n.head} size={44} ground="#7A3216" />;
   if (n.kind.startsWith("crown")) return <Crown size={34} />;
-  if (n.kind === "club_joined") return <MetalCoin size={50} tier={null} initials={slugOf(n.url) ? initialsOf(slugOf(n.url)) : undefined} />;
-  const prize = n.kind.startsWith("prize");
+  if (n.kind === "club_joined") return <MetalCoin size={46} tier={null} initials={slugOf(n.url) ? initialsOf(slugOf(n.url)) : undefined} />;
+  const Icon = SIGNS.find(([k]) => n.kind.startsWith(k))?.[1] ?? BellIcon;
   return (
-    <View style={[s.disc, prize && { backgroundColor: colors.orange }]}>
-      {prize ? <GiftIcon size={23} color={colors.black} /> : n.kind === "friend_accepted" ? <FriendsIcon size={22} color={colors.white} /> : n.kind === "report_fixed" ? <CheckIcon size={22} color={colors.white} /> : n.kind.startsWith("event_") ? <CalendarIcon size={22} color={colors.white} /> : n.kind.startsWith("court_") ? <BoltIcon size={22} color={colors.white} /> : n.kind.startsWith("crew_") ? <FriendsIcon size={22} color={colors.white} /> : <BellIcon size={21} color={colors.white} />}
-    </View>
+    <Hot style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" }}>
+      <Icon size={20} color={colors.white} />
+    </Hot>
   );
 }
 
-/** Everything the app has told the player, so nothing is lost when push is off. New things are lit from the edge. */
+/** Everything the app has told the player, so nothing is lost when push is off. New things sit on a warmer card. */
 export default function Inbox() {
-  const insets = useSafeAreaInsets();
-  const top = useTopRoom();
+  const now = useNow();
   const notes = useLoad(getInbox);
   const asks = useLoad(async () => {
     const list = (await getFriends().catch(() => [] as Friend[])).filter((f) => f.state === "incoming");
@@ -84,7 +98,7 @@ export default function Inbox() {
         at: f.since,
         key: `f${f.userId}`,
         node: (time: string) => (
-          <Row lit={!st || st === "wait" || st === "failed"} time={time} sign={<Face handle={f.handle} head={f.head} size={48} />} onSign={() => openHunter(f.handle)} signLabel={`See ${name}'s profile`}>
+          <Row lit={!st || st === "wait" || st === "failed"} time={time} sign={<Face handle={f.handle} head={f.head} size={44} />} onSign={() => openHunter(f.handle)} signLabel={`See ${name}'s profile`}>
             <Txt style={s.title}>{st === "yes" ? `You and ${name} are friends` : st === "no" ? `You said not now to ${name}` : `${name} wants to be friends`}</Txt>
             {st === "failed" ? <Txt style={s.body}>That didn&apos;t send. Try again.</Txt> : null}
             {st === "yes" || st === "no" ? null : (
@@ -112,8 +126,8 @@ export default function Inbox() {
           style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
         >
           <Row lit={!n.read} time={time} sign={<Sign n={n} />}>
-            <Txt style={[s.title, n.read && { color: "#DDD4CE" }]}>{noWidow(n.title ?? "")}</Txt>
-            {n.body ? <Txt style={[s.body, n.read && { color: "#B3ABA6" }]}>{noWidow(n.body)}</Txt> : null}
+            <Txt style={s.title}>{noWidow(n.title ?? "")}</Txt>
+            {n.body ? <Txt style={s.body}>{noWidow(n.body)}</Txt> : null}
           </Row>
         </Pressable>
       ),
@@ -122,58 +136,30 @@ export default function Inbox() {
   const ready = !!notes.data && !asks.loading;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.black }}>
-      <Ember />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + 40, paddingHorizontal: 16 }}>
-        <Txt v="display" accessibilityRole="header">
-          Inbox
-        </Txt>
-        {notes.error ? (
-          <View style={{ marginTop: 18 }}>
-            <ErrorNote message={notes.error} onRetry={notes.reload} />
-          </View>
-        ) : !notes.data ? (
-          <Loading />
-        ) : ready && !items.length ? (
-          <Txt style={{ fontSize: 17, lineHeight: 24, color: "#EBD9CD", marginTop: 8 }}>{noWidow("All quiet. New clubs, Crown races and prizes land here.")}</Txt>
-        ) : null}
-        {notes.data
-          ? GROUPS.map((g) => {
-              const here = items.map((i) => ({ ...i, ...when(i.at) })).filter((i) => i.group === g);
-              return here.length ? (
-                <View key={g}>
-                  <Txt accessibilityRole="header" style={s.group}>
-                    {g}
-                  </Txt>
-                  {here.map((i, k) => (
-                    <Animated.View key={i.key} entering={rise(cascade(k))}>
-                      {i.node(i.time)}
-                    </Animated.View>
-                  ))}
-                </View>
-              ) : null;
-            })
-          : null}
-      </ScrollView>
-      <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
-    </View>
+    <Page title="Notifications" home="/me">
+      {notes.error ? <ErrorNote message={notes.error} onRetry={notes.reload} /> : !notes.data ? <Loading /> : null}
+      {ready && !items.length ? <Txt style={{ textAlign: "center", color: SOFT, marginTop: 40 }}>All quiet for now</Txt> : null}
+      {notes.data ? (
+        <View style={{ gap: 8, marginTop: 4 }}>
+          {items.map((i, k) => (
+            <Animated.View key={i.key} entering={rise(cascade(k, 0, 8))}>
+              {i.node(agoShort(i.at, now))}
+            </Animated.View>
+          ))}
+        </View>
+      ) : null}
+    </Page>
   );
 }
 
 function Row({ lit, time, sign, onSign, signLabel, children }: { lit: boolean; time: string; sign: ReactNode; onSign?: () => void; signLabel?: string; children: ReactNode }) {
   return (
-    <View style={s.row}>
-      {lit ? (
-        <>
-          <Pool colour="#F16001" strength={0.5} width={180} height={130} style={{ left: -106, top: "50%", marginTop: -65 }} />
-          <View pointerEvents="none" style={{ position: "absolute", left: -16, top: 10, bottom: 10, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: "#FF7A24" }} />
-        </>
-      ) : null}
+    <View style={[s.row, lit && { backgroundColor: "#2F1B13" }]}>
       <Pressable disabled={!onSign} onPress={onSign} accessible={!!onSign} accessibilityRole="button" accessibilityLabel={signLabel} style={s.sign}>
         {sign}
       </Pressable>
       <View style={{ flex: 1 }}>{children}</View>
-      <Txt style={{ fontSize: 14, lineHeight: 22, color: "#CBBFB8" }}>{time}</Txt>
+      <Txt style={{ fontSize: 14, color: "#CBBFB8" }}>{time}</Txt>
     </View>
   );
 }
@@ -193,11 +179,9 @@ function Small({ label, main, off, onPress }: { label: string; main?: boolean; o
 }
 
 const s = StyleSheet.create({
-  group: { fontSize: 15.5, lineHeight: 21, color: "#CBBFB8", marginTop: 24, marginBottom: 4 },
-  row: { flexDirection: "row", gap: 14, paddingVertical: 14 },
-  sign: { width: 50, minHeight: 48, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
-  disc: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: colors.panel2 },
-  title: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
-  body: { fontSize: 15.5, lineHeight: 21, color: "#E3D8D1", marginTop: 2 },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 70, paddingVertical: 11, paddingLeft: 12, paddingRight: 16, borderRadius: 26, backgroundColor: colors.card },
+  sign: { width: 46, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: fonts.bodySemi, fontSize: 16.5, lineHeight: 21 },
+  body: { fontSize: 14.5, lineHeight: 19, color: SAND, marginTop: 1 },
   small: { height: 44, paddingHorizontal: 20, borderRadius: 22, justifyContent: "center" },
 });

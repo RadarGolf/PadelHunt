@@ -130,7 +130,7 @@ function Court({ c, f, reload }: { c: CourtPage; f: Forecast | null; reload: () 
             <View style={{ flex: 1 }}>
               <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }}>{c.bagged ? does!.title : "A new club for you"}</Txt>
               <Txt style={{ fontSize: 14.5, color: SOFT }} numberOfLines={2}>
-                {(c.bagged ? does!.line : helps) ?? "Its coin is waiting at the desk"}
+                {(c.bagged ? does!.line : helps) ?? "Its Coin is waiting at the desk"}
               </Txt>
             </View>
           </LitCard>

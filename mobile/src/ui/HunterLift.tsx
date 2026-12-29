@@ -42,7 +42,7 @@ export function HunterLift({ handle, name, canReport, open, onClose, onBlocked }
     setBusy(false);
     if (r === "failed") return setSaid("Couldn’t do that. Check your signal and try again.");
     tap("success");
-    setSaid(r === "blocked_crew" ? "You’re still in the same crew. You can leave it from your crew’s page." : "You can undo this in Settings.");
+    setSaid(r === "blocked_crew" ? "You’re still in the same Crew." : "You can undo this in Settings.");
     setStep("blocked");
   };
 
@@ -55,7 +55,7 @@ export function HunterLift({ handle, name, canReport, open, onClose, onBlocked }
   if (step === "block")
     return (
       <Lift open={open} onClose={close} title={`Block ${name}?`} done="Cancel" quiet>
-        <Txt style={s.lead}>{noWidow("They won’t be able to add you, invite you or open your page, and you’ll stop being friends. We won’t tell them.")}</Txt>
+        <Txt style={s.lead}>{noWidow("They can’t add you, invite you or open your page. We won’t tell them.")}</Txt>
         {said ? (
           <Txt accessibilityRole="alert" style={{ marginBottom: 14 }}>
             {noWidow(said)}

@@ -105,7 +105,7 @@ export default function ProScreen() {
           {p?.pro ? "You’re Pro" : "Hunt with Pro"}
         </Txt>
         <Txt style={{ textAlign: "center", color: colors.sand, marginTop: 6, marginBottom: 20 }}>
-          {p?.pro ? `Every scan and quest pays you ${x === 2 ? "double" : timesLabel(x)}.` : `Same map and same clubs, ${x === 2 ? "twice" : timesLabel(x)} the XP.`}
+          {p?.pro ? `Every scan and Quest pays you ${x === 2 ? "double" : timesLabel(x)}.` : `Same map and same clubs, ${x === 2 ? "twice" : timesLabel(x)} the XP.`}
         </Txt>
 
         {pro.error ? <ErrorNote message={pro.error} onRetry={pro.reload} /> : null}
@@ -193,7 +193,7 @@ export default function ProScreen() {
                   <View key={h.id} style={{ marginTop: 10 }}>
                     <Txt>{h.title}</Txt>
                     <Txt v="small">
-                      {h.retailer}, {h.level ? `Level ${h.level} prize` : (h.quest ?? "quest prize")}. Goes in {timeLeft(h.holdUntil)}.
+                      {h.retailer}, {h.level ? `Level ${h.level} prize` : (h.quest ?? "Quest prize")}. Goes in {timeLeft(h.holdUntil)}.
                     </Txt>
                   </View>
                 ))}
@@ -203,7 +203,7 @@ export default function ProScreen() {
 
             <View style={s.dark}>
               <Txt v="h2">Free</Txt>
-              <Txt style={{ color: colors.sand, marginTop: 4 }}>{noWidow("Every club, every Crown and all the open quests.")}</Txt>
+              <Txt style={{ color: colors.sand, marginTop: 4 }}>{noWidow("Every club, every Crown and all the open Quests.")}</Txt>
             </View>
 
             {ready ? (
@@ -241,7 +241,7 @@ export default function ProScreen() {
           </>
         ) : p?.pro ? (
           <View style={{ marginTop: 10, gap: 4 }}>
-            <Button kind="secondary" label="See the level road" onPress={() => router.push("/level-road")} />
+            <Button kind="secondary" label="See the Level road" onPress={() => router.push("/level-road")} />
             {p.source !== "staff" ? <Button kind="ghost" label="Manage or cancel" onPress={manageSubscription} /> : null}
           </View>
         ) : null}
@@ -253,7 +253,7 @@ export default function ProScreen() {
 function Ticks({ x }: { x: number }) {
   return (
     <View style={{ marginTop: 10, marginBottom: 20, gap: 13 }}>
-      {[`${x === 2 ? "Double" : timesLabel(x)} XP on every scan`, "Partner shop prizes and codes", "The Shop, open for your hunter", "Limited edition Pro quests"].map((t) => (
+      {[`${x === 2 ? "Double" : timesLabel(x)} XP on every scan`, "Partner shop prizes and codes", "The Shop, open for your Hunter", "Limited edition Pro Quests"].map((t) => (
         <View key={t} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <CheckIcon color={INK} />
           <Txt style={[s.ink, { flex: 1 }]}>{t}</Txt>

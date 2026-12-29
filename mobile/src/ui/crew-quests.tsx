@@ -16,8 +16,8 @@ export const crewShare = (q: CrewQuest) => (q.completedAt ? 1 : q.goal ? Math.mi
 
 /** Where this player stands on a Crew Quest. */
 export function standing(q: CrewQuest): string {
-  if (q.haveCoin) return "Done, and the coin is yours";
-  if (q.completedAt) return "Done by your crew before you joined in";
+  if (q.haveCoin) return "Done, and the Coin is yours";
+  if (q.completedAt) return "Done by your Crew before you joined in";
   if (!q.joinedIn) return q.description ?? "Scan one to join in";
   return (q.race ? leaderLine(q.hunters) : q.description) ?? "You’re in";
 }
@@ -28,8 +28,8 @@ export function CrewQuests({ state }: { state: Loaded<{ mine: Crew | null; quest
   if (!d) return state.error ? <ErrorNote message={state.error} onRetry={state.reload} /> : <Loading />;
   if (!d.mine)
     return (
-      <Empty title="These need a crew" body={noWidow("Two to eight friends finish them together, and everyone who scans gets the coin.")}>
-        <Button label="Start a crew" onPress={() => router.push("/crew-name")} style={{ alignSelf: "stretch", marginTop: 14 }} />
+      <Empty title="These need a Crew" body={noWidow("Finish them together, and everyone who scans gets the Coin.")}>
+        <Button label="Start a Crew" onPress={() => router.push("/crew-name")} style={{ alignSelf: "stretch", marginTop: 14 }} />
       </Empty>
     );
   if (!d.quests.length) return <Empty title="No Crew Quests yet" body="The first ones are on their way." />;
@@ -61,7 +61,7 @@ function TopQuest({ q }: { q: CrewQuest }) {
       }}
       accessibilityRole="button"
       accessibilityLabel={[q.title, count, daysLeftOf(q.endsAt), line].filter(Boolean).join(". ")}
-      accessibilityHint="Opens your crew"
+      accessibilityHint="Opens your Crew"
       style={({ pressed }) => [s.top, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
       <LinearGradient colors={["#C10801", "#D94A00"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />

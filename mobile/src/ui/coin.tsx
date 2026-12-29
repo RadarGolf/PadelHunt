@@ -205,7 +205,7 @@ export function QuestCoin({
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`View the ${view.title} coin`}
+        accessibilityLabel={`View the ${view.title} Coin`}
         hitSlop={6}
         onPress={() => measureOnScreen(spot, (at) => openCoin(slug, view, locked, at, metal))}
         style={({ pressed }) => [box(size), { transform: [{ scale: pressed ? 0.96 : 1 }] }]}

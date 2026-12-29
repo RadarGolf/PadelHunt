@@ -28,6 +28,9 @@ export type ClubEvent = {
   off: boolean;
   offMessage: string | null;
   over: boolean;
+  /** A scan counts for it right now, and until when: an hour either side (Sam, 29 Dec). */
+  scanOpen: boolean;
+  scanUntil: string | null;
   weekly: boolean;
   doubleXp: boolean;
   gold: boolean;
@@ -63,6 +66,8 @@ export type RawEvent = {
   off: boolean;
   off_message: string | null;
   over: boolean;
+  scan_open?: boolean;
+  scan_until?: string;
   weekly: boolean;
   double_xp: boolean;
   gold: boolean;
@@ -97,6 +102,8 @@ export const event = (e: RawEvent): ClubEvent => ({
   off: e.off,
   offMessage: e.off_message,
   over: e.over,
+  scanOpen: !!e.scan_open,
+  scanUntil: e.scan_until ?? null,
   weekly: e.weekly,
   doubleXp: e.double_xp,
   gold: e.gold,

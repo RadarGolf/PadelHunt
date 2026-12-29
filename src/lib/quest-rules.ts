@@ -15,8 +15,16 @@ export const COUNTS = {
   invites: "Friends invited who then scan a club",
   swaps: "Home club swaps with a friend in the same month",
   together: "Crew mates at one club on one day",
+  matches: "Crew Matches played",
+  match_wins: "Crew Matches won",
+  match_clubs: "Different clubs played a Crew Match at",
+  match_same_rival: "Wins against the same Rival",
 } as const;
 export type Count = keyof typeof COUNTS;
+
+/** Counted from confirmed Crew Matches, not scans, so club and time filters don't apply. */
+export const MATCH_COUNTS: readonly Count[] = ["matches", "match_wins", "match_clubs", "match_same_rival"];
+export const MATCH_KINDS = { "": "Any Crew Match", crew: "Inside their own Crew", rival: "Against a Rival", league: "In a City League" } as const;
 
 /** What a Crew Quest can count: anything that makes sense for a whole crew's scans. */
 export const CREW_COUNTS: readonly Count[] = ["clubs", "visits", "days", "counties", "groups", "streak", "together"];
@@ -114,6 +122,8 @@ export const DERIVED_TAGS: Record<string, string> = {
 
 export type QuestRule = {
   count?: Count;
+  /** Match counts only: which kind of match. */
+  match?: Exclude<keyof typeof MATCH_KINDS, "">;
   goal?: "target" | "all";
   min_all?: number;
   per?: "day" | "weekend" | "week" | "month";
@@ -181,6 +191,13 @@ export function parseRuleForm(form: FormData): Result {
   const count = (s("count") || "clubs") as Count;
   if (!(count in COUNTS)) return { ok: false, error: "Pick what counts." };
   const rule: QuestRule = { count };
+  if (MATCH_COUNTS.includes(count)) {
+    const kind = s("match");
+    if (!kind) return { ok: true, rule };
+    if (!(kind in MATCH_KINDS)) return { ok: false, error: "Pick a kind of match." };
+    if (count === "match_same_rival" && kind === "crew") return { ok: false, error: "A Rival is another Crew, so pick Rival or League matches." };
+    return { ok: true, rule: { count, match: kind as QuestRule["match"] } };
+  }
 
   if (s("goal") === "all") {
     if (count !== "clubs") errors.push("“Every matching club” only works when counting different clubs.");
@@ -330,6 +347,11 @@ export function ruleUnit(rule: QuestRule | null | undefined, n = 2): string {
       return plural("swap", "swaps");
     case "together":
       return plural("hunter together", "hunters together");
+    case "matches":
+      return plural("match", "matches");
+    case "match_wins":
+    case "match_same_rival":
+      return plural("win", "wins");
     default:
       return plural("club", "clubs");
   }
@@ -350,6 +372,7 @@ const list = (tags: string[], label: (t: string) => string, joiner: string) => t
 /** One line for admins: "Different clubs · indoor or outdoor · in one day". */
 export function describeRule(rule: QuestRule, tagLabel: (t: string) => string = (t) => DERIVED_TAGS[t] ?? t): string {
   const parts: string[] = [COUNTS[rule.count ?? "clubs"]];
+  if (rule.match) parts.push(MATCH_KINDS[rule.match].toLowerCase());
   if (rule.goal === "all") parts.push("every matching partner club");
   if (rule.per) parts.push(PERIODS[rule.per].toLowerCase());
   if (rule.count === "streak") parts.push(`${STREAK_UNITS[rule.streak_unit ?? "day"]}${rule.streak_same_club ? ", same club" : ""}`);

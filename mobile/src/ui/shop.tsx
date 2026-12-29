@@ -66,7 +66,7 @@ export function Price({ coins, size = 16, color = colors.white, style }: { coins
 export function Purse({ coins }: { coins: number }) {
   return (
     <Glass radius={22}>
-      <View style={{ height: 44, paddingLeft: 11, paddingRight: 16, justifyContent: "center" }} accessible accessibilityLabel={`${coins} coins`}>
+      <View style={{ height: 44, paddingLeft: 11, paddingRight: 16, justifyContent: "center" }} accessible accessibilityLabel={`${coins} Coins`}>
         <Price coins={coins} />
       </View>
     </Glass>
@@ -117,7 +117,7 @@ export function Tile({ item, shelf, width }: { item: ShopItem; shelf: Shelf; wid
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={[item.name, item.brand, state ?? `${item.price} coins`, locked ? "Locked, opens Hunter Pro" : null].filter(Boolean).join(", ")}
+      accessibilityLabel={[item.name, item.brand, state ?? `${item.price} Coins`, locked ? "Locked, opens Hunter Pro" : null].filter(Boolean).join(", ")}
       style={({ pressed }) => ({ width, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <View ref={pic} collapsable={false} style={[s.pic, { opacity: out ? 0 : 1 }]}>

@@ -43,7 +43,7 @@ export const noWidow = (t: string) => {
   return `${words.slice(0, -keep).join(" ")} ${words.slice(-keep).join("\u00A0")}`;
 };
 
-export const prizeOf = (q: Quest) => q.reward ?? (q.xp ? `${q.xp} XP` : q.coins ? `${q.coins} coins` : null);
+export const prizeOf = (q: Quest) => q.reward ?? (q.xp ? `${q.xp} XP` : q.coins ? `${q.coins} Coins` : null);
 
 export function daysLeftOf(endsAt: string | null) {
   if (!endsAt) return null;
@@ -139,7 +139,7 @@ export function QuestCard({ q, locked }: { q: Quest; locked?: boolean }) {
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={`${locked ? "Hunter Pro quest. " : ""}${say(q)}`}
+      accessibilityLabel={`${locked ? "Hunter Pro Quest. " : ""}${say(q)}`}
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}
     >
       <View ref={box} collapsable={false} style={hidden}>
@@ -244,7 +244,7 @@ export function ShelfCoin({ q, size, name = q.title }: { q: Quest; size: number;
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={`${q.title}. ${q.completedAt ? "Finished" : `${q.tier} coin so far`}. ${q.owned ? `${oneOf(q.owned)}. ` : ""}Open the poster`}
+      accessibilityLabel={`${q.title}. ${q.completedAt ? "Finished" : `${q.tier} Coin so far`}. ${q.owned ? `${oneOf(q.owned)}. ` : ""}Open the poster`}
       style={({ pressed }) => ({ alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.96 : 1 }] })}
     >
       <View ref={coin} collapsable={false} style={hidden}>

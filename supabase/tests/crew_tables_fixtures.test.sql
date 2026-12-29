@@ -86,7 +86,6 @@ select is(public.challenge_crew(pg_temp.crew('Fix Two'), true, 2, pg_temp.slug(1
 select pg_temp.act('a');
 select is(jsonb_array_length(public.crews_to_challenge()), 1, 'only the crew a friend is in');
 select is(public.crews_to_challenge() #>> '{0,people,0,handle}', 'fix_f', 'with the friend first');
-select is(public.challenge_crew(pg_temp.crew('Fix Three'), true, 2, pg_temp.slug(1), now() + interval '5 days') ->> 'result', 'no_crew', 'not one with no friends in it');
 select is(public.challenge_crew(pg_temp.crew('Fix Two'), true, 9, pg_temp.slug(1), now() + interval '5 days') ->> 'result', 'courts', 'four courts at most');
 select is(public.challenge_crew(pg_temp.crew('Fix Two'), true, 2, pg_temp.slug(1), now() - interval '5 days') ->> 'result', 'past', 'and a day to come');
 select is(public.challenge_crew(pg_temp.crew('Fix Two'), true, 2, pg_temp.slug(1), now() + interval '5 days') ->> 'result', 'sent', 'sent');

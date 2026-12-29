@@ -348,7 +348,7 @@ export default function MapScreen() {
             <Chip label="Partner clubs" active={filter === "partner"} onPress={() => setFilter("partner")} />
             <Chip label="Not bagged yet" active={filter === "todo"} onPress={() => setFilter("todo")} />
             {crewNeeds.data ? <Chip label="Crew needs" active={filter === "crew"} onPress={() => setFilter("crew")} /> : null}
-            <Chip label="In a live quest" active={filter === "quest"} onPress={() => setFilter("quest")} />
+            <Chip label="In a live Quest" active={filter === "quest"} onPress={() => setFilter("quest")} />
           </ScrollView>
         )}
         {(pins.loading && !all.length) || pins.error ? (
@@ -423,7 +423,7 @@ export default function MapScreen() {
         <Animated.View onLayout={measure} entering={rise()} style={[s.card, { bottom: TAB_SPACE + insets.bottom }]}>
           <Panel style={{ gap: 10 }}>
             <Kicker>Find clubs near you</Kicker>
-            <Txt v="small">Turn on location to see your nearest hunt and check in when you scan.</Txt>
+            <Txt v="small">Turn on location to see your nearest clubs.</Txt>
             <Button label="Use my location" onPress={askLocation} />
           </Panel>
         </Animated.View>

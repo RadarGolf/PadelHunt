@@ -164,7 +164,7 @@ function Event({ e, uid, at, reload }: { e: Detail; uid: string; at: { lat: numb
             <Txt style={{ color: SOFT, lineHeight: 23, marginTop: 1 }}>{noWidow(e.offMessage ?? "Sorry, this one’s been called off.")}</Txt>
           </View>
         </Card>
-        {e.mine && e.mine !== "out" ? <Small left>It’s out of your PadelHunt calendar. If you added it to your phone, delete it there too.</Small> : null}
+        {e.mine && e.mine !== "out" ? <Small left>Added it to your phone calendar? Delete it there too.</Small> : null}
         <OpenCourts day={e.day} evening={e.part === "evening"} at={at} />
       </>
     );
@@ -181,7 +181,7 @@ function Event({ e, uid, at, reload }: { e: Detail; uid: string; at: { lat: numb
     const sameDay = londonClock(by).day === e.day;
     bar = (
       <>
-        <Button label="Get directions" after={<OutIcon color={colors.black} />} onPress={directions} style={{ borderRadius: 28 }} />
+        {e.scanOpen && !e.scanned && e.club.canScan ? <Button label="Scan the stand" onPress={() => router.push("/scan")} style={{ borderRadius: 28 }} /> : <Button label="Get directions" after={<OutIcon color={colors.black} />} onPress={directions} style={{ borderRadius: 28 }} />}
         <Button kind="secondary" label="I can’t make it" onPress={() => setLift("leave")} style={{ borderRadius: 28 }} />
       </>
     );
@@ -193,7 +193,7 @@ function Event({ e, uid, at, reload }: { e: Detail; uid: string; at: { lat: numb
           </View>
           <View style={{ flex: 1 }}>
             <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }}>{e.scanned ? "You’re scanned in" : list ? "You have a place" : "You’re going"}</Txt>
-            <Txt style={{ fontSize: 14.5 }}>{e.scanned ? "Have a good one" : e.club.canScan ? "Scan the club’s code when you arrive" : "Have a good one"}</Txt>
+            <Txt style={{ fontSize: 14.5 }}>{!e.scanned && e.club.canScan ? (e.scanOpen && e.scanUntil ? `Scan in before ${clock(e.scanUntil)}` : `Scan in from ${clock(new Date(Date.parse(e.startsAt) - 3_600_000).toISOString())}`) : "Have a good one"}</Txt>
           </View>
         </Hot>
         {e.quest && !e.scanned ? <QuestLine quest={e.quest} style={{ marginTop: 10 }} /> : null}
@@ -209,7 +209,7 @@ function Event({ e, uid, at, reload }: { e: Detail; uid: string; at: { lat: numb
             onPress={() => setLift("friends")}
           />
         </Card>
-        {list && !e.scanned && sameDay && Date.parse(by) > now ? <Small>{`If you can’t make it, tell us by ${clock(by)} on the day so someone else can play.`}</Small> : null}
+        {list && !e.scanned && sameDay && Date.parse(by) > now ? <Small>{`If you can’t make it, tell us by ${clock(by)} on the day.`}</Small> : null}
       </>
     );
   } else if (list) {
@@ -243,17 +243,17 @@ function Event({ e, uid, at, reload }: { e: Detail; uid: string; at: { lat: numb
         {waiting ? (
           <Card style={{ marginTop: 20, paddingVertical: 15 }}>
             <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16.5 }}>You’re on the waiting list</Txt>
-            <Txt style={{ color: SOFT, lineHeight: 22, marginTop: 3 }}>{noWidow("If a place opens, we’ll offer it to you. You’ll have two hours to say yes before it goes to the next person.")}</Txt>
+            <Txt style={{ color: SOFT, lineHeight: 22, marginTop: 3 }}>{noWidow("If a place opens, you’ll have two hours to take it.")}</Txt>
           </Card>
         ) : full && !offered && e.mine !== "removed" ? (
           <Card style={{ marginTop: 20, paddingVertical: 15 }}>
             <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16.5 }}>{e.waiting ? `${cap(inWords(e.waiting))} ${e.waiting === 1 ? "person is" : "people are"} waiting` : "You’d be first in line"}</Txt>
-            <Txt style={{ color: SOFT, lineHeight: 22, marginTop: 3 }}>{noWidow("If a place opens, we’ll offer it to you. You’ll have two hours to say yes before it goes to the next person.")}</Txt>
+            <Txt style={{ color: SOFT, lineHeight: 22, marginTop: 3 }}>{noWidow("If a place opens, you’ll have two hours to take it.")}</Txt>
           </Card>
         ) : null}
         {e.details ? <Txt style={{ color: SOFT, lineHeight: 23, marginTop: 20, paddingHorizontal: 4 }}>{noWidow(e.details)}</Txt> : null}
         {e.mine === "removed" ? <Small left>{joinProblem("removed")!}</Small> : waiting || offered ? null : nameCard}
-        {full || e.mine === "removed" ? null : <Small left>Can’t make it? Tell us, and your place goes to the next person waiting.</Small>}
+        {full || e.mine === "removed" ? null : <Small left>Can’t make it? Tell us, so someone else can play.</Small>}
         {full && !offered ? <Others e={e} at={at} photo={(slug) => photoOf(pins.data, slug)} /> : null}
         {e.quest && !full ? <QuestLine quest={e.quest} style={{ marginTop: 18 }} /> : null}
         <Card style={{ marginTop: 20 }}>
@@ -320,7 +320,7 @@ function Event({ e, uid, at, reload }: { e: Detail; uid: string; at: { lat: numb
       </Lift>
       <GoingLift e={e} open={lift === "going"} onClose={() => setLift(null)} onPhone={phone} onUndo={() => run(() => sayBooked(e.id, false), () => setLift(null))} />
       <Lift open={lift === "leave"} onClose={() => setLift(null)} title="Can’t make it?" done="I’m still going">
-        <Txt style={{ color: SOFT, marginTop: -8, marginBottom: 18 }}>{noWidow(list ? "Your place goes to the next person waiting, so you might not get it back." : "We’ll take it out of your calendar. You’ll need to cancel with the club yourself.")}</Txt>
+        <Txt style={{ color: SOFT, marginTop: -8, marginBottom: 18 }}>{noWidow(list ? "Your place goes to the next person waiting." : "You’ll need to cancel with the club yourself.")}</Txt>
         <Button kind="secondary" label={list ? "Give up my place" : "Take it out"} busy={busy} onPress={() => run(() => (list ? leaveEvent(e.id) : sayBooked(e.id, false)), () => setLift(null))} style={{ borderRadius: 28 }} />
       </Lift>
       {lift === "friends" ? <Invite e={e} onClose={() => setLift(null)} say={setSaid} /> : null}
@@ -396,7 +396,7 @@ function GoingLift({ e, open, onClose, onPhone, onUndo }: { e: ClubEvent; open: 
             <CheckIcon color={colors.white} size={26} />
           </Hot>
           <Txt v="display" style={{ fontSize: 27, lineHeight: 32 }} accessibilityRole="header">{`You’re going on ${weekday(e.day)}`}</Txt>
-          <Txt style={{ color: SOFT, marginTop: 6 }}>{noWidow("It’s in your PadelHunt calendar, and we’ll remind you the day before.")}</Txt>
+          <Txt style={{ color: SOFT, marginTop: 6 }}>{noWidow("It’s in your calendar.")}</Txt>
         </View>
       }
       done="I didn’t book in the end"
@@ -405,7 +405,7 @@ function GoingLift({ e, open, onClose, onPhone, onUndo }: { e: ClubEvent; open: 
     >
       <Button label="Add to my phone calendar" icon={<CalendarIcon color={colors.black} />} onPress={onPhone} style={{ borderRadius: 28, marginBottom: 10 }} />
       <Pair>
-        <Button kind="secondary" label={asked ?? "Invite my crew"} disabled={!!asked && asked !== "Try again"} onPress={invite} style={{ flex: 1, borderRadius: 28 }} />
+        <Button kind="secondary" label={asked ?? "Invite my Crew"} disabled={!!asked && asked !== "Try again"} onPress={invite} style={{ flex: 1, borderRadius: 28 }} />
         <Button kind="secondary" label="Done" onPress={onClose} style={{ flex: 1, borderRadius: 28 }} />
       </Pair>
     </Lift>
@@ -449,7 +449,7 @@ function Invite({ e, onClose, say }: { e: ClubEvent; onClose: () => void; say: (
       onDone={send}
       done={inviteLabel(picked.size)}
       busy={busy}
-      empty="Once you’ve added friends on PadelHunt, you can invite them here. You can also share the event."
+      empty="Add friends and you can invite them here."
     />
   );
 }

@@ -183,7 +183,7 @@ export function FacePicker({ people, picked, onToggle, onMore }: { people: Playe
   );
 }
 
-export function Stepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
+export function Stepper({ value, min, max, onChange, label, bare }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string; /** Just the two buttons, for a time shown somewhere else. */ bare?: boolean }) {
   const btn = (to: number, says: string, icon: "minus" | "plus") => {
     const off = to < min || to > max;
     return (
@@ -204,11 +204,13 @@ export function Stepper({ value, min, max, onChange, label }: { value: number; m
   };
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      {btn(value - 1, `Fewer ${label}`, "minus")}
-      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 20, width: 26, textAlign: "center" }} accessibilityLiveRegion="polite">
-        {value}
-      </Txt>
-      {btn(value + 1, `More ${label}`, "plus")}
+      {btn(value - 1, `${bare ? "Earlier" : "Fewer"} ${label}`, "minus")}
+      {bare ? null : (
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 20, width: 26, textAlign: "center" }} accessibilityLiveRegion="polite">
+          {value}
+        </Txt>
+      )}
+      {btn(value + 1, `${bare ? "Later" : "More"} ${label}`, "plus")}
     </View>
   );
 }
@@ -228,7 +230,7 @@ export function FriendsLift({ open, title, people, picked, onToggle, onClose, on
             {shown.map((p) => {
               const on = picked.has(p.handle);
               return (
-                <PersonRow key={p.handle} handle={p.handle} head={p.head} name={p.name} line={p.mate ? "In your crew" : `@${p.handle}`}>
+                <PersonRow key={p.handle} handle={p.handle} head={p.head} name={p.name} line={p.mate ? "In your Crew" : `@${p.handle}`}>
                   <RowButton label={on ? "Added" : "Add"} says={`${on ? "Take off" : "Add"} ${callOf(p)}`} lit={!on} onPress={() => onToggle(p.handle)} />
                 </PersonRow>
               );
@@ -258,7 +260,7 @@ export function LinkLift({ open, link, onClose, onSave }: { open: boolean; link:
   };
   return (
     <Lift open={open} onClose={shut} title={link ? "Your booking link" : "Add the booking link"} done="Not now" quiet>
-      <Txt style={s.lead}>{noWidow("Copy it from Playtomic or any booking site. Friends tap it in your invite to book their spot.")}</Txt>
+      <Txt style={s.lead}>{noWidow("Copy it from Playtomic or any booking site.")}</Txt>
       <View style={s.linkBox}>
         <TextInput
           value={text}

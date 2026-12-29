@@ -24,11 +24,11 @@ export const inWords = (n: number) => COUNTS[n] ?? String(n);
 /** What this visit did for the coin, or what the next one will. Nothing once it's gold. */
 export function coinLine(visits: number): string | null {
   const now = COIN_TIERS.find((t) => t.at === visits && t.at > 1);
-  if (now) return `Your coin has turned ${now.tier}.`;
+  if (now) return `Your Coin has turned ${now.tier}.`;
   const next = COIN_TIERS.find((t) => t.at > visits);
   if (!next) return null;
   const left = next.at - visits;
-  return left === 1 ? `One more turns this coin ${next.tier}.` : `${left} more turn this coin ${next.tier}.`;
+  return left === 1 ? `One more turns this Coin ${next.tier}.` : `${left} more turn this Coin ${next.tier}.`;
 }
 
 export const tierAt = (visits: number) => [...COIN_TIERS].reverse().find((t) => visits >= t.at)?.tier ?? "bronze";
@@ -36,7 +36,7 @@ export const tierAt = (visits: number) => [...COIN_TIERS].reverse().find((t) => 
 /** What the coin at a club needs next, for a player who isn't standing at the desk. */
 export function coinNext(visits: number): string {
   const next = COIN_TIERS.find((t) => t.at > visits);
-  if (!next) return "As good as a coin gets";
+  if (!next) return "As good as a Coin gets";
   const left = next.at - visits;
   return left === 1 ? `One more visit turns it ${next.tier}` : `${inWords(left)[0]!.toUpperCase()}${inWords(left).slice(1)} more visits turn it ${next.tier}`;
 }

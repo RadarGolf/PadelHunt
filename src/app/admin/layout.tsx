@@ -13,6 +13,7 @@ const nav: { href: string; label: string; soon?: string }[] = [
   { href: "/admin/rewards", label: "Rewards" },
   { href: "/admin/pro", label: "Hunter Pro" },
   { href: "/admin/quests", label: "Quests & badges" },
+  { href: "/admin/leagues", label: "City Leagues" },
   { href: "/admin/levels", label: "Levels & XP" },
   { href: "/admin/wardrobe", label: "Wardrobe" },
   { href: "/admin/exclusives", label: "Exclusive items" },

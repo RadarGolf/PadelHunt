@@ -127,7 +127,7 @@ export default function Settings() {
             <Txt v="display" accessibilityRole="header">
               Settings
             </Txt>
-            <Txt style={{ fontSize: 17, lineHeight: 24, color: "#EBD9CD", marginTop: 6, marginBottom: 18 }}>{noWidow("You're looking around as a guest. Join to keep the coins you win.")}</Txt>
+            <Txt style={{ fontSize: 17, lineHeight: 24, color: "#EBD9CD", marginTop: 6, marginBottom: 18 }}>{noWidow("Join to keep the Coins you win.")}</Txt>
             <Button label="Sign in or join" onPress={() => router.push("/sign-in")} />
           </View>
         )}
@@ -147,7 +147,7 @@ export default function Settings() {
               <Row label="Hunter Pro" value={pro.data || !pro.loading ? proLine(pro.data) : ""} onPress={() => router.push("/pro")} />
             </Group>
             <Group>
-              <ToggleRow title="Public profile" sub="Other hunters can see your coins" value={shown ?? !!p?.isPublic} onChange={setPublic} />
+              <ToggleRow title="Public profile" sub="Other Hunters can see your Coins" value={shown ?? !!p?.isPublic} onChange={setPublic} />
               {push !== "unavailable" ? (
                 <ToggleRow title="Notifications" sub={push === "denied" ? "Off in your phone's settings. Tap to open them" : "New clubs and prizes held for you"} value={push === "granted"} onChange={togglePush} />
               ) : null}
@@ -160,7 +160,7 @@ export default function Settings() {
                   <ToggleRow title="Club Crown alerts" sub="When you're in a club's top ten" value={alerts.crown} onChange={toggleAlert("crown")} />
                 </>
               ) : null}
-              <Row label="Blocked hunters" onPress={() => router.push("/blocked")} />
+              <Row label="Blocked Hunters" onPress={() => router.push("/blocked")} />
             </Group>
             <Group>
               <ToggleRow title="Count my taps" sub="Daily totals, never your name" value={prefs?.count ?? true} onChange={(v) => savePrefs({ count: v })} />
@@ -187,7 +187,7 @@ export default function Settings() {
       <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
 
       <Lift open={ask === "leave"} onClose={() => setAsk(null)} title="Sign out?" done="Stay signed in" quiet>
-        <Txt style={s.lead}>{noWidow("Your clubs and coins will be here when you come back.")}</Txt>
+        <Txt style={s.lead}>{noWidow("Your clubs and Coins will be here when you come back.")}</Txt>
         <Button
           label="Sign out"
           onPress={() => {
@@ -205,7 +205,7 @@ export default function Settings() {
         title="Delete your account?"
         done="Keep my account"
       >
-        <Txt style={s.lead}>{noWidow("Your clubs, coins, prizes and friends go with it. We can't bring them back.")}</Txt>
+        <Txt style={s.lead}>{noWidow("Your clubs, Coins, prizes and friends go with it for good.")}</Txt>
         {pro.data?.pro && pro.data.will_renew ? <Txt style={s.lead}>{noWidow("This doesn't stop your Hunter Pro payments. Cancel those in your phone's app store first.")}</Txt> : null}
         {sorry ? (
           <Txt accessibilityRole="alert" style={s.lead}>

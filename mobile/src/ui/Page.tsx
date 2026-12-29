@@ -60,18 +60,19 @@ export function Page({ title, sub, home, right, bar, said, tall, tab, children }
 }
 
 /** A page under a club's photo, with the when over the what. */
-export function PhotoPage({ photo, over, title, facts, home, right, bar, said, tall, dim, children }: { photo: string | null; over: string; title: string; facts: (string | null)[]; home: Href; right?: ReactNode; bar?: ReactNode; said?: string | null; tall?: boolean; /** It's been called off. */ dim?: boolean; children: ReactNode }) {
+export function PhotoPage({ photo, over, title, facts = [], sub, home, right, bar, said, tall, dim, children }: { photo: string | null; over?: string | null; title: string; facts?: (string | null)[]; /** One line under the title, such as the club. */ sub?: ReactNode; home: Href; right?: ReactNode; bar?: ReactNode; said?: string | null; tall?: boolean; /** It's been called off. */ dim?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
       <GamePhoto photo={photo} height={insets.top + 330} />
       {dim ? <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: insets.top + 330, backgroundColor: "rgba(8,6,6,0.62)" }} /> : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 172, paddingHorizontal: 16, paddingBottom: insets.bottom + (bar ? (tall ? 180 : 120) : 30) }}>
-        <Txt style={{ fontFamily: fonts.bodySemi }}>{over}</Txt>
+        {over ? <Txt style={{ fontFamily: fonts.bodySemi }}>{over}</Txt> : null}
         <Txt v="display" style={{ fontSize: 36, lineHeight: 41, marginTop: 2 }} accessibilityRole="header">
           {noWidow(title)}
         </Txt>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12, marginBottom: 26 }}>
+        {sub}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: facts.length ? 12 : 0, marginBottom: facts.length ? 26 : 18 }}>
           {facts.filter((f): f is string => !!f).map((f) => (
             <View key={f} style={[s.fact, dim && { backgroundColor: colors.white }]}>
               <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: dim ? colors.black : colors.white }}>{f}</Txt>
@@ -93,7 +94,7 @@ export function PhotoPage({ photo, over, title, facts, home, right, bar, said, t
 export function Hot({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
   return (
     <View style={[{ borderRadius: 28, overflow: "hidden" }, style]}>
-      <LinearGradient colors={["#C10801", "#D94A00"]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={["#C10801", "#D94A00"]} style={[StyleSheet.absoluteFill, { zIndex: -1 }]} />
       {children}
     </View>
   );

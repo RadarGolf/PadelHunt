@@ -137,7 +137,7 @@ select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::
 select lives_ok($$select public.moderate_crew_name((select crew_id from public.crew_name_reports), true)$$, 'staff take a name down');
 select pg_temp.act('c');
 select is(public.my_crew() #> '{crew,name}', 'null'::jsonb, 'the crew has no name');
-select is(public.notification_inbox() -> 0 ->> 'title', 'Pick a new crew name', 'and the captain is asked for a new one');
+select is(public.notification_inbox() -> 0 ->> 'title', 'Pick a new Crew name', 'and the captain is asked for a new one');
 select is(public.rename_crew('C Siders'), 'renamed', 'which they can set');
 select lives_ok($$select public.set_note_pref('crew', false)$$, 'crew notes can be switched off');
 reset role;

@@ -5,16 +5,17 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-n
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
+import { getCompete, getCrewLevel, type Compete, type CrewLevel } from "@/lib/compete";
+import { place } from "@/lib/compete-words";
 import { getFigures, getProfile, useLoad } from "@/lib/data";
 import { openHunter } from "@/lib/hunter";
-import { TEN_MILES, useNear } from "@/lib/near";
-import { getCrewClubs, getCrews, getCrewQuests, type Crew, type CrewInvite, type CrewQuest } from "@/lib/plan";
+import { getCrews, getCrewQuests, type Crew, type CrewInvite, type CrewQuest } from "@/lib/plan";
 import { callOf, cap, leaderLine } from "@/lib/plan-words";
 import { inWords } from "@/lib/visit";
+import { bannerOf } from "@/lib/banners";
 import { colors, fonts, TAB_SPACE } from "@/theme";
-import { getCrewTable, type CrewTable } from "@/lib/league";
-import { placeWord } from "@/lib/league-words";
 import { ChevronRight, GlassButton } from "@/ui/club";
+import { CrewBadge } from "@/ui/compete";
 import { crewShare } from "@/ui/crew-quests";
 import { LeaveLift, MemberLift } from "@/ui/crew";
 import { ChevronLeft, PenIcon, PlusIcon } from "@/ui/icons";
@@ -30,7 +31,6 @@ const STAGE = 258;
 export default function CrewScreen() {
   const insets = useSafeAreaInsets();
   const uid = useUserId();
-  const near = useNear();
   const data = useLoad(async () => {
     if (!uid) return null;
     const { crew, invites } = await getCrews();
@@ -40,14 +40,13 @@ export default function CrewScreen() {
     return { crew: null, invites, quests: [], me: { handle, me: true, full: (await getFigures([handle])).get(handle)?.full ?? null } };
   }, [uid]);
   const crew = data.data?.crew ?? null;
-  const at = near.at;
-  const clubs = useLoad(() => (crew && at ? getCrewClubs(at, { rows: 60 }).catch(() => []) : Promise.resolve([])), [crew?.id, at && Math.round(at.lat * 20), at && Math.round(at.lng * 20)]);
-  const table = useLoad(() => (crew ? getCrewTable().catch(() => null) : Promise.resolve(null)), [crew?.id]);
+  const standing = useLoad(() => (crew ? Promise.all([getCompete().catch(() => null), getCrewLevel().catch(() => null)]) : Promise.resolve([null, null] as [null, null])), [crew?.id]);
   const [pulled, setPulled] = useState(false);
   const [who, setWho] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   if (pulled && !data.loading) setPulled(false);
 
+  const banner = standing.data?.[1]?.banner;
   const quest = (data.data?.quests ?? []).filter((q) => !q.completedAt).sort((a, b) => crewShare(b) - crewShare(a))[0] ?? null;
   const people = crew?.members ?? (data.data?.me ? [data.data.me] : []);
 
@@ -68,26 +67,26 @@ export default function CrewScreen() {
         }
       >
         <View style={{ height: insets.top + 34 + STAGE, overflow: "hidden", justifyContent: "flex-end" }}>
-          <Halo width={560} height={430} style={{ alignSelf: "center", top: insets.top - 44 }} />
+          <Halo width={560} height={430} tone={banner && banner !== "ember" ? bannerOf(banner) : undefined} style={{ alignSelf: "center", top: insets.top - 44 }} />
           <LineUp people={people} height={STAGE} onPick={(h, me) => (me || !crew ? openHunter(h, me) : setWho(h))} />
           <LinearGradient pointerEvents="none" colors={["rgba(5,4,4,0)", colors.black]} style={s.ground} />
         </View>
         <View style={{ paddingHorizontal: 16, marginTop: -14 }}>
-          {crew ? <Mine crew={crew} quest={quest} clubs={clubs.data ?? []} place={table.data ? tableLine(table.data) : "See who’s on top"} /> : null}
+          {crew ? <Mine crew={crew} quest={quest} compete={standing.data?.[0] ?? null} level={standing.data?.[1] ?? null} /> : null}
           {crew && data.data?.invites.length ? <Asked invites={data.data.invites} /> : null}
           {crew ? (
             <Pressable onPress={() => setLeaving(true)} accessibilityRole="button" style={({ pressed }) => ({ height: 52, alignItems: "center", justifyContent: "center", marginTop: 14, opacity: pressed ? 0.7 : 1 })}>
-              <Txt style={{ fontFamily: fonts.bodyMedium, color: "#D5C9C2" }}>Leave the crew</Txt>
+              <Txt style={{ fontFamily: fonts.bodyMedium, color: "#D5C9C2" }}>Leave the Crew</Txt>
             </Pressable>
           ) : null}
           {data.data && !crew ? (
             <View style={{ gap: 8 }}>
               <Txt v="display" style={{ textAlign: "center" }} accessibilityRole="header">
-                Hunt as a crew
+                Hunt as a Crew
               </Txt>
-              <Txt style={{ textAlign: "center", color: SOFT, marginBottom: 16 }}>{noWidow("Two to eight friends. Every club any of you bags counts towards your Crew Quests.")}</Txt>
+              <Txt style={{ textAlign: "center", color: SOFT, marginBottom: 16 }}>{noWidow("Up to 12 friends, bagging clubs together.")}</Txt>
               {data.data.invites.length ? <Asked invites={data.data.invites} /> : null}
-              <Button label="Start a crew" onPress={() => router.push("/crew-name")} />
+              <Button label="Start a Crew" onPress={() => router.push("/crew-name")} />
             </View>
           ) : null}
           {data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : null}
@@ -95,17 +94,17 @@ export default function CrewScreen() {
         </View>
       </ScrollView>
       <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 10, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" }}>
-        <GlassButton label="Back" onPress={() => (router.canGoBack() ? router.back() : router.navigate("/home"))}>
+        <GlassButton label="Back" onPress={() => (router.canGoBack() ? router.back() : router.navigate("/compete"))}>
           <ChevronLeft color={colors.white} size={23} />
         </GlassButton>
         <View style={{ flexDirection: "row", gap: 8 }}>
           {crew?.isCaptain ? (
-            <GlassButton label="Rename the crew" onPress={() => router.push("/crew-name")}>
+            <GlassButton label="Rename the Crew" onPress={() => router.push("/crew-name")}>
               <PenIcon color={colors.white} />
             </GlassButton>
           ) : null}
           {crew ? (
-            <GlassButton label="Add to your crew" onPress={() => router.push("/crew-add")}>
+            <GlassButton label="Add to your Crew" onPress={() => router.push("/crew-add")}>
               <PlusIcon color={colors.white} />
             </GlassButton>
           ) : null}
@@ -133,11 +132,10 @@ const Asked = ({ invites }: { invites: CrewInvite[] }) => (
   </View>
 );
 
-/** The table in one short line: a score to check comes first. */
-function tableLine(t: CrewTable): string {
-  if (t.toAnswer.length) return "A score to check";
-  const me = t.rows.find((r) => r.me);
-  return !t.played || !me ? "Play each other" : `You’re ${placeWord(me.rank)}`;
+/** The Crew table in one short line. */
+function tableLine(c: Compete | null): string {
+  if (c?.matches.to_confirm.length) return "A score to check";
+  return !c?.board?.played || !c.board.rank ? "Play each other" : `You’re ${place(c.board.rank)}`;
 }
 
 function Tile({ title, line, onPress }: { title: string; line: string; onPress: () => void }) {
@@ -164,21 +162,21 @@ function Tile({ title, line, onPress }: { title: string; line: string; onPress: 
   );
 }
 
-function Mine({ crew, quest, clubs, place }: { crew: Crew; quest: CrewQuest | null; clubs: { been: string[]; metres: number }[]; place: string }) {
-  const none = clubs.filter((c) => !c.been.length);
-  const close = none.filter((c) => c.metres <= TEN_MILES).length;
-  const nearest = none.length ? Math.max(1, Math.round(Math.min(...none.map((c) => c.metres)) / 1609.34)) : 0;
+function Mine({ crew, quest, compete, level }: { crew: Crew; quest: CrewQuest | null; compete: Compete | null; level: CrewLevel | null }) {
   return (
     <>
-      <Txt v="display" style={{ textAlign: "center" }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
-        {crew.name}
-      </Txt>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 }}>
+        <Txt v="display" style={{ flexShrink: 1, textAlign: "center" }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
+          {crew.name}
+        </Txt>
+        {level ? <CrewBadge level={level.level} size={28} /> : null}
+      </View>
       <Facts
         style={{ marginTop: 14 }}
         items={[
-          [String(crew.members.length), crew.members.length === 1 ? "hunter" : "hunters"],
-          [String(crew.clubs), "clubs between you"],
-          [`${crew.streak} ${crew.streak === 1 ? "week" : "weeks"}`, "crew streak"],
+          [String(crew.members.length), crew.members.length === 1 ? "Hunter" : "Hunters"],
+          [String(crew.clubs), crew.clubs === 1 ? "club" : "clubs", () => router.navigate("/crew-clubs")],
+          [`${crew.streak} ${crew.streak === 1 ? "week" : "weeks"}`, "Crew Streak"],
         ]}
       />
       <View style={{ gap: 12, marginTop: 22 }}>
@@ -189,8 +187,8 @@ function Mine({ crew, quest, clubs, place }: { crew: Crew; quest: CrewQuest | nu
         ) : null}
         <Animated.View entering={rise(cascade(1))}>
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Tile title="Crew table" line={place} onPress={() => router.push("/crew-table")} />
-            <Tile title={none.length ? "New clubs" : "Your clubs"} line={close ? `${cap(inWords(close))} nearby` : none.length ? `${nearest} ${nearest === 1 ? "mile" : "miles"} away` : "All between you"} onPress={() => router.navigate("/crew-clubs")} />
+            <Tile title="Crew table" line={tableLine(compete)} onPress={() => router.push("/crew-table")} />
+            <Tile title={level ? `Crew Level ${level.level}` : "Crew Level"} line={!level ? "See your XP" : level.to_go == null ? "Top Level" : `${level.to_go.toLocaleString("en-GB")} XP to go`} onPress={() => router.push("/crew-level")} />
           </View>
         </Animated.View>
         <Button label="Plan a game together" onPress={() => router.push({ pathname: "/plan", params: { who: crew.members.filter((m) => !m.me).slice(0, 3).map((m) => m.handle).join(",") } })} style={{ borderRadius: 28 }} />
@@ -225,7 +223,7 @@ function CrewQuestCard({ q }: { q: CrewQuest }) {
             <Txt style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 24, letterSpacing: -0.5, marginVertical: 2 }} numberOfLines={2} accessibilityRole="header">
               {noWidow(q.title)}
             </Txt>
-            <Txt style={{ fontSize: 14.5, color: SOFT }}>{`${q.progress} of ${goal} between you`}</Txt>
+            <Txt style={{ fontSize: 14.5, color: SOFT }}>{`${q.progress} of ${goal} clubs`}</Txt>
           </View>
         </View>
         <View style={{ marginTop: 12 }}>

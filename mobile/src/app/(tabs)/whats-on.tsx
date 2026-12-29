@@ -102,7 +102,7 @@ export default function WhatsOnScreen() {
                 </Animated.View>
               ))}
             </View>
-            {load.data && !list.length ? <Nothing>{!load.data.placed && !all.length ? "Turn on location, or pick a home town in Settings, to see events near you." : kind ? "Nothing like that near you yet. Try another kind." : "No clubs near you have an event up yet. New ones will show here."}</Nothing> : null}
+            {load.data && !list.length ? <Nothing>{!load.data.placed && !all.length ? "Turn on location to see events near you." : kind ? "Nothing like that near you yet. Try another kind." : "No events near you yet."}</Nothing> : null}
           </>
         )}
       </ScrollView>
@@ -139,7 +139,7 @@ function Results({ q, days, setDays, all, near, interests, reload, photo }: { q:
       return reload();
     }
     setWanted((w) => ({ ...w, [kind]: !want }));
-    setWrong(r === "no_place" ? "We don’t know where to look. Pick a home town in Settings first." : "Couldn’t save that. Try again.");
+    setWrong(r === "no_place" ? "Pick a home town in Settings first." : "Couldn’t save that. Try again.");
   };
   const waiting = !!find && !load.data && !load.error;
   return (

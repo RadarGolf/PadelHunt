@@ -39,11 +39,11 @@ export function WantClub({ slug, wants, signedIn, onChange, over }: { slug: stri
       {over ? <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.sand, marginBottom: 4 }}>{over}</Txt> : null}
       <Animated.View key={count} entering={fade(0, 320)}>
         <Txt v="title" accessibilityRole="header">
-          {count === 0 ? "Be the first to want it" : count === 1 ? "One hunter wants\nto collect this club" : `${count} hunters want\nto collect this club`}
+          {count === 0 ? "Be the first to want it" : count === 1 ? "One Hunter wants\nto collect this club" : `${count} Hunters want\nto collect this club`}
         </Txt>
       </Animated.View>
       <Txt style={{ fontSize: 17, lineHeight: 24, color: "#DDD2CB", marginTop: 8, marginBottom: 20 }}>
-        {mine ? "You're on the list. We'll tell you the moment there's a coin here." : "Add your name. We show clubs how many players are waiting for them."}
+        {mine ? "We'll tell you when there's a Coin here." : "We'll show the club how many are waiting."}
       </Txt>
       <Button
         kind={mine ? "secondary" : "primary"}

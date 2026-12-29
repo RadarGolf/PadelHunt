@@ -23,18 +23,18 @@ import {
   type PlayerSummary,
   type ProState,
 } from "@/lib/data";
-import { getCrew } from "@/lib/plan";
 import { setRequests, useRequests } from "@/lib/requests";
 import { FriendsRow } from "@/ui/boards";
 import { CHAR_RATIO, Character } from "@/ui/Character";
 import { BellIcon } from "@/ui/club-icons";
+import { CoinPill } from "@/ui/compete";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { CrownIcon, GearIcon, HangerIcon } from "@/ui/icons";
 import { Button, Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Glass, Halo } from "@/ui/light";
 import { EASE, fade } from "@/ui/motion";
-import { Faces, OpenRow } from "@/ui/plan";
 import { Portraits, type PortraitsHandle } from "@/ui/Portraits";
+import { inWords } from "@/lib/visit";
 import { noWidow } from "@/ui/quest";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 
@@ -79,7 +79,6 @@ export default function MeScreen() {
   // A hunter with no pictures for friends to see gets them taken here (new art clears the old ones).
   const pictures = useRef<PortraitsHandle>(null);
   const taken = useRef(false);
-  const crew = useLoad(() => (uid ? getCrew().catch(() => null) : Promise.resolve(null)), [uid]);
   // Your friends, and the last thing one of them did.
   const friends = useLoad(async () => {
     if (!uid) return null;
@@ -105,7 +104,7 @@ export default function MeScreen() {
           <Txt v="display" style={{ textAlign: "center" }} accessibilityRole="header">
             Every club you play, kept
           </Txt>
-          <Txt style={{ textAlign: "center", color: colors.sand, marginBottom: 12 }}>{noWidow("Make a hunter, collect a coin at each club and win prizes as you level up.")}</Txt>
+          <Txt style={{ textAlign: "center", color: colors.sand, marginBottom: 12 }}>{noWidow("Make a Hunter and collect a Coin at each club.")}</Txt>
           <Button label="Sign in or join" style={{ alignSelf: "stretch" }} onPress={() => router.push("/sign-in")} />
           <Button kind="ghost" label="Settings" style={{ alignSelf: "stretch" }} onPress={() => router.push("/settings")} />
         </View>
@@ -118,11 +117,11 @@ export default function MeScreen() {
   const w = d?.wardrobe;
   const look = w?.look ?? null;
   const shown = w ? (look ?? defaultLook(w)) : null;
-  const name = d?.profile?.handle ? `@${d.profile.handle}` : (d?.profile?.displayName ?? "New hunter");
+  const name = d?.profile?.handle ? `@${d.profile.handle}` : (d?.profile?.displayName ?? "New Hunter");
   const towns = new Set((d?.collection ?? []).map((c) => c.town).filter(Boolean)).size;
   const clubs = d?.collection.length ?? 0;
   const about = p
-    ? [d?.pro?.pro ? "Hunter Pro" : null, `Level ${p.level}`, d?.profile?.homeArea?.name, p.streak > 0 ? `on a ${p.streak} week streak` : null].filter(Boolean).join(", ")
+    ? [d?.pro?.pro ? "Hunter Pro" : null, `Level ${p.level}`, d?.profile?.homeArea?.name, p.streak > 0 ? `on a ${p.streak} week Streak` : null].filter(Boolean).join(", ")
     : "";
   const openStudio = () => {
     tap();
@@ -159,7 +158,6 @@ export default function MeScreen() {
               setPulled(true);
               data.reload();
               friends.reload();
-              crew.reload();
             }}
             tintColor={colors.white}
             progressViewOffset={insets.top}
@@ -170,16 +168,14 @@ export default function MeScreen() {
           <Halo width={tall * 1.42} height={tall * 1.3} style={{ top: insets.top - tall * 0.08 }} />
           {w && shown ? (
             <Animated.View entering={fade(0, 700)}>
-              <Pressable onPress={openStudio} accessibilityRole="button" accessibilityLabel={look ? "Your hunter. Change your look" : "Make your hunter"}>
+              <Pressable onPress={openStudio} accessibilityRole="button" accessibilityLabel={look ? "Your Hunter. Change your look" : "Make your Hunter"}>
                 <Character wardrobe={w} look={shown} width={tall / CHAR_RATIO} style={{ opacity: look ? 1 : 0.35 }} />
               </Pressable>
             </Animated.View>
           ) : null}
           <LinearGradient pointerEvents="none" colors={["rgba(5,4,4,0)", colors.black]} style={s.ground} />
           <View pointerEvents="box-none" style={[s.tools, { top: insets.top + 8 }]}>
-            <Tool label="Settings" onPress={() => router.push("/settings")}>
-              <GearIcon color={colors.white} />
-            </Tool>
+            <CoinPill coins={p?.coins} />
             <View style={{ flex: 1 }} />
             {look ? (
               <Tool label="Change your look" onPress={openStudio}>
@@ -189,6 +185,9 @@ export default function MeScreen() {
             <Tool label={unread ? `Notifications, ${unread} new` : "Notifications"} onPress={() => router.push("/inbox")}>
               <BellIcon size={21} color={colors.white} />
               {unread ? <View style={s.dot} /> : null}
+            </Tool>
+            <Tool label="Settings" onPress={() => router.push("/settings")}>
+              <GearIcon color={colors.white} />
             </Tool>
           </View>
         </View>
@@ -208,11 +207,11 @@ export default function MeScreen() {
 
           {d && p ? (
             <>
-              {w && !look && shown ? <Button label="Make your hunter" onPress={openStudio} style={{ marginTop: 20 }} /> : null}
+              {w && !look && shown ? <Button label="Make your Hunter" onPress={openStudio} style={{ marginTop: 20 }} /> : null}
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Level ${p.level}. ${p.xp.toLocaleString("en-GB")} XP. ${toNext(p)}. Opens the level road`}
+                accessibilityLabel={`Level ${p.level}. ${p.xp.toLocaleString("en-GB")} XP. ${toNext(p)}. Opens the Level road`}
                 onPress={() => {
                   tap();
                   router.push("/level-road");
@@ -227,15 +226,6 @@ export default function MeScreen() {
               </Pressable>
 
               <View style={{ marginTop: 22, gap: 10 }}>
-                {crew.loading && !crew.data ? null : (
-                  <OpenRow
-                    front={crew.data ? <Faces people={crew.data.members} size={40} ring={colors.card} max={3} /> : undefined}
-                    title={crew.data?.name ?? "Your crew"}
-                    line={crew.data ? `${crew.data.members.length} of ${crew.data.max} hunters, ${crew.data.clubs} ${crew.data.clubs === 1 ? "club" : "clubs"}` : "Two to eight friends, hunting together"}
-                    hint="Opens your crew"
-                    onPress={() => router.navigate("/crew")}
-                  />
-                )}
                 {friends.data ? <FriendsRow mates={friends.data.mates} waiting={requests} latest={friends.data.latest} /> : null}
               </View>
 
@@ -252,7 +242,7 @@ export default function MeScreen() {
 
               <View style={s.head}>
                 <Txt v="title" style={{ flex: 1 }} accessibilityRole="header">
-                  {clubs === 0 ? "No clubs yet" : `${clubs} ${clubs === 1 ? "club" : "clubs"}, ${towns} ${towns === 1 ? "town" : "towns"}`}
+                  {clubs === 0 ? "No clubs yet" : `${clubs} ${clubs === 1 ? "club" : "clubs"}, ${inWords(towns)} ${towns === 1 ? "town" : "towns"}`}
                 </Txt>
                 {clubs ? <Chip label="See all" onPress={() => router.push("/collection")} /> : null}
               </View>
@@ -280,11 +270,11 @@ export default function MeScreen() {
                 </View>
               ) : (
                 <View style={{ gap: 14 }}>
-                  <Txt style={{ color: colors.sand }}>{noWidow("Scan the PadelHunt code at a partner club’s desk and its coin goes here.")}</Txt>
+                  <Txt style={{ color: colors.sand }}>{noWidow("Scan in at a partner club and its Coin goes here.")}</Txt>
                   <Button label="Find a club" onPress={() => router.navigate("/map")} />
                 </View>
               )}
-              {picked.length ? <Button kind="secondary" label="Choose your coins" onPress={() => router.push("/showcase")} style={{ marginTop: 18 }} /> : null}
+              {picked.length ? <Button kind="secondary" label="Choose your Coins" onPress={() => router.push("/showcase")} style={{ marginTop: 18 }} /> : null}
 
               <View style={{ marginTop: 30, gap: 10 }}>
                 <Row
@@ -297,7 +287,7 @@ export default function MeScreen() {
               </View>
 
               <View style={s.panel}>
-                <Txt v="h2">{p.streak > 0 ? `${p.streak} week streak` : "Start a streak"}</Txt>
+                <Txt v="h2">{p.streak > 0 ? `${p.streak} week Streak` : "Start a Streak"}</Txt>
                 <Txt v="small" style={{ fontSize: 15 }}>
                   {p.streak > 0 ? "Scan once a week to keep it going." : "Scan at a club once a week to build one."}
                 </Txt>

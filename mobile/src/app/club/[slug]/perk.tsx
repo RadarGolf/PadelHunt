@@ -45,7 +45,7 @@ function Perk({ c }: { c: Club }) {
           />
         </Settle>
         <Txt style={{ textAlign: "center", lineHeight: 23, color: "#E3D8D1", paddingHorizontal: 16 }}>
-          {live ? "Show this screen at the desk. The clock keeps ticking so staff can see it’s live." : "Passes last for the day you scan, until midnight."}
+          {live ? "Show this at the desk." : "Passes last for the day you scan, until midnight."}
         </Txt>
       </ScrollView>
       {!live ? (

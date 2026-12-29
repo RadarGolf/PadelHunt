@@ -122,11 +122,29 @@ export default function RootLayout() {
               <Stack.Screen name="quest-plan/[slug]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="event/[id]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="crew-table" options={{ animation: "slide_from_right" }} />
-              <Stack.Screen name="crew-score" options={{ animation: "slide_from_right" }} />
-              <Stack.Screen name="fixtures" options={{ animation: "slide_from_right" }} />
-              <Stack.Screen name="fixture/[id]" options={{ animation: "slide_from_right" }} />
-              <Stack.Screen name="fixture-score" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="challenge" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="start-match" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="find-guest" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="match/[id]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="match-time" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="match-score" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="m/[code]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="rival/[id]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="head/[handle]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="head-crew/[id]" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-record" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-level" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="season" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="my-season" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="league" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="league-enter" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="league-matches" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="game-score" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-pro" options={{ animation: "slide_from_bottom" }} />
+              <Stack.Screen name="season-intro" options={{ presentation: "fullScreenModal", animation: "fade" }} />
+              <Stack.Screen name="season-won" options={{ presentation: "fullScreenModal", animation: "fade" }} />
+              <Stack.Screen name="match-won" options={{ presentation: "fullScreenModal", animation: "fade" }} />
+              <Stack.Screen name="league-won" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="season-end" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="friends" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="brand/[slug]" options={{ animation: "slide_from_right" }} />

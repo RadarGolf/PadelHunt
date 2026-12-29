@@ -216,14 +216,14 @@ export function LineUp({ people, height, width, tappable = true, onPick = openHu
 }
 
 /** Three short facts side by side. */
-export function Facts({ items, style }: { items: [string, string][]; style?: StyleProp<ViewStyle> }) {
+export function Facts({ items, style }: { items: [string, string, (() => void)?][]; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ flexDirection: "row" }, style]}>
-      {items.map(([n, l]) => (
-        <View key={l} style={{ flex: l.length > 14 ? 1.5 : 1, alignItems: "center" }} accessible accessibilityLabel={`${n} ${l}`}>
+      {items.map(([n, l, open]) => (
+        <Pressable key={l} disabled={!open} onPress={open} style={{ flex: l.length > 14 ? 1.5 : 1, alignItems: "center" }} accessible accessibilityRole={open ? "button" : undefined} accessibilityLabel={`${n} ${l}`}>
           <Txt style={{ fontFamily: fonts.display, fontSize: 23, lineHeight: 27, letterSpacing: -0.7 }}>{n}</Txt>
           <Txt style={{ fontSize: 14, lineHeight: 19, color: SAND, marginTop: 2 }}>{l}</Txt>
-        </View>
+        </Pressable>
       ))}
     </View>
   );

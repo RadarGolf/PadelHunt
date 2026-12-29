@@ -6,11 +6,12 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
 import { getCollection, useLoad, type CollectedClub } from "@/lib/data";
+import type { Match } from "@/lib/compete";
 import { getCourts, getFreeDays, type FreeDays } from "@/lib/courts";
 import type { ClubEvent } from "@/lib/events";
 import { useNear } from "@/lib/near";
-import { answerGame, getCalendar, getCrew, getForecast, type DayFixture, type DayScan, type Game } from "@/lib/plan";
-import { addDays, addMonths, callOf, cap, clock, forecastLine, longDay, monthGrid, monthTitle, weekday } from "@/lib/plan-words";
+import { answerGame, getCalendar, getCrew, getForecast, type DayScan, type Game } from "@/lib/plan";
+import { addDays, addMonths, callOf, cap, clock, forecastLine, londonClock, longDay, monthGrid, monthTitle, weekday } from "@/lib/plan-words";
 import { freeLine, matchTitle, partTime } from "@/lib/when-words";
 import { env } from "@/lib/env";
 import { londonToday } from "@/lib/streak";
@@ -18,7 +19,7 @@ import { colors, fonts, TAB_SPACE } from "@/theme";
 import { Face, GlassButton } from "@/ui/club";
 import { initialsOf, MetalCoin } from "@/ui/coin";
 import { CupIcon, ShareIcon } from "@/ui/club-icons";
-import { BoltIcon, CalendarIcon, ChevronLeft, PlusIcon } from "@/ui/icons";
+import { BoltIcon, CalendarIcon, ChevronLeft, FriendsIcon, PlusIcon, TrophyIcon } from "@/ui/icons";
 import { Button, Chip, ErrorNote, Txt, tap } from "@/ui/kit";
 import { Ember } from "@/ui/light";
 import { cascade, rise } from "@/ui/motion";
@@ -50,7 +51,7 @@ export default function CalendarScreen() {
   const shownDays = cells.filter((d): d is string => !!d);
   const from = [inMonthDays[0]!, shownDays[0]!].sort()[0]!;
   const to = [inMonthDays.at(-1)!, shownDays.at(-1)!].sort()[1]!;
-  const cal = useLoad(() => (uid ? getCalendar(from, to) : Promise.resolve({ games: [], scans: [], events: [], fixtures: [] })), [uid, from, to]);
+  const cal = useLoad(() => (uid ? getCalendar(from, to) : Promise.resolve({ games: [], scans: [], events: [], matches: [] })), [uid, from, to]);
   const free = useLoad(() => (uid ? getFreeDays().catch(() => null) : Promise.resolve(null)), [uid]);
   const near = useNear();
   const courts = useLoad(() => (uid && near.ready ? getCourts(near.at).catch(() => null) : Promise.resolve(null)), [uid, near.ready, near.at?.lat, near.at?.lng]);
@@ -67,13 +68,13 @@ export default function CalendarScreen() {
   const scans = who === "crew" || who === "events" ? [] : (cal.data?.scans ?? []).filter((x) => inMonth(x.day));
   const tiers = useMemo(() => new Map((coll.data ?? []).map((c) => [c.slug, c.tier])), [coll.data]);
   const events = who === "crew" ? [] : (cal.data?.events ?? []).filter((e) => inMonth(e.day));
-  const fixtures = who === "events" ? [] : (cal.data?.fixtures ?? []).filter((f) => inMonth(f.day) && (who !== "you" || f.in));
+  const matches = who === "events" ? [] : (cal.data?.matches ?? []).filter((m) => inMonth(dayOf(m)) && (who !== "you" || m.i_play));
   const freeDays = new Set((free.data?.slots ?? []).map((x) => x.day));
   const agenda = games.filter((g) => g.day >= today);
   const coming = [
     ...agenda.map((g) => ({ at: g.startsAt ?? `${g.day}T12:00:00Z`, key: g.id, row: <GameRow g={g} have={tiers.has(g.club.slug)} forecast={g === agenda.find(mineIn)} onAnswered={cal.reload} /> })),
     ...events.filter((e) => e.day >= today).map((e) => ({ at: e.startsAt, key: e.id, row: <EventLine e={e} /> })),
-    ...fixtures.filter((f) => f.day >= today).map((f) => ({ at: f.starts_at, key: `${f.id}${f.day}`, row: <FixtureLine f={f} /> })),
+    ...matches.filter((m) => dayOf(m) >= today && m.stage !== "counted" && m.stage !== "off").map((m) => ({ at: m.starts_at!, key: m.id, row: <MatchLine m={m} /> })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const court = courts.data?.courts.find((c) => c.imFree) ?? courts.data?.courts[0];
   const open = agenda.filter((g) => g.isHost && g.spotsLeft > 0 && g.linkCode);
@@ -133,7 +134,7 @@ export default function CalendarScreen() {
                     today={today}
                     games={games.filter((g) => g.day === d)}
                     event={events.find((e) => e.day === d && e.mine === "going")}
-                    fixture={fixtures.find((f) => f.day === d)}
+                    match={matches.find((m) => dayOf(m) === d)}
                     free={d >= today && freeDays.has(d)}
                     scan={scans.find((x) => x.day === d)}
                     tiers={tiers}
@@ -150,7 +151,7 @@ export default function CalendarScreen() {
         </View>
 
         <View style={{ gap: 8, marginTop: 8 }}>
-          {thisMonth && free.data?.match && who !== "events" ? <Match m={free.data.match} today={today} /> : null}
+          {thisMonth && free.data?.match && who !== "events" ? <FreeMatch m={free.data.match} today={today} /> : null}
           {thisMonth && free.data && who !== "events" ? (
             <OpenRow
               front={
@@ -174,7 +175,7 @@ export default function CalendarScreen() {
             : null}
           {cal.data && !cal.error && !coming.length && !(past && scans.length) ? (
             <Txt style={{ color: SOFT, textAlign: "center", marginTop: 14 }}>
-              {noWidow(who === "events" ? "You’re not going to any events this month" : past ? "No clubs bagged this month" : who === "crew" ? "None of your crew has a game this month" : "No games booked this month")}
+              {noWidow(who === "events" ? "You’re not going to any events this month" : past ? "No clubs bagged this month" : who === "crew" ? "Nobody in your Crew has a game this month" : "No games booked this month")}
             </Txt>
           ) : null}
           {past || !uid ? null : (
@@ -233,7 +234,7 @@ const MonthLink = ({ label, says, onPress }: { label: string; says?: string; onP
 );
 
 /** Enough friends are free at the same time, so all that's missing is a court. */
-function Match({ m, today }: { m: NonNullable<FreeDays["match"]>; today: string }) {
+function FreeMatch({ m, today }: { m: NonNullable<FreeDays["match"]>; today: string }) {
   const others = m.people.filter((p) => !p.me).map((p) => p.handle);
   return (
     <Hot style={{ padding: 18 }}>
@@ -253,11 +254,36 @@ const STATE = { waiting: "You’re on the waiting list", offered: "A place has o
 /** An event you've got a place at. */
 function EventLine({ e }: { e: ClubEvent }) {
   const line = e.mine === "waiting" || e.mine === "offered" ? STATE[e.mine] : `${clock(e.startsAt)}, ${e.club.name}`;
-  return <Line day={e.day} title={e.title} line={line} lit={e.mine !== "waiting"} hint="Opens the event" onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} right={e.friends.length ? <Faces people={e.friends} size={32} ring="#1C0D08" max={3} /> : null} />;
+  return <Line day={e.day} title={e.title} line={line} lit={e.mine !== "waiting"} hint="Opens the event" onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} right={
+        e.friends.length ? (
+          <Faces people={e.friends} size={32} ring="#1C0D08" max={3} />
+        ) : (
+          <RoundIcon size={42}>
+            <FriendsIcon color={colors.white} size={20} />
+          </RoundIcon>
+        )
+      } />;
 }
-/** Your crew against another. */
-function FixtureLine({ f }: { f: DayFixture }) {
-  return <Line day={f.day} title={`Crew fixture, ${f.home ? "at home" : "away"}`} line={[clock(f.starts_at), `against ${f.them}`].join(", ")} lit={f.in} hint="Opens the fixture" onPress={() => router.push({ pathname: "/fixture/[id]", params: { id: f.id } })} />;
+const dayOf = (m: Match) => londonClock(m.starts_at!).day;
+const openMatch = (id: string) => router.push({ pathname: "/match/[id]", params: { id } });
+/** A Crew Match, mine or one my Crew is playing. */
+function MatchLine({ m }: { m: Match }) {
+  const asked = m.i_play && !m.my_answer;
+  return (
+    <Line
+      day={dayOf(m)}
+      title={m.kind === "league" ? "League match" : "Crew Match"}
+      line={asked ? "Can you play?" : [clock(m.starts_at!), m.club?.name].filter(Boolean).join(", ")}
+      lit={m.i_play}
+      hint="Opens the match"
+      onPress={() => openMatch(m.id)}
+      right={
+        <RoundIcon size={42}>
+          <TrophyIcon color={colors.white} size={20} />
+        </RoundIcon>
+      }
+    />
+  );
 }
 function Line({ day, title, line, lit, hint, right, onPress }: { day: string; title: string; line: string; lit: boolean; hint: string; right?: ReactNode; onPress: () => void }) {
   const inside = (
@@ -297,28 +323,28 @@ function Line({ day, title, line, lit, hint, right, onPress }: { day: string; ti
 }
 
 /** One day: a coin where you bagged a club, lit when you're playing, a face when a friend is. */
-function Day({ day, today, games, event, fixture, free, scan, tiers }: { day: string; today: string; games: Game[]; event?: ClubEvent; fixture?: DayFixture; /** You said you could play. */ free: boolean; scan?: DayScan; tiers: Map<string, CollectedClub["tier"]> }) {
+function Day({ day, today, games, event, match, free, scan, tiers }: { day: string; today: string; games: Game[]; event?: ClubEvent; match?: Match; /** You said you could play. */ free: boolean; scan?: DayScan; tiers: Map<string, CollectedClub["tier"]> }) {
   const n = Number(day.slice(8));
   const mine = games.find(mineIn);
   const maybe = games.find((g) => g.myStatus === "invited" || g.myStatus === "interested");
   const friend = games.find((g) => !g.isHost);
   const on = day === today;
-  const booked = mine || event || fixture?.in;
-  const what = scan ? `Bagged ${scan.name}` : mine ? `You're playing at ${mine.club.name}` : event ? `${event.title} at ${event.club.name}` : fixture ? `Your crew plays ${fixture.them}` : friend ? `${callOf(friend.host)} is playing at ${friend.club.name}` : free ? "You’re free" : null;
+  const booked = mine || event || match?.i_play;
+  const what = scan ? `Bagged ${scan.name}` : mine ? `You're playing at ${mine.club.name}` : event ? `${event.title} at ${event.club.name}` : match ? (match.i_play ? "You have a Crew Match" : "Your Crew has a match") : friend ? `${callOf(friend.host)} is playing at ${friend.club.name}` : free ? "You’re free" : null;
   const game = mine ?? maybe ?? friend;
   let body;
   if (scan) body = <MetalCoin size={44} tier={tiers.get(scan.slug) ?? "bronze"} initials={initialsOf(scan.name)} />;
-  else if (friend && !booked && !maybe && !fixture) body = <Face handle={friend.host.handle} head={friend.host.head} size={36} ground="#7A3216" />;
+  else if (friend && !booked && !maybe && !match) body = <Face handle={friend.host.handle} head={friend.host.head} size={36} ground="#7A3216" />;
   else
     body = (
-      <View style={[s.day, on && { backgroundColor: colors.white }, (maybe || fixture) && !booked && !on && { backgroundColor: "#4A1A0C" }, free && !booked && !maybe && !fixture && !on && { backgroundColor: "#1F1714" }]}>
+      <View style={[s.day, on && { backgroundColor: colors.white }, (maybe || match) && !booked && !on && { backgroundColor: "#4A1A0C" }, free && !booked && !maybe && !match && !on && { backgroundColor: "#1F1714" }]}>
         {booked && !on ? <LinearGradient colors={["#C10801", "#D94A00"]} style={StyleSheet.absoluteFill} /> : null}
-        <Txt style={{ fontFamily: booked || maybe || fixture || free || on ? fonts.bodySemi : fonts.bodyMedium, fontSize: 16, color: on ? colors.black : day < today ? "#A79C95" : colors.white }}>{n}</Txt>
-        {on && (booked || friend) ? <View style={s.mark} /> : free && !booked && !maybe && !fixture ? <View style={s.free} /> : null}
+        <Txt style={{ fontFamily: booked || maybe || match || free || on ? fonts.bodySemi : fonts.bodyMedium, fontSize: 16, color: on ? colors.black : day < today ? "#A79C95" : colors.white }}>{n}</Txt>
+        {on && (booked || friend) ? <View style={s.mark} /> : free && !booked && !maybe && !match ? <View style={s.free} /> : null}
       </View>
     );
   const label = `${weekday(day)} ${n}${on ? ", today" : ""}${what ? `. ${what}` : ""}`;
-  if (!scan && !game && !event && !fixture) return <View accessible accessibilityLabel={label} style={s.fill}>{body}</View>;
+  if (!scan && !game && !event && !match) return <View accessible accessibilityLabel={label} style={s.fill}>{body}</View>;
   return (
     <Pressable
       onPress={() => {
@@ -326,7 +352,7 @@ function Day({ day, today, games, event, fixture, free, scan, tiers }: { day: st
         if (scan) openClub(scan.slug);
         else if (mine) openGame(mine.id);
         else if (event) router.push({ pathname: "/event/[id]", params: { id: event.id } });
-        else if (fixture) router.push({ pathname: "/fixture/[id]", params: { id: fixture.id } });
+        else if (match) openMatch(match.id);
         else openGame(game!.id);
       }}
       accessibilityRole="button"
@@ -359,7 +385,7 @@ function GameRow({ g, have, forecast, onAnswered }: { g: Game; have: boolean; fo
   const fresh = g.club.canScan && !have;
   const title = mine ? g.club.name : g.isHost ? g.club.name : `${callOf(g.host)} is playing${g.club.town ? ` in ${g.club.town}` : ""}`;
   const time = g.startsAt ? clock(g.startsAt) : null;
-  const more = mine ? (does ? `${does.title[0]!.toLowerCase()}${does.title.slice(1)}` : (g.club.town ?? null)) : fresh ? "a new club for you too" : g.club.name;
+  const more = mine ? (does ? does.title.replace(/^(Takes|Finishes|A new)/, (w) => w.toLowerCase()) : (g.club.town ?? null)) : fresh ? "a new club for you too" : g.club.name;
   const line = said ?? cap([time, more].filter(Boolean).join(", "));
   const answer = async (a: "in" | "interested") => {
     setBusy(true);
