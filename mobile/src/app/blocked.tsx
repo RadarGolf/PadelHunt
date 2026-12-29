@@ -32,10 +32,10 @@ export default function BlockedHunters() {
       <Ember />
       <ScrollView contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: insets.bottom + 40 }}>
         <Txt v="display" accessibilityRole="header">
-          Blocked hunters
+          Blocked Hunters
         </Txt>
         <Txt style={{ fontSize: 17, lineHeight: 24, color: SOFT, marginTop: 8, marginBottom: 18 }}>
-          {noWidow(list.data?.length === 0 ? "You haven’t blocked anyone. You can do it from the three dots on a hunter’s page." : "They can’t add you, invite you or open your page. We don’t tell them.")}
+          {noWidow(list.data?.length === 0 ? "You haven’t blocked anyone." : "They can’t add you, invite you or open your page.")}
         </Txt>
         {failed ? (
           <Txt accessibilityRole="alert" style={{ marginBottom: 10 }}>

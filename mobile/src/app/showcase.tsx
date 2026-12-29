@@ -112,7 +112,7 @@ export default function Favourites() {
           Your favourites
         </Txt>
         <Txt style={s.lead} accessibilityLiveRegion="polite">
-          {noWidow(full ? "That's all six. Take one out to make room." : "Six coins that everyone sees on your profile.")}
+          {noWidow(full ? "That's all six. Take one out to make room." : "Six Coins that everyone sees on your profile.")}
         </Txt>
         {earned.error ? <ErrorNote message={earned.error} onRetry={earned.reload} /> : !ready ? <Loading /> : null}
         {ready ? (
@@ -139,7 +139,7 @@ export default function Favourites() {
         ) : null}
         {rest.length ? (
           <>
-            <Head style={{ marginTop: 28 }}>{chosen.length ? "The rest of your coins" : "Your quest coins"}</Head>
+            <Head style={{ marginTop: 28 }}>{chosen.length ? "The rest of your Coins" : "Your Quest Coins"}</Head>
             <View style={s.grid}>
               {rest.map((b) => (
                 <Animated.View key={b.id} layout={glide} style={{ width: "25%", alignItems: "center", paddingVertical: 5 }}>
@@ -151,8 +151,8 @@ export default function Favourites() {
         ) : null}
         {ready && !badges.length ? (
           <View style={{ alignItems: "center", marginTop: 32 }}>
-            <Txt style={{ textAlign: "center", fontSize: 17, lineHeight: 24, color: "#EBD9CD", marginBottom: 20 }}>{noWidow("Every quest you finish gives you a coin to put here.")}</Txt>
-            <Button label="See the quests" onPress={() => openTab("/quests")} style={{ alignSelf: "stretch" }} />
+            <Txt style={{ textAlign: "center", fontSize: 17, lineHeight: 24, color: "#EBD9CD", marginBottom: 20 }}>{noWidow("Every Quest you finish gives you a Coin to put here.")}</Txt>
+            <Button label="See the Quests" onPress={() => openTab("/quests")} style={{ alignSelf: "stretch" }} />
           </View>
         ) : null}
       </ScrollView>

@@ -67,7 +67,7 @@ export function RateLift({
   if (held)
     return (
       <Lift open={open} onClose={close} title="Thanks for that" done="Done">
-        <Txt style={{ fontSize: 17, lineHeight: 24, marginTop: -8, marginBottom: 18 }}>Our team gives your review a quick check, then it goes on the page.</Txt>
+        <Txt style={{ fontSize: 17, lineHeight: 24, marginTop: -8, marginBottom: 18 }}>We’ll check it, then it goes on the page.</Txt>
       </Lift>
     );
   return (
@@ -114,7 +114,7 @@ export function RateLift({
       <TextInput
         value={r.body}
         onChangeText={(body) => setEdit({ ...r, body })}
-        placeholder="What should other hunters know?"
+        placeholder="What should other Hunters know?"
         placeholderTextColor={colors.grey}
         accessibilityLabel="Your review, if you want to add one"
         multiline

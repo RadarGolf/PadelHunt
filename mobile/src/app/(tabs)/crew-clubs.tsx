@@ -54,7 +54,7 @@ export default function CrewClubsScreen() {
             <ChevronLeft color={colors.white} size={23} />
           </GlassButton>
           <Txt v="h2" numberOfLines={1} style={{ flex: 1 }}>
-            {c?.name ?? "Your crew"}
+            {c?.name ?? "Your Crew"}
           </Txt>
         </View>
         {crew.error ? <ErrorNote message={crew.error} onRetry={crew.reload} /> : null}
@@ -93,10 +93,10 @@ export default function CrewClubsScreen() {
             </View>
             {list && !list.length ? (
               <Txt style={{ color: SOFT, textAlign: "center", marginTop: 20 }}>
-                {noWidow(tab === "all" ? "Your crew’s first club goes here." : "You’ve all been to every partner club around here.")}
+                {noWidow(tab === "all" ? "Your Crew’s first club goes here." : "You’ve all been to every partner club around here.")}
               </Txt>
             ) : null}
-            {tab === "next" && !at && near.ready ? <Txt style={{ color: SOFT, textAlign: "center", marginTop: 20 }}>{noWidow("Turn on location, or pick your home town in Settings, to see the clubs near you.")}</Txt> : null}
+            {tab === "next" && !at && near.ready ? <Txt style={{ color: SOFT, textAlign: "center", marginTop: 20 }}>{noWidow("Turn on location to see clubs near you.")}</Txt> : null}
           </>
         ) : null}
         {(!c && crew.loading) || (c && !list && wait.loading) ? <Loading /> : null}

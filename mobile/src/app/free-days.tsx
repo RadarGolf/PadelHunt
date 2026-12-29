@@ -95,7 +95,7 @@ function Form({ had }: { had: FreeDays }) {
           <ToggleRow title="Same every week" value={weekly} onChange={setWeekly} />
         </View>
         <Rule />
-        <Row title="Who can see it" line="Nobody else ever does" right={<Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }}>Friends and crew</Txt>} />
+        <Row title="Who can see it" line="Nobody else ever does" right={<Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }}>Friends and Crew</Txt>} />
       </Card>
     </Page>
   );

@@ -23,7 +23,7 @@ const FILTERS: { key: ListFilter; label: string }[] = [
   { key: "partner", label: "Partner clubs" },
   { key: "todo", label: "Not bagged yet" },
   { key: "crew", label: "Crew needs" },
-  { key: "quest", label: "In a live quest" },
+  { key: "quest", label: "In a live Quest" },
 ];
 
 export const mi = (k: number) => {
@@ -152,7 +152,7 @@ export function ClubCard({ r, tier, from, boosted, friends = 0 }: { r: Ranked<Pi
   const where = whereLine(c, r.km, from);
   const courts = courtsLine(c);
   const crew = friends ? `${friends} ${friends === 1 ? "friend" : "friends"} bagged it` : null;
-  const facts = [crew, courts, c.hasPerk ? "Club perk" : null, c.inQuest ? "Live quest" : null, c.chappers ? "Chappers Tour" : null]
+  const facts = [crew, courts, c.hasPerk ? "Club perk" : null, c.inQuest ? "Live Quest" : null, c.chappers ? "Chappers Tour" : null]
     .filter(Boolean)
     .slice(0, c.score ? 2 : 3) as string[];
   const box = useRef<ComponentRef<typeof View>>(null);

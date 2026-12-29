@@ -119,9 +119,9 @@ export default function Collection() {
                   <Pool colour="#F16001" strength={0.42} width={W} height={300} style={{ left: -PAD, top: -34 }} />
                   <MetalCoin size={W * 0.42} tier={null} />
                   <Txt v="title" style={{ marginTop: 24, textAlign: "center" }}>
-                    Your first coin is waiting
+                    Your first Coin is waiting
                   </Txt>
-                  <Txt style={s.empty}>{noWidow("Scan the stand on the desk at a club and its coin is yours.")}</Txt>
+                  <Txt style={s.empty}>{noWidow("Scan the stand on the desk at a club and its Coin is yours.")}</Txt>
                   <Button label="Find a club" onPress={() => openTab("/map")} style={{ alignSelf: "stretch" }} />
                 </View>
               ) : null}
@@ -181,7 +181,7 @@ export default function Collection() {
           </GlassButton>
         </View>
       )}
-      <Lift open={open} onClose={() => setOpen(false)} title="Your coins" done="Done">
+      <Lift open={open} onClose={() => setOpen(false)} title="Your Coins" done="Done">
         <Segments label="Clubs in order of" options={[["visits", "Visits"], ["newest", "Newest"], ["name", "A to Z"]] as const} value={sort} onChange={setSort} />
       </Lift>
     </View>

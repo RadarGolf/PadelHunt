@@ -204,3 +204,9 @@ export function joinProblem(result: string): string | null {
       return "Couldn’t do that. Check your signal and try again.";
   }
 }
+
+/** "now", "2m", "1h", "3d" or "2w": how long ago, beside a notification. */
+export function agoShort(iso: string, now: number): string {
+  const m = Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
+  return m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : m < 10_080 ? `${Math.floor(m / 1440)}d` : `${Math.floor(m / 10_080)}w`;
+}

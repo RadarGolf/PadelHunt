@@ -89,7 +89,7 @@ function Maker({ w, uid, named }: { w: Wardrobe; uid: string; named: boolean }) 
         setNaming(true);
       }
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Couldn't save your hunter.");
+      setNote(e instanceof Error ? e.message : "Couldn't save your Hunter.");
     } finally {
       setBusy(null);
     }
@@ -104,7 +104,7 @@ function Maker({ w, uid, named }: { w: Wardrobe; uid: string; named: boolean }) 
       </Animated.View>
       <View style={[s.foot, { bottom: st.base }]}>
         <Animated.View entering={rise(120)} style={{ alignItems: "center", marginBottom: 22 }}>
-          <Txt v="display" accessibilityRole="header">Make your hunter</Txt>
+          <Txt v="display" accessibilityRole="header">Make your Hunter</Txt>
           {note ? (
             <Txt style={{ marginTop: 6, textAlign: "center" }} accessibilityLiveRegion="polite">
               {note}

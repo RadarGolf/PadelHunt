@@ -45,7 +45,7 @@ export function MemberLift({ crew, handle, quest, onClose, onChanged }: { crew: 
   if (step === "captain")
     return (
       <Lift open={!!handle} onClose={close} title={`Make ${name} captain?`} done="Not now" quiet>
-        <Lead>{`${name} will be able to rename the crew and remove people. You won’t, unless they hand it back.`}</Lead>
+        <Lead>{`${name} runs the Crew from now on.`}</Lead>
         {sorry}
         <Button label={`Make ${name} captain`} busy={busy} onPress={() => act(() => makeCaptain(m.handle))} style={s.round} />
       </Lift>
@@ -53,9 +53,9 @@ export function MemberLift({ crew, handle, quest, onClose, onChanged }: { crew: 
   if (step === "remove")
     return (
       <Lift open={!!handle} onClose={close} title={`Remove ${name}?`} done={`Keep ${name}`}>
-        <Lead>{`They can’t come back for 7 days. The coins they’ve won stay theirs.`}</Lead>
+        <Lead>{`They can’t come back for 7 days. The Coins they’ve won stay theirs.`}</Lead>
         {sorry}
-        <Button kind="secondary" label="Remove from the crew" busy={busy} onPress={() => act(() => removeFromCrew(m.handle))} style={s.round} />
+        <Button kind="secondary" label="Remove from the Crew" busy={busy} onPress={() => act(() => removeFromCrew(m.handle))} style={s.round} />
       </Lift>
     );
   return (
@@ -72,7 +72,7 @@ export function MemberLift({ crew, handle, quest, onClose, onChanged }: { crew: 
               {name}
             </Txt>
             <Txt style={{ fontSize: 15, color: SOFT, marginTop: 2 }}>
-              {[m.captain ? "Captain" : null, `Level ${m.level}`, `${m.clubs} ${m.clubs === 1 ? "club" : "clubs"}`, added ? `${added} for this quest` : null].filter(Boolean).join(", ")}
+              {[m.captain ? "Captain" : null, `Level ${m.level}`, `${m.clubs} ${m.clubs === 1 ? "club" : "clubs"}`, added ? `${added} for this Quest` : null].filter(Boolean).join(", ")}
             </Txt>
           </View>
         </View>
@@ -88,8 +88,8 @@ export function MemberLift({ crew, handle, quest, onClose, onChanged }: { crew: 
         />
         {crew.isCaptain ? (
           <>
-            <Choice title="Make captain" sub="They can rename the crew and remove people" onPress={() => setStep("captain")} />
-            <Choice title="Remove from the crew" sub="They can’t come back for 7 days" onPress={() => setStep("remove")} />
+            <Choice title="Make captain" sub="They can rename the Crew and remove people" onPress={() => setStep("captain")} />
+            <Choice title="Remove from the Crew" sub="They can’t come back for 7 days" onPress={() => setStep("remove")} />
           </>
         ) : null}
       </View>
@@ -130,14 +130,14 @@ export function LeaveLift({ crew, open, onClose, onLeft }: { crew: Crew; open: b
   const alone = crew.members.length === 1;
   return (
     <Lift open={open} onClose={onClose} title={`Leave ${crew.name}?`} done="Stay" quiet>
-      <Lead>{alone ? "You’re the only one in it, so the crew goes too. You can start or join another straight away." : "You can join or start another crew straight away, but you can’t come back to this one for 7 days."}</Lead>
-      <Txt style={{ fontSize: 16, color: SOFT, marginTop: -8, marginBottom: 18 }}>The coins you’ve won stay yours.</Txt>
+      <Lead>{alone ? "You’re the only one in it, so the Crew goes too." : "You can’t come back to this one for 7 days."}</Lead>
+      <Txt style={{ fontSize: 16, color: SOFT, marginTop: -8, marginBottom: 18 }}>The Coins you’ve won stay yours.</Txt>
       {wrong ? (
         <Txt accessibilityRole="alert" style={{ marginBottom: 12 }}>
           Couldn’t do that. Try again.
         </Txt>
       ) : null}
-      <Button label="Leave the crew" busy={busy} onPress={leave} style={s.round} />
+      <Button label="Leave the Crew" busy={busy} onPress={leave} style={s.round} />
     </Lift>
   );
 }

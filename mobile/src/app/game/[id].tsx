@@ -1,8 +1,10 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
+import { getGameAfter, getOffer, matchFromGame, type GameAfter } from "@/lib/compete";
+import { matchProblem, winTitle } from "@/lib/compete-words";
 import { askToBeFriends, getClub, getClubWants, getFriends, useLoad, type ClubWants } from "@/lib/data";
 import { env } from "@/lib/env";
 import { openHunter } from "@/lib/hunter";
@@ -15,13 +17,15 @@ import { countClub } from "@/lib/usage";
 import { useAtClub } from "@/lib/where";
 import { colors, fonts } from "@/theme";
 import { Face, GlassButton, openDirections } from "@/ui/club";
-import { ScanFrameIcon, ShareIcon } from "@/ui/club-icons";
+import { ClockIcon, ScanFrameIcon, ShareIcon } from "@/ui/club-icons";
 import { FriendsLift, GamePhoto, inviteLabel } from "@/ui/game";
-import { ChevronLeft, OutIcon, PenIcon } from "@/ui/icons";
+import { ChevronLeft, ChevronOn, OutIcon, PenIcon, TrophyIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Lift } from "@/ui/Lift";
-import { ForecastCoin, PersonRow, RowButton, SAND, SOFT } from "@/ui/plan";
+import { Card, Row, Rule } from "@/ui/Page";
+import { Faces, ForecastCoin, PersonRow, RowButton, SAND, SOFT } from "@/ui/plan";
 import { LitCard, noWidow } from "@/ui/quest";
+import { ScoreCard } from "@/ui/score";
 import { WantClub } from "@/ui/WantClub";
 
 /** One game: when, where, who, and the one thing you need to do about it. */
@@ -35,11 +39,33 @@ export default function GameScreen() {
   const pins = useLoad(clubPins);
   const f = useLoad(() => (g?.club.canScan && !g.cancelled && g.day >= today ? getForecast(g.club.slug, g.startsAt ?? undefined).catch(() => null) : Promise.resolve(null)), [g?.club.slug, g?.startsAt, g?.cancelled]);
   const [said, setSaid] = useState<string | null>(null);
-  const over = !!g && (g.cancelled || g.day < today);
+  const now = useNow();
+  // An hour in, it's about how it went rather than getting there.
+  const done = !!g && !g.cancelled && (g.day < today || (!!g.startsAt && now > new Date(g.startsAt).getTime() + 3_600_000));
+  const over = !!g && (g.cancelled || g.day < today || (done && g.myStatus !== "invited"));
+  const played = done && g.full && g.myStatus === "in";
+  const after = useLoad(() => (played ? getGameAfter(id).catch(() => null) : Promise.resolve(null)), [played, id]);
+  // Coming back from adding a score, or from changing the game.
+  const again = useRef(false);
+  const { reload } = load;
+  const { reload: reloadAfter } = after;
+  useFocusEffect(
+    useCallback(() => {
+      if (again.current) {
+        reload();
+        reloadAfter();
+      }
+      again.current = true;
+    }, [reload, reloadAfter]),
+  );
+  // It's a Crew Match now, and that has its own page.
+  const matchId = g?.matchId;
+  useEffect(() => {
+    if (matchId) router.replace({ pathname: "/match/[id]", params: { id: matchId } });
+  }, [matchId]);
   const does = over ? null : forecastLine(f.data);
   const asked = !!g && g.myStatus === "invited" && !over;
   const here = useAtClub()?.slug === g?.club.slug;
-  const now = useNow();
   const scanned = !!g?.players.find((p) => p.me)?.scanned;
   const scan = !!g && !over && g.club.canScan && g.myStatus === "in" && !scanned && scanTime(g, today, now, here);
   const plain = g && !g.club.canScan && !over ? g.club.slug : null;
@@ -56,8 +82,9 @@ export default function GameScreen() {
                 <Txt style={{ fontFamily: fonts.bodySemi, flex: 1 }}>{`${callOf(g.host)} wants you in this game`}</Txt>
               </View>
             ) : null}
+            {played || (allIn(g) && !over) ? <Txt style={{ fontFamily: fonts.bodySemi }}>{played ? longDay(g.day) : "You’re all set"}</Txt> : null}
             <Txt v="display" style={{ fontSize: 36, lineHeight: 40 }} accessibilityRole="header">
-              {gameWhen(today, g.day, g.startsAt)}
+              {played ? (after.data?.score ? noWidow(howItWent(after.data.score)) : "How did it go?") : gameWhen(today, g.day, g.startsAt)}
             </Txt>
             <Pressable onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: g.club.slug } })} accessibilityRole="button" accessibilityHint="Opens the club" style={{ minHeight: 36, justifyContent: "center" }}>
               <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 17 }}>{[g.club.name, g.club.town].filter(Boolean).join(", ")}</Txt>
@@ -76,7 +103,13 @@ export default function GameScreen() {
               </LitCard>
             ) : null}
             {plain ? <NoCoin slug={plain} /> : null}
-            <People g={g} over={over} reload={load.reload} say={setSaid} />
+            {played && after.data?.score ? <Played a={after.data} say={setSaid} reload={after.reload} /> : <People g={g} over={over} reload={load.reload} say={setSaid} />}
+            {played && after.data && !after.data.score ? (
+              <Card style={{ marginTop: 10 }}>
+                <Row front={<ClockIcon color={colors.white} size={21} />} title="No score yet" line="Just for the four of you" />
+              </Card>
+            ) : null}
+            {!over && allIn(g) ? <MakeMatch g={g} say={setSaid} /> : null}
             {g.note ? <Txt style={{ fontSize: 15, lineHeight: 21, color: SOFT, marginTop: 14 }}>{`“${noWidow(g.note)}”`}</Txt> : null}
           </>
         ) : load.error ? (
@@ -96,7 +129,13 @@ export default function GameScreen() {
               {noWidow(said)}
             </Txt>
           ) : null}
-          {over ? <Txt style={{ textAlign: "center", color: SOFT }}>{g.cancelled ? "This game’s been called off." : "This one’s been played."}</Txt> : (
+          {played ? (
+            <>
+              {after.data && !after.data.score && after.data.others.length ? <Button label="Add the score" onPress={() => router.push({ pathname: "/game-score", params: { id: g.id } })} style={{ borderRadius: 28 }} /> : null}
+              <Button kind={after.data?.score || (after.data && !after.data.others.length) ? "primary" : "secondary"} label="Play again" onPress={() => router.push({ pathname: "/plan", params: { club: g.club.slug, who: g.players.filter((p) => p.status === "in" && !p.me).map((p) => p.handle).join(",") } })} style={{ borderRadius: 28 }} />
+              {after.data?.score ? <Button kind="secondary" label="Fix the score" onPress={() => router.push({ pathname: "/game-score", params: { id: g.id } })} style={{ borderRadius: 28 }} /> : null}
+            </>
+          ) : over ? <Txt style={{ textAlign: "center", color: SOFT }}>{g.cancelled ? "This game’s been called off." : "This one’s been played."}</Txt> : (
             <>
               {scan ? <Button label="Scan the stand" icon={<ScanFrameIcon color={colors.black} />} onPress={() => router.push("/scan")} style={{ borderRadius: 28 }} /> : null}
               {scanned ? <Txt style={{ textAlign: "center", color: SOFT }}>You’re scanned in. Enjoy the game.</Txt> : null}
@@ -113,8 +152,101 @@ export default function GameScreen() {
           <GlassButton label="Change the game" onPress={() => router.push({ pathname: "/plan", params: { game: g.id } })}>
             <PenIcon color={colors.white} />
           </GlassButton>
+        ) : g?.linkCode && !over && g.myStatus === "in" ? (
+          <GlassButton label="Share the game" onPress={() => shareGame(g)}>
+            <ShareIcon color={colors.white} />
+          </GlassButton>
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/** Every spot's taken by someone who's in. */
+const allIn = (g: Game) => g.full && g.myStatus === "in" && g.spotsLeft <= 0;
+const howItWent = (x: NonNullable<GameAfter["score"]>) => (x.result === "draw" ? "You drew" : winTitle(x.result === "won" ? "us" : "them", x.us, x.them).replace(/ win$/, " won"));
+
+/** All four are in, and it could count for your Crew. */
+function MakeMatch({ g, say }: { g: Game; say: (t: string | null) => void }) {
+  const offer = useLoad(() => getOffer(g.id).catch(() => null), [g.id, g.players.length]);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const o = offer.data;
+  if (!o) return null;
+  const guests = o.guests.map((p) => callOf(p));
+  const line = o.kind === "rival" ? `It will count in your Rivals table with ${o.rival_name}.` : `It will count in your Crew table.${guests.length ? ` ${guests.join(" and ")} ${guests.length > 1 ? "play as guests" : "plays as a guest"}.` : ""}`;
+  const make = async () => {
+    setBusy(true);
+    const r = await matchFromGame(g.id).catch(() => ({ result: "failed", id: undefined }));
+    setBusy(false);
+    setOpen(false);
+    const problem = matchProblem(r.result);
+    if (problem || !r.id) return say(problem ?? "Couldn’t do that. Try again.");
+    tap("success");
+    router.replace({ pathname: "/match/[id]", params: { id: r.id } });
+  };
+  return (
+    <>
+      <Card style={{ marginTop: 10 }}>
+        <Row front={<TrophyIcon color={colors.white} size={21} />} title="Make it a Crew Match" right={<ChevronOn color={SAND} size={20} />} onPress={() => setOpen(true)} />
+      </Card>
+      <Lift open={open} onClose={() => setOpen(false)} title="Make this a Crew Match?" done="Keep it as a normal game" quiet>
+        <View style={{ alignItems: "center", marginTop: -4, marginBottom: 18, gap: 12 }}>
+          <Faces people={g.players.filter((p) => p.status === "in")} size={50} ring="#1B1210" />
+          <Txt style={{ textAlign: "center", color: SOFT }}>{noWidow(line)}</Txt>
+        </View>
+        <Button label="Yes, make it count" busy={busy} onPress={make} style={{ borderRadius: 28 }} />
+      </Lift>
+    </>
+  );
+}
+
+/** The score, how you stand with each of them, and anyone new to add. */
+function Played({ a, say, reload }: { a: GameAfter; say: (t: string | null) => void; reload: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const x = a.score!;
+  const me = x.us.find((p) => p.me) ?? null;
+  const pair = (p: GameAfter["others"]) => [p[0] ?? null, p[1] ?? null];
+  const befriend = async (p: GameAfter["others"][number]) => {
+    setBusy(p.handle);
+    say(null);
+    const r = await askToBeFriends(p.handle);
+    setBusy(null);
+    if (r.ok) tap("success");
+    say(r.ok && r.friends ? `You and ${callOf(p)} are friends now.` : r.ok ? null : r.words);
+    reload();
+  };
+  const met = a.others.filter((p) => p.against.w + p.against.d + p.against.l > 1);
+  const fresh = a.others.filter((p) => !p.friend);
+  return (
+    <View style={{ gap: 10, marginTop: 18 }}>
+      <ScoreCard us={[x.us[0] ?? null, x.us[1] ?? null]} them={pair(x.them as GameAfter["others"])} sets={x.sets} ground={colors.card} />
+      {met.map((p) => (
+        <Card key={p.handle}>
+          <Row
+            front={<Faces people={me ? [me, p] : [p]} size={40} ring={colors.card} />}
+            title={`You against ${callOf(p)}`}
+            line={`${p.against.w} ${p.against.w === 1 ? "win" : "wins"} to ${p.against.l}`}
+            right={<ChevronOn color={SAND} size={20} />}
+            onPress={() => router.push({ pathname: "/head/[handle]", params: { handle: p.handle } })}
+          />
+        </Card>
+      ))}
+      {fresh.length ? (
+        <Card>
+          {fresh.map((p, i) => (
+            <View key={p.handle}>
+              {i ? <Rule /> : null}
+              <Row
+                front={<Face handle={callOf(p)} head={p.head} size={42} ground={p.head ? "#7A3216" : "#2A211E"} />}
+                title={callOf(p)}
+                line={p.asked ? "Friend request sent" : p.first ? "Your first game together" : "Not a friend yet"}
+                right={p.asked ? null : <RowButton label="Add friend" lit says={`Add ${callOf(p)} as a friend`} busy={busy === p.handle} onPress={() => befriend(p)} />}
+              />
+            </View>
+          ))}
+        </Card>
+      ) : null}
     </View>
   );
 }
@@ -128,7 +260,7 @@ function NoCoin({ slug }: { slug: string }) {
   if (wants.loading && !w) return null;
   return (
     <View style={{ marginTop: 14 }}>
-      {w?.open ? <WantClub slug={slug} wants={w} signedIn={!!uid} onChange={setMine} over="No coin here yet" /> : <Txt style={{ color: SOFT }}>There’s no coin to bag at this club yet.</Txt>}
+      {w?.open ? <WantClub slug={slug} wants={w} signedIn={!!uid} onChange={setMine} over="No Coin here yet" /> : <Txt style={{ color: SOFT }}>There’s no Coin to bag at this club yet.</Txt>}
     </View>
   );
 }
@@ -186,7 +318,7 @@ function People({ g, over, reload, say }: Bit & { over: boolean }) {
   return (
     <View style={{ marginTop: 18 }}>
       <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, marginBottom: 6 }} accessibilityRole="header">
-        {scannedLine(g.players) ?? spotsLine(g.spots - g.spotsLeft, g.spotsLeft)}
+        {scannedLine(g.players) ?? (over ? "Who played" : spotsLine(g.spots - g.spotsLeft, g.spotsLeft))}
       </Txt>
       {g.players.map((p) => (
         <PersonRow key={p.handle} handle={p.handle} head={p.head} name={p.name} me={p.me} line={line(p)} onPress={p.me ? undefined : () => (host ? setWho({ p }) : openHunter(p.handle))} hint={host ? "See their profile, or take them off" : "Opens their profile"}>
@@ -229,6 +361,11 @@ export function shareGame(g: Game) {
   Share.share({ message: `Padel at ${g.club.name}, ${longDay(g.day)} at ${clock(g.startsAt)}. Are you in? ${env.siteUrl}/g/${g.linkCode}` }).catch(() => {});
 }
 
+const directionsTo = (slug: string) =>
+  getClub(slug)
+    .then((c) => c && openDirections(c))
+    .catch(() => {});
+
 function HostBar({ g, quiet, reload, say }: Bit & { /** Scanning is the thing to do now. */ quiet: boolean }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -249,6 +386,7 @@ function HostBar({ g, quiet, reload, say }: Bit & { /** Scanning is the thing to
     if (n) tap("success");
     reload();
   };
+  if (allIn(g) && !quiet) return <Button label="Get directions" icon={<OutIcon color={colors.black} />} onPress={() => directionsTo(g.club.slug)} style={{ borderRadius: 28 }} />;
   return (
     <View style={{ flexDirection: "row", gap: 10 }}>
       <Button kind={quiet ? "secondary" : "primary"} label="Share the link" icon={<ShareIcon color={quiet ? colors.white : colors.black} />} onPress={() => shareGame(g)} style={{ flex: 1, borderRadius: 28 }} />
@@ -269,7 +407,7 @@ function HostBar({ g, quiet, reload, say }: Bit & { /** Scanning is the thing to
         onDone={send}
         done={inviteLabel(picked.size)}
         busy={busy}
-        empty="Everyone you’re friends with has been asked. Share the link to reach anyone else."
+        empty="You’ve asked all your friends."
       />
     </View>
   );
@@ -317,17 +455,21 @@ function PlayerBar({ g, scan, reload, say }: Bit & { scan: boolean }) {
       say("Couldn’t open the booking page. Try again.");
     });
   };
-  const directions = () =>
-    getClub(g.club.slug)
-      .then((c) => c && openDirections(c))
-      .catch(() => {});
+  const directions = () => directionsTo(g.club.slug);
 
   if (scan) return <Button kind="secondary" label="Directions" onPress={directions} style={{ borderRadius: 26, height: 52 }} />;
+  if (g.myStatus === "in" && (!g.bookingUrl || booked))
+    return (
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <Button kind="secondary" label="I can’t play" busy={busy} onPress={() => answer("out")} style={{ flex: 2, borderRadius: 28, paddingHorizontal: 10 }} />
+        <Button label="Get directions" icon={<OutIcon color={colors.black} />} onPress={directions} style={{ flex: 3, borderRadius: 28, paddingHorizontal: 10 }} />
+      </View>
+    );
   if (g.myStatus === "in")
     return (
       <View style={{ gap: 10 }}>
-        {g.bookingUrl && !booked ? <BookButton site={site} onPress={book} /> : <Button label="Directions" onPress={directions} style={{ borderRadius: 28 }} />}
-        <Button kind="secondary" label="I can’t make it now" busy={busy} onPress={() => answer("out")} style={{ borderRadius: 26, height: 52 }} />
+        <BookButton site={site} onPress={book} />
+        <Button kind="secondary" label="I can’t play" busy={busy} onPress={() => answer("out")} style={{ borderRadius: 26, height: 52 }} />
         <Booked open={asking} host={host} busy={busy} onYes={() => answer("booked")} onNo={() => setAsking(false)} />
       </View>
     );

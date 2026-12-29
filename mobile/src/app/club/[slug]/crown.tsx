@@ -81,8 +81,8 @@ function Board({ slug, club }: { slug: string; club: string }) {
 
         <Head>If you win</Head>
         <Ticket
-          title={b.prize?.title ?? `The ${month} Crown coin`}
-          from={b.prize ? b.prize.details || `From ${club}, with the ${month} Crown coin` : `Only one is made, for the winner at ${club}`}
+          title={b.prize?.title ?? `The ${month} Crown Coin`}
+          from={b.prize ? b.prize.details || `From ${club}, with the ${month} Crown Coin` : `Only one is made, for the winner at ${club}`}
           right={<MetalCoin size={58} tier="gold" initials={monthName(b.month, "short").toUpperCase()} />}
         />
 
@@ -104,7 +104,7 @@ function Board({ slug, club }: { slug: string; club: string }) {
 
         <Txt style={{ fontSize: 15, lineHeight: 22, color: "#D8CCC5", marginTop: 28 }}>
           {noWidow(
-            `Most visits by midnight on the last day wins, and you need at least ${inWords(b.min_visits)}. One a day counts. On a tie, whoever got there first keeps the lead. Private players aren't shown, and Free players can win too.`,
+            `Most visits by midnight on the last day wins, and you need at least ${inWords(b.min_visits)}. One a day counts. On a tie, whoever got there first keeps the lead.`,
           )}
         </Txt>
       </ScrollView>

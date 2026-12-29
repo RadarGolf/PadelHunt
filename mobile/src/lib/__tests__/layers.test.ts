@@ -13,7 +13,7 @@ test("draws back to front, only what's worn, and what belongs to everyone", () =
   assert.deepEqual(paths(rows, [1, 2, 3, 4]), ["4-topb", "1-body", "null-hand", "3-top", "2-beard"]);
 });
 
-test("each list on a picture has to match the hunter, and an empty list matches all", () => {
+test("each list on a picture has to match the Hunter, and an empty list matches all", () => {
   const rows = [
     art(1, "body", { skins: ["brown"], path: "brown" }),
     art(1, "body", { skins: ["white"], path: "white" }),
@@ -50,7 +50,7 @@ const items = [...new Set(kit.flatMap((r) => (r.item ? [r.item] : [])))];
 const id = (slug: string) => items.indexOf(slug) + 1;
 const rows: Art[] = kit.map((r) => ({ ...r, item_id: r.item ? id(r.item) : null }));
 
-test("every hunter has exactly the pictures they need, whatever they mix", () => {
+test("every Hunter has exactly the pictures they need, whatever they mix", () => {
   const all = {
     head: ["average", "round", "chiseled", "thin", "oval"],
     skin: ["white", "tanned", "brown", "black"],

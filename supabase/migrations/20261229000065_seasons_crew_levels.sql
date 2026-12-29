@@ -93,7 +93,7 @@ create table public.crew_levels (level smallint primary key, xp integer not null
 insert into public.crew_levels (level, xp, unlock, banners) values
   (1, 0, null, '{ember}'), (2, 300, 'A badge for your Crew', '{}'), (3, 800, 'A silver Crew badge', '{}'), (4, 1500, 'A gold Crew badge', '{}'),
   (5, 2500, 'A banner colour for your Crew', '{ocean}'), (6, 4000, 'Two more banner colours', '{forest,berry}'), (7, 6000, 'A brighter Crew badge', '{}'),
-  (8, 8500, 'An entrance on your match pages', '{}'), (9, 11500, 'Two more banner colours', '{sand,night}'), (10, 15000, 'A gold banner', '{gold}');
+  (8, 8500, 'A crown on your Crew badge', '{}'), (9, 11500, 'Two more banner colours', '{sand,night}'), (10, 15000, 'A gold banner', '{gold}');
 
 alter table public.crews add column banner text not null default 'ember' check (banner in ('ember', 'ocean', 'forest', 'berry', 'sand', 'night', 'gold'));
 

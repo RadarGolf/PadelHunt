@@ -56,7 +56,7 @@ export default function QuestsScreen() {
     const by = new Map<string, { rest: Quest[]; done: number; total: number }>();
     for (const q of list) {
       if (q.featuredBy) continue;
-      const key = q.category ?? "More quests";
+      const key = q.category ?? "More Quests";
       const g = by.get(key) ?? { rest: [], done: 0, total: 0 };
       g.total += 1;
       if (q.completedAt) g.done += 1;
@@ -76,7 +76,7 @@ export default function QuestsScreen() {
           Quests
         </Txt>
 
-        {tab === "crew" ? <Txt style={{ color: "#EBD9CD", marginTop: -10 }}>Join in with one scan to earn the coin.</Txt> : null}
+        {tab === "crew" ? <Txt style={{ color: "#EBD9CD", marginTop: -10 }}>Join in with one scan to earn the Coin.</Txt> : null}
         {session && board.data && tab !== "crew" ? <BoardStrip board={board.data} /> : null}
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0, marginBottom: 4 }} contentContainerStyle={{ gap: 7, paddingHorizontal: 16 }}>
@@ -89,7 +89,7 @@ export default function QuestsScreen() {
         {!session ? (
           <Panel style={{ gap: 10 }}>
             <Txt v="h2">Track your progress</Txt>
-            <Txt v="small">Sign in and every club you scan counts towards these quests.</Txt>
+            <Txt v="small">Sign in to start these Quests.</Txt>
             <Button label="Sign in or join" onPress={() => router.push("/sign-in")} />
           </Panel>
         ) : null}
@@ -98,8 +98,8 @@ export default function QuestsScreen() {
         {quests.loading && !list.length && tab !== "crew" ? <Loading /> : null}
         {!quests.loading && nothing && !quests.error ? (
           <Empty
-            title={tab === "done" ? "Nothing finished yet" : "No quests here right now"}
-            body={tab === "done" ? "Finish a quest and its poster is kept here, ready to share." : "New ones drop every month."}
+            title={tab === "done" ? "Nothing finished yet" : "No Quests here right now"}
+            body={tab === "done" ? "Finish a Quest and it goes here." : "New ones drop every month."}
           />
         ) : null}
 
@@ -136,7 +136,7 @@ export default function QuestsScreen() {
             {groups.length ? (
               <View style={{ gap: 10, marginTop: 14 }}>
                 <Txt v="title" style={{ marginBottom: 4 }}>
-                  All quests
+                  All Quests
                 </Txt>
                 {groups.map((g) => {
                   const isOpen = openGroup === g.name;

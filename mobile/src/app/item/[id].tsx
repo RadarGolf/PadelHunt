@@ -200,7 +200,7 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
       } else {
         const why: Record<string, string> = {
           not_pro: "The Shop is for Hunter Pro members.",
-          not_enough_coins: "You need a few more coins for this one.",
+          not_enough_coins: "You need a few more Coins for this one.",
           sold_out: "Someone just got the last one.",
           unavailable: "This isn’t on sale right now.",
         };
@@ -248,7 +248,7 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
   }
 
   const tried = isPrize ? look : wearing(lookFor(w, look, item), item, w);
-  const facts = [item.brand, item.limited ? (onSale?.stock_left != null && !gone ? `${onSale.stock_left} left` : "Limited") : null, item.gender && item.slot !== "body" ? `for ${item.gender} hunters` : null].filter(Boolean).join(", ");
+  const facts = [item.brand, item.limited ? (onSale?.stock_left != null && !gone ? `${onSale.stock_left} left` : "Limited") : null, item.gender && item.slot !== "body" ? `for ${item.gender} Hunters` : null].filter(Boolean).join(", ");
 
   return (
     <View style={{ flex: 1 }} accessibilityViewIsModal>
@@ -294,7 +294,7 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
               {noWidow(item.name)}
             </Txt>
             {item.description ? <Txt numberOfLines={3}>{noWidow(item.description)}</Txt> : null}
-            {isPrize && !owned ? <Txt style={{ color: colors.sand }}>{sources.data?.length ? `${sources.data.join(" or ")} to win it.` : "You win this from a quest or a level."}</Txt> : null}
+            {isPrize && !owned ? <Txt style={{ color: colors.sand }}>{sources.data?.length ? `${sources.data.join(" or ")} to win it.` : "You win this from a Quest or a Level."}</Txt> : null}
             {note ? <Txt accessibilityLiveRegion="polite">{note}</Txt> : null}
             <View style={{ marginTop: 14, gap: 4 }}>
               {owned ? (
@@ -304,7 +304,7 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
               ) : !onSale || gone ? (
                 <Button kind="secondary" label={gone ? "Sold out" : "Not on sale right now"} disabled />
               ) : (
-                <Button label={`Buy for ${onSale.price.toLocaleString("en-GB")} coins`} busy={busy} onPress={() => setAsk(true)} />
+                <Button label={`Buy for ${onSale.price.toLocaleString("en-GB")} Coins`} busy={busy} onPress={() => setAsk(true)} />
               )}
               {isPrize ? null : <Button kind="ghost" label={on ? "See it off" : "See it on"} onPress={() => setOn(!on)} />}
             </View>
@@ -313,12 +313,12 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
       </Animated.View>
 
       {onSale ? (
-        <Lift open={ask} onClose={() => setAsk(false)} title={short ? "Not quite enough coins" : `Buy the ${item.name}?`} done="Not now" quiet>
+        <Lift open={ask} onClose={() => setAsk(false)} title={short ? "Not quite enough Coins" : `Buy the ${item.name}?`} done="Not now" quiet>
           <Sum label="Price" coins={onSale.price} />
           <Sum label={short ? "You’re short by" : "Leaves you with"} coins={short || purse - onSale.price} />
           <View style={{ marginTop: 14, gap: 10 }}>
             {short ? (
-              <Button label="Get more coins" onPress={() => { setAsk(false); router.dismissTo("/shop"); }} />
+              <Button label="Get more Coins" onPress={() => { setAsk(false); router.dismissTo("/shop"); }} />
             ) : (
               <Button label="Buy it" onPress={() => { setAsk(false); spend(); }} />
             )}

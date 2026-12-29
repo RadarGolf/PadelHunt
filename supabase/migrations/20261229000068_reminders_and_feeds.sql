@@ -349,6 +349,7 @@ begin
     'clubs', (select count(distinct club_id)::int from public.scans where user_id = uid and not flagged),
     'unread', (select count(*)::int from public.player_notifications where user_id = uid and read_at is null
                  and created_at > now() - interval '60 days'),
+    'coins', coalesce((select coins from public.player_progress where user_id = uid), 0),
     'next_game', case when g.id is not null then public.game_view(g.id, uid) || jsonb_build_object('forecast', forecast) end,
     'next_match', (select public.match_view(m.id, uid) from public.matches m join public.match_players p on p.match_id = m.id and p.user_id = uid
                     where m.status = 'on' and m.starts_at > now() - interval '3 hours' order by m.starts_at limit 1),
@@ -402,3 +403,170 @@ begin
 end $$;
 revoke execute on function public.compete_home() from public, anon;
 grant execute on function public.compete_home() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Notifications, with the face of whoever each one is about
+-- ---------------------------------------------------------------------------
+create or replace function public.notification_inbox(max_rows integer default 40)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(x order by x.created_at desc), '[]'::jsonb) from (
+    select n.id, n.kind, n.created_at, n.read_at is not null as read,
+           m ->> 'title' as title, m ->> 'body' as body, m ->> 'url' as url,
+           (select l.head_path from public.player_looks l where l.user_id = (n.extra ->> 'by')::uuid and not public.blocked_between(n.user_id, l.user_id)) as head_path
+      from public.player_notifications n
+      cross join lateral (select public.push_message(n.id) as m) pm
+     where n.user_id = (select auth.uid())
+       and n.created_at > now() - interval '60 days'
+       and m is not null
+     order by n.created_at desc
+     limit least(greatest(max_rows, 1), 100)
+  ) x;
+$$;
+revoke execute on function public.notification_inbox(integer) from public, anon;
+grant execute on function public.notification_inbox(integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- The older notifications, shorter and with the app's words in capitals
+-- ---------------------------------------------------------------------------
+create or replace function public.push_message(note_id bigint)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select case n.kind
+    when 'club_joined' then jsonb_build_object(
+      'title', 'A club you wanted just joined',
+      'body', c.name || ' is ready to bag.',
+      'url', '/club/' || c.slug)
+    when 'prize_held' then jsonb_build_object(
+      'title', 'Prize held for you',
+      'body', r.title || coalesce(' from ' || re.name, '') || '. Go Hunter Pro to claim it.',
+      'url', '/pro')
+    when 'prize_expiring' then jsonb_build_object(
+      'title', case n.stage when '7d' then 'Your prize goes in a week' when '1d' then 'Your prize goes tomorrow'
+                            else 'Your prize goes in 2 hours' end,
+      'body', r.title || coalesce(' from ' || re.name, '') || '. Claim it with Hunter Pro.',
+      'url', '/pro')
+    when 'prize_released' then jsonb_build_object(
+      'title', 'Prize unlocked',
+      'body', r.title || ' is waiting in Rewards.',
+      'url', '/rewards')
+    when 'crown_won' then jsonb_build_object(
+      'title', 'You took the ' || c.name || ' Crown',
+      'body', 'Your Crown Coin is in your collection' ||
+              case when cw.prize is not null then ', and ' || (cw.prize ->> 'title') || ' is waiting in Rewards.' else '.' end,
+      'url', '/crown-win/' || (n.extra ->> 'winner_id'))
+    when 'crown_on_board' then jsonb_build_object(
+      'title', 'You''re on the board',
+      'body', 'You''ve broken into the ' || c.name || ' top 10' ||
+              case when n.extra -> 'prize' ->> 'title' is not null
+                   then '. This month''s prize is ' || (n.extra -> 'prize' ->> 'title') || '.' else '. Keep it going.' end,
+      'url', '/club/' || c.slug || '/crown')
+    when 'crown_nudge' then (
+      with f1 as (select n.extra -> 'clubs' -> 0 as f, jsonb_array_length(n.extra -> 'clubs') as k)
+      select jsonb_build_object(
+        'title', case n.stage when 'mid' then 'Halfway through the month'
+                              when 'final_week' then 'Final week'
+                              when '2d' then '2 days left'
+                              else 'Last day for the Crown' end,
+        'body', case
+          when (select k from f1) > 1 then
+            'You''re in the top 10 at ' || (select k from f1) || ' clubs, including ' || public.ordinal(((select f from f1) ->> 'rank')::int)
+            || ' at ' || ((select f from f1) ->> 'name') || '. Keep it going.'
+          when ((select f from f1) ->> 'rank')::int = 1 then
+            'You hold the ' || ((select f from f1) ->> 'name') || ' Crown. Stay ahead to keep it.'
+          when ((select f from f1) ->> 'gap')::int = 0 then
+            'You''re ' || public.ordinal(((select f from f1) ->> 'rank')::int) || ' at ' || ((select f from f1) ->> 'name')
+            || ', level with ' || coalesce((select f from f1) ->> 'ahead', 'the player above') || '. One scan puts you ahead.'
+          else
+            'You''re ' || public.ordinal(((select f from f1) ->> 'rank')::int) || ' at ' || ((select f from f1) ->> 'name') || ', '
+            || ((select f from f1) ->> 'gap') || case when ((select f from f1) ->> 'gap')::int = 1 then ' scan' else ' scans' end
+            || ' behind ' || public.ordinal(((select f from f1) ->> 'rank')::int - 1) || '.' end,
+        'url', '/club/' || ((select f from f1) ->> 'slug') || '/crown'))
+    when 'report_fixed' then jsonb_build_object(
+      'title', 'Thanks for your report',
+      'body', c.name || '''s page has been fixed.',
+      'url', '/club/' || c.slug)
+    when 'crew_invite' then (
+      select jsonb_build_object('title', 'You''re invited to a Crew',
+        'body', '@' || by.handle || ' wants you in ' || coalesce(cr.name, 'their Crew') || '.', 'url', '/crew-invite')
+      from public.crews cr join public.crew_invites ci on ci.crew_id = cr.id and ci.user_id = n.user_id
+      where cr.id = (n.extra ->> 'crew_id')::bigint)
+    when 'crew_joined' then (
+      select jsonb_build_object('title', 'Your Crew just grew',
+        'body', '@' || by.handle || ' joined ' || coalesce(cr.name, 'your Crew') || '.', 'url', '/crew')
+      from public.crews cr where cr.id = (n.extra ->> 'crew_id')::bigint)
+    when 'crew_quest_done' then jsonb_build_object(
+      'title', 'Your Crew finished a Quest',
+      'body', (n.extra ->> 'title') || ' is done, and the Coin is yours.',
+      'url', '/quest/' || (n.extra ->> 'quest'))
+    when 'crew_name_removed' then jsonb_build_object(
+      'title', 'Pick a new Crew name',
+      'body', 'The old one broke the rules.',
+      'url', '/crew')
+    when 'game_invite' then (
+      select jsonb_build_object('title', 'You''re invited to play',
+        'body', '@' || by.handle || ' has a game at ' || gc.name || ' on ' || public.game_when(g.starts_at) || '.',
+        'url', '/game/' || g.id)
+      from public.games g join public.clubs gc on gc.id = g.club_id
+      where g.id = (n.extra ->> 'game_id')::uuid and g.cancelled_at is null)
+    when 'game_interest' then (
+      select jsonb_build_object(
+        'title', case when (n.extra ->> 'booked')::boolean then 'A spot''s been booked' else 'Someone wants in' end,
+        'body', coalesce('@' || by.handle::text, n.extra ->> 'guest')
+                || case when (n.extra ->> 'booked')::boolean then ' says they''ve booked for your game at ' else ' is interested in your game at ' end
+                || gc.name || '.',
+        'url', '/game/' || g.id)
+      from public.games g join public.clubs gc on gc.id = g.club_id
+      where g.id = (n.extra ->> 'game_id')::uuid and g.cancelled_at is null)
+    when 'game_out' then (
+      select jsonb_build_object('title', 'A spot just opened up',
+        'body', '@' || by.handle || ' can''t make your game at ' || gc.name || '.', 'url', '/game/' || g.id)
+      from public.games g join public.clubs gc on gc.id = g.club_id
+      where g.id = (n.extra ->> 'game_id')::uuid and g.cancelled_at is null)
+    when 'game_in' then (
+      select jsonb_build_object('title', 'You''re in',
+        'body', 'You have a spot at ' || gc.name || ' on ' || public.game_when(g.starts_at) || '.', 'url', '/game/' || g.id)
+      from public.games g join public.clubs gc on gc.id = g.club_id
+      where g.id = (n.extra ->> 'game_id')::uuid and g.cancelled_at is null)
+    when 'game_changed' then (
+      select jsonb_build_object('title', 'Your game has changed',
+        'body', 'It''s now at ' || gc.name || ' on ' || public.game_when(g.starts_at) || '.', 'url', '/game/' || g.id)
+      from public.games g join public.clubs gc on gc.id = g.club_id
+      where g.id = (n.extra ->> 'game_id')::uuid and g.cancelled_at is null)
+    when 'game_cancelled' then (
+      select jsonb_build_object('title', 'Game cancelled',
+        'body', 'The game at ' || gc.name || ' on ' || public.game_when(g.starts_at) || ' is off.', 'url', '/calendar')
+      from public.games g join public.clubs gc on gc.id = g.club_id
+      where g.id = (n.extra ->> 'game_id')::uuid)
+    when 'game_tomorrow' then (
+      select jsonb_build_object('title', 'You''re playing tomorrow',
+        'body', gc.name || ', ' || public.game_when(g.starts_at) || '. Scan in when you get there.', 'url', '/game/' || g.id)
+      from public.games g join public.clubs gc on gc.id = g.club_id
+      where g.id = (n.extra ->> 'game_id')::uuid and g.cancelled_at is null)
+    when 'game_on' then (
+      select jsonb_build_object('title', 'You''re on',
+        'body', 'Scan the stand on the desk at ' || gc.name || '.', 'url', '/game/' || g.id)
+      from public.games g join public.clubs gc on gc.id = g.club_id
+      where g.id = (n.extra ->> 'game_id')::uuid and g.cancelled_at is null)
+    when 'friend_request' then (
+      select jsonb_build_object('title', 'New friend request',
+        'body', '@' || by.handle || ' wants to be friends.', 'url', '/friends')
+      from public.friendships f where f.requester = by.id and f.addressee = n.user_id and f.status = 'pending')
+    when 'friend_accepted' then (
+      select jsonb_build_object('title', 'You''ve got a new friend',
+        'body', 'You and @' || by.handle || ' are friends now.', 'url', '/u/' || by.handle)
+      from public.friendships f
+      where f.status = 'accepted' and by.id in (f.requester, f.addressee) and n.user_id in (f.requester, f.addressee))
+    else public.calendar_message(n.kind, n.user_id, n.extra)
+  end
+  from public.player_notifications n
+  left join public.clubs c on c.id = n.club_id
+  left join public.held_rewards h on h.id = n.held_reward_id
+  left join public.rewards r on r.id = h.reward_id
+  left join public.retailers re on re.id = r.retailer_id
+  left join public.crown_winners cw on cw.id = (n.extra ->> 'winner_id')::bigint
+  left join public.profiles by on by.id = (n.extra ->> 'by')::uuid
+  where n.id = note_id;
+$function$;

@@ -46,7 +46,7 @@ export function RankRow({
       style={s.row}
       onPress={() => openHunter(handle, me)}
       accessibilityRole="button"
-      accessibilityLabel={`${rank}. ${me ? "You" : `@${handle}`}, ${score} ${suffix}${crown ? ", holds the crown" : ""}`}
+      accessibilityLabel={`${rank}. ${me ? "You" : `@${handle}`}, ${score} ${suffix}${crown ? ", holds the Crown" : ""}`}
       accessibilityHint={me ? "Opens Me" : "Opens their profile"}
     >
       {me ? <LinearGradient colors={["#C10801", "#CC4400"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} /> : null}
@@ -171,13 +171,13 @@ export function CrownCard({ board, compact }: { board: CrownBoard; compact?: boo
   const me = board.me;
   const holder = board.holder;
   const headline = me?.holds
-    ? "You hold the crown"
+    ? "You hold the Crown"
     : holder
-      ? `@${holder.handle} holds the crown`
-      : "Nobody holds the crown yet";
+      ? `@${holder.handle} holds the Crown`
+      : "Nobody holds the Crown yet";
   const span = board.monthly ? "this month" : `in ${board.window_days} days`;
   const sub = me?.holds
-    ? `${me.visits} ${me.visits === 1 ? "visit" : "visits"} ${span}. Keep coming back to hold it.`
+    ? `${me.visits} ${me.visits === 1 ? "visit" : "visits"} ${span}.`
     : me && me.to_crown > 0
       ? `${me.to_crown} more ${me.to_crown === 1 ? "visit" : "visits"} ${span} ${holder ? "takes it" : "claims it"}.`
       : holder
@@ -190,7 +190,7 @@ export function CrownCard({ board, compact }: { board: CrownBoard; compact?: boo
           <CrownIcon size={22} color={me?.holds ? colors.black : colors.gold} />
         </View>
         <View style={{ flex: 1 }}>
-          <Kicker>Club crown</Kicker>
+          <Kicker>Club Crown</Kicker>
           <Txt v="h2">{headline}</Txt>
           <Txt v="small" style={{ color: colors.white }}>
             {sub}
@@ -253,7 +253,7 @@ export function FriendsRow({ mates, waiting, latest }: { mates: Friend[]; waitin
   const line = waiting
     ? `${waiting} friend ${waiting === 1 ? "request" : "requests"}`
     : latest
-    ? `${latest.handle} ${latest.kind === "bagged" ? "got a new coin" : "finished a quest"}`
+    ? `${latest.handle} ${latest.kind === "bagged" ? "got a new Coin" : "finished a Quest"}`
     : mates.length
       ? `${mates.length} ${mates.length === 1 ? "friend" : "friends"} hunting with you`
       : "Add the people you play with";

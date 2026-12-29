@@ -8,7 +8,7 @@ test("everyone in the group gets one spot, and never more than four in a row", (
     const s = standing(n);
     assert.equal(s.length, n);
     assert.ok(s.filter((x) => !x.back).length <= 4 && s.filter((x) => x.back).length <= 4);
-    assert.equal(new Set(s.map((x) => x.at)).size, n, `two hunters share a spot at ${n}`);
+    assert.equal(new Set(s.map((x) => x.at)).size, n, `two Hunters share a spot at ${n}`);
   }
   assert.equal(standing(12).length, MOST);
 });
@@ -31,7 +31,7 @@ test("a new club", () => {
   assert.equal(clubWords({ club: "A", visits: null, clubs: 23, handle: null }).sub, null);
 });
 
-test("going back says so, and names the metal when the coin turns", () => {
+test("going back says so, and names the metal when the Coin turns", () => {
   const w = (visits: number | null) => clubWords({ club: "A", visits, handle: "Sam" });
   assert.deepEqual([w(2).top, w(2).line], ["Back at", "Second visit"]);
   assert.deepEqual([w(3).top, w(3).line], ["silver", "Third visit"]);
@@ -41,18 +41,18 @@ test("going back says so, and names the metal when the coin turns", () => {
   assert.deepEqual([w(null).top, w(null).line], ["Back at", null]);
 });
 
-test("a coin you already have", () => {
+test("a Coin you already have", () => {
   const w = (visits: number) => clubWords({ club: "A", visits, handle: "Sam", kept: true });
   assert.deepEqual([w(1).top, w(1).line], ["Bagged", "One visit"]);
   assert.deepEqual([w(4).top, w(4).line], ["silver", "Four visits"]);
   assert.deepEqual([w(9).top, w(9).line], ["gold", "Nine visits"]);
 });
 
-test("quests, crews, Crowns and levels", () => {
+test("Quests, Crews, Crowns and levels", () => {
   assert.equal(questWords({ title: "Night Owl", handle: "Sam" }).line, "Quest finished");
-  assert.equal(questWords({ title: "Leeds", tier: "silver", handle: "Sam" }).line, "Silver coin");
-  assert.equal(questWords({ title: "X", owners: 1, handle: null }).line, "The only hunter with it");
-  assert.equal(questWords({ title: "X", tier: "gold", owners: 12, handle: null }).line, "Gold coin, one of 12 hunters with it");
+  assert.equal(questWords({ title: "Leeds", tier: "silver", handle: "Sam" }).line, "Silver Coin");
+  assert.equal(questWords({ title: "X", owners: 1, handle: null }).line, "The only Hunter with it");
+  assert.equal(questWords({ title: "X", tier: "gold", owners: 12, handle: null }).line, "Gold Coin, one of 12 Hunters with it");
   assert.equal(questWords({ title: "X", with: "Acme", handle: "Sam" }).line, "Quest finished, with Acme");
   assert.deepEqual(crewWords({ crew: "Us", club: "A" }), { top: "Bagged", under: "Together", line: "Us", sub: "at A" });
   assert.equal(crownWords({ month: "May", club: "A", visits: 9, margin: 2 }).sub, "9 visits, more than anyone");

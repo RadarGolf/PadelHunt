@@ -41,7 +41,7 @@ function Week({ c }: { c: Club }) {
         ) : (
           <>
             <Txt v="display">{"This one\nhas finished"}</Txt>
-            <Txt style={{ fontSize: 18, lineHeight: 25 }}>Gold clubs run a few Double XP weeks each year, so keep an eye on the map.</Txt>
+            <Txt style={{ fontSize: 18, lineHeight: 25 }}>Gold clubs run a few Double XP weeks each year.</Txt>
           </>
         )}
       </View>

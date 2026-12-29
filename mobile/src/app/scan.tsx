@@ -19,7 +19,7 @@ import { noWidow } from "@/ui/quest";
 import { ScanTrouble } from "@/ui/ScanTrouble";
 import { VIEW_H, VIEW_W, Viewfinder } from "@/ui/Viewfinder";
 
-const WRONG: ScanMessage = { tone: "error", title: "That's not our code", body: "Look for the stand with the PadelHunt logo. It's usually on the front desk." };
+const WRONG: ScanMessage = { tone: "error", title: "That's not our code", body: "Look for the PadelHunt stand on the desk." };
 
 export default function ScanScreen() {
   const insets = useSafeAreaInsets();

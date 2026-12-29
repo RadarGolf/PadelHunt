@@ -78,7 +78,7 @@ export type Forecast = { can_scan: boolean; new_club: boolean; quests: ForecastQ
 export function forecastLine(f: Forecast | null | undefined): { quest: ForecastQuest | null; title: string; line: string | null } | null {
   if (!f || !f.can_scan) return null;
   const q = f.quests[0];
-  if (!q) return f.new_club ? { quest: null, title: "A new club for you", line: "Its coin is waiting at the desk" } : null;
+  if (!q) return f.new_club ? { quest: null, title: "A new club for you", line: "Its Coin is waiting at the desk" } : null;
   const place = q.title.replace(/^Conquer /, "");
   const title = q.finishes && q.step !== "gold" ? `Finishes ${q.title}` : q.step ? `Takes ${place} to ${cap(q.step)}` : q.title;
   const line = q.xp > 0 ? `${q.xp.toLocaleString("en-GB")} XP when you scan in` : `Takes you to ${q.to}${q.goal ? ` of ${q.goal}` : ""}`;
@@ -98,7 +98,7 @@ export function gameHelps(f: Forecast | null | undefined, slug: string, today: s
 export function newsLine(it: { kind: "bagged" | "quest"; day: string }, today: string): string {
   const n = daysBetween(it.day, today);
   const when = n <= 0 ? "today" : n === 1 ? "yesterday" : n < 7 ? `on ${weekday(it.day)}` : `on ${noon(it.day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`;
-  return `${it.kind === "bagged" ? "bagged a club" : "finished a quest"} ${when}`;
+  return `${it.kind === "bagged" ? "bagged a club" : "finished a Quest"} ${when}`;
 }
 
 /** A month as rows of seven, Monday first, with null for the days outside it. `month` is YYYY-MM. */
@@ -134,10 +134,10 @@ export function leaderLine(hunters: Added[]): string | null {
 
 /** Under a Crew Quest a scan has just moved: "You’re in. Two more and it’s yours". */
 export function crewLeft(q: { progress: number; goal: number | null; completed: boolean }): string {
-  if (q.completed) return "Finished, and the coin is yours";
+  if (q.completed) return "Finished, and the Coin is yours";
   const left = (q.goal ?? 0) - q.progress;
   // The crew has the number, but not enough different hunters yet.
-  if (left <= 0) return "You’re in. One more hunter finishes it";
+  if (left <= 0) return "You’re in. One more Hunter finishes it";
   return `You’re in. ${cap(inWords(left))} more and it’s yours`;
 }
 
@@ -157,9 +157,9 @@ export function crewNameProblem(result: string): string | null {
     case "reserved":
       return "That name’s taken by PadelHunt. Try another.";
     case "already_in_crew":
-      return "You’re already in a crew.";
+      return "You’re already in a Crew.";
     case "not_captain":
-      return "Only the crew’s captain can change its name.";
+      return "Only the Crew’s captain can change its name.";
     case "held":
       return "Your account can’t do that right now.";
     default:
@@ -316,11 +316,11 @@ export function crewInviteProblem(result: string): string | null {
     case "cancelled":
       return null;
     case "full":
-      return "Your crew’s full.";
+      return "Your Crew’s full.";
     case "wait":
       return "They left less than a week ago, so they can’t come back yet.";
     case "already_here":
-      return "They’re already in your crew.";
+      return "They’re already in your Crew.";
     case "not_friends":
       return "You need to be friends first.";
     case "held":
@@ -337,9 +337,9 @@ export function crewJoinProblem(result: string): string | null {
     case "declined":
       return null;
     case "full":
-      return "That crew’s full now.";
+      return "That Crew’s full now.";
     case "wait":
-      return "You left this crew less than a week ago, so you can’t go back yet.";
+      return "You left this Crew less than a week ago.";
     case "not_found":
       return "That invite’s gone.";
     case "held":

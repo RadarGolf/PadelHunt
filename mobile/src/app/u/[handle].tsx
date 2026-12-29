@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient as SvgLinear, Mask, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -13,10 +13,11 @@ import { openTab } from "@/lib/nav";
 import { BackButton, Face, GlassButton, Head, SOFT } from "@/ui/club";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { HunterLift } from "@/ui/HunterLift";
-import { MoreIcon } from "@/ui/icons";
+import { MoreIcon, TrophyIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Ember, Grain } from "@/ui/light";
 import { EASE, fade, rise } from "@/ui/motion";
+import { OpenRow } from "@/ui/plan";
 import { Crown } from "@/ui/podium";
 import { noWidow } from "@/ui/quest";
 import { colors, fonts } from "@/theme";
@@ -56,7 +57,7 @@ export default function HunterProfile() {
             {!uid ? (
               <>
                 <Txt v="display" style={{ textAlign: "center" }} accessibilityRole="header">
-                  Sign in to see hunters
+                  Sign in to see Hunters
                 </Txt>
                 <Button label="Sign in or join" onPress={() => router.push("/sign-in")} />
               </>
@@ -67,7 +68,7 @@ export default function HunterProfile() {
             ) : (
               <>
                 <Txt v="display" style={{ textAlign: "center" }} accessibilityRole="header">
-                  We can&apos;t find that hunter
+                  We can&apos;t find that Hunter
                 </Txt>
                 <Txt style={{ textAlign: "center", color: SOFT }}>{noWidow("They may have changed their username or left PadelHunt.")}</Txt>
               </>
@@ -99,6 +100,22 @@ const levelOf = (p: PlayerPage) => `Level ${p.level ?? 1}${p.pro ? ", Pro" : ""}
 
 /* ---------- a friend: you against them ---------- */
 
+/** On to how you two compare, on court and on The Hunt. */
+const HeadLink = ({ handle, style }: { handle: string; style?: StyleProp<ViewStyle> }) => (
+  <View style={style}>
+    <OpenRow
+      front={
+        <View style={{ width: 34, alignItems: "center" }}>
+          <TrophyIcon color="#FF8A3D" size={25} />
+        </View>
+      }
+      title="Head-to-head"
+      line="Matches you’ve played, and The Hunt"
+      onPress={() => router.push({ pathname: "/head/[handle]", params: { handle } })}
+    />
+  </View>
+);
+
 function Rival({ p, me }: { p: PlayerPage; me: PlayerPage | null }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
@@ -110,7 +127,7 @@ function Rival({ p, me }: { p: PlayerPage; me: PlayerPage | null }) {
     ["Clubs bagged", h.clubs[0], h.clubs[1]],
     ["This month", h.month[0], h.month[1]],
     ["Crowns", h.crowns[0], h.crowns[1]],
-    ...(me?.stats && p.stats ? [["Quest coins", me.stats.quest_coins, p.stats.quest_coins] as [string, number, number]] : []),
+    ...(me?.stats && p.stats ? [["Quest Coins", me.stats.quest_coins, p.stats.quest_coins] as [string, number, number]] : []),
   ];
   const gap = h.clubs[1] - h.clubs[0];
   const clubs = (n: number) => `${Cap(inWords(n))} ${n === 1 ? "club" : "clubs"}`;
@@ -139,6 +156,7 @@ function Rival({ p, me }: { p: PlayerPage; me: PlayerPage | null }) {
         ))}
       </View>
       <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 18, textAlign: "center", marginTop: 24, paddingHorizontal: 24 }}>{noWidow(tip)}</Txt>
+      <HeadLink handle={p.handle} style={{ marginTop: 20, paddingHorizontal: 16 }} />
       <Shelves p={p} />
     </ScrollView>
   );
@@ -195,7 +213,7 @@ function Split({ width, height }: { width: number; height: number }) {
 /** A hunter standing up, from the picture taken when they last saved their look; their icon if there isn't one. */
 function Figure({ p, name, tall, turned }: { p: PlayerPage | null; name: string; tall: number; turned?: boolean }) {
   const width = (tall * 9) / 16;
-  if (p?.full) return <Image source={{ uri: p.full }} style={[{ width, height: tall }, turned && { transform: [{ scaleX: -1 }] }]} resizeMode="contain" accessibilityLabel={name === "You" ? "Your hunter" : `${name}'s hunter`} />;
+  if (p?.full) return <Image source={{ uri: p.full }} style={[{ width, height: tall }, turned && { transform: [{ scaleX: -1 }] }]} resizeMode="contain" accessibilityLabel={name === "You" ? "Your Hunter" : `${name}'s Hunter`} />;
   return (
     <View style={{ width, height: tall, alignItems: "center", justifyContent: "center" }}>
       <Face handle={name.replace(/^@/, "")} head={p?.head} size={width * 0.7} ground="rgba(20,6,2,0.4)" />
@@ -253,12 +271,13 @@ function Hunter({ p, onChange }: { p: PlayerPage; onChange: () => void }) {
         <View style={{ marginTop: 22 }}>{p.rel === "me" ? <Button label="Change your look" onPress={() => router.push("/character")} /> : <FriendButton p={p} onChange={onChange} />}</View>
         <Animated.View entering={rise(140)} style={{ flexDirection: "row", marginTop: 24 }}>
           <Stat value={st.clubs} label={st.clubs === 1 ? "club" : "clubs"} />
-          <Stat value={st.quest_coins} label={st.quest_coins === 1 ? "quest coin" : "quest coins"} />
+          <Stat value={st.quest_coins} label={st.quest_coins === 1 ? "Quest Coin" : "Quest Coins"} />
           <Stat value={st.crowns} label={st.crowns === 1 ? "Crown" : "Crowns"} />
         </Animated.View>
         {p.rel !== "me" && p.common ? (
           <Txt style={{ textAlign: "center", color: SOFT, marginTop: 20 }}>{noWidow(`You've both bagged ${p.common === 1 ? "one of the same clubs" : `${inWords(p.common)} of the same clubs`}.`)}</Txt>
         ) : null}
+        {p.rel !== "me" ? <HeadLink handle={p.handle} style={{ marginTop: 20 }} /> : null}
       </View>
       <Shelves p={p} />
     </ScrollView>
@@ -356,7 +375,7 @@ function Private({ p, onChange }: { p: PlayerPage; onChange: () => void }) {
       <View style={{ paddingHorizontal: 16 }}>
         <Title p={p} sub={about(p)} />
         <Txt style={{ fontSize: 18, lineHeight: 26, textAlign: "center", color: SOFT, marginTop: 24, marginBottom: 24, paddingHorizontal: 14 }}>
-          {noWidow(blocked ? `You blocked ${them}. They can’t add you, invite you or open your page.` : `${them} keeps their hunt private. Friends can see their hunter, coins and clubs.`)}
+          {noWidow(blocked ? `You blocked ${them}. They can’t add you, invite you or open your page.` : `${them} keeps their hunt private. Friends can see their Hunter, Coins and clubs.`)}
         </Txt>
         {blocked ? <Button kind="secondary" label="Unblock" busy={busy} onPress={unblock} /> : <FriendButton p={p} onChange={onChange} />}
       </View>

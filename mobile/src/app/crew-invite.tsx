@@ -85,7 +85,7 @@ export default function CrewInviteScreen() {
                   {noWidow(said)}
                 </Txt>
               ) : null}
-              <Button label={mine ? "Swap crews" : "Join the crew"} busy={busy === "yes"} disabled={room <= 0 || !!busy} onPress={() => answer(true)} style={{ borderRadius: 28 }} />
+              <Button label={mine ? "Swap Crews" : "Join the Crew"} busy={busy === "yes"} disabled={room <= 0 || !!busy} onPress={() => answer(true)} style={{ borderRadius: 28 }} />
               <Button kind="secondary" label={mine ? "Stay where I am" : "No thanks"} busy={busy === "no"} disabled={!!busy} onPress={() => answer(false)} style={{ borderRadius: 26, height: 52, marginTop: 10 }} />
               <Pressable disabled={told} onPress={report} accessibilityRole="button" style={({ pressed }) => ({ height: 48, marginTop: 4, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
                 <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 15, color: SAND }}>{told ? "Thanks, we’ll check it" : "Report this name"}</Txt>
@@ -100,7 +100,7 @@ export default function CrewInviteScreen() {
               <Txt v="title" style={{ textAlign: "center" }}>
                 {said ?? "That invite’s gone"}
               </Txt>
-              <Button label="Go to your crew" onPress={() => openTab("/crew")} style={{ borderRadius: 28 }} />
+              <Button label="Go to your Crew" onPress={() => openTab("/crew")} style={{ borderRadius: 28 }} />
             </View>
           )}
         </View>

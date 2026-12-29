@@ -12,17 +12,19 @@ import { useAtClub } from "@/lib/where";
 import { colors, fonts } from "@/theme";
 import { PulseRing } from "./fx";
 import { endFirstRun, LocationSheet, ScanHint, useFirstRun } from "./FirstRun";
-import { HomeIcon, MapIcon, MeIcon, QuestsIcon, ScanIcon, ShopIcon } from "./icons";
+import { HomeIcon, MapIcon, MeIcon, QuestsIcon, ScanIcon, TrophyIcon } from "./icons";
 import { tap } from "./kit";
 import { Glass } from "./light";
 import { useTyping } from "./typing";
 
-const ICON = { home: HomeIcon, quests: QuestsIcon, shop: ShopIcon, me: MeIcon } as const;
-const LABEL = { home: "Home", quests: "Quests", shop: "Shop", me: "Me" } as const;
+const ICON = { home: HomeIcon, quests: QuestsIcon, compete: TrophyIcon, me: MeIcon } as const;
+const LABEL = { home: "Home", quests: "Quests", compete: "Compete", me: "Me" } as const;
 type Name = keyof typeof ICON;
-const ORDER: Name[] = ["home", "quests", "shop", "me"];
+const ORDER: Name[] = ["home", "quests", "compete", "me"];
 /** Pages with no button of their own light the one they belong to. */
-const UNDER: Record<string, Name> = { calendar: "home", courts: "home", "whats-on": "home", crew: "me", "crew-clubs": "me" };
+const UNDER: Record<string, Name> = { calendar: "home", courts: "home", "whats-on": "home", crew: "compete", "crew-clubs": "compete", shop: "me" };
+/** "Compete" is the longest word, so its button is a little wider than the others. */
+const WIDE = 1.25;
 const SCAN = 66;
 const LIT = 58;
 /** The round map button, and the gap between it and the bar. */
@@ -50,9 +52,10 @@ function Glow({ size }: { size: number }) {
 /** The glow under the current tab. It slides across when you change tab, and goes out on the map. */
 function TabLight({ index, width }: { index: number; width: number }) {
   const reduce = useReducedMotion();
-  const cell = (width - SCAN) / 4;
+  const cell = (width - SCAN) / (3 + WIDE);
   const on = index >= 0;
-  const to = Math.max(0, index) * cell + (index > 1 ? SCAN : 0) + (cell - LIT) / 2;
+  const i = Math.max(0, index);
+  const to = i * cell + (i > 1 ? SCAN : 0) + (i > 2 ? cell * (WIDE - 1) : 0) + (cell * (i === 2 ? WIDE : 1) - LIT) / 2;
   const x = useSharedValue(to);
   const lit = useSharedValue(on ? 1 : 0);
   useEffect(() => {
@@ -103,13 +106,13 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         accessibilityRole="tab"
         accessibilityLabel={dot ? `${LABEL[name]}, ${requests} friend ${requests === 1 ? "request" : "requests"}` : LABEL[name]}
         accessibilityState={{ selected: active }}
-        style={s.item}
+        style={[s.item, name === "compete" && { flex: WIDE }]}
       >
         <View>
           <Icon color={active ? colors.white : INK} size={23} />
           {dot ? <View style={s.dot} /> : null}
         </View>
-        <Text style={[s.label, { color: active ? colors.white : INK }]}>{LABEL[name]}</Text>
+        <Text style={[s.label, { color: active ? colors.white : INK }]} numberOfLines={1}>{LABEL[name]}</Text>
       </Pressable>
     );
   };
@@ -140,7 +143,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
                 <ScanIcon color={colors.black} size={30} />
               </LinearGradient>
             </Pressable>
-            {item("shop")}
+            {item("compete")}
             {item("me")}
           </View>
           {atClub ? (

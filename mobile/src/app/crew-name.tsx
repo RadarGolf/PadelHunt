@@ -58,9 +58,9 @@ export default function CrewName() {
         </View>
         <View style={{ paddingHorizontal: 16 }}>
           <Txt v="display" style={{ textAlign: "center" }} accessibilityRole="header">
-            Name your crew
+            Name your Crew
           </Txt>
-          <Txt style={{ textAlign: "center", color: SOFT, marginTop: 8 }}>Everyone in the crew will see it.</Txt>
+          <Txt style={{ textAlign: "center", color: SOFT, marginTop: 8 }}>Everyone in the Crew will see it.</Txt>
           {data.data ? (
             <>
               <View style={s.field}>
@@ -88,7 +88,7 @@ export default function CrewName() {
               <Txt style={{ fontSize: 14.5, textAlign: "center", color: wrong ? "#FFB08A" : SAND, marginTop: 12 }} accessibilityLiveRegion="polite">
                 {wrong ?? "Keep it clean. Rude names are blocked."}
               </Txt>
-              <Button label={crew ? "Save name" : "Start the crew"} busy={busy} disabled={clean.length < 2} onPress={save} style={{ marginTop: 24, borderRadius: 28 }} />
+              <Button label={crew ? "Save name" : "Start the Crew"} busy={busy} disabled={clean.length < 2} onPress={save} style={{ marginTop: 24, borderRadius: 28 }} />
             </>
           ) : (
             <Loading />

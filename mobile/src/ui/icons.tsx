@@ -195,3 +195,15 @@ export const BoltIcon = ({ size = 22, color }: P) => (
     <Path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" />
   </Svg>
 );
+
+export const TrophyIcon = ({ size = 24, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4.5v1.5A3.500 3.500 0 0 0 8 11M16 6h3.500v1.500A3.500 3.500 0 0 1 16 11M12 14v4M8.500 20h7" />
+  </Svg>
+);
+export const InfoIcon = ({ size = 22, color }: P) => (
+  <Svg {...base(size, color)}>
+    <Circle cx="12" cy="12" r="8.500" />
+    <Path d="M12 11v5M12 7.800v.2" />
+  </Svg>
+);

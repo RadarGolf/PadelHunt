@@ -40,9 +40,9 @@ test("the forecast says the best thing a visit does", () => {
   assert.equal(gameHelps(f([quest({})]), "b", "2027-01-13", "2027-01-16"), null);
 });
 
-test("news from the crew is by day", () => {
+test("news from the Crew is by day", () => {
   assert.equal(newsLine({ kind: "bagged", day: "2027-01-12" }, "2027-01-13"), "bagged a club yesterday");
-  assert.equal(newsLine({ kind: "quest", day: "2027-01-12" }, "2027-01-16"), "finished a quest on Tuesday");
+  assert.equal(newsLine({ kind: "quest", day: "2027-01-12" }, "2027-01-16"), "finished a Quest on Tuesday");
   assert.equal(newsLine({ kind: "bagged", day: "2026-12-12" }, "2027-01-16"), "bagged a club on 12 Dec");
 });
 
@@ -58,13 +58,13 @@ test("a month is whole weeks from Monday", () => {
   assert.equal(monthTitle("2025-11", "2026-12-27"), "November 2025");
 });
 
-test("crew words", () => {
+test("Crew words", () => {
   assert.equal(leaderLine([{ handle: "amy", name: "Amy", added: 3 }]), "Amy leads with 3");
   assert.equal(leaderLine([{ handle: "x", me: true, added: 2 }]), "You lead with 2");
   assert.equal(leaderLine([{ handle: "x", added: 0 }]), null);
   assert.equal(crewLeft({ progress: 8, goal: 10, completed: false }), "You’re in. Two more and it’s yours");
-  assert.equal(crewLeft({ progress: 10, goal: 10, completed: false }), "You’re in. One more hunter finishes it");
-  assert.equal(crewLeft({ progress: 10, goal: 10, completed: true }), "Finished, and the coin is yours");
+  assert.equal(crewLeft({ progress: 10, goal: 10, completed: false }), "You’re in. One more Hunter finishes it");
+  assert.equal(crewLeft({ progress: 10, goal: 10, completed: true }), "Finished, and the Coin is yours");
   assert.equal(crewNameProblem("created"), null);
   assert.match(crewNameProblem("blocked")!, /cleaner/);
 });
@@ -109,7 +109,7 @@ test("spots and what a visit does for you", () => {
   assert.equal(forecastScore({ can_scan: false, new_club: true, quests: [] }), -1);
 });
 
-test("game day: when to scan, who has, and the streak", () => {
+test("game day: when to scan, who has, and the Streak", () => {
   const g = { day: "2026-12-28", startsAt: "2026-12-28T18:00:00Z" };
   const t = (time: string) => Date.parse(`2026-12-28T${time}:00Z`);
   assert.equal(scanTime(g, "2026-12-28", t("16:30"), false), false);

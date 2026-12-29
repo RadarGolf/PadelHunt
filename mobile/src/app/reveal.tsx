@@ -16,22 +16,25 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { useAuth } from "@/lib/auth";
 import { avatarUri } from "@/lib/character";
+import { getCrewLevel } from "@/lib/compete";
 import { getCrownBoard, getFigures, getPlayer, getProfile, getQuests, isWaiting, monthName, questShare, timeLeft, useLoad, type PlayerSummary, type Quest } from "@/lib/data";
 import { enablePush } from "@/lib/push";
-import { describeScan, eventOf, revealBeats, type ScanEvent, type RevealBeat, type ScanCrew, type ScanMessage, type ScanPrize, type ScanResult } from "@/lib/scan-result";
+import { describeScan, eventOf, matchOf, revealBeats, type ScanEvent, type RevealBeat, type ScanCrew, seasonCoinLine, seasonMove, seasonTitle, type ScanMatch, type ScanMessage, type ScanPrize, type ScanResult, type ScanSeason } from "@/lib/scan-result";
 import { takeReveal } from "@/lib/scanflow";
 import { coinLine, nth, nthWord, tierAt } from "@/lib/visit";
 import { openTab } from "@/lib/nav";
 import { RAISE, fitRow } from "@/lib/lineup";
-import { crewLeft } from "@/lib/plan-words";
+import { callOf, cap, crewLeft } from "@/lib/plan-words";
 import { colors, fonts } from "@/theme";
 import { MetalCoin, QuestCoin, initialsOf } from "@/ui/coin";
 import { Fade } from "@/ui/fx";
 import { Flood, INK, type FloodLevel } from "@/ui/flood";
-import { ChevronLeft, CrownIcon, ShareIcon } from "@/ui/icons";
+import { RankRow, WinTitle } from "@/ui/compete";
+import { ChevronLeft, CrownIcon, ShareIcon, TrophyIcon } from "@/ui/icons";
 import { Button, Txt, tap } from "@/ui/kit";
 import { Ember } from "@/ui/light";
 import { EASE, Sheen, fade, rise } from "@/ui/motion";
+import { Hot } from "@/ui/Page";
 import { CrewCoin, HotBar, LineUp } from "@/ui/plan";
 import { QuestCard, noWidow } from "@/ui/quest";
 import { SharePreview, type Moment } from "@/ui/SharePicture";
@@ -53,11 +56,13 @@ export default function RevealScreen() {
   const msg = useMemo(() => (r ? describeScan(r) : null), [r]);
   const done = () => openTab("/home");
   const event = r ? eventOf(r) : null;
-  const [seen, setSeen] = useState(false);
-  if (event && r && msg && !seen) {
-    // Back at a club that won nothing else, this page says it all.
-    const more = (r.result === "collected" || r.result === "visited") && revealBeats(msg).length + (r.result === "collected" ? 1 : 0) > 1;
-    return <EventIn e={event} fresh={r.result === "collected"} more={more} onDone={more ? () => setSeen(true) : done} />;
+  const match = r ? matchOf(r) : null;
+  const [seen, setSeen] = useState(0);
+  // Back at a club that won nothing else, these pages say it all.
+  const more = !!r && !!msg && (r.result === "collected" || r.result === "visited") && revealBeats(msg).length + (r.result === "collected" ? 1 : 0) > 1;
+  if (match && r && seen < 1 && "club" in r) return <MatchIn m={match} club={r.club ?? ""} fresh={r.result === "collected"} more={more || !!event} onDone={more || event ? () => setSeen(1) : done} />;
+  if (event && r && msg && seen < 2) {
+    return <EventIn e={event} fresh={r.result === "collected"} more={more} onDone={more ? () => setSeen(2) : done} />;
   }
   if (reveal && r && msg && (r.result === "collected" || r.result === "visited")) return <WinReveal r={r as Win} msg={msg} slug={reveal.slug} visits={reveal.visits} done={done} />;
   // A stand opened from the phone's own camera, so there's no scanner behind the panel.
@@ -133,7 +138,7 @@ function VisitRing({ visits, size }: { visits: number; size: number }) {
 const COIN_FACE = 0.8;
 
 /** How high the light climbs for each kind of win. */
-const LEVEL: Record<RevealBeat["kind"], FloodLevel> = { club: 1, quest: 2, step: 2, xp: 3, prize: 3, crew: 3, summary: 0 };
+const LEVEL: Record<RevealBeat["kind"], FloodLevel> = { club: 1, quest: 2, step: 2, xp: 3, prize: 3, crew: 3, season: 3, summary: 0 };
 
 /**
  * A win, one page at a time (design overhaul, Sam 22 Dec): the club's coin, each quest coin, the level,
@@ -278,11 +283,12 @@ function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; s
               <Txt v="win" style={[s.win, { fontSize: 31, lineHeight: 40 }]} numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header">
                 {noWidow(beat.kind === "quest" ? beat.quest.title : beat.step.title)}
               </Txt>
-              <Txt style={[s.line, { marginTop: 12 }]}>{beat.kind === "quest" ? "Quest complete" : `You've reached ${beat.step.tier}`}</Txt>
+              <Txt style={[s.line, { marginTop: 12 }]}>{beat.kind === "quest" ? "Quest complete" : `You’ve reached ${cap(beat.step.tier)}`}</Txt>
             </Animated.View>
           ) : null}
           {beat.kind === "xp" ? <Level key={at} xp={beat.xp} level={beat.level} coins={beat.coins} player={player.data ?? null} top={insets.top + H * 0.14} /> : null}
           {beat.kind === "crew" ? <Together key={at} crew={beat.crew} club={r.club} /> : null}
+          {beat.kind === "season" ? <SeasonIn key={at} x={beat.season} /> : null}
           {beat.kind === "prize" ? <Prize key={at} prize={beat.prize} top={insets.top + H * 0.17} /> : null}
         </Pressable>
       )}
@@ -345,8 +351,8 @@ function Visit({ visits, club, xp, rank, month }: { visits: number | null; club:
   );
 }
 
-/** Scanned in at a club event: you're in, and what it did for your event quest. */
-function EventIn({ e, fresh, more, onDone }: { e: ScanEvent; fresh: boolean; more: boolean; onDone: () => void }) {
+/** "You're in": your Hunter, what you're here for, and what the scan did for it. */
+function YoureIn({ place, title, children, done, onDone }: { place: string; title: string; children: ReactNode; done: string; onDone: () => void }) {
   const insets = useSafeAreaInsets();
   const { height: H } = useWindowDimensions();
   const { session } = useAuth();
@@ -356,15 +362,13 @@ function EventIn({ e, fresh, more, onDone }: { e: ScanEvent; fresh: boolean; mor
     return { handle, me: true, full: (await getFigures([handle])).get(handle)?.full ?? null };
   }, [uid]);
   useEffect(() => tap("success"), []);
-  const q = e.quest;
-  const left = q ? q.goal - q.progress : 0;
   const tall = Math.max(170, Math.min(350, H - insets.top - insets.bottom - 500));
   return (
     <View style={s.fill}>
       <Flood level={1} />
       <View style={{ flex: 1, paddingTop: insets.top + Math.max(16, H * 0.03), paddingBottom: insets.bottom + 20, paddingHorizontal: 16 }}>
         <Animated.View entering={rise(80, 700)} style={{ alignItems: "center" }}>
-          <Txt style={{ fontFamily: fonts.bodySemi, textAlign: "center" }}>{[e.club, e.town].filter(Boolean).join(", ")}</Txt>
+          <Txt style={{ fontFamily: fonts.bodySemi, textAlign: "center" }}>{place}</Txt>
           <Txt v="win" style={[s.win, { fontSize: 32, lineHeight: 42, marginTop: 8 }]} accessibilityRole="header">
             {"You\u2019re in"}
           </Txt>
@@ -372,33 +376,96 @@ function EventIn({ e, fresh, more, onDone }: { e: ScanEvent; fresh: boolean; mor
         <View style={{ flex: 1, justifyContent: "flex-end", alignItems: "center" }}>{me.data ? <LineUp people={[me.data]} height={tall} tappable={false} /> : null}</View>
         <Animated.View entering={rise(260, 700)} style={{ gap: 10 }}>
           <Txt v="display" style={[s.centre, { fontSize: 28, lineHeight: 34, marginVertical: 8 }]} numberOfLines={2}>
-            {noWidow(e.title)}
+            {noWidow(title)}
           </Txt>
-          {q ? (
-            <View style={s.crewQuest}>
-              <QuestCoin slug={q.slug} size={62} label="✓" metal={q.done ? "gold" : "bronze"} />
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
-                  <Txt style={{ flex: 1, fontFamily: fonts.bodySemi, fontSize: 17 }} numberOfLines={1}>
-                    {q.title}
-                  </Txt>
-                  <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 14.5 }}>{q.done ? "Done" : `${q.progress} of ${q.goal}`}</Txt>
-                </View>
-                <Txt style={{ fontSize: 14.5, color: "#EBD9CD", marginTop: 3, marginBottom: 9 }}>{q.done ? "That’s the coin yours" : left === 1 ? "One more and it’s yours" : `${left} more to go`}</Txt>
-                <HotBar value={q.done ? 1 : q.goal ? q.progress / q.goal : 0} />
-              </View>
-            </View>
-          ) : null}
-          <View style={s.crewQuest}>
-            <MetalCoin size={62} tier={tierAt(Math.max(1, e.visits))} initials={initialsOf(e.club)} />
-            <View style={{ flex: 1 }}>
-              <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }}>{fresh ? "A new club for you" : `Your ${nthWord(e.visits).toLowerCase()} visit here`}</Txt>
-              <Txt style={{ fontSize: 14.5, color: "#EBD9CD", marginTop: 2 }}>{e.again ? "You’d already scanned in today" : `${e.xp} XP for ${fresh ? "bagging it" : "scanning in again"}`}</Txt>
-            </View>
-          </View>
-          <Button label={more ? "See what you won" : "Go and play"} onPress={onDone} style={{ borderRadius: 28, marginTop: 14 }} />
+          {children}
+          <Button label={done} onPress={onDone} style={{ borderRadius: 28, marginTop: 14 }} />
         </Animated.View>
       </View>
+    </View>
+  );
+}
+
+/** One thing the scan did, on a "You're in" page. */
+function InRow({ front, title, right, line, value }: { front: ReactNode; title: string; right?: string | null; line: string; value?: number }) {
+  return (
+    <View style={s.crewQuest}>
+      {front}
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
+          <Txt style={{ flex: 1, fontFamily: fonts.bodySemi, fontSize: 17 }} numberOfLines={1}>
+            {title}
+          </Txt>
+          {right ? <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 14.5 }}>{right}</Txt> : null}
+        </View>
+        <Txt style={{ fontSize: 14.5, color: "#EBD9CD", marginTop: 3, marginBottom: value == null ? 0 : 9 }}>{line}</Txt>
+        {value == null ? null : <HotBar value={value} />}
+      </View>
+    </View>
+  );
+}
+
+/** Scanned in at a Crew Match: it counts, and what that gave your Crew. */
+function MatchIn({ m, club, fresh, more, onDone }: { m: ScanMatch; club: string; fresh: boolean; more: boolean; onDone: () => void }) {
+  const level = useLoad(() => (m.level ? getCrewLevel().catch(() => null) : Promise.resolve(null)), [m.level]);
+  const l = level.data;
+  return (
+    <YoureIn place={club} title="Your match counts" done={more ? "See what you won" : "Go and play"} onDone={onDone}>
+      {m.level ? (
+        <InRow
+          front={
+            <Hot style={{ width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center" }}>
+              <TrophyIcon size={27} color={colors.white} />
+            </Hot>
+          }
+          title={`Crew Level ${l?.level ?? m.level}`}
+          right={m.crew_xp ? `${m.crew_xp} XP` : null}
+          line={m.crew_xp ? "For playing another Crew" : l?.to_go ? `${l.to_go.toLocaleString("en-GB")} XP to Level ${l.level + 1}` : "Add the score when you’re done"}
+          value={l ? (l.next_xp ? (l.xp - l.from) / (l.next_xp - l.from) : 1) : 0}
+        />
+      ) : null}
+      {m.club_xp || fresh ? <InRow front={<MetalCoin size={62} tier="bronze" initials={initialsOf(club)} />} title={m.club_xp?.new ? "New for your Crew" : fresh ? "A new club for you" : "Here together"} line={m.club_xp ? `${m.club_xp.amount} XP for your Crew` : "It’s in your collection"} /> : null}
+    </YoureIn>
+  );
+}
+
+/** Scanned in at a club event: you're in, and what it did for your event Quest. */
+function EventIn({ e, fresh, more, onDone }: { e: ScanEvent; fresh: boolean; more: boolean; onDone: () => void }) {
+  const q = e.quest;
+  const left = q ? q.goal - q.progress : 0;
+  return (
+    <YoureIn place={[e.club, e.town].filter(Boolean).join(", ")} title={e.title} done={more ? "See what you won" : "Go and play"} onDone={onDone}>
+      {q ? <InRow front={<QuestCoin slug={q.slug} size={62} label="✓" metal={q.done ? "gold" : "bronze"} />} title={q.title} right={q.done ? "Done" : `${q.progress} of ${q.goal}`} line={q.done ? "Quest complete" : left === 1 ? "One more to go" : `${left} more to go`} value={q.done ? 1 : q.goal ? q.progress / q.goal : 0} /> : null}
+      <InRow front={<MetalCoin size={62} tier={tierAt(Math.max(1, e.visits))} initials={initialsOf(e.club)} />} title={fresh ? "A new club for you" : `Your ${nthWord(e.visits).toLowerCase()} visit here`} line={e.again ? "You’d already scanned in today" : `${e.xp} XP for ${fresh ? "bagging it" : "scanning in"}`} />
+    </YoureIn>
+  );
+}
+
+/** What the scan did for your Season: the points, your place now, and who's either side of you. */
+function SeasonIn({ x }: { x: ScanSeason }) {
+  const insets = useSafeAreaInsets();
+  const { height: H } = useWindowDimensions();
+  const n = useCount(x.points, 500);
+  const [title, line] = seasonMove(x);
+  const coin = seasonCoinLine(x);
+  const size = Math.min(128, H * 0.15);
+  return (
+    <View style={[StyleSheet.absoluteFill, { paddingTop: insets.top + H * 0.05, paddingHorizontal: 16 }]}>
+      <Animated.View entering={rise(120, 700)} style={{ alignItems: "center" }} accessible accessibilityLabel={`${seasonTitle(x).join(" ")}. Plus ${x.points} Season ${x.points === 1 ? "point" : "points"}`}>
+        <WinTitle lines={seasonTitle(x)} />
+        <Txt style={{ fontFamily: fonts.display, fontSize: size, lineHeight: size * 1.16, letterSpacing: -size * 0.05, marginTop: 10 }} allowFontScaling={false}>{`+${n}`}</Txt>
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }}>{x.points === 1 ? "Season point" : "Season points"}</Txt>
+      </Animated.View>
+      <Animated.View entering={rise(420, 700)} style={{ marginTop: H * 0.04, borderRadius: 28, backgroundColor: "rgba(14,7,5,0.88)", paddingVertical: 16, paddingHorizontal: 8 }}>
+        <View style={{ paddingHorizontal: 14, marginBottom: x.near ? 10 : 0 }}>
+          <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }}>{title}</Txt>
+          {line ? <Txt style={{ fontSize: 14.5, color: "#EBD9CD", marginTop: 2 }}>{line}</Txt> : null}
+        </View>
+        {x.near?.map((p) => (
+          <RankRow key={p.handle} rank={p.rank} face={{ handle: p.handle, head: p.head_path ? avatarUri(p.head_path) : null }} name={callOf(p)} under={p.clubs === 1 ? "1 club" : `${p.clubs} clubs`} end={String(p.points)} hot={p.me} label={`${p.rank}. ${callOf(p)}. ${p.points} points`} height={62} />
+        ))}
+      </Animated.View>
+      {coin ? <Animated.View entering={fade(600)}><Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, textAlign: "center", marginTop: 20 }}>{coin}</Txt></Animated.View> : null}
     </View>
   );
 }
@@ -437,7 +504,7 @@ function Level({ xp, level, coins, player, top }: { xp: number; level: number | 
   const fill = useAnimatedStyle(() => ({ width: `${bar.value * 100}%` }));
   const left = player?.nextXp != null && player.nextLevel ? `${(player.nextXp - player.xp).toLocaleString("en-GB")} XP to Level ${player.nextLevel}` : null;
   return (
-    <Animated.View entering={rise(220, 700)} style={[s.words, { top }]} accessible accessibilityLabel={level ? `You're now Level ${level}. Plus ${xp} XP${coins ? `, plus ${coins} coins` : ""}` : `Plus ${xp} XP`}>
+    <Animated.View entering={rise(220, 700)} style={[s.words, { top }]} accessible accessibilityLabel={level ? `You're now Level ${level}. Plus ${xp} XP${coins ? `, plus ${coins} Coins` : ""}` : `Plus ${xp} XP`}>
       <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 19, lineHeight: 25 }}>{level ? "You're now" : "You've earned"}</Txt>
       {level ? <Txt v="win" style={[s.win, { marginTop: 8 }]}>Level</Txt> : null}
       <Txt style={{ fontFamily: fonts.win, fontSize: size, lineHeight: size * 1.24, letterSpacing: -size * 0.05, color: "#FFEBD9", marginVertical: H * 0.012 }} allowFontScaling={false}>{text}</Txt>
@@ -450,7 +517,7 @@ function Level({ xp, level, coins, player, top }: { xp: number; level: number | 
         {coins ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Image source={require("../../assets/coins/coin-circle-gold-blank.webp")} style={{ width: 26, height: 26 }} alt="" />
-            <Txt style={s.fact}>+{coins} coins</Txt>
+            <Txt style={s.fact}>+{coins} Coins</Txt>
           </View>
         ) : null}
       </View>
@@ -483,7 +550,7 @@ function Together({ crew, club }: { crew: ScanCrew; club: string }) {
       <Animated.View entering={rise(120, 700)} style={{ alignItems: "center", paddingHorizontal: 24 }}>
         <Txt style={{ fontFamily: fonts.bodySemi, textAlign: "center" }}>{noWidow(club)}</Txt>
         <Txt v="win" style={[s.win, { fontSize: 33, lineHeight: 42, letterSpacing: -1.8, marginTop: 8 }]} accessibilityRole="header">
-          {others.length ? "Bagged\ntogether" : "One for\nthe crew"}
+          {others.length ? "Bagged\ntogether" : "One for\nthe Crew"}
         </Txt>
       </Animated.View>
       <View style={{ flex: 1, justifyContent: quests.length ? "flex-end" : "center" }}>{me.data ? <LineUp people={[me.data, ...others]} height={tall} tappable={false} /> : <View style={{ height: tall }} />}</View>

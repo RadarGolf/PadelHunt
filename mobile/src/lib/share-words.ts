@@ -30,8 +30,8 @@ export function clubWords(p: { club: string; visits: number | null; clubs?: numb
 
 /** A quest's coin. `owners` is how many hunters have it, when that's known. */
 export function questWords(p: { title: string; tier?: string | null; with?: string | null; owners?: number | null; handle: string | null }): ShareWords {
-  const what = p.tier ? `${cap(p.tier)} coin` : p.with ? `Quest finished, with ${p.with}` : null;
-  const rare = p.owners === 1 ? "the only hunter with it" : p.owners ? `one of ${p.owners.toLocaleString("en-GB")} hunters with it` : null;
+  const what = p.tier ? `${cap(p.tier)} Coin` : p.with ? `Quest finished, with ${p.with}` : null;
+  const rare = p.owners === 1 ? "the only Hunter with it" : p.owners ? `one of ${p.owners.toLocaleString("en-GB")} Hunters with it` : null;
   // A brand's name gets the line to itself.
   const line = p.with && !p.tier ? what : what && rare ? `${what}, ${rare}` : (what ?? (rare ? cap(rare) : "Quest finished"));
   return { top: "Bagged", name: p.title, line, sub: at(p.handle) };
@@ -55,12 +55,8 @@ export const levelWords = (p: { clubs: number; handle: string | null }): ShareWo
 /** Where you are in a table: "2nd", then which table and how close it is. */
 export const placeWords = (p: { place: string; of: string; line: string; sub: string | null }): ShareWords => ({ top: p.place, under: p.of, line: p.line, sub: p.sub });
 
-/** The big words for a finished fixture, on two lines so they fit across the picture. */
-export function resultWords(us: number, them: number): [string, string] {
-  return us > them ? ["Your crew", "takes it"] : us < them ? ["They", "take it"] : ["Nothing", "between you"];
-}
-/** The same, for people who'll see it without the app: "We take it". */
-export const sharedResult = (us: number, them: number): [string, string] => (us > them ? ["Our crew", "takes it"] : us < them ? ["Good game", "you win"] : ["Nothing", "between us"]);
+/** The big words over your Crew's points against a Rival, for people who'll see it without the app. */
+export const sharedResult = (us: number, them: number): [string, string] => (us > them ? ["Our Crew", "takes it"] : us < them ? ["Good game", "you win"] : ["Nothing", "between us"]);
 
 /** A long name on two even lines, so it never leaves one word alone. */
 export function evenLines(name: string, most = 22): string[] {

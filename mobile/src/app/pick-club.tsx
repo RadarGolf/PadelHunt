@@ -21,7 +21,7 @@ import { ClubRow, ForecastCoin, SearchBox, SOFT } from "@/ui/plan";
 import { noWidow } from "@/ui/quest";
 
 /** Pages other than Plan a game that need a club picking, and get it back as `club`. */
-type Back = "/crew-score" | "/challenge" | "/fixture/[id]";
+type Back = "/match-time";
 type By = "quests" | "near" | "crew";
 type Row = { p: Pin; why: string | null; f?: Forecast };
 
@@ -58,8 +58,8 @@ export default function PickClub() {
       const text =
         by === "crew" && !q && crewSays
           ? crewSays >= size
-            ? "New for all of your crew"
-            : `New for ${inWords(crewSays)} of your crew`
+            ? "New for all of your Crew"
+            : `New for ${inWords(crewSays)} of your Crew`
           : x?.quest
             ? x.title
             : have.has(p.slug)
@@ -68,7 +68,7 @@ export default function PickClub() {
                 ? x.title
                 : p.partner
                   ? "A new club for you"
-                  : "No coin here yet";
+                  : "No Coin here yet";
       return { p, why: text, f };
     };
     if (q.trim().length > 1) {
@@ -85,8 +85,7 @@ export default function PickClub() {
 
   const pick = (p: Pin) => {
     if (by !== "near" && !q) noteSuggested(p.slug, "plan");
-    if (to === "/fixture/[id]" && id) return router.dismissTo({ pathname: to, params: { id, club: p.slug } });
-    if (to === "/crew-score" || to === "/challenge") return router.dismissTo({ pathname: to, params: { club: p.slug } });
+    if (to === "/match-time" && id) return router.dismissTo({ pathname: to, params: { id, club: p.slug } });
     router.dismissTo({ pathname: "/plan", params: game ? { club: p.slug, game } : { club: p.slug } });
   };
   const waiting = pins.loading || (by === "quests" && !q && does.loading && !does.data);
@@ -112,7 +111,7 @@ export default function PickClub() {
             <SearchBox value={q} onChange={setQ} label="Search clubs, towns or cities" />
             {q.trim().length > 1 ? null : (
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <Chip label="Best for quests" active={by === "quests"} onPress={() => setBy("quests")} />
+                <Chip label="Best for Quests" active={by === "quests"} onPress={() => setBy("quests")} />
                 <Chip label="Nearest" active={by === "near"} onPress={() => setBy("near")} />
                 {crew.data ? <Chip label="Crew needs" active={by === "crew"} onPress={() => setBy("crew")} /> : null}
               </View>
@@ -128,7 +127,7 @@ export default function PickClub() {
           ) : waiting ? (
             <Loading />
           ) : (
-            <Txt style={{ color: SOFT, textAlign: "center", marginTop: 20 }}>{noWidow(q ? "No clubs by that name. Try the nearest town." : "Your crew has been to every club around here.")}</Txt>
+            <Txt style={{ color: SOFT, textAlign: "center", marginTop: 20 }}>{noWidow(q ? "No clubs by that name. Try the nearest town." : "Your Crew has been to every club around here.")}</Txt>
           )
         }
       />

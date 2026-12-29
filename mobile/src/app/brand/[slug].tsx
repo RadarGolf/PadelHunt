@@ -122,7 +122,7 @@ export default function BrandStore() {
               {note ? <Txt accessibilityLiveRegion="polite">{noWidow(note)}</Txt> : null}
             </View>
             <Txt v="title" style={{ marginTop: 34, marginBottom: 16 }} accessibilityRole="header">
-              For your hunter
+              For your Hunter
             </Txt>
             <Shelves items={items} shelf={d} width={width - 32} />
           </View>
@@ -146,7 +146,7 @@ export default function BrandStore() {
           <Price coins={Math.abs(short)} />
         </View>
         {short > 0 ? (
-          <Button label="Get more coins" onPress={() => { setAsk(false); router.dismissTo("/shop"); }} />
+          <Button label="Get more Coins" onPress={() => { setAsk(false); router.dismissTo("/shop"); }} />
         ) : (
           <Button label="Buy them" onPress={buyAll} />
         )}

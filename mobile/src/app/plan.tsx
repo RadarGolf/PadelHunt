@@ -161,7 +161,7 @@ function Form({ had }: { had: Game | null }) {
           <PlaceIcon color={colors.sand} size={24} />
           <View style={{ flex: 1 }}>
             <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17.5 }}>Where are you playing?</Txt>
-            <Txt style={{ fontSize: 14.5, color: SAND }}>See which clubs help your quests</Txt>
+            <Txt style={{ fontSize: 14.5, color: SAND }}>See which clubs help your Quests</Txt>
           </View>
         </Pressable>
       )}
@@ -216,9 +216,9 @@ function Form({ had }: { had: Game | null }) {
           setOpen(null);
         }}
       />
-      <FriendsLift open={open === "friends"} title="Who’s coming?" people={people} picked={picked} onToggle={toggle} onClose={() => setOpen(null)} done="Done" empty="Once you’ve added friends on PadelHunt, you can invite them here. You can also share a link after you plan it." />
+      <FriendsLift open={open === "friends"} title="Who’s coming?" people={people} picked={picked} onToggle={toggle} onClose={() => setOpen(null)} done="Done" empty="Add friends and you can invite them here." />
       <Lift open={open === "off"} onClose={() => setOpen(null)} title="Call it off?" done="Keep the game">
-        <Txt style={{ fontSize: 17, lineHeight: 24, color: SOFT, marginTop: -6, marginBottom: 18 }}>{noWidow("Everyone you invited will be told. If the court’s booked, you’ll need to cancel that yourself.")}</Txt>
+        <Txt style={{ fontSize: 17, lineHeight: 24, color: SOFT, marginTop: -6, marginBottom: 18 }}>{noWidow("We’ll tell everyone. Cancel the court yourself.")}</Txt>
         <Button kind="secondary" label="Call it off" busy={busy} onPress={callOff} style={{ borderRadius: 28 }} />
       </Lift>
     </Shell>

@@ -4,7 +4,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
 import { useLoad } from "@/lib/data";
-import { getCrewTable, seasonSeen } from "@/lib/league";
+import { getCrewBoard, crewSeasonSeen } from "@/lib/compete";
 import { callOf } from "@/lib/plan-words";
 import { colors, fonts } from "@/theme";
 import { Face, PinnedBar } from "@/ui/club";
@@ -19,20 +19,20 @@ import { SharePreview } from "@/ui/SharePicture";
 export default function SeasonEnd() {
   const insets = useSafeAreaInsets();
   const uid = useUserId();
-  const load = useLoad(() => (uid ? getCrewTable() : Promise.resolve(null)), [uid]);
+  const load = useLoad(() => (uid ? getCrewBoard() : Promise.resolve(null)), [uid]);
   const [sharing, setSharing] = useState(false);
   const [busy, setBusy] = useState(false);
   const e = load.data?.ended;
   const start = async () => {
     setBusy(true);
-    await seasonSeen().catch(() => {});
+    await crewSeasonSeen().catch(() => {});
     if (router.canGoBack()) router.back();
     else router.replace("/crew-table");
   };
   if (!e)
     return (
       <View style={{ flex: 1, backgroundColor: colors.black, justifyContent: "center", padding: 20, gap: 16 }}>
-        {load.error ? <ErrorNote message={load.error} onRetry={load.reload} /> : load.loading ? <Loading /> : <Button label="See the crew table" onPress={() => goBack("/crew-table")} />}
+        {load.error ? <ErrorNote message={load.error} onRetry={load.reload} /> : load.loading ? <Loading /> : <Button label="See the Crew table" onPress={() => goBack("/crew-table")} />}
       </View>
     );
   const top = e.rows.filter((r) => r.pts > 0).slice(0, 3);
@@ -64,14 +64,14 @@ export default function SeasonEnd() {
               </View>
             ))}
           </Card>
-          <Small>The new season has started, and everyone begins again from zero.</Small>
+          <Small>Everyone starts again from zero.</Small>
         </View>
       </ScrollView>
       <PinnedBar>
         <Button kind="secondary" label="Share" icon={<ShareIcon color={colors.white} />} onPress={() => setSharing(true)} style={{ flex: 2, borderRadius: 28 }} />
         <Button label="Start the new one" busy={busy} onPress={start} style={{ flex: 3, borderRadius: 28 }} />
       </PinnedBar>
-      {sharing ? <SharePreview moment={{ kind: "season", title, season: e.name, crew: load.data!.crew, people: top.map((r) => ({ handle: r.handle, me: r.me, full: r.full })) }} onClose={() => setSharing(false)} /> : null}
+      {sharing ? <SharePreview moment={{ kind: "season", title, season: e.name, crew: load.data!.crew.name, people: top.map((r) => ({ handle: r.handle, me: r.me, full: r.full })) }} onClose={() => setSharing(false)} /> : null}
     </View>
   );
 }

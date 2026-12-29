@@ -38,10 +38,10 @@ export default function CourtsScreen() {
   const shown = all.filter((c) => (when === "free" ? c.imFree : londonClock(c.startsAt).day === (when === "tonight" ? today : tomorrow)));
   const nothing =
     load.data && !load.data.placed
-      ? "Turn on location, or pick a home town in Settings, to see courts near you."
+      ? "Turn on location to see courts near you."
       : when === "free"
-        ? "Nothing for the days you’re free yet. Turn on alerts and we’ll tell you."
-        : `No clubs near you have a spare court ${when}. Turn on alerts and we’ll tell you.`;
+        ? "Nothing for your free days yet."
+        : `No clubs near you have a spare court ${when}.`;
 
   return (
     <>
@@ -68,7 +68,7 @@ export default function CourtsScreen() {
             </Animated.View>
           ))}
         </View>
-        {load.data ? shown.length ? <Small>Clubs post these themselves, so check it’s still free when you book.</Small> : <Txt style={{ color: SOFT, textAlign: "center", marginTop: 26, paddingHorizontal: 20 }}>{noWidow(nothing)}</Txt> : null}
+        {load.data ? shown.length ? <Small>Check it’s still free when you book.</Small> : <Txt style={{ color: SOFT, textAlign: "center", marginTop: 26, paddingHorizontal: 20 }}>{noWidow(nothing)}</Txt> : null}
       </Page>
       <AlertsLift key={`${bell}${!!alerts.data}`} open={bell} had={alerts.data} at={near.at} onClose={() => setBell(false)} onSaved={alerts.reload} />
     </>
@@ -88,7 +88,7 @@ function AlertsLift({ open, had, at, onClose, onSaved }: { open: boolean; had: C
       if (off) await stopCourtAlerts();
       else {
         const r = await setCourtAlerts({ miles, only_free: free, only_new: fresh }, at);
-        if (r !== "on") return setWrong("We don’t know where to look. Pick a home town in Settings first.");
+        if (r !== "on") return setWrong("Pick a home town in Settings first.");
         // The phone asks before the first one; saying no still leaves them in the app's own inbox.
         enablePush("first-time").catch(() => {});
       }

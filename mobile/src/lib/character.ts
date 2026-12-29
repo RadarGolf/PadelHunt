@@ -406,7 +406,7 @@ export async function waitForCoins(userId: string, atLeast: number): Promise<num
     if (c >= atLeast) return c;
     await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error("Your coins are on their way. They can take a minute to arrive.");
+  throw new Error("Your Coins are on their way. They can take a minute to arrive.");
 }
 
 /** Where a prize item comes from: the quests and levels that hand it out (shown on the item page). */

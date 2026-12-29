@@ -132,7 +132,7 @@ export default function Rewards() {
 
         {none ? (
           <View style={{ marginTop: 6 }}>
-            <Txt style={[s.lead, { marginTop: 0 }]}>{noWidow("Money off rackets, free grips and more. You win them by levelling up and finishing quests.")}</Txt>
+            <Txt style={[s.lead, { marginTop: 0 }]}>{noWidow("Win them by levelling up and finishing Quests.")}</Txt>
             <View style={s.ghost} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <GiftIcon size={40} color="rgba(255,255,255,0.32)" />
               <View style={s.ghostLine} />

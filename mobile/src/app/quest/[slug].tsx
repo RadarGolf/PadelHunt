@@ -37,8 +37,8 @@ export default function QuestPoster() {
       {loaded.loading ? (
         <Loading />
       ) : (
-        <Empty title="This quest has ended" body="There are plenty more to chase.">
-          <Button label="See the quests" onPress={() => openTab("/quests")} />
+        <Empty title="This Quest has ended" body="There are plenty more to chase.">
+          <Button label="See the Quests" onPress={() => openTab("/quests")} />
         </Empty>
       )}
     </View>
@@ -160,14 +160,14 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
         </Animated.View>
 
         <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: size, height: size }, coin]}>
-          <Pressable onPress={() => openCoin(q.slug, coinView(q), false, { x: (W - size) / 2, y: top, w: size }, questMetal(q))} accessibilityRole="button" accessibilityLabel={`Look at the ${q.title} coin`}>
+          <Pressable onPress={() => openCoin(q.slug, coinView(q), false, { x: (W - size) / 2, y: top, w: size }, questMetal(q))} accessibilityRole="button" accessibilityLabel={`Look at the ${q.title} Coin`}>
             <QuestCoin slug={q.slug} metal={questMetal(q)} size={size} label={done ? "✓" : String(goal)} />
           </Pressable>
         </Animated.View>
 
         <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: W, height: H }, words]} pointerEvents="box-none">
           <Txt style={[st.top, { top: insets.top + 24 }]} numberOfLines={1}>
-            {done ? "Quest complete" : q.featuredBy ? `Featured by ${q.featuredBy}` : q.proOnly ? "Hunter Pro quest" : (left ?? q.category ?? "Quest")}
+            {done ? "Quest complete" : q.featuredBy ? `Featured by ${q.featuredBy}` : q.proOnly ? "Hunter Pro Quest" : (left ?? q.category ?? "Quest")}
           </Txt>
           <View style={[st.words, { top: top + size + H * 0.035, bottom: insets.bottom + (plans ? 172 : 104) }]}>
             <Txt v={done ? "win" : "display"} style={done ? st.won : st.title} numberOfLines={3} adjustsFontSizeToFit accessibilityRole="header">
@@ -193,8 +193,8 @@ function Poster({ q, from }: { q: Quest; from: From | null }) {
             ) : null}
             <Txt style={st.prize}>
               {done
-                ? [q.xp ? `+${q.xp} XP` : null, q.coins ? `+${q.coins} coins` : null].filter(Boolean).join(", ") || prizeOf(q)
-                : [steps ? null : isWaiting(q) ? "Waiting for more clubs to join" : `${Math.min(q.progress, goal)} of ${goal} done`, q.reward ?? [q.xp ? `${q.xp} XP` : null, q.coins ? `${q.coins} coins` : null].filter(Boolean).join(" and ")]
+                ? [q.xp ? `+${q.xp} XP` : null, q.coins ? `+${q.coins} Coins` : null].filter(Boolean).join(", ") || prizeOf(q)
+                : [steps ? null : isWaiting(q) ? "Waiting for more clubs to join" : `${Math.min(q.progress, goal)} of ${goal} done`, q.reward ?? [q.xp ? `${q.xp} XP` : null, q.coins ? `${q.coins} Coins` : null].filter(Boolean).join(" and ")]
                     .filter(Boolean)
                     .join(", ")}
             </Txt>
