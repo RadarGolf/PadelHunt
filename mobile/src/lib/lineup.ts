@@ -22,7 +22,7 @@ export function standing(n: number): Spot[] {
 }
 
 /** How far a hunter reaches either side of their middle, for every point of height. The racket hangs on the left. */
-export const REACH = { left: 0.31, right: 0.19 };
+export const REACH = { left: 0.31, right: 0.225 };
 /** The closest two hunters can stand before their faces touch. */
 export const CLOSE = 0.17;
 /** How much higher the back row stands. */

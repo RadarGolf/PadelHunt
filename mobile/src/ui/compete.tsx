@@ -272,12 +272,12 @@ export function PairFaces({ people, size = 52, ring = colors.card }: { people: S
 }
 
 /** Both pairs, facing each other across one card. */
-export function PairsCard({ us, them, under, unpicked }: { us: Seat[]; them: Seat[]; under?: string; /** What an empty pair says. */ unpicked?: string }) {
+export function PairsCard({ us, them, under, unpicked, picking }: { us: Seat[]; them: Seat[]; under?: string; /** Their pair is being chosen, so an empty place is nobody yet, not a guest. */ picking?: boolean; /** What an empty pair says. */ unpicked?: string }) {
   const side = (people: Seat[]) => (
     <View style={{ flex: 1, alignItems: "center", gap: 8 }}>
       <PairFaces people={people} />
       <Txt style={{ fontFamily: fonts.bodySemi, textAlign: "center" }} numberOfLines={2}>
-        {people.some(Boolean) ? pairName(people) : (unpicked ?? "To be picked")}
+        {people.some(Boolean) ? pairName(picking && people === them ? people.filter(Boolean) : people) : (unpicked ?? "To be picked")}
       </Txt>
     </View>
   );

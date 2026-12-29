@@ -79,12 +79,12 @@ function PickTwo({ m, reload }: { m: Match; reload: () => void }) {
       said={wrong}
       bar={
         <Pair>
-          <Button kind="secondary" label="Not this time" busy={busy === "no"} onPress={() => send(false)} style={{ flex: 2, ...round }} />
+          <Button kind="secondary" label="Not this time" busy={busy === "no"} onPress={() => send(false)} style={{ flex: 2, paddingHorizontal: 8, ...round }} />
           <Button label="Put us in" busy={busy === "yes"} disabled={picked.length !== 2} onPress={() => send(true)} style={{ flex: 3, ...round }} />
         </Pair>
       }
     >
-      <PairsCard us={m.them.players} them={[0, 1].map((i) => list.find((p) => p.handle === picked[i]) ?? null)} />
+      <PairsCard us={m.them.players} them={[0, 1].map((i) => list.find((p) => p.handle === picked[i]) ?? null)} picking />
       <View style={{ gap: 10, marginTop: 22 }}>
         {players.error ? <ErrorNote message={players.error} onRetry={players.reload} /> : !players.data ? <Loading /> : null}
         {list.map((p) => {
@@ -215,7 +215,7 @@ function Stage({ m, reload }: { m: Match; reload: () => void }) {
   let bar: ReactNode = null;
   let tall = false;
   const cant = (
-    <Button kind="secondary" label="I can’t play" onPress={() => setOut(true)} style={{ flex: 2, ...round }} />
+    <Button kind="secondary" label="I can’t play" onPress={() => setOut(true)} style={{ flex: 2, paddingHorizontal: 8, ...round }} />
   );
 
   switch (m.stage) {
@@ -305,7 +305,7 @@ function Stage({ m, reload }: { m: Match; reload: () => void }) {
       if (m.i_play)
         bar = (
           <Pair>
-            <Button kind="secondary" label="Paste a link" onPress={() => setLink(true)} style={{ flex: 2, ...round }} />
+            <Button kind="secondary" label="Paste a link" onPress={() => setLink(true)} style={{ flex: 2, paddingHorizontal: 8, ...round }} />
             <Button label="Book a court" onPress={book} style={{ flex: 3, ...round }} />
           </Pair>
         );
@@ -333,7 +333,7 @@ function Stage({ m, reload }: { m: Match; reload: () => void }) {
       if (m.i_play)
         bar = (
           <Pair>
-            {m.stage === "ready" ? cant : m.kind === "league" ? null : <Button kind="secondary" label="We didn’t play" busy={busy === "no"} onPress={() => run("no", () => notPlayed(m.id))} style={{ flex: 2, ...round }} />}
+            {m.stage === "ready" ? cant : m.kind === "league" ? null : <Button kind="secondary" label="We didn’t play" busy={busy === "no"} onPress={() => run("no", () => notPlayed(m.id))} style={{ flex: 2, paddingHorizontal: 8, ...round }} />}
             {scan ? <Button label="Scan in" icon={<ScanFrameIcon color={colors.black} />} onPress={() => router.push("/scan")} style={{ flex: 3, ...round }} /> : <Button label="Get directions" icon={<OutIcon color={colors.black} size={18} />} onPress={directions} style={{ flex: 3, ...round }} />}
           </Pair>
         );
@@ -360,7 +360,7 @@ function Stage({ m, reload }: { m: Match; reload: () => void }) {
       if (m.i_play)
         bar = (
           <Pair>
-            {m.kind === "league" ? null : <Button kind="secondary" label="We didn’t play" busy={busy === "no"} onPress={() => run("no", () => notPlayed(m.id))} style={{ flex: 2, ...round }} />}
+            {m.kind === "league" ? null : <Button kind="secondary" label="We didn’t play" busy={busy === "no"} onPress={() => run("no", () => notPlayed(m.id))} style={{ flex: 2, paddingHorizontal: 8, ...round }} />}
             <Button label="Add the score" onPress={() => router.push({ pathname: "/match-score", params: { id: m.id } })} style={{ flex: 3, ...round }} />
           </Pair>
         );
@@ -391,7 +391,7 @@ function Stage({ m, reload }: { m: Match; reload: () => void }) {
       } else if (done)
         bar = (
           <Pair>
-            <Button kind="secondary" label="Share" icon={<ShareIcon color={colors.white} />} onPress={() => router.push({ pathname: "/match-won", params: { id: m.id } })} style={{ flex: 2, ...round }} />
+            <Button kind="secondary" label="Share" icon={<ShareIcon color={colors.white} />} onPress={() => router.push({ pathname: "/match-won", params: { id: m.id } })} style={{ flex: 2, paddingHorizontal: 8, ...round }} />
             <Button label="See the table" onPress={() => seeTable(m)} style={{ flex: 3, ...round }} />
           </Pair>
         );

@@ -66,7 +66,7 @@ function Record({ r }: { r: CrewRecord }) {
       </View>
       {r.partner || t ? (
         <View style={{ flexDirection: "row", gap: 8, marginBottom: 14 }}>
-          {best("Best partner", r.partner, r.partner ? (r.partner.won === r.partner.played ? (r.partner.won === 2 ? "Won both" : r.partner.won === 1 ? "Won your only one" : `Won all ${inWords(r.partner.won)}`) : `Won ${inWords(r.partner.won)} of ${inWords(r.partner.played)}`) : "")}
+          {best("Best partner", r.partner, r.partner ? (r.partner.won === r.partner.played ? (r.partner.won === 2 ? "Won both" : r.partner.won === 1 ? "Won once" : `Won all ${inWords(r.partner.won)}`) : `Won ${inWords(r.partner.won)} of ${inWords(r.partner.played)}`) : "")}
           {best("Toughest to beat", t, t ? `Beat you ${t.beat_me === 1 ? "once" : t.beat_me === 2 ? "twice" : `${inWords(t.beat_me)} times`}` : "")}
         </View>
       ) : null}

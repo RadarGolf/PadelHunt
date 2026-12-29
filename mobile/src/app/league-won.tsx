@@ -45,7 +45,9 @@ export default function LeagueWon() {
         <Heat height={insets.top + 620} at={0.42} />
         <View style={{ paddingTop: insets.top + 30, alignItems: "center" }}>
           <WinTitle lines={lines} />
-          <LineUp people={d.people.slice(0, 4)} height={Math.min(330, height * 0.38)} tappable={false} />
+          <View>
+            <LineUp people={d.people.slice(0, 4)} height={Math.min(330, height * 0.38)} tappable={false} />
+          </View>
         </View>
         <View style={{ paddingHorizontal: 16, marginTop: 10 }}>
           <LeagueRows l={d.l} most={3} />

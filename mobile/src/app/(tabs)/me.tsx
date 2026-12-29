@@ -34,6 +34,7 @@ import { Button, Chip, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Glass, Halo } from "@/ui/light";
 import { EASE, fade } from "@/ui/motion";
 import { Portraits, type PortraitsHandle } from "@/ui/Portraits";
+import { inWords } from "@/lib/visit";
 import { noWidow } from "@/ui/quest";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 
@@ -241,7 +242,7 @@ export default function MeScreen() {
 
               <View style={s.head}>
                 <Txt v="title" style={{ flex: 1 }} accessibilityRole="header">
-                  {clubs === 0 ? "No clubs yet" : `${clubs} ${clubs === 1 ? "club" : "clubs"}, ${towns} ${towns === 1 ? "town" : "towns"}`}
+                  {clubs === 0 ? "No clubs yet" : `${clubs} ${clubs === 1 ? "club" : "clubs"}, ${inWords(towns)} ${towns === 1 ? "town" : "towns"}`}
                 </Txt>
                 {clubs ? <Chip label="See all" onPress={() => router.push("/collection")} /> : null}
               </View>

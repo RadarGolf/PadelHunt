@@ -78,7 +78,7 @@ export default function CompeteScreen() {
           </View>
           <View style={{ height: 282, paddingTop: 16 }}>{c ? <Season c={c} /> : null}</View>
           {/* The hunter's feet sink into the dark behind the first card. */}
-          <LinearGradient pointerEvents="none" colors={["rgba(20,6,3,0)", "rgba(12,5,4,0.92)"]} style={[s.foot, { top: insets.top + 236 }]} />
+          <LinearGradient pointerEvents="none" colors={["rgba(20,6,3,0)", "rgba(12,5,4,0.92)", "rgba(12,5,4,0.92)", "rgba(12,5,4,0)"]} locations={[0, 0.15, 0.45, 1]} style={[s.foot, { top: insets.top + 294 }]} />
           {c ? <Rest c={c} /> : load.error ? <ErrorNote message={load.error} onRetry={load.reload} /> : <Loading />}
         </View>
       </ScrollView>
@@ -255,7 +255,7 @@ function NoCrew({ c }: { c: Compete }) {
 
 const s = StyleSheet.create({
   hunter: { position: "absolute", right: -6 },
-  foot: { position: "absolute", left: 0, right: 0, height: 160, zIndex: 1 },
+  foot: { position: "absolute", left: 0, right: 0, height: 330 },
   big: { fontFamily: fonts.display, fontSize: 76, lineHeight: 82, letterSpacing: -4 },
   where: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25, letterSpacing: -0.4 },
   line: { fontSize: 15, lineHeight: 20, marginTop: 3 },

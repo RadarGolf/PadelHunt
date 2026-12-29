@@ -65,10 +65,24 @@ export default function GameScreen() {
   }, [matchId]);
   const does = over ? null : forecastLine(f.data);
   const asked = !!g && g.myStatus === "invited" && !over;
+  const ready = !!g && allIn(g) && !over;
   const here = useAtClub()?.slug === g?.club.slug;
   const scanned = !!g?.players.find((p) => p.me)?.scanned;
   const scan = !!g && !over && g.club.canScan && g.myStatus === "in" && !scanned && scanTime(g, today, now, here);
   const plain = g && !g.club.canScan && !over ? g.club.slug : null;
+  const forecast = does ? (
+              <LitCard share={0.55} style={s.does}>
+                <ForecastCoin f={f.data} size={58} />
+                <View style={{ flex: 1 }}>
+                  <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }} numberOfLines={1}>
+                    {does.title}
+                  </Txt>
+                  <Txt style={{ fontSize: 14.5, color: SOFT }} numberOfLines={2}>
+                    {forecastMore(f.data)}
+                  </Txt>
+                </View>
+              </LitCard>
+            ) : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.black }}>
@@ -82,26 +96,14 @@ export default function GameScreen() {
                 <Txt style={{ fontFamily: fonts.bodySemi, flex: 1 }}>{`${callOf(g.host)} wants you in this game`}</Txt>
               </View>
             ) : null}
-            {played || (allIn(g) && !over) ? <Txt style={{ fontFamily: fonts.bodySemi }}>{played ? longDay(g.day) : "You’re all set"}</Txt> : null}
+            {played || ready ? <Txt style={{ fontFamily: fonts.bodySemi }}>{played ? longDay(g.day) : "You’re all set"}</Txt> : null}
             <Txt v="display" style={{ fontSize: 36, lineHeight: 40 }} accessibilityRole="header">
               {played ? (after.data?.score ? noWidow(howItWent(after.data.score)) : "How did it go?") : gameWhen(today, g.day, g.startsAt)}
             </Txt>
             <Pressable onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: g.club.slug } })} accessibilityRole="button" accessibilityHint="Opens the club" style={{ minHeight: 36, justifyContent: "center" }}>
               <Txt style={{ fontFamily: fonts.bodyMedium, fontSize: 17 }}>{[g.club.name, g.club.town].filter(Boolean).join(", ")}</Txt>
             </Pressable>
-            {does ? (
-              <LitCard share={0.55} style={s.does}>
-                <ForecastCoin f={f.data} size={58} />
-                <View style={{ flex: 1 }}>
-                  <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }} numberOfLines={1}>
-                    {does.title}
-                  </Txt>
-                  <Txt style={{ fontSize: 14.5, color: SOFT }} numberOfLines={2}>
-                    {forecastMore(f.data)}
-                  </Txt>
-                </View>
-              </LitCard>
-            ) : null}
+            {ready ? null : forecast}
             {plain ? <NoCoin slug={plain} /> : null}
             {played && after.data?.score ? <Played a={after.data} say={setSaid} reload={after.reload} /> : <People g={g} over={over} reload={load.reload} say={setSaid} />}
             {played && after.data && !after.data.score ? (
@@ -109,7 +111,8 @@ export default function GameScreen() {
                 <Row front={<ClockIcon color={colors.white} size={21} />} title="No score yet" line="Just for the four of you" />
               </Card>
             ) : null}
-            {!over && allIn(g) ? <MakeMatch g={g} say={setSaid} /> : null}
+            {ready ? forecast : null}
+            {ready ? <MakeMatch g={g} say={setSaid} /> : null}
             {g.note ? <Txt style={{ fontSize: 15, lineHeight: 21, color: SOFT, marginTop: 14 }}>{`“${noWidow(g.note)}”`}</Txt> : null}
           </>
         ) : load.error ? (
@@ -240,7 +243,7 @@ function Played({ a, say, reload }: { a: GameAfter; say: (t: string | null) => v
               <Row
                 front={<Face handle={callOf(p)} head={p.head} size={42} ground={p.head ? "#7A3216" : "#2A211E"} />}
                 title={callOf(p)}
-                line={p.asked ? "Friend request sent" : p.first ? "Your first game together" : "Not a friend yet"}
+                line={p.asked ? "Friend request sent" : p.first && p.against.w + p.against.d + p.against.l <= 1 ? "Your first game together" : "Not a friend yet"}
                 right={p.asked ? null : <RowButton label="Add friend" lit says={`Add ${callOf(p)} as a friend`} busy={busy === p.handle} onPress={() => befriend(p)} />}
               />
             </View>
@@ -284,6 +287,8 @@ function People({ g, over, reload, say }: Bit & { over: boolean }) {
       </View>
     );
   const host = g.isHost && !over;
+  // Everyone is in, so the list is the first card.
+  const set = allIn(g) && !over && !g.players.some((p) => p.scanned);
   const act = async (key: string, run: () => Promise<unknown>) => {
     setBusy(key);
     say(null);
@@ -316,10 +321,12 @@ function People({ g, over, reload, say }: Bit & { over: boolean }) {
   const line = (p: GamePlayer) => (p.scanned ? "Scanned in" : p.host ? (p.me ? "You’re the host" : "Hosting") : p.booked ? (p.status === "in" ? "In, and booked" : "Says they’ve booked") : LINE[p.status]);
   const target = who?.p ? callOf(who.p) : (who?.x?.name ?? "");
   return (
-    <View style={{ marginTop: 18 }}>
-      <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, marginBottom: 6 }} accessibilityRole="header">
-        {scannedLine(g.players) ?? (over ? "Who played" : spotsLine(g.spots - g.spotsLeft, g.spotsLeft))}
-      </Txt>
+    <View style={[{ marginTop: 18 }, set && { backgroundColor: colors.card, borderRadius: 26, paddingHorizontal: 14, paddingVertical: 6 }]}>
+      {set ? null : (
+        <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15, marginBottom: 6 }} accessibilityRole="header">
+          {scannedLine(g.players) ?? (over ? "Who played" : spotsLine(g.spots - g.spotsLeft, g.spotsLeft))}
+        </Txt>
+      )}
       {g.players.map((p) => (
         <PersonRow key={p.handle} handle={p.handle} head={p.head} name={p.name} me={p.me} line={line(p)} onPress={p.me ? undefined : () => (host ? setWho({ p }) : openHunter(p.handle))} hint={host ? "See their profile, or take them off" : "Opens their profile"}>
           {host && p.status === "interested" && g.spotsLeft > 0 ? <RowButton label="Give a spot" says={`Give ${callOf(p)} a spot`} lit busy={busy === p.handle} onPress={() => act(p.handle, () => setGamePlayer(g.id, p.handle, true))} /> : friendBit(p)}

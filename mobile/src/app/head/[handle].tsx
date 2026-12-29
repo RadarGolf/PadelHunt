@@ -98,6 +98,7 @@ function Matches({ h, them, played }: { h: HeadToHead; them: string; played: num
         <View style={{ width: 16 }} />
       </View>
       <View style={{ alignItems: "center", backgroundColor: "#180502", marginHorizontal: -16, paddingBottom: 18 }}>
+        <LinearGradient pointerEvents="none" colors={["#180502", "rgba(24,5,2,0)"]} style={{ position: "absolute", left: 0, right: 0, top: "100%", height: 220 }} />
         <Txt style={{ fontFamily: fonts.bodySemi, marginTop: 2 }}>{!played ? "You haven’t played each other yet" : (runLine(h.run, them) ?? restLine({ d: a.d, l: 0 }))}</Txt>
         {a.last.length ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 }}>

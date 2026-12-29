@@ -50,7 +50,7 @@ export default function MatchWon() {
         <Heat height={insets.top + 620} at={0.42} />
         <View style={{ paddingTop: insets.top + 26, alignItems: "center" }}>
           <WinTitle lines={lines} most={29} />
-          <Txt style={{ fontFamily: fonts.bodySemi, marginTop: 8 }}>{setsLine(m.sets)}</Txt>
+          <Txt style={{ fontFamily: fonts.bodySemi, marginTop: 8 }}>{setsLine(won === "them" ? m.sets!.map(([a, b]) => [b, a]) : m.sets!)}</Txt>
           <LineUp people={people} height={Math.min(350, height * 0.4)} tappable={false} />
         </View>
         <Animated.View entering={rise(300)} style={{ marginHorizontal: 16, marginTop: 8, borderRadius: 28, padding: 18, backgroundColor: "rgba(14,7,5,0.88)" }}>
@@ -105,5 +105,5 @@ const Up = ({ from }: { from: number }) => (
 
 function shareOf(m: Match, rival: { us: { name: string }; them: { name: string }; ours: number; theirs: number } | null, people: { handle: string; me: boolean; full: string | null }[]): Moment {
   if (rival) return { kind: "fixture", us: rival.us.name, them: rival.them.name, score: [rival.ours, rival.theirs], people };
-  return { kind: "season", title: takeIt(whoWon(m.sets!, m.finished) ?? "draw", m.us.players, m.them.players).join(" "), season: setsLine(m.sets), crew: m.us.crew.name, people };
+  return { kind: "season", title: takeIt(whoWon(m.sets!, m.finished) ?? "draw", m.us.players, m.them.players).join(" "), season: setsLine(whoWon(m.sets!, m.finished) === "them" ? m.sets!.map(([a, b]) => [b, a]) : m.sets!), crew: m.us.crew.name, people };
 }

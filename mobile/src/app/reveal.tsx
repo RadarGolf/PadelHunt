@@ -32,7 +32,7 @@ import { Flood, INK, type FloodLevel } from "@/ui/flood";
 import { RankRow, WinTitle } from "@/ui/compete";
 import { ChevronLeft, CrownIcon, ShareIcon, TrophyIcon } from "@/ui/icons";
 import { Button, Txt, tap } from "@/ui/kit";
-import { Ember } from "@/ui/light";
+import { Ember, Heat } from "@/ui/light";
 import { EASE, Sheen, fade, rise } from "@/ui/motion";
 import { Hot } from "@/ui/Page";
 import { CrewCoin, HotBar, LineUp } from "@/ui/plan";
@@ -365,7 +365,7 @@ function YoureIn({ place, title, children, done, onDone }: { place: string; titl
   const tall = Math.max(170, Math.min(350, H - insets.top - insets.bottom - 500));
   return (
     <View style={s.fill}>
-      <Flood level={1} />
+      <Heat height={H * 0.72} at={0.3} />
       <View style={{ flex: 1, paddingTop: insets.top + Math.max(16, H * 0.03), paddingBottom: insets.bottom + 20, paddingHorizontal: 16 }}>
         <Animated.View entering={rise(80, 700)} style={{ alignItems: "center" }}>
           <Txt style={{ fontFamily: fonts.bodySemi, textAlign: "center" }}>{place}</Txt>
@@ -450,7 +450,7 @@ function SeasonIn({ x }: { x: ScanSeason }) {
   const coin = seasonCoinLine(x);
   const size = Math.min(128, H * 0.15);
   return (
-    <View style={[StyleSheet.absoluteFill, { paddingTop: insets.top + H * 0.05, paddingHorizontal: 16 }]}>
+    <View style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 66 + H * 0.01, paddingHorizontal: 16 }]}>
       <Animated.View entering={rise(120, 700)} style={{ alignItems: "center" }} accessible accessibilityLabel={`${seasonTitle(x).join(" ")}. Plus ${x.points} Season ${x.points === 1 ? "point" : "points"}`}>
         <WinTitle lines={seasonTitle(x)} />
         <Txt style={{ fontFamily: fonts.display, fontSize: size, lineHeight: size * 1.16, letterSpacing: -size * 0.05, marginTop: 10 }} allowFontScaling={false}>{`+${n}`}</Txt>

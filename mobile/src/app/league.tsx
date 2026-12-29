@@ -101,15 +101,15 @@ export function LeagueRows({ l, most }: { l: League; most?: number }) {
     <>
       <Txt style={{ width: 20, fontFamily: fonts.bodySemi, fontSize: 17 }}>{r.rank}</Txt>
       <Face handle={r.name} head={l.crews.find((c) => c.id === r.crew_id)?.people[0]?.head} size={34} ground="#7A3216" />
-      <Txt style={{ flex: 1, marginLeft: 4, fontFamily: fonts.bodySemi, fontSize: 16 }} numberOfLines={1}>
+      <Txt style={{ flex: 1, marginLeft: 4, fontFamily: fonts.bodySemi, fontSize: 15 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
         {r.name}
       </Txt>
       {[r.w, r.d, r.l].map((n, i) => (
-        <Txt key={i} style={{ width: 26, textAlign: "center", fontSize: 16 }}>
+        <Txt key={i} style={{ width: 22, textAlign: "center", fontSize: 16 }}>
           {n}
         </Txt>
       ))}
-      <Txt style={{ width: 38, textAlign: "right", fontFamily: fonts.bodySemi, fontSize: 20 }}>{r.pts}</Txt>
+      <Txt style={{ width: 34, textAlign: "right", fontFamily: fonts.bodySemi, fontSize: 20 }}>{r.pts}</Txt>
     </>
   );
   return (
@@ -117,11 +117,11 @@ export function LeagueRows({ l, most }: { l: League; most?: number }) {
       <View style={[s.line, { minHeight: 38 }]} accessibilityElementsHidden>
         <Txt style={{ flex: 1, fontSize: 14, color: SAND, marginLeft: 26 }}>Crew</Txt>
         {["W", "D", "L"].map((t) => (
-          <Txt key={t} style={{ width: 26, textAlign: "center", fontSize: 14, color: SAND }}>
+          <Txt key={t} style={{ width: 22, textAlign: "center", fontSize: 14, color: SAND }}>
             {t}
           </Txt>
         ))}
-        <Txt style={{ width: 38, textAlign: "right", fontSize: 14, color: SAND }}>Pts</Txt>
+        <Txt style={{ width: 34, textAlign: "right", fontSize: 14, color: SAND }}>Pts</Txt>
       </View>
       {rows.map((r) => (
         <View key={r.crew_id} accessible accessibilityLabel={`${r.rank}. ${r.name}. Won ${r.w}, drew ${r.d}, lost ${r.l}. ${r.pts} points`}>
@@ -152,5 +152,5 @@ const s = StyleSheet.create({
   big: { fontFamily: fonts.display, fontSize: 60, lineHeight: 68, letterSpacing: -3 },
   crew: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 68, borderRadius: 26, paddingHorizontal: 14, backgroundColor: "#160C09" },
   empty: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 68, borderRadius: 26, paddingHorizontal: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.35)" },
-  line: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 58, paddingHorizontal: 12 },
+  line: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 58, paddingHorizontal: 12 },
 });

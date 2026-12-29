@@ -385,7 +385,7 @@ function GameRow({ g, have, forecast, onAnswered }: { g: Game; have: boolean; fo
   const fresh = g.club.canScan && !have;
   const title = mine ? g.club.name : g.isHost ? g.club.name : `${callOf(g.host)} is playing${g.club.town ? ` in ${g.club.town}` : ""}`;
   const time = g.startsAt ? clock(g.startsAt) : null;
-  const more = mine ? (does ? `${does.title[0]!.toLowerCase()}${does.title.slice(1)}` : (g.club.town ?? null)) : fresh ? "a new club for you too" : g.club.name;
+  const more = mine ? (does ? does.title.replace(/^(Takes|Finishes|A new)/, (w) => w.toLowerCase()) : (g.club.town ?? null)) : fresh ? "a new club for you too" : g.club.name;
   const line = said ?? cap([time, more].filter(Boolean).join(", "));
   const answer = async (a: "in" | "interested") => {
     setBusy(true);

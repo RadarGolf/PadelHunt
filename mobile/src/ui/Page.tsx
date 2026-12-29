@@ -94,7 +94,7 @@ export function PhotoPage({ photo, over, title, facts = [], sub, home, right, ba
 export function Hot({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
   return (
     <View style={[{ borderRadius: 28, overflow: "hidden" }, style]}>
-      <LinearGradient colors={["#C10801", "#D94A00"]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={["#C10801", "#D94A00"]} style={[StyleSheet.absoluteFill, { zIndex: -1 }]} />
       {children}
     </View>
   );

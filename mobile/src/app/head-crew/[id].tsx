@@ -56,6 +56,7 @@ export default function HeadCrew() {
           <LinearGradient pointerEvents="none" colors={["rgba(24,5,2,0)", "#180502"]} style={{ position: "absolute", left: -16, right: -16, bottom: 0, height: 70 }} />
         </View>
         <View style={{ backgroundColor: "#180502", marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 18, alignItems: "center" }}>
+          <LinearGradient pointerEvents="none" colors={["#180502", "rgba(24,5,2,0)"]} style={{ position: "absolute", left: 0, right: 0, top: "100%", height: 220 }} />
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <Name t={h.us.name} />
             <Versus us={h.w} them={h.l} style={{ flex: 1 }} />
@@ -98,7 +99,7 @@ function Best({ h }: { h: CrewHead }) {
   const some = rows.filter(([, a, b]) => a || b);
   if (!some.length) return null;
   const cell = (c: Cell, right?: boolean) => (
-    <View style={{ flex: 1, flexDirection: right ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
+    <View style={{ flex: 1, flexDirection: right ? "row-reverse" : "row", alignItems: "center", gap: 6 }}>
       {c ? (
         <>
           <PairFaces people={c.faces} size={34} />
@@ -123,7 +124,7 @@ function Best({ h }: { h: CrewHead }) {
           {i ? <Rule /> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 66 }}>
             {cell(a)}
-            <Txt style={{ fontSize: 14, color: SAND, textAlign: "center", width: 76 }}>{l}</Txt>
+            <Txt style={{ fontSize: 14, color: SAND, textAlign: "center", width: 72 }}>{l}</Txt>
             {cell(b, true)}
           </View>
         </View>

@@ -156,7 +156,7 @@ function Everyone({ b }: { b: SeasonBoard }) {
           ))}
         </Card>
       ) : null}
-      {b.me && b.me !== first ? (
+      {b.me && !b.rows.some((r) => r.me) ? (
         <View style={{ marginTop: 12 }}>
           <Row r={b.me} rounded line={b.private ? "Only you see this" : `${plural(b.me.clubs, "new club")}${off > 0 ? `, ${plural(off, "point")} off the top` : ""}`} />
         </View>
