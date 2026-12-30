@@ -22,6 +22,27 @@ create function pg_temp.scan(who text, n int, at timestamp) returns bigint langu
   insert into public.scans (user_id, club_id, method, scanned_at, scan_day) values (pg_temp.id(who), pg_temp.club(n), 'location', at at time zone 'Europe/London', at::date) returning id $$;
 create function pg_temp.points(who text) returns int language sql security definer as $$ select points from public.season_players where user_id = pg_temp.id(who) and season = '2027-01-01' $$;
 
+-- Off until there's a start date -------------------------------------------------------------------
+select is((select value from public.settings where key = 'season.starts_on'), 'null'::jsonb, 'Seasons ship switched off');
+select pg_temp.scan('b', 7, '2027-01-01 10:00');
+select is((select count(*)::int from public.season_scans where user_id = pg_temp.id('b')), 0, 'a scan scores nothing');
+select is(public.table_season('2026-12-30'), public.table_season('2027-01-02'), 'and the Crew tables don''t start again in January');
+select is(public.season_jobs('2027-01-02 10:00+00'), 0, 'no Season closes');
+select is((select count(*)::int from public.seasons_closed), 0, 'not even quietly');
+set local role authenticated; select pg_temp.act('b');
+select is(public.my_season(), null, 'no page of my own');
+select is(public.season_board('app'), null, 'no table');
+select is(public.compete_home() -> 'season', 'null'::jsonb, 'nothing on Compete');
+select is(public.compete_home() ->> 'intro_seen', 'true', 'and nothing to explain');
+select is(public.home_feed() -> 'season', 'null'::jsonb, 'or on Home');
+reset role;
+update public.settings set value = '"2027-01-02"' where key = 'season.starts_on';
+select is(public.season_jobs('2027-01-03 10:00+00'), 0, 'the first one doesn''t close whatever came before it');
+select public.season_rebuild(pg_temp.id('b'), '2027-01-01');
+select is((select points from public.season_players where user_id = pg_temp.id('b')), 0, 'and scans from before it started don''t count');
+delete from public.scans where user_id = pg_temp.id('b'); delete from public.season_players where user_id = pg_temp.id('b');
+update public.settings set value = '"2026-01-01"' where key = 'season.starts_on';
+
 -- Points --------------------------------------------------------------------------------------
 select pg_temp.scan('a', 1, '2027-01-04 10:00'); select is(pg_temp.points('a'), 5, 'a new club is five');
 select pg_temp.scan('a', 1, '2027-01-05 10:00'); select is(pg_temp.points('a'), 6, 'a repeat is one');

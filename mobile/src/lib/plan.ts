@@ -63,7 +63,8 @@ export type HomeFeed = {
   nextMatch: Match | null;
   /** Played, scanned in, and still without a score. */
   toScore: Match | null;
-  season: SeasonCard;
+  /** Null until the first Season starts. */
+  season: SeasonCard | null;
   week: Calendar;
   nextQuest: NextQuest | null;
   crew: { name: string; streak: number; members: Player[] } | null;
@@ -140,7 +141,7 @@ export async function getHome(): Promise<HomeFeed> {
     coins: r.coins,
     nextMatch: matches([r.next_match])[0] ?? null,
     toScore: matches([r.to_score])[0] ?? null,
-    season: people<SeasonCard>(r.season),
+    season: people<SeasonCard | null>(r.season),
     nextGame: r.next_game && { ...game(r.next_game), forecast: r.next_game.forecast },
     week: calendar(r.week),
     nextQuest: r.next_quest && { ...r.next_quest, tierTargets: r.next_quest.tier_targets },

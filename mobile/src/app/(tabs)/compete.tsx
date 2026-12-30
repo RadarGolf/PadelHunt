@@ -6,7 +6,7 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUserId } from "@/lib/auth";
 import { defaultLook, getWardrobe } from "@/lib/character";
-import { getCompete, type Compete, type Match } from "@/lib/compete";
+import { getCompete, type Compete, type Match, type SeasonCard } from "@/lib/compete";
 import { place, plural, seasonGap } from "@/lib/compete-words";
 import { useLoad } from "@/lib/data";
 import { openTab } from "@/lib/nav";
@@ -76,7 +76,7 @@ export default function CompeteScreen() {
             </Txt>
             <CoinPill coins={c?.coins} />
           </View>
-          <View style={{ height: 282, paddingTop: 16 }}>{c ? <Season c={c} /> : null}</View>
+          <View style={{ height: 282, paddingTop: 16 }}>{c ? c.season ? <Season x={c.season} /> : <Standing c={c} /> : null}</View>
           {/* The hunter's feet sink into the dark behind the first card. */}
           <LinearGradient pointerEvents="none" colors={["rgba(20,6,3,0)", "rgba(12,5,4,0.92)", "rgba(12,5,4,0.92)", "rgba(12,5,4,0)"]} locations={[0, 0.15, 0.45, 1]} style={[s.foot, { top: insets.top + 294 }]} />
           {c ? <Rest c={c} /> : load.error ? <ErrorNote message={load.error} onRetry={load.reload} /> : <Loading />}
@@ -86,8 +86,7 @@ export default function CompeteScreen() {
   );
 }
 
-function Season({ c }: { c: Compete }) {
-  const x = c.season;
+function Season({ x }: { x: SeasonCard }) {
   const started = x.points > 0;
   const gap = seasonGap(x);
   return (
@@ -119,6 +118,42 @@ function Season({ c }: { c: Compete }) {
       >
         <Txt style={{ fontFamily: fonts.bodySemi, color: colors.black }}>{started ? "See the table" : "Find a club"}</Txt>
       </Pressable>
+    </View>
+  );
+}
+
+/** Until the first Season starts, the top of the page is your place in your own Crew. */
+function Standing({ c }: { c: Compete }) {
+  const b = c.board;
+  const placed = !!b?.played && !!b.rank;
+  const line = !c.crew ? "Your Crew against\neveryone else" : !placed ? "A win is worth\nthree points" : b.level ? "All level" : b.lead != null ? `${plural(b.lead, "point")} ahead` : `${plural(b.behind ?? 0, "point")} behind`;
+  return (
+    <View style={{ width: "62%" }}>
+      {placed ? (
+        <>
+          <Txt style={s.big} accessibilityRole="header">
+            {place(b.rank!)}
+          </Txt>
+          <Txt style={s.where} numberOfLines={2}>{`in ${c.crew!.name}`}</Txt>
+        </>
+      ) : (
+        <Txt v="display" style={{ fontSize: 33, lineHeight: 39, marginTop: 8 }} accessibilityRole="header">
+          {c.crew ? "Play your\nCrew" : "Better in\na Crew"}
+        </Txt>
+      )}
+      <Txt style={s.line}>{line}</Txt>
+      {c.crew ? (
+        <Pressable
+          onPress={() => {
+            tap();
+            router.push("/crew-table");
+          }}
+          accessibilityRole="button"
+          style={({ pressed }) => [s.pill, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+        >
+          <Txt style={{ fontFamily: fonts.bodySemi, color: colors.black }}>See the table</Txt>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
