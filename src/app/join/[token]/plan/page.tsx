@@ -19,10 +19,13 @@ async function Plan({ params }: { params: PageProps<"/join/[token]/plan">["param
   const raw = await getPlanPrices(await createClient());
   const line = (tier: PlanTier, billing: Billing) => {
     const q = quote(tier, billing, raw, invite.founding_open);
-    if (billing === "month") return { big: gbp(q.today), small: "Billed monthly." + (invite.founding_open ? " The founding deal is yearly only." : "") };
+    if (billing === "month")
+      return q.founding
+        ? { big: gbp(0), unit: `for ${q.freeMonths} months`, small: `Then ${gbp(q.renews)} a month. ${gbp(q.yearOne)} in all for year one.` }
+        : { big: gbp(q.today), unit: "a month", small: "Billed monthly." };
     return q.founding
-      ? { big: gbp(q.today), small: `${gbp(q.perMonthToday)} a month, billed yearly. Then ${gbp(q.renews)} a year.` }
-      : { big: gbp(q.today), small: `${gbp(q.perMonthToday)} a month, billed yearly.` };
+      ? { big: gbp(q.today), unit: "for year one", small: `Half price, paid today. Then ${gbp(q.renews)} a year.` }
+      : { big: gbp(q.today), unit: "a year", small: `${gbp(q.perMonthToday)} a month, billed yearly.` };
   };
   const prices: Prices = {
     basic: { year: line("basic", "year"), month: line("basic", "month") },

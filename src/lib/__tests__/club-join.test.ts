@@ -1,16 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PRICES, gbp, inviteMessages, inviteUrl, isInviteToken, quote } from "@/lib/club-join";
+import { contractYearEnd, DEFAULT_PRICES, firstPayment, gbp, inviteMessages, inviteUrl, isInviteToken, quote } from "@/lib/club-join";
 
 describe("quote", () => {
-  it("gives yearly founding clubs 30% off year one, then full price", () => {
-    expect(quote("basic", "year", DEFAULT_PRICES, true)).toMatchObject({ full: 30000, today: 21000, renews: 30000, founding: true, perMonthToday: 1750 });
-    expect(quote("gold", "year", DEFAULT_PRICES, true)).toMatchObject({ today: 42000, renews: 60000 });
+  it("halves year one for founding clubs that pay up front, then charges full price", () => {
+    expect(quote("basic", "year", DEFAULT_PRICES, true)).toMatchObject({ full: 30000, today: 15000, renews: 30000, founding: true, perMonthToday: 1250 });
+    expect(quote("gold", "year", DEFAULT_PRICES, true)).toMatchObject({ today: 30000, yearOne: 30000, renews: 60000 });
+  });
+  it("gives founding clubs that pay monthly 3 months free, 25% off year one", () => {
+    expect(quote("basic", "month", DEFAULT_PRICES, true)).toMatchObject({ today: 0, renews: 2500, freeMonths: 3, yearOne: 22500, founding: true });
+    expect(quote("gold", "month", DEFAULT_PRICES, true)).toMatchObject({ today: 0, renews: 5000, yearOne: 45000 });
   });
   it("charges full price once the deal has closed", () => {
     expect(quote("gold", "year", DEFAULT_PRICES, false)).toMatchObject({ today: 60000, renews: 60000, founding: false });
   });
-  it("keeps monthly at full price", () => {
-    expect(quote("basic", "month", DEFAULT_PRICES, true)).toMatchObject({ today: 2500, renews: 2500, founding: false });
+  it("keeps monthly at full price once the deal has closed", () => {
+    expect(quote("basic", "month", DEFAULT_PRICES, false)).toMatchObject({ today: 2500, renews: 2500, freeMonths: 0, founding: false });
+  });
+});
+
+describe("contract dates", () => {
+  const d = (s: string) => new Date(`${s}T10:00:00Z`);
+  it("runs in 12-month years from the start", () => {
+    expect(contractYearEnd(d("2027-01-31"), d("2027-02-01"))).toEqual(d("2028-01-31"));
+    expect(contractYearEnd(d("2027-01-31"), d("2028-01-31"))).toEqual(d("2029-01-31"));
+    expect(contractYearEnd(d("2028-02-29"), d("2028-03-01"))).toEqual(d("2029-02-28"));
+  });
+  it("takes the first monthly payment after 3 free months", () => {
+    expect(firstPayment(d("2026-11-30"), d("2026-12-30"))).toEqual(d("2027-02-28"));
+    expect(firstPayment(d("2026-11-30"), d("2027-03-01"))).toBeNull();
   });
 });
 
@@ -42,10 +59,11 @@ describe("invite links", () => {
     const url = "https://padelhunt.co.uk/join/abc";
     const flag = inviteMessages({ clubName: "Big Club", wants: 0, url, flagship: true });
     expect(flag.email).toContain("Gold is free for your first year");
-    expect(flag.email).not.toContain("30% off");
+    expect(flag.email).not.toContain("half price");
     expect(flag.whatsapp).toContain("Founding Flagship");
     const plain = inviteMessages({ clubName: "Big Club", wants: 0, url });
     expect(plain.email).not.toContain("Flagship");
+    expect(plain.email).toContain("first 3 months free");
     expect(plain.whatsapp).not.toContain("Flagship");
   });
 });

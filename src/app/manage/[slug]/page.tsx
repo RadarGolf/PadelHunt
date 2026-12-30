@@ -1,3 +1,5 @@
+import { contractYearEnd, firstPayment } from "@/lib/club-join";
+import { Contract } from "./contract";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { Suspense } from "react";
@@ -67,6 +69,8 @@ const REPORT_REASONS: Record<string, string> = {
 const monthOf = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 const ukDay = (v: string) =>
   new Date(v).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
+const longDay = (v: string | Date) =>
+  new Date(v).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric" });
 const card = "club-panel flex flex-col gap-4 p-5 sm:p-6";
 const GROUPS: Record<string, string> = {
   courts: "Courts",
@@ -119,9 +123,10 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
   const { data: wantsRaw } = await supabase.rpc("club_wants_summary", { club_slug: club.slug });
   const { data: plan } = await supabase
     .from("club_subscriptions")
-    .select("tier, billing, founding, flagship, status, stripe_customer_id, current_period_end")
+    .select("tier, billing, founding, flagship, status, stripe_customer_id, current_period_end, started_at, ends_at")
     .eq("club_id", club.id)
     .maybeSingle();
+  const freeUntil = plan?.started_at && plan.billing === "month" ? firstPayment(new Date(plan.started_at), new Date()) : null;
   const [{ data: media }, { data: mediaSettings }, { data: tier }, { data: boostRaw }, { data: coins }] = await Promise.all([
     supabase
       .from("club_media")
@@ -181,9 +186,16 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
             <p>
               <strong>{plan.tier === "gold" ? "Gold" : "Basic"}</strong>, {plan.billing === "year" ? "yearly" : "monthly"}
               {plan.flagship ? " · Founding Flagship" : plan.founding ? " · founding club" : ""}
-              {plan.current_period_end &&
-                ` · renews ${new Date(plan.current_period_end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
+              {plan.current_period_end && !plan.founding && ` · renews ${longDay(plan.current_period_end)}`}
             </p>
+            {plan.founding && plan.started_at && (
+              <Contract
+                slug={club.slug}
+                year={longDay(contractYearEnd(new Date(plan.started_at), new Date()))}
+                ends={plan.ends_at && longDay(plan.ends_at)}
+                firstPayment={freeUntil && longDay(freeUntil)}
+              />
+            )}
             {plan.status === "past_due" && (
               <p role="alert" className="text-amber-300">
                 Your last payment didn&apos;t go through. Update your card so players can keep collecting you.
@@ -201,7 +213,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
               <form action={openBilling}>
                 <input type="hidden" name="slug" value={club.slug} />
                 <button className="btn-quiet px-4 py-2.5 text-sm font-semibold">
-                  Invoices, card and cancelling
+                  {plan.founding ? "Invoices and card" : "Invoices, card and cancelling"}
                 </button>
               </form>
             )}

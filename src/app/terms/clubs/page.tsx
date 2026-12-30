@@ -24,15 +24,26 @@ export default function ClubTerms() {
       <List
         items={[
           "Plans are paid monthly or yearly by card or Direct Debit through Stripe, in advance. The price is shown before you pay.",
-          "Founding deal: clubs that join on a yearly plan while the founding offer is open get 30% off their first year. After that the plan renews at the full price.",
+          "Founding deal, paid up front: clubs that join while the founding offer is open pay half price for their first 12 months. After that the plan renews at the full yearly price.",
+          "Founding deal, paid monthly: the first 3 monthly payments are free, then the full monthly price is taken every month from month 4.",
+          "Your card is taken when you sign up, also when nothing is due that day. You agree that we take each payment from it when it falls due.",
           `${OWNER.company} is not VAT registered yet. When it registers, VAT will be added to prices from then on, and we'll tell you at least 30 days before.`,
-          "Plans renew automatically at the end of each month or year until you cancel.",
+          "Founding plans renew automatically for another 12 months at the end of each contract year. Other plans renew at the end of each month or year. Both carry on until you stop them.",
         ]}
       />
 
-      <H2>Cancelling</H2>
+      <H2>The 12-month contract</H2>
       <p>
-        Cancel any time from Plan and billing in your club dashboard. Your plan stays on until the end of the period
+        Every founding plan is a contract for at least 12 months, whichever way you pay. You can&apos;t cancel part way
+        through a contract year: if you pay monthly, all the payments left in that year stay due. To leave, press
+        &quot;Don&apos;t renew&quot; in Plan and billing at any time before the contract year ends. Your plan then stays
+        on until the last day and nothing is taken after it. If a payment fails we&apos;ll try the card again and ask you
+        to update it.
+      </p>
+
+      <H2>Cancelling other plans</H2>
+      <p>
+        If you&apos;re not on a founding contract, cancel any time from Plan and billing in your club dashboard. Your plan stays on until the end of the period
         you&apos;ve paid for and then your club stops being collectable. We don&apos;t refund part periods, except where
         the law requires.
       </p>

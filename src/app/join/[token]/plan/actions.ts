@@ -23,7 +23,7 @@ export async function choosePlan(_prev: PlanState, formData: FormData): Promise<
   const supabase = await createClient();
   const { data: chosen, error } = flagship
     ? await supabase.rpc("choose_flagship_plan", { token })
-    : await supabase.rpc("choose_club_plan", { target_club: invite.club.id, plan_tier: tier, plan_billing: billing });
+    : await supabase.rpc("choose_club_plan", { target_club: invite.club.id, plan_tier: tier, plan_billing: billing, contract_agreed: formData.get("contract") === "1" });
   if (error) return { error: friendlyError(error, "We couldn't save your plan. Please try again.") };
   if (!stripeConfigured()) return { waiting: true };
 

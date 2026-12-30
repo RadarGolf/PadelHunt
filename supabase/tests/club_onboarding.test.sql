@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(41);
 
 -- o1 = the person the invite was sent to, o2 = someone else using the link, o3 = editor, o4 = a player.
 insert into auth.users (id, email) values
@@ -75,7 +75,11 @@ select is((public.accept_club_invite((select token from tok where who = 'main'),
 select ok(public.is_club_member((select a from ids)), 'as a club member');
 select is((public.invite_preview((select token from tok where who = 'main')))->>'member', 'true', 'the link knows they are in');
 select is(public.club_tier((select a from ids)), 'inactive', 'no plan yet');
-select is((public.choose_club_plan((select a from ids), 'gold', 'year'))->>'founding', 'true', 'yearly gets the founding deal');
+select throws_ok(format('select public.choose_club_plan(%s, %L, %L)', (select a from ids), 'gold', 'month'), 'P0001', null,
+                 'the founding deal needs the contract agreed');
+select is((public.choose_club_plan((select a from ids), 'gold', 'month', true))->>'founding', 'true', 'monthly gets the founding deal');
+select is((public.choose_club_plan((select a from ids), 'gold', 'year', true))->>'founding', 'true', 'so does yearly');
+select isnt((select contract_agreed_at from public.club_subscriptions where club_id = (select a from ids)), null, 'and the agreement is recorded');
 select is((select status from public.club_subscriptions where club_id = (select a from ids)), 'pending', 'the plan waits for payment');
 select throws_ok(format('update public.club_subscriptions set status = %L', 'active'), '42501', null,
                  'clubs cannot mark themselves paid');
@@ -93,8 +97,16 @@ reset role;
 -- ---------- Stripe says paid ----------
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 set local role service_role;
+select public.apply_stripe_subscription((select a from ids), 'gold', 'year', 'active', 'cus_1', 'sub_1', now() + interval '1 year', now(), now() + interval '1 year');
+reset role;
+select isnt((select ends_at from public.club_subscriptions where club_id = (select a from ids)), null, 'a stopped renewal is recorded');
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+set local role service_role;
 select public.apply_stripe_subscription((select a from ids), 'gold', 'year', 'active', 'cus_1', 'sub_1', now() + interval '1 year');
 reset role;
+select is((select ends_at from public.club_subscriptions where club_id = (select a from ids)), null, 'and cleared when the club stays');
+select isnt((select started_at from public.club_subscriptions where club_id = (select a from ids)), null, 'the start date is kept');
+select ok((select founding from public.club_subscriptions where club_id = (select a from ids)), 'and it is still a founding club');
 select is(public.club_tier((select a from ids)), 'gold', 'paid: the club is Gold');
 select is((select partner_status::text from public.clubs where id = (select a from ids)), 'active', 'and collectable');
 select is((select count(*)::int from public.player_notifications where club_id = (select a from ids) and kind = 'club_joined'), 1,

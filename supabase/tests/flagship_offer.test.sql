@@ -78,7 +78,7 @@ select is((select count(*)::int from public.club_invite_report(10) where offer =
 reset role;
 
 select pg_temp.as_user('f3');
-select public.choose_club_plan((select a from ids), 'basic', 'year');
+select public.choose_club_plan((select a from ids), 'basic', 'year', true);
 select is((select flagship from public.club_subscriptions where club_id = (select a from ids)), false,
           'picking a normal plan clears the mark');
 reset role;
