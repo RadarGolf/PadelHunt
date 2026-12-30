@@ -415,7 +415,7 @@ function Shelves({ p }: { p: PlayerPage }) {
               }}
               style={({ pressed }) => [s.event, pressed && { opacity: 0.7 }]}
             >
-              <View style={{ width: 48, alignItems: "center" }}>{e.kind === "quest" ? <QuestCoin slug={e.slug} size={48} /> : e.kind === "crown" ? <Crown size={40} /> : <MetalCoin size={48} tier="bronze" />}</View>
+              <View style={{ width: 48, alignItems: "center" }}>{e.kind === "quest" ? <QuestCoin slug={e.slug} size={48} /> : e.kind === "crown" ? <Crown size={40} /> : <MetalCoin size={48} tier="bronze" club={e.slug} />}</View>
               <View style={{ flex: 1 }}>
                 <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }} numberOfLines={2}>
                   {noWidow(e.title)}
@@ -440,7 +440,7 @@ function Shelves({ p }: { p: PlayerPage }) {
                   router.push({ pathname: "/club/[slug]", params: { slug: c.slug } });
                 }}
               >
-                <MetalCoin size={size} tier={c.tier} initials={initialsOf(c.name)} />
+                <MetalCoin size={size} tier={c.tier} initials={initialsOf(c.name)} club={c.slug} />
               </Pressable>
             ))}
           </Wall>

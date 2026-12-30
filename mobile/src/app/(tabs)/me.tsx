@@ -264,7 +264,7 @@ export default function MeScreen() {
                         router.push({ pathname: "/club/[slug]", params: { slug: c.slug } });
                       }}
                     >
-                      <MetalCoin size={coin} tier={c.tier} initials={initialsOf(c.name)} />
+                      <MetalCoin size={coin} tier={c.tier} initials={initialsOf(c.name)} club={c.slug} />
                     </Pressable>
                   ))}
                 </View>

@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { enablePush, listenForTaps } from "@/lib/push";
+import { keepClubCoins } from "@/lib/club-coins";
 import { sawScreen, startWatching } from "@/lib/watch";
 import { GrowLayer } from "@/ui/grow";
 import { SendSavedScans } from "@/ui/SavedScan";
@@ -49,6 +50,7 @@ function Watch() {
 }
 
 export default function RootLayout() {
+  useEffect(() => keepClubCoins(), []);
   const [loaded, error] = useFonts({
     HankenGrotesk_400Regular,
     HankenGrotesk_500Medium,

@@ -65,7 +65,7 @@ function Coin({ c, onShare }: { c: Club; onShare: (m: Moment) => void }) {
         <View style={{ alignItems: "center", marginTop: 128 * k + insets.top * 0.4 }}>
           <Settle>
             <Turn size={coin}>
-              <MetalCoin size={coin} tier={tier} initials={initialsOf(c.name)} />
+              <MetalCoin size={coin} tier={tier} initials={initialsOf(c.name)} club={c.slug} />
               {tier ? <Sheen size={coin * 0.8} delay={700} /> : null}
             </Turn>
           </Settle>
@@ -104,7 +104,7 @@ function Coin({ c, onShare }: { c: Club; onShare: (m: Moment) => void }) {
               <View key={t.tier} style={{ width: 104, alignItems: "center", gap: 8 }} accessible accessibilityLabel={`${cap(t.tier)}, ${done ? "done" : `${left} to go`}`}>
                 <View style={{ borderRadius: 40, backgroundColor: LIGHT[tier ?? "none"][3] }}>
                   <View style={{ opacity: done ? 1 : 0.4 }}>
-                    <MetalCoin size={72} tier={t.tier} />
+                    <MetalCoin size={72} tier={t.tier} club={c.slug} />
                   </View>
                 </View>
                 <Txt style={{ fontSize: 15, lineHeight: 20, color: done ? colors.white : "#CFC8C4" }}>
@@ -114,7 +114,7 @@ function Coin({ c, onShare }: { c: Club; onShare: (m: Moment) => void }) {
             );
           })}
         </View>
-        <Button label={tier ? "Share my Coin" : "Scan to bag it"} style={{ borderRadius: 28 }} onPress={() => (tier ? onShare({ kind: "club", club: c.name, visits, kept: true }) : router.push("/scan"))} />
+        <Button label={tier ? "Share my Coin" : "Scan to bag it"} style={{ borderRadius: 28 }} onPress={() => (tier ? onShare({ kind: "club", club: c.name, slug: c.slug, visits, kept: true }) : router.push("/scan"))} />
       </View>
     </View>
   );

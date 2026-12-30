@@ -18,6 +18,7 @@ METALS = {  # colour, roughness
     "bronze": ((0.62, 0.235, 0.085), 0.27),
     "silver": ((0.74, 0.75, 0.77), 0.24),
     "gold": ((0.84, 0.52, 0.11), 0.24),
+    "locked": ((0.125, 0.12, 0.117), 0.32),   # not bagged yet: the same coin, unlit
 }
 
 

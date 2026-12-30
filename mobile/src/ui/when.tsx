@@ -31,7 +31,7 @@ export function DayTile({ day, hot, bare }: { day: string; hot?: boolean; bare?:
 }
 
 /** A club's photo in a row, with the day stamped on it when it matters. */
-export function Thumb({ photo, name, day, size = 90 }: { photo: string | null; name: string; day?: string; size?: number }) {
+export function Thumb({ photo, name, slug, day, size = 90 }: { photo: string | null; name: string; slug: string; day?: string; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: 18, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: colors.panel2 }}>
       {photo ? (
@@ -39,7 +39,7 @@ export function Thumb({ photo, name, day, size = 90 }: { photo: string | null; n
       ) : (
         <>
           <Ribbed />
-          {day ? null : <MetalCoin size={size * 0.55} tier={null} initials={initialsOf(name)} />}
+          {day ? null : <MetalCoin size={size * 0.55} tier={null} initials={initialsOf(name)} club={slug} />}
         </>
       )}
       {day ? (
@@ -88,7 +88,7 @@ export function CourtRow({ c, photo }: { c: Court; photo: string | null }) {
   const line = awayLine(c.club.name, c.metres);
   const why = c.friends.length ? friendsFree(c.friends.length) : !c.club.canScan ? null : c.bagged ? "You’ve bagged this one" : "New club for you";
   const title = `${clock(c.startsAt)}, ${c.minutes} minutes`;
-  return <ListRow front={<Thumb photo={photo} name={c.club.name} />} title={title} line={line} why={why} right={price ? <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 18 }}>{price}</Txt> : null} label={[title, line, why, price].filter(Boolean).join(". ")} onPress={() => openCourt(c.id)} />;
+  return <ListRow front={<Thumb photo={photo} name={c.club.name} slug={c.club.slug} />} title={title} line={line} why={why} right={price ? <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 18 }}>{price}</Txt> : null} label={[title, line, why, price].filter(Boolean).join(". ")} onPress={() => openCourt(c.id)} />;
 }
 export function CourtCard({ c, photo }: { c: Court; photo: string | null }) {
   const price = priceLine(c.price);
@@ -119,7 +119,7 @@ export function CourtCard({ c, photo }: { c: Court; photo: string | null }) {
 export function EventRow({ e, photo, at = "list" }: { e: ClubEvent; photo: string | null; at?: "list" | "club" }) {
   const line = at === "club" ? `${clock(e.startsAt)}, ${levelLine(e.level).toLowerCase()}` : awayLine(e.club.name, e.metres);
   const why = eventWhy(e, at);
-  return <ListRow front={<Thumb photo={photo} name={e.club.name} day={e.day} />} title={e.title} line={line} why={why} label={`${weekday(e.day)} ${Number(e.day.slice(8))}. ${[e.title, line, why].join(". ")}`} onPress={() => openEvent(e.id)} />;
+  return <ListRow front={<Thumb photo={photo} name={e.club.name} slug={e.club.slug} day={e.day} />} title={e.title} line={line} why={why} label={`${weekday(e.day)} ${Number(e.day.slice(8))}. ${[e.title, line, why].join(". ")}`} onPress={() => openEvent(e.id)} />;
 }
 export function EventCard({ e, photo, today }: { e: ClubEvent; photo: string | null; today: string }) {
   const going = goingLine(e.friends);

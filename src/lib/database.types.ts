@@ -289,6 +289,38 @@ isOneToOne: false
       referencedColumns: ["club_id"]
     }
                   ]
+                },"club_coins": {
+                  Row: {
+                    "club_id": number,"design": number,"folder": string | null,"logo_path": string,"made_at": string,"notes": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": number,"design"?: number,"folder"?: string | null,"logo_path": string,"made_at"?: string,"notes"?: (string)[]
+                  }
+                  Update: {
+                    "club_id"?: number,"design"?: number,"folder"?: string | null,"logo_path"?: string,"made_at"?: string,"notes"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_coins_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_coins_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_coins_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    }
+                  ]
                 },"club_contacts": {
                   Row: {
                     "club_id": number,"contact_name": string | null,"email": string | null,"last_contacted_at": string | null,"notes": string | null,"phone": string | null,"updated_at": string
@@ -3337,6 +3369,16 @@ isOneToOne: false
               "booking_url": string,"club_id": number,"logo_path": string,"photos": Json,"tier": string
             }[]
                            },
+"club_coin_pictures":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "folder": string,"slug": string
+            }[]
+                           },
+"club_coins_due":
+{ Args: { "current_design"?: number }; Returns: {
+              "club_id": number,"logo_path": string,"old_folder": string
+            }[]
+                           },
 "club_country":
 { Args: { "target_club": number }; Returns: string
                            },
@@ -4294,6 +4336,9 @@ isOneToOne: false
                            },
 "release_held_rewards":
 { Args: { "target_user": string }; Returns: number
+                           },
+"remake_club_coins":
+{ Args: { "target_club": number }; Returns: undefined
                            },
 "remove_club_media":
 { Args: { "media_id": number }; Returns: string
