@@ -333,7 +333,7 @@ function Day({ day, today, games, event, match, free, scan, tiers }: { day: stri
   const what = scan ? `Bagged ${scan.name}` : mine ? `You're playing at ${mine.club.name}` : event ? `${event.title} at ${event.club.name}` : match ? (match.i_play ? "You have a Crew Match" : "Your Crew has a match") : friend ? `${callOf(friend.host)} is playing at ${friend.club.name}` : free ? "You’re free" : null;
   const game = mine ?? maybe ?? friend;
   let body;
-  if (scan) body = <MetalCoin size={44} tier={tiers.get(scan.slug) ?? "bronze"} initials={initialsOf(scan.name)} />;
+  if (scan) body = <MetalCoin size={44} tier={tiers.get(scan.slug) ?? "bronze"} initials={initialsOf(scan.name)} club={scan.slug} />;
   else if (friend && !booked && !maybe && !match) body = <Face handle={friend.host.handle} head={friend.host.head} size={36} ground="#7A3216" />;
   else
     body = (
@@ -459,7 +459,7 @@ function ScanRow({ x, tier }: { x: DayScan; tier: CollectedClub["tier"] }) {
         </Txt>
         <Txt style={{ fontSize: 14.5, color: SOFT }}>{x.new ? "New club bagged" : "Another visit"}</Txt>
       </View>
-      <MetalCoin size={46} tier={tier} initials={initialsOf(x.name)} />
+      <MetalCoin size={46} tier={tier} initials={initialsOf(x.name)} club={x.slug} />
     </Pressable>
   );
 }

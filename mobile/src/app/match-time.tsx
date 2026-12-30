@@ -71,7 +71,7 @@ export default function MatchTime() {
     <>
       <Label>Where</Label>
       <Card style={{ paddingHorizontal: 10 }}>
-        <Row front={club ? <Thumb photo={photoOf(pins.data, club.slug)} name={club.name} size={64} /> : <CalendarIcon color={SAND} />} title={club?.name ?? "Pick a club"} line={club ? [club.town, fresh?.toLowerCase()].filter(Boolean).join(", ") : "Anywhere you like"} right={<RowButton label={club ? "Change" : "Pick"} onPress={pick} />} />
+        <Row front={club ? <Thumb photo={photoOf(pins.data, club.slug)} name={club.name} slug={club.slug} size={64} /> : <CalendarIcon color={SAND} />} title={club?.name ?? "Pick a club"} line={club ? [club.town, fresh?.toLowerCase()].filter(Boolean).join(", ") : "Anywhere you like"} right={<RowButton label={club ? "Change" : "Pick"} onPress={pick} />} />
       </Card>
     </>
   );

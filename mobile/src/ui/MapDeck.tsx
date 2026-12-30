@@ -154,7 +154,7 @@ function MapCard({ c, w, far, tier, boosted, from }: { from?: "quest" | "crew"; 
             ) : (
               <>
                 <Ribbed />
-                <MetalCoin size={72} tier={tier} initials={initialsOf(c.name)} />
+                <MetalCoin size={72} tier={tier} initials={initialsOf(c.name)} club={c.slug} />
               </>
             )}
             {badge}

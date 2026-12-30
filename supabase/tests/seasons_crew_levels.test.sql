@@ -126,13 +126,13 @@ insert into public.matches (id, kind, crew_a, crew_b, status, club_id, starts_at
 insert into public.match_players select '00000000-0000-0000-0000-0000000ea001', v.side, v.slot, pg_temp.id(v.x), false, 'in' from (values ('a', 1, 'a'), ('a', 2, 'b'), ('b', 1, 'c'), ('b', 2, 'd')) v(side, slot, x);
 select pg_temp.scan('c', 5, '2027-05-05 17:50'); select is(pg_temp.xp('Sea One'), 350, 'playing another Crew, as soon as one scans');
 select is(pg_temp.xp('Sea Two'), 200, 'for both Crews');
-select is(public.crew_level_no(pg_temp.crew('Sea One')), 2, 'that''s Level 2');
+select is(public.crew_level_no(pg_temp.crew('Sea One')), 3, 'that''s Level 3');
 insert into public.crew_quest_progress (crew_id, quest_id, progress, goal, hunters, completed_at) select pg_temp.crew('Sea One'), id, 1, 1, 2, now() from public.quests order by id limit 1;
 select is(pg_temp.xp('Sea One'), 850, 'and 500 for a Crew Quest');
 set local role authenticated; select pg_temp.act('b');
-select is(public.my_crew_level() ->> 'level', '3', 'the page');
-select is(public.my_crew_level() ->> 'to_go', '650', 'says how far to the next');
-select ok(exists (select 1 from jsonb_array_elements(public.notification_inbox()) x where x ->> 'title' = 'Your Crew is Level 3'), 'and everyone is told');
+select is(public.my_crew_level() ->> 'level', '5', 'the page');
+select is(public.my_crew_level() ->> 'to_go', '200', 'says how far to the next');
+select ok(exists (select 1 from jsonb_array_elements(public.notification_inbox()) x where x ->> 'title' = 'Your Crew is Level 5'), 'and everyone is told');
 select is(public.set_crew_banner('ocean'), 'not_captain', 'the captain picks a banner');
 select pg_temp.act('a'); select is(public.set_crew_banner('ocean'), 'locked', 'once it''s unlocked');
 select is(public.set_crew_banner('ember'), 'saved', 'like the first one');

@@ -15,7 +15,7 @@ import { inWords } from "@/lib/visit";
 import { bannerOf } from "@/lib/banners";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 import { ChevronRight, GlassButton } from "@/ui/club";
-import { CrewBadge } from "@/ui/compete";
+import { CrewBadge } from "@/ui/CrewBadge";
 import { crewShare } from "@/ui/crew-quests";
 import { LeaveLift, MemberLift } from "@/ui/crew";
 import { ChevronLeft, PenIcon, PlusIcon } from "@/ui/icons";
@@ -169,7 +169,7 @@ function Mine({ crew, quest, compete, level }: { crew: Crew; quest: CrewQuest | 
         <Txt v="display" style={{ flexShrink: 1, textAlign: "center" }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
           {crew.name}
         </Txt>
-        {level ? <CrewBadge level={level.level} size={28} /> : null}
+        {level ? <CrewBadge level={level.level} initials={level.initials} size={44} small /> : null}
       </View>
       <Facts
         style={{ marginTop: 14 }}

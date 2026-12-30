@@ -15,7 +15,8 @@ import { inWords } from "@/lib/visit";
 import { colors, fonts, TAB_SPACE } from "@/theme";
 import { CHAR_RATIO, Character } from "@/ui/Character";
 import { ChevronRight } from "@/ui/club";
-import { CoinPill, CrewBadge, MatchRow } from "@/ui/compete";
+import { CrewBadge } from "@/ui/CrewBadge";
+import { CoinPill, MatchRow } from "@/ui/compete";
 import { TrophyIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Heat } from "@/ui/light";
@@ -212,7 +213,7 @@ function CrewCard({ c }: { c: Compete }) {
           </Txt>
           <Txt style={{ fontSize: 14.5, color: SAND }}>{`Crew Level ${crew.level}`}</Txt>
         </View>
-        <CrewBadge level={crew.level} />
+        <CrewBadge level={crew.level} initials={crew.initials} size={42} small />
         <ChevronRight color={SAND} />
       </Pressable>
       <View style={{ flexDirection: "row", gap: 8 }}>

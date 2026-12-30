@@ -169,7 +169,7 @@ function Hunt({ h, them }: { h: HeadToHead; them: string }) {
                 accessibilityLabel={`${c.name}. Plan a game here`}
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 26, padding: 8, paddingRight: 16, backgroundColor: colors.card, opacity: pressed ? 0.8 : 1 })}
               >
-                <Thumb photo={photoOf(pins.data, c.slug)} name={c.name} size={62} />
+                <Thumb photo={photoOf(pins.data, c.slug)} name={c.name} slug={c.slug} size={62} />
                 <View style={{ flex: 1 }}>
                   <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 16.5 }} numberOfLines={1}>
                     {c.name}

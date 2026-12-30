@@ -119,7 +119,7 @@ export default function PickClub() {
           </View>
         }
         renderItem={({ item: { p, why, f } }) => (
-          <ClubRow name={p.name} photo={p.photos[0]?.uri ?? null} line={whereLine(p, near)} why={why} right={forecastLine(f)?.quest ? <ForecastCoin f={f} size={48} /> : null} onPress={() => pick(p)} hint="Picks this club" />
+          <ClubRow name={p.name} slug={p.slug} photo={p.photos[0]?.uri ?? null} line={whereLine(p, near)} why={why} right={forecastLine(f)?.quest ? <ForecastCoin f={f} size={48} /> : null} onPress={() => pick(p)} hint="Picks this club" />
         )}
         ListEmptyComponent={
           pins.error ? (

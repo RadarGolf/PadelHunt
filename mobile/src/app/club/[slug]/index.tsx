@@ -218,7 +218,7 @@ export default function ClubScreen() {
             {on.data && (on.data.events.length || on.data.courts.length) ? <WhatsOn slug={slug} on={on.data} photo={c.photos[0]?.uri ?? null} /> : null}
 
             {partner ? (
-              <CoinCard name={c.name} tier={visit?.tier ?? null} visits={visit?.visits ?? 0} onPress={visit ? () => go("coin") : undefined} />
+              <CoinCard slug={c.slug} name={c.name} tier={visit?.tier ?? null} visits={visit?.visits ?? 0} onPress={visit ? () => go("coin") : undefined} />
             ) : !visit && wants?.open ? (
               <WantClub slug={c.slug} wants={wants} signedIn={!!session} onChange={(value) => setWantsTap({ key: wantsKey, value })} />
             ) : !visit && !wantsLoad.loading ? (
@@ -478,7 +478,7 @@ function Hero({ c, partner, y, onVideo }: { c: Club; partner: boolean; y: Shared
         <>
           <Ribbed />
           <View style={{ alignItems: "center", paddingTop: insets.top + 74 }}>
-            <MetalCoin size={196} tier={partner ? "bronze" : null} initials={partner ? initialsOf(c.name) : undefined} />
+            <MetalCoin size={196} tier={partner ? "bronze" : null} initials={partner ? initialsOf(c.name) : undefined} club={c.slug} />
           </View>
         </>
       )}
@@ -541,7 +541,7 @@ function BoostCard({ boost, onPress }: { boost: Boost; onPress: () => void }) {
 }
 
 /** Your coin at this club, and how far it is from the next metal. */
-function CoinCard({ name, tier, visits, onPress }: { name: string; tier: "bronze" | "silver" | "gold" | null; visits: number; onPress?: () => void }) {
+function CoinCard({ name, slug, tier, visits, onPress }: { name: string; slug: string; tier: "bronze" | "silver" | "gold" | null; visits: number; onPress?: () => void }) {
   const { width } = useWindowDimensions();
   const title = tier ? `Your Coin is ${tier}` : "Bag your Coin here";
   const line = tier ? coinNext(visits) : "Scan the stand on the desk";
@@ -556,7 +556,7 @@ function CoinCard({ name, tier, visits, onPress }: { name: string; tier: "bronze
       }}
       style={({ pressed }) => [s.coin, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
     >
-      <MetalCoin size={width < 380 ? 76 : 90} tier={tier} initials={initialsOf(name)} />
+      <MetalCoin size={width < 380 ? 76 : 90} tier={tier} initials={initialsOf(name)} club={slug} />
       <View style={{ flex: 1 }}>
         <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 20, letterSpacing: -0.4 }}>{title}</Txt>
         <Txt style={{ fontSize: 16, color: SOFT, marginTop: 1, marginBottom: 12 }} numberOfLines={1} adjustsFontSizeToFit>

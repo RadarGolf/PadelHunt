@@ -15,6 +15,7 @@ import {
   type MediaKind,
   type MediaLimits,
 } from "@/lib/club-media";
+import { COIN_METALS, coinState, coinTips, coinUrl, type ClubCoins } from "@/lib/club-coins";
 import { addMedia, moveMedia, removeMedia } from "./actions";
 
 export type MediaItem = { id: number; kind: MediaKind; path: string; width: number | null; height: number | null };
@@ -26,6 +27,7 @@ type Props = {
   tier: string;
   limits: MediaLimits;
   items: MediaItem[];
+  coins: ClubCoins | null;
 };
 
 const btn = "btn-glow px-5 py-2.5 text-sm font-bold disabled:opacity-50";
@@ -82,7 +84,37 @@ function storageMessage(message: string, kind: MediaKind, limits: MediaLimits) {
   return "Upload failed. Check your connection and try again.";
 }
 
-export function MediaManager({ slug, clubId, clubName, tier, limits, items }: Props) {
+/** The club's own Coins, made from its logo by the "Club coins" Action. */
+function LogoCoins({ logo, coins, clubName }: { logo?: string; coins: ClubCoins | null; clubName: string }) {
+  const state = coinState(logo, coins);
+  const words = {
+    none: "Upload your logo and we’ll strike it into Coins of your own. Until then, your Coins show your club’s initials.",
+    making: "We’re making Coins from this logo. They’re usually ready within half an hour.",
+    ready: "Players bag bronze on their first visit, silver on their third and gold on their fifth.",
+    failed: "We couldn’t make Coins from this file, so players see your initials. Try a PNG with a see-through background.",
+  }[state];
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="font-semibold">Your Coins</p>
+      <p className="text-sm text-cream/60">{words}</p>
+      {state === "ready" && (
+        <>
+          <div className="-ml-1 flex flex-wrap gap-2">
+            {COIN_METALS.map((m) => (
+              // eslint-disable-next-line @next/next/no-img-element -- storage URL, already sized
+              <img key={m} src={coinUrl(coins!.folder!, m)} alt={`${clubName} ${m} Coin`} width={112} height={112} />
+            ))}
+          </div>
+          {coinTips(coins!.notes).map((t) => (
+            <p key={t} className="text-sm text-cream/80">{t}</p>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function MediaManager({ slug, clubId, clubName, tier, limits, items, coins }: Props) {
   const [status, setStatus] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -200,6 +232,8 @@ export function MediaManager({ slug, clubId, clubName, tier, limits, items }: Pr
           />
         </div>
       </div>
+
+      <LogoCoins logo={logo?.path} coins={coins} clubName={clubName} />
 
       {/* Photos */}
       <div className="flex flex-col gap-3">

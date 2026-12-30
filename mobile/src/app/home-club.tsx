@@ -87,6 +87,7 @@ export default function HomeClub() {
         renderItem={({ item: p }) => (
           <ClubRow
             name={p.name}
+            slug={p.slug}
             photo={p.photos[0]?.uri ?? null}
             line={line(p)}
             picked={p.id === picked}

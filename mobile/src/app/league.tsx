@@ -6,7 +6,7 @@ import { Count, gapLine, place } from "@/lib/compete-words";
 import { useLoad } from "@/lib/data";
 import { env } from "@/lib/env";
 import { colors, fonts } from "@/theme";
-import { Face } from "@/ui/club";
+import { CrewBadge } from "@/ui/CrewBadge";
 import { HeatPage, PairFaces, PickRow, Sheet } from "@/ui/compete";
 import { PlusIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt } from "@/ui/kit";
@@ -94,13 +94,18 @@ function Filling({ l }: { l: League }) {
   );
 }
 
+const badgeOf = (l: League, r: { name: string; crew_id: number }) => {
+  const c = l.crews.find((x) => x.id === r.crew_id);
+  return { level: c?.level ?? 1, initials: c?.initials ?? r.name.slice(0, 1).toUpperCase() };
+};
+
 /** The League's table. Shared with the page at the end. */
 export function LeagueRows({ l, most }: { l: League; most?: number }) {
   const rows = (l.rows ?? []).slice(0, most);
   const line = (r: (typeof rows)[number]) => (
     <>
       <Txt style={{ width: 20, fontFamily: fonts.bodySemi, fontSize: 17 }}>{r.rank}</Txt>
-      <Face handle={r.name} head={l.crews.find((c) => c.id === r.crew_id)?.people[0]?.head} size={34} ground="#7A3216" />
+      <CrewBadge {...badgeOf(l, r)} size={36} small />
       <Txt style={{ flex: 1, marginLeft: 4, fontFamily: fonts.bodySemi, fontSize: 15 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
         {r.name}
       </Txt>

@@ -50,7 +50,7 @@ const slugOf = (url: string | null) => url?.match(/^\/club\/([^/]+)/)?.[1]?.repl
 function Sign({ n }: { n: InboxNote }) {
   if (n.head) return <Face handle="?" head={n.head} size={44} ground="#7A3216" />;
   if (n.kind.startsWith("crown")) return <Crown size={34} />;
-  if (n.kind === "club_joined") return <MetalCoin size={46} tier={null} initials={slugOf(n.url) ? initialsOf(slugOf(n.url)) : undefined} />;
+  if (n.kind === "club_joined") return <MetalCoin size={46} tier={null} initials={slugOf(n.url) ? initialsOf(slugOf(n.url)) : undefined} club={n.url?.match(/^\/club\/([^/?]+)/)?.[1]} />;
   const Icon = SIGNS.find(([k]) => n.kind.startsWith(k))?.[1] ?? BellIcon;
   return (
     <Hot style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" }}>

@@ -127,7 +127,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     .eq("club_id", club.id)
     .maybeSingle();
   const freeUntil = plan?.started_at && plan.billing === "month" ? firstPayment(new Date(plan.started_at), new Date()) : null;
-  const [{ data: media }, { data: mediaSettings }, { data: tier }, { data: boostRaw }] = await Promise.all([
+  const [{ data: media }, { data: mediaSettings }, { data: tier }, { data: boostRaw }, { data: coins }] = await Promise.all([
     supabase
       .from("club_media")
       .select("id, kind, path, width, height")
@@ -137,6 +137,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
     supabase.from("settings").select("key, value").like("key", "media.%"),
     supabase.rpc("club_tier", { target_club: club.id }),
     supabase.rpc("club_boost_status", { club_slug: club.slug }),
+    supabase.from("club_coins").select("logo_path, folder, notes, design").eq("club_id", club.id).maybeSingle(),
   ]);
   const boost = boostRaw as BoostStatus | null;
   const [{ data: crownRaw }, { data: todosRaw }] = await Promise.all([
@@ -240,6 +241,7 @@ async function Dashboard({ params }: { params: PageProps<"/manage/[slug]">["para
           clubName={club.name}
           tier={tier ?? "inactive"}
           limits={mediaLimits}
+          coins={coins}
           items={(media ?? []).map((m) => ({ ...m, kind: m.kind as MediaKind }))}
         />
       </section>
