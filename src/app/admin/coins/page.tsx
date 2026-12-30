@@ -21,7 +21,7 @@ async function Coins() {
   return (
     <>
       <p className="max-w-2xl text-sm text-cream/60">
-        Coins are earned by playing and spent in the Shop (Hunter Pro only). Players can also buy coin packs, or buy a
+        Coins are earned by playing and spent in the Shop by any player. Players can also buy coin packs, or buy a
         single item for money. The store sets the real price, so after a change here, set the same prices in App Store
         Connect and Google Play. The stores keep 15%.
       </p>

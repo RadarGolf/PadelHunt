@@ -25,7 +25,7 @@ import {
   type ShopState,
   type Wardrobe,
 } from "@/lib/character";
-import { useLoad } from "@/lib/data";
+import { getPro, useLoad } from "@/lib/data";
 import { buyCoins, getCoinProducts } from "@/lib/purchases";
 import { EMBER_TINT, floorOf } from "@/lib/tint";
 import { Character, CHAR_RATIO, ItemArt } from "@/ui/Character";
@@ -71,7 +71,7 @@ export default function ItemScreen() {
       </View>
     );
   }
-  // Locked Shop items never open a page for free players: they go to Hunter Pro (Sam, 22 Dec).
+  // Only when Admin has made the Shop Pro only: locked items go to Hunter Pro instead of opening (Sam, 22 Dec).
   if (item.source === "shop" && !d.shop.can_shop && !d.w.owned.has(item.id)) return <Redirect href="/pro" />;
   return <Page key={item.id} item={item} look={look} w={d.w} shop={d.shop} coins={d.coins} uid={uid} from={held?.from ?? null} />;
 }
@@ -82,6 +82,9 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
   const reduce = useReducedMotion();
   const isPrize = item.source === "prize";
   const sources = useLoad(() => (isPrize ? getPrizeSources(item.id) : Promise.resolve([])), [item.id]);
+  // Anyone can spend Coins, but prizes are only won with Hunter Pro (Sam, 30 Dec).
+  const pro = useLoad(() => (isPrize && uid ? getPro() : Promise.resolve(null)), [isPrize, uid]);
+  const needsPro = !uid || pro.data?.pro === false;
   const [bought, setBought] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
   const [wish, setWishState] = useState<boolean | null>(null);
@@ -300,11 +303,11 @@ function Page({ item, look, w, shop, coins, uid, from }: { item: Item; look: Loo
               {owned ? (
                 <Button label={bought ? "It’s yours. Wear it now" : "Wear it"} busy={busy} onPress={wearNow} />
               ) : isPrize ? (
-                shop.can_shop ? null : <Button label="Unlock with Hunter Pro" onPress={() => router.replace("/pro")} />
+                needsPro ? <Button label="Unlock with Hunter Pro" onPress={() => router.replace("/pro")} /> : null
               ) : !onSale || gone ? (
                 <Button kind="secondary" label={gone ? "Sold out" : "Not on sale right now"} disabled />
               ) : (
-                <Button label={`Buy for ${onSale.price.toLocaleString("en-GB")} Coins`} busy={busy} onPress={() => setAsk(true)} />
+                <Button label={`Buy for ${onSale.price.toLocaleString("en-GB")} Coins`} busy={busy} onPress={() => (uid ? setAsk(true) : router.push("/sign-in"))} />
               )}
               {isPrize ? null : <Button kind="ghost" label={on ? "See it off" : "See it on"} onPress={() => setOn(!on)} />}
             </View>

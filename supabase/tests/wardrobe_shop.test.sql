@@ -1,8 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(58);
+select plan(63);
 
--- e1 = free player, e2 = Pro player, e3 = a stranger.
+-- e1 = free player, e2 = Pro player, e3 = another free player, a stranger to both.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000e1', 'free@shop.test'),
   ('00000000-0000-0000-0000-0000000000e2', 'pro@shop.test'),
@@ -35,7 +35,24 @@ select throws_ok($$ select * from public.player_looks $$, '42501', null, 'or any
 select throws_ok($$ select * from public.wishlist $$, '42501', null, 'or wishlists');
 reset role;
 
--- Shop is Pro only
+-- The Shop is open to every player
+select pg_temp.as_user('e3');
+select is((public.shop_state() ->> 'can_shop')::boolean, true, 'any player can shop');
+select is(public.buy_item(pg_temp.item('glasses-sport-shades')) ->> 'result', 'not_enough_coins', 'but only with enough coins');
+reset role;
+insert into public.coin_events (user_id, amount, reason) values ('00000000-0000-0000-0000-0000000000e3', 400, 'adjustment');
+select public.sync_player_progress('00000000-0000-0000-0000-0000000000e3');
+select pg_temp.as_user('e3');
+select is(public.buy_item(pg_temp.item('glasses-sport-shades')) ->> 'result', 'bought', 'a free player buys with coins');
+select is((select coins from public.player_progress), 100, 'and the coins come off');
+select lives_ok($$ select public.save_look(jsonb_build_object(
+  'body', pg_temp.item('head-average-male'), 'skin', 'brown', 'hair_colour', 'black', 'eye_colour', 'blue',
+  'worn', jsonb_build_object('glasses', pg_temp.item('glasses-sport-shades'), 'top', pg_temp.item('top-classic-tee'),
+  'bottoms', pg_temp.item('bottoms-court-shorts')))) $$, 'and a free player can wear it');
+reset role;
+
+-- With the setting on, it is Pro only again
+update public.settings set value = 'true' where key = 'shop.pro_only';
 select pg_temp.as_user('e1');
 select is((public.shop_state() ->> 'can_shop')::boolean, false, 'a free player cannot shop');
 select ok(jsonb_array_length(public.shop_state() -> 'items') >= 4, 'but can see what is for sale');
@@ -112,7 +129,8 @@ select is(public.apply_pro_event(jsonb_build_object('id', 'ev-coins-2', 'type', 
   'product_id', 'ph_coins_1000', 'app_user_id', '00000000-0000-0000-0000-0000000000e2')) ->> 'result', 'logged',
   'a coin refund is logged for staff, not treated as a Pro cancellation');
 
--- Item prizes: Pro players get them, free players don't (yet)
+-- Item prizes: Pro players get them, free players don't, even with the Shop open to all
+update public.settings set value = 'false' where key = 'shop.pro_only';
 update public.quests set prize_item_id = pg_temp.item('top-night-jersey') where id = (select min(id) from public.quests);
 insert into public.quest_progress (user_id, quest_id, progress, completed_at)
 select u, (select min(id) from public.quests), 1, now()

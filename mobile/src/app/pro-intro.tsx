@@ -53,7 +53,7 @@ export default function ProIntro() {
             <Txt style={{ fontFamily: fonts.bodySemi, color: INK }}>from {month}</Txt>
           </View>
           <View style={{ gap: 15, marginTop: 20 }}>
-            {[`${x === 2 ? "Double" : timesLabel(x)} XP on every scan`, "Prizes and partner discounts", "Spend your Coins in the Shop"].map((t) => (
+            {[`${x === 2 ? "Double" : timesLabel(x)} XP on every scan`, "Prizes and partner discounts", "Free kit as you Level up"].map((t) => (
               <View key={t} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <CheckIcon color={INK} />
                 <Txt style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 17, color: INK }}>{t}</Txt>
@@ -63,7 +63,7 @@ export default function ProIntro() {
         </Animated.View>
         <Animated.View entering={rise(180)} style={s.free}>
           <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 20, letterSpacing: -0.4 }}>Free, for ever</Txt>
-          <Txt style={{ marginTop: 4, color: "#DDD2CB" }}>{noWidow("Every club, Quest, Level and Club Crown.")}</Txt>
+          <Txt style={{ marginTop: 4, color: "#DDD2CB" }}>{noWidow("Every club, Level and Club Crown, and Coins to spend in the Shop.")}</Txt>
         </Animated.View>
         <Animated.View entering={rise(240)}>
           <Pressable accessibilityRole="button" onPress={() => finish(true)} style={[s.alt, { marginTop: 14 }]}>
