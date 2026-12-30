@@ -20,7 +20,9 @@ HERE = pathlib.Path(__file__).parent
 
 
 def call(method, path, body=None, headers=None, raw=False):
-    url, key = os.environ["SUPABASE_URL"].rstrip("/"), os.environ["SUPABASE_SECRET_KEY"]
+    # The bare project address: the secret may carry /rest/v1 or a trailing slash.
+    at, key = urllib.parse.urlsplit(os.environ["SUPABASE_URL"].strip()), os.environ["SUPABASE_SECRET_KEY"]
+    url = f"{at.scheme}://{at.netloc}"
     data = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode()
     h = {"apikey": key, "Content-Type": "application/json", **(headers or {})}
     if key.startswith("eyJ"):   # older service keys are also the bearer token; new ones go in apikey alone
@@ -92,12 +94,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--due", action="store_true"); p.add_argument("--minutes", type=int, default=30, help="start no more clubs after this long")
     a = p.parse_args()
-    try:
-        rows = due()
-    except urllib.error.HTTPError as e:
-        if e.code == 404:   # the database update isn't live yet
-            print("Waiting for the database update."); rows = []
-        else: raise
+    rows = due()
     if a.due:
         print(f"{len(rows)} waiting")
         if os.environ.get("GITHUB_OUTPUT"):
