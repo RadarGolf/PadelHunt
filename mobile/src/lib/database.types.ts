@@ -791,14 +791,14 @@ isOneToOne: true
                   ]
                 },"club_subscriptions": {
                   Row: {
-                    "billing": string,"chosen_by": string | null,"club_id": number,"current_period_end": string | null,"flagship": boolean,"founding": boolean,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"tier": string,"updated_at": string
+                    "billing": string,"chosen_by": string | null,"club_id": number,"contract_agreed_at": string | null,"current_period_end": string | null,"ends_at": string | null,"flagship": boolean,"founding": boolean,"started_at": string | null,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"tier": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing": string,"chosen_by"?: string | null,"club_id": number,"current_period_end"?: string | null,"flagship"?: boolean,"founding"?: boolean,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier": string,"updated_at"?: string
+                    "billing": string,"chosen_by"?: string | null,"club_id": number,"contract_agreed_at"?: string | null,"current_period_end"?: string | null,"ends_at"?: string | null,"flagship"?: boolean,"founding"?: boolean,"started_at"?: string | null,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier": string,"updated_at"?: string
                   }
                   Update: {
-                    "billing"?: string,"chosen_by"?: string | null,"club_id"?: number,"current_period_end"?: string | null,"flagship"?: boolean,"founding"?: boolean,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier"?: string,"updated_at"?: string
+                    "billing"?: string,"chosen_by"?: string | null,"club_id"?: number,"contract_agreed_at"?: string | null,"current_period_end"?: string | null,"ends_at"?: string | null,"flagship"?: boolean,"founding"?: boolean,"started_at"?: string | null,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -3210,7 +3210,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "apply_stripe_subscription":
-{ Args: { "customer_id": string,"new_status": string,"period_end"?: string,"plan_billing": string,"plan_tier": string,"subscription_id": string,"target_club": number }; Returns: undefined
+{ Args: { "customer_id": string,"new_status": string,"period_end"?: string,"plan_billing": string,"plan_ends"?: string,"plan_started"?: string,"plan_tier": string,"subscription_id": string,"target_club": number }; Returns: undefined
                            },
 "ask_about_court":
 { Args: { "handles": (string)[],"post": number }; Returns: number
@@ -3303,7 +3303,7 @@ isOneToOne: false
 { Args: { "crew_name": string }; Returns: string
                            },
 "choose_club_plan":
-{ Args: { "plan_billing": string,"plan_tier": string,"target_club": number }; Returns: Json
+{ Args: { "contract_agreed"?: boolean,"plan_billing": string,"plan_tier": string,"target_club": number }; Returns: Json
                            },
 "choose_flagship_plan":
 { Args: { "token": string }; Returns: Json

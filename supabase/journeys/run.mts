@@ -47,7 +47,7 @@ async function main() {
     const again = await bOwner.db.rpc("accept_club_invite", { token, contact_name: "Someone Else", role_at_club: "Coach" });
     check("a used invite can't be reused by someone else", !!again.error, again.data);
   }
-  const plan = await gOwner.db.rpc("choose_club_plan", { target_club: G.id, plan_tier: "gold", plan_billing: "year" });
+  const plan = await gOwner.db.rpc("choose_club_plan", { target_club: G.id, plan_tier: "gold", plan_billing: "year", contract_agreed: true });
   check("owner picks Gold yearly", !plan.error, plan.error?.message ?? plan.data);
   note("founding deal applied", plan.data);
   check("club is not collectable until paid", sql(`select partner_status from public.clubs where id = ${G.id}`) !== "active");
@@ -129,7 +129,7 @@ async function main() {
   const dec = await admin.db.rpc("decide_claim", { claim: claimId, approve: true, note: "Checked by phone" });
   check("admin approves the claim", !dec.error, dec.error?.message);
   check("manager is now the club owner", sql(`select role from public.club_members where club_id = ${B.id} and user_id = '${bOwner.id}'`) === "owner");
-  must(await bOwner.db.rpc("choose_club_plan", { target_club: B.id, plan_tier: "basic", plan_billing: "month" }), "choose basic");
+  must(await bOwner.db.rpc("choose_club_plan", { target_club: B.id, plan_tier: "basic", plan_billing: "month", contract_agreed: true }), "choose basic");
   must(await service.rpc("apply_stripe_subscription", { target_club: B.id, plan_tier: "basic", plan_billing: "month", new_status: "active", customer_id: "cus_b", subscription_id: "sub_b" }), "pay basic");
   check("Basic club is collectable after paying", sql(`select partner_status from public.clubs where id = ${B.id}`) === "active");
   await bOwner.db.from("clubs").update({ description: "Two outdoor courts by the park.", booking_url: "https://basic.example/book", outdoor_courts: 2, price_from_pence: 1800 }).eq("id", B.id);
@@ -462,7 +462,7 @@ async function main() {
   const tokF = must(await admin.db.rpc("create_club_invite", { target_club: F.id, invite_email: "hello@carbon.journey.test" }), "invite F") as string;
   const fOwner = await makeUser("hello@carbon.journey.test", { daysOld: 1 });
   must(await fOwner.db.rpc("accept_club_invite", { token: tokF, contact_name: "Carla", role_at_club: "GM" }), "accept F");
-  must(await fOwner.db.rpc("choose_club_plan", { target_club: F.id, plan_tier: "basic", plan_billing: "year" }), "plan F");
+  must(await fOwner.db.rpc("choose_club_plan", { target_club: F.id, plan_tier: "basic", plan_billing: "year", contract_agreed: true }), "plan F");
   must(await service.rpc("apply_stripe_subscription", { target_club: F.id, plan_tier: "basic", plan_billing: "year", new_status: "active", customer_id: "cus_f", subscription_id: "sub_f" }), "pay F");
   const n4 = must(await p4.db.rpc("my_notifications", { max_rows: 20 }), "n4") as { kind: string }[];
   check("player who wanted it is told it joined", JSON.stringify(n4).includes("club_joined"), n4);

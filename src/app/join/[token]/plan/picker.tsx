@@ -6,7 +6,7 @@ import type { Billing, PlanTier } from "@/lib/club-join";
 import { btn, card, ghost } from "../../ui";
 import { choosePlan, type PlanState } from "./actions";
 
-export type PriceLine = { big: string; small: string };
+export type PriceLine = { big: string; unit: string; small: string };
 export type Prices = Record<PlanTier, Record<Billing, PriceLine>>;
 
 const FEATURES: Record<PlanTier | "free", string[]> = {
@@ -79,12 +79,24 @@ function PlanCard({ tier, name, blurb, primary, token, billing, price: p, foundi
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline gap-2">
           <span className="font-mono text-[40px] leading-none">{p.big}</span>
-          <span className="text-sm text-mist">{billing === "month" ? "a month" : foundingOpen ? "year one" : "a year"}</span>
+          <span className="text-sm text-mist">{p.unit}</span>
         </div>
         <span className="text-[13px] text-mist">{p.small}</span>
       </div>
       <List items={FEATURES[tier]} />
-      <button disabled={pending} className={`${primary ? btn : ghost} mt-auto`}>
+      {foundingOpen && (
+        <label key={billing} className="mt-auto flex items-start gap-3 text-sm leading-snug">
+          <input type="checkbox" name="contract" value="1" required className="mt-0.5 size-5 flex-none accent-hunt" />
+          <span>
+            I agree to a 12-month contract that renews every year, and to the{" "}
+            <Link href="/terms/clubs" target="_blank" className="underline">
+              club plan terms
+            </Link>
+            .
+          </span>
+        </label>
+      )}
+      <button disabled={pending} className={`${primary ? btn : ghost} ${foundingOpen ? "" : "mt-auto"}`}>
         {pending ? "Opening payment…" : `Choose ${name}`}
       </button>
     </form>
@@ -157,22 +169,25 @@ export function PlanPicker(props: { token: string; slug: string; prices: Prices;
         <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-2">
           <h1 className="text-[38px]">Pick a plan</h1>
           <p className="text-[17px] text-mist">
-            Both plans make you collectable and tell your waiting players you&apos;re live. Cancel any time.
+            Both plans make you collectable and tell your waiting players you&apos;re live.
+            {props.foundingOpen ? "" : " Cancel any time."}
           </p>
         </div>
         <div role="group" aria-label="Billing" className="flex rounded-full bg-soot p-1">
           <button type="button" aria-pressed={billing === "year"} onClick={() => setBilling("year")} className={tab(billing === "year")}>
-            Yearly{props.foundingOpen ? " · founding deal" : ""}
+            {props.foundingOpen ? "Pay up front · half price" : "Yearly"}
           </button>
           <button type="button" aria-pressed={billing === "month"} onClick={() => setBilling("month")} className={tab(billing === "month")}>
-            Monthly
+            {props.foundingOpen ? "Pay monthly · 3 months free" : "Monthly"}
           </button>
         </div>
       </div>
-      {billing === "year" && props.foundingOpen && (
+      {props.foundingOpen && (
         <p className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-hunt px-4.5 py-3.5 text-[15px]">
           <span className="rounded-full bg-hunt px-2.5 py-1 font-mono text-xs text-night">FOUNDING CLUB</span>
-          30% off your first year, then full price. Join before launch to lock it in.
+          {billing === "year"
+            ? "Your first year is half price. That's 6 months free."
+            : `Your first 3 months are free. ${props.stripeOn ? "We take your card now and the" : "The"} first payment comes out in month 4.`}
         </p>
       )}
       {state.error && !pending && <p role="alert" className="text-red-400">{state.error}</p>}

@@ -10,27 +10,58 @@ export type PlanPrices = { basicMonthPence: number; goldMonthPence: number };
 
 export const DEFAULT_PRICES: PlanPrices = { basicMonthPence: 2500, goldMonthPence: 5000 };
 
-/** Founding club deal: 30% off year one, then full price. Yearly only. */
-export const FOUNDING_YEAR_ONE_OFF = 0.3;
+/**
+ * Founding club deal (Sam, 30 Dec 2026). Pay up front: half price for year one. Pay monthly: the
+ * first 3 months free, then the normal price. Both are a 12-month contract that renews each year at
+ * full price, and the card is always taken at sign-up.
+ */
+export const FOUNDING_YEAR_ONE_OFF = 0.5;
+export const FOUNDING_FREE_MONTHS = 3;
 
 export function monthPence(tier: PlanTier, prices: PlanPrices): number {
   return tier === "gold" ? prices.goldMonthPence : prices.basicMonthPence;
 }
 
-/**
- * What a plan costs. `today` is the first payment, `renews` each later one. Yearly with the
- * founding deal open gets 30% off the first year, then renews at full price.
- */
 /** Founding Flagship: Gold free for this many days, then the normal yearly Gold price. */
 export const FLAGSHIP_FREE_DAYS = 365;
 
+/**
+ * What a plan costs. `today` is what's taken at sign-up, `renews` the normal price of each payment
+ * after the deal, `yearOne` everything paid in the first 12 months, and `freeMonths` how many monthly
+ * payments are skipped at the start.
+ */
 export function quote(tier: PlanTier, billing: Billing, prices: PlanPrices, foundingOpen: boolean) {
   const month = monthPence(tier, prices);
   const full = billing === "year" ? month * 12 : month;
-  const founding = billing === "year" && foundingOpen;
-  const today = founding ? Math.round(full * (1 - FOUNDING_YEAR_ONE_OFF)) : full;
-  const renews = full;
-  return { full, today, renews, founding, perMonthToday: billing === "year" ? Math.round(today / 12) : today };
+  const founding = foundingOpen;
+  const freeMonths = founding && billing === "month" ? FOUNDING_FREE_MONTHS : 0;
+  const upFront = founding ? Math.round(full * (1 - FOUNDING_YEAR_ONE_OFF)) : full;
+  const today = billing === "year" ? upFront : freeMonths ? 0 : full;
+  const yearOne = billing === "year" ? upFront : month * (12 - freeMonths);
+  return { full, today, renews: full, founding, freeMonths, yearOne, perMonthToday: Math.round(yearOne / 12) };
+}
+
+/** The same day some months later, on the last day of the month when there's no such day. */
+export function addMonths(from: Date, months: number): Date {
+  const d = new Date(from);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return d;
+}
+
+/** The end of the contract year a club is in now. A new 12 months starts then unless it's stopped. */
+export function contractYearEnd(started: Date, now: Date): Date {
+  let years = 1;
+  while (addMonths(started, years * 12) <= now) years++;
+  return addMonths(started, years * 12);
+}
+
+/** The first real payment on a founding monthly plan, or null once the free months are over. */
+export function firstPayment(started: Date, now: Date): Date | null {
+  const d = addMonths(started, FOUNDING_FREE_MONTHS);
+  return d > now ? d : null;
 }
 
 /** "£25" or "£17.50". */
@@ -74,7 +105,7 @@ export function inviteMessages(input: { clubName: string; contactName?: string |
     "",
     input.flagship
       ? `We'd love ${input.clubName} to be one of a handful of Founding Flagship clubs, so Gold is free for your first year. This offer is just for you, so please keep it between us. Not the right person? Forward this to whoever runs the club.`
-      : "Founding clubs that join before launch get 30% off their first year. Not the right person? Just forward this to whoever runs the club.",
+      : "Founding clubs that join before launch get their first year half price if they pay up front, or their first 3 months free if they'd rather pay monthly. Not the right person? Just forward this to whoever runs the club.",
     "",
     "Sam, PadelHunt",
   ].join("\n");

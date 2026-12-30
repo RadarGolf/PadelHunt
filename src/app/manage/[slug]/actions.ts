@@ -3,7 +3,8 @@
 import { refresh as refreshPage, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { publicEnv } from "@/lib/env";
-import { createBillingPortal, stripeConfigured } from "@/lib/stripe";
+import { createBillingPortal, setRenewal, stripeConfigured } from "@/lib/stripe";
+import { recordSubscription } from "@/lib/club-plan";
 import { CLUBS_TAG } from "@/lib/data/clubs";
 import { parseDetails, parseHours } from "@/lib/club-forms";
 import { friendlyError, type FormState } from "@/lib/forms";
@@ -158,18 +159,38 @@ export async function saveQuestFacts(_: FormState, form: FormData): Promise<Form
   return { ok: true, message: "Saved. Quest progress updates on each player's next scan." };
 }
 
-/** Stripe's own billing page: invoices, card details, changing or cancelling the plan. */
+/** Stripe's own billing page: invoices and card details, and cancelling for clubs with no contract. */
 export async function openBilling(form: FormData) {
   const slug = String(form.get("slug") ?? "");
   const { supabase, club } = await requireClubAccess(slug);
   const { data: sub } = await supabase
     .from("club_subscriptions")
-    .select("stripe_customer_id")
+    .select("stripe_customer_id, founding")
     .eq("club_id", club.id)
     .maybeSingle();
   if (!stripeConfigured() || !sub?.stripe_customer_id) return;
-  const url = await createBillingPortal(sub.stripe_customer_id, `${publicEnv.NEXT_PUBLIC_SITE_URL}/manage/${club.slug}`);
+  const url = await createBillingPortal(sub.stripe_customer_id, `${publicEnv.NEXT_PUBLIC_SITE_URL}/manage/${club.slug}`, sub.founding);
   redirect(url);
+}
+
+/** Clubs on a 12-month contract: stop it renewing at the end of the year, or let it renew again. */
+export async function setPlanRenewal(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, club } = await requireClubAccess(slugOf(form));
+  const { data: sub } = await supabase
+    .from("club_subscriptions")
+    .select("stripe_subscription_id, founding, status")
+    .eq("club_id", club.id)
+    .maybeSingle();
+  if (!stripeConfigured() || !sub?.stripe_subscription_id || !sub.founding || !["active", "past_due"].includes(sub.status))
+    return { error: "We can't change this plan here. Email hello@padelhunt.co.uk." };
+  try {
+    await recordSubscription(await setRenewal(sub.stripe_subscription_id, form.get("renew") === "1"));
+  } catch (e) {
+    console.error("Changing the renewal failed", e);
+    return { error: "That didn't save. Please try again in a minute." };
+  }
+  refreshPage();
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------

@@ -27,6 +27,8 @@ async function Landing({ params }: { params: PageProps<"/join/[token]">["params"
   const prices = await getPlanPrices(await createClient()).catch(() => DEFAULT_PRICES);
   const basic = quote("basic", "year", prices, invite.founding_open);
   const gold = quote("gold", "year", prices, invite.founding_open);
+  const basicMonth = quote("basic", "month", prices, invite.founding_open);
+  const goldMonth = quote("gold", "month", prices, invite.founding_open);
   const { club, wants } = invite;
   const next = `/join/${token}/account`;
 
@@ -62,7 +64,7 @@ async function Landing({ params }: { params: PageProps<"/join/[token]">["params"
             </div>
             <div className="flex flex-col-reverse gap-0.5">
               <dt className="text-[13px] text-mist">
-                {invite.flagship ? "for Gold in year one" : `a month for Basic${basic.founding ? ", founding deal" : ", billed yearly"}`}
+                {invite.flagship ? "for Gold in year one" : `a month for Basic${basic.founding ? " in year one, paid up front" : ", billed yearly"}`}
               </dt>
               <dd className="font-mono text-[28px]">{invite.flagship ? "£0" : gbp(basic.perMonthToday)}</dd>
             </div>
@@ -101,9 +103,11 @@ async function Landing({ params }: { params: PageProps<"/join/[token]">["params"
         <section className={`${card} flex flex-wrap items-center justify-between gap-6 border-hunt`}>
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1.5">
             <span className="font-mono text-xs text-hunt">FOUNDING CLUB OFFER</span>
-            <span className="text-[22px] font-bold">30% off your first year when you pay yearly.</span>
-            <span className="text-sm text-mist">
-              On yearly billing. Basic {gbp(basic.today)} for year one, Gold {gbp(gold.today)}.
+            <span className="text-[22px] font-bold">Half price for your first year, or your first 3 months free.</span>
+            <span className="text-sm text-balance text-mist">
+              Pay up front and year one is {gbp(basic.today)} for Basic or {gbp(gold.today)} for Gold. Or pay monthly:
+              nothing for 3 months, then {gbp(basicMonth.renews)} or {gbp(goldMonth.renews)} a month. Both are 12-month
+              contracts.
             </span>
           </div>
           <Link href={next} className={btn}>Claim and lock it in</Link>
