@@ -115,7 +115,7 @@ export default function BrandStore() {
               {!shop.can_shop ? (
                 <Button label="Unlock with Hunter Pro" onPress={() => router.push("/pro")} />
               ) : need.length ? (
-                <Button label={need.length === pieces.length ? "Get the whole look" : `Get the last ${need.length === 1 ? "piece" : `${need.length} pieces`}`} busy={busy} onPress={() => setAsk(true)} />
+                <Button label={need.length === pieces.length ? "Get the whole look" : `Get the last ${need.length === 1 ? "piece" : `${need.length} pieces`}`} busy={busy} onPress={() => (uid ? setAsk(true) : router.push("/sign-in"))} />
               ) : (
                 <Button label="Wear the whole look" busy={busy} onPress={wearAll} />
               )}

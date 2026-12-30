@@ -203,7 +203,7 @@ export default function ProScreen() {
 
             <View style={s.dark}>
               <Txt v="h2">Free</Txt>
-              <Txt style={{ color: colors.sand, marginTop: 4 }}>{noWidow("Every club, every Crown and all the open Quests.")}</Txt>
+              <Txt style={{ color: colors.sand, marginTop: 4 }}>{noWidow("Every club, every Crown, the Shop and all the open Quests.")}</Txt>
             </View>
 
             {ready ? (
@@ -253,7 +253,7 @@ export default function ProScreen() {
 function Ticks({ x }: { x: number }) {
   return (
     <View style={{ marginTop: 10, marginBottom: 20, gap: 13 }}>
-      {[`${x === 2 ? "Double" : timesLabel(x)} XP on every scan`, "Partner shop prizes and codes", "The Shop, open for your Hunter", "Limited edition Pro Quests"].map((t) => (
+      {[`${x === 2 ? "Double" : timesLabel(x)} XP on every scan`, "Partner shop prizes and codes", "Free kit as you Level up", "Limited edition Pro Quests"].map((t) => (
         <View key={t} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <CheckIcon color={INK} />
           <Txt style={[s.ink, { flex: 1 }]}>{t}</Txt>

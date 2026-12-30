@@ -38,7 +38,7 @@ async function Wardrobe() {
   return (
     <>
       <p className="max-w-2xl text-sm text-cream/60">
-        Every piece a hunter can wear. Starter items are free for everyone, Shop items cost coins (Hunter Pro only), and
+        Every piece a hunter can wear. Starter items are free for everyone, Shop items cost coins (any player), and
         Prize items come from levels and quests (Hunter Pro only). Heads and skins never show a name in the app:
         players see plain buttons, and the names here are for staff. Items made for one person are found and given out in{" "}
         <Link href="/admin/exclusives" className="underline hover:text-brand-300">

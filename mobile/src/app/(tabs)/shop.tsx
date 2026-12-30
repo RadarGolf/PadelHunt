@@ -42,8 +42,8 @@ type Filter = "all" | "saved" | "limited" | Slot;
 const GAP = 12;
 
 /**
- * The Shop window (Sam, 21 Dec): big lit windows at the front, then everything on the shelves. Free
- * players see it all in full colour with a lock on each thing; a tap opens Hunter Pro (Sam, 22 Dec).
+ * The Shop window (Sam, 21 Dec): big lit windows at the front, then everything on the shelves. Every
+ * player can spend their Coins (Sam, 30 Dec). If Admin makes it Pro only, free players see a lock on each thing.
  */
 export default function ShopScreen() {
   const insets = useSafeAreaInsets();

@@ -157,7 +157,7 @@ function Studio({ w, extras, uid, refresh, first, walk }: { w: Wardrobe; extras:
       if (item.slot === "wrist" && sleeves) setNote("It’s under your sleeves. Change your top to see it.");
       return;
     }
-    // Shop items are for Hunter Pro: free players see them, and a tap goes to Pro (Sam, 22 Dec).
+    // Only when Admin has made the Shop Pro only: a tap on a locked item goes to Pro (Sam, 22 Dec).
     if (item.source === "shop" && !shop?.can_shop) return router.push("/pro");
     tap();
     setNote(null);

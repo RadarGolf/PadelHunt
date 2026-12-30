@@ -14,8 +14,8 @@ const subs = new Set<() => void>();
 export const heldItem = (id: number) => (current?.item.id === id ? current : null);
 
 /**
- * Opens an item. Free players see the whole Shop in full colour, and a tap on anything locked goes
- * straight to Hunter Pro (Sam, 22 Dec).
+ * Opens an item. Everyone can buy (Sam, 30 Dec). If Admin makes the Shop Pro only, free players still
+ * see it all, and a tap on anything locked goes straight to Hunter Pro.
  */
 export function openItem(held: HeldItem) {
   if (!held.shop.can_shop && !held.w.owned.has(held.item.id)) return router.push("/pro");
