@@ -266,7 +266,7 @@ export function SearchBox({ value, onChange, label, focus }: { value: string; on
 }
 
 /** A club with its photo, one line about where it is, and maybe why it's worth going to. */
-export function ClubRow({ name, photo, line, why, right, picked, onPress, hint }: { name: string; photo: string | null; line: string; why?: string | null; right?: ReactNode; picked?: boolean; onPress: () => void; hint?: string }) {
+export function ClubRow({ name, slug, photo, line, why, right, picked, onPress, hint }: { name: string; slug: string; photo: string | null; line: string; why?: string | null; right?: ReactNode; picked?: boolean; onPress: () => void; hint?: string }) {
   return (
     <Pressable
       onPress={() => {
@@ -285,7 +285,7 @@ export function ClubRow({ name, photo, line, why, right, picked, onPress, hint }
         ) : (
           <>
             <Ribbed />
-            <MetalCoin size={48} tier={null} initials={initialsOf(name)} />
+            <MetalCoin size={48} tier={null} initials={initialsOf(name)} club={slug} />
           </>
         )}
       </View>

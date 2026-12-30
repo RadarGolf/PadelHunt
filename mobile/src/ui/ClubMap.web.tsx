@@ -46,7 +46,7 @@ export function ClubMap({ pins, collected, tiers, notes, selected, onSelect, foc
           onPress={() => onSelect(p)}
           style={{ position: "absolute", left: x(p.lng) - 15, top: y(p.lat) - 15, width: 30, height: 30, alignItems: "center", justifyContent: "center" }}
         >
-          <PinMark kind={pinKind(p, collected)} selected={p.id === selected} name={p.name} tier={tiers.get(p.id) ?? null} note={notes?.get(p.id)} />
+          <PinMark kind={pinKind(p, collected)} selected={p.id === selected} name={p.name} slug={p.slug} tier={tiers.get(p.id) ?? null} note={notes?.get(p.id)} />
         </Pressable>
       ))}
     </View>

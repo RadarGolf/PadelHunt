@@ -15,7 +15,7 @@ import { Txt, tap } from "./kit";
 import { Glass, Grain, Heat } from "./light";
 import { BackGlass, Hot } from "./Page";
 import { SAND, SOFT, Tick } from "./plan";
-import { ART, Crown, Hunter } from "./podium";
+import { ART, Hunter } from "./podium";
 import { noWidow } from "./quest";
 
 /** What sits behind a table's rows. */
@@ -423,26 +423,5 @@ export function MatchRow({ m, today, style }: { m: Match; today: string; style?:
     >
       {r.mine ? <Hot style={[s.match, { borderRadius: 26 }]}>{inside}</Hot> : <View style={[s.match, { borderRadius: 26, backgroundColor: colors.card }]}>{inside}</View>}
     </Pressable>
-  );
-}
-
-const METAL = { bronze: ["#F0B07A", "#9A5220"], silver: ["#FFFFFF", "#8E959C"], gold: ["#FFE6A6", "#C98B25"] } as const;
-/** A Crew's Level on its badge: bronze from Level 2, silver, gold, then a glow and a crown. */
-export function CrewBadge({ level, size = 24 }: { level: number; size?: number }) {
-  if (level < 2) return null;
-  const metal = level < 3 ? "bronze" : level < 4 ? "silver" : "gold";
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {level >= 8 ? (
-        <View style={{ position: "absolute", top: -size * 0.42, alignSelf: "center", zIndex: 2 }}>
-          <Crown size={size * 0.62} />
-        </View>
-      ) : null}
-      <LinearGradient colors={METAL[metal]} style={[{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center" }, level >= 7 && { boxShadow: "0 0 12px 2px rgba(255,190,90,0.75)" }]}>
-        <Txt allowFontScaling={false} style={{ fontFamily: fonts.bodyBold, fontSize: size * 0.5, lineHeight: size * 0.66, color: "#241304" }}>
-          {level}
-        </Txt>
-      </LinearGradient>
-    </View>
   );
 }

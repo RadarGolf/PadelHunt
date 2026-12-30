@@ -37,7 +37,7 @@ export function SavedScanRow() {
     const { result, why, slug, club } = outcome;
     return (
       <OpenRow
-        front={why ? <Disc /> : <MetalCoin size={44} tier={null} initials={initialsOf(club)} />}
+        front={why ? <Disc /> : <MetalCoin size={44} tier={null} initials={initialsOf(club)} club={slug} />}
         title={why ? "Your saved scan didn’t count" : "Your scan came through"}
         line={why ?? (result ? "See what you won" : `${club} is counted`)}
         hint={result ? "Opens what you won" : "Clears this"}

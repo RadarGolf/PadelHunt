@@ -1,6 +1,7 @@
 import { router } from "expo-router";
-import { useRef, type ComponentRef } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Image, PixelRatio, Pressable, Text, View } from "react-native";
+import { clubCoinUri, useClubCoins } from "@/lib/club-coins";
 import { env } from "@/lib/env";
 import { type Metal } from "@/lib/questMetal";
 import { colors, fonts } from "@/theme";
@@ -223,18 +224,70 @@ export function QuestCoin({
   );
 }
 
-/** Club coin: bronze, silver or gold metal with the club's initials stamped in (grey when not bagged). */
+/** Club coin pictures this phone has already shown, so they appear at once next time. */
+const shown = new Set<string>();
+
+/**
+ * Club coin: bronze, silver or gold metal (dark when not bagged). A club that has uploaded its logo has it
+ * struck into its own coins: pass its slug as `club`. The rest have their initials stamped in, and so does
+ * every club until its picture has loaded.
+ */
 export function MetalCoin({
   size = 72,
   tier,
   initials,
   blur,
+  club,
+  onReady,
 }: {
   size?: number;
   tier: Tier;
   initials?: string;
   blur?: number;
+  club?: string | null;
+  /** The club's own coin has arrived, or can't. Clubs without one never call it. */
+  onReady?: () => void;
 }) {
+  const folder = useClubCoins(club);
+  const [, setSeen] = useState(0);
+  if (folder && !blur) {
+    const need = size * PixelRatio.get();
+    const metal = tier ?? "locked";
+    const uri = clubCoinUri(folder, metal, need <= 256 ? 256 : need <= 384 ? 384 : 768);
+    // While the sharp one loads, a smaller one from the last screen beats going back to initials.
+    const under = shown.has(uri) ? null : ([384, 256] as const).map((px) => clubCoinUri(folder, metal, px)).find((u) => shown.has(u));
+    return (
+      <View style={box(size)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {under ? (
+          <Image alt="" source={{ uri: under, cache: "force-cache" }} style={{ position: "absolute", width: size, height: size }} resizeMode="contain" fadeDuration={0} />
+        ) : shown.has(uri) ? null : (
+          <View style={{ position: "absolute" }}>
+            <StampedCoin size={size} tier={tier} initials={initials} />
+          </View>
+        )}
+        <Image
+          key={uri}
+          alt=""
+          source={{ uri, cache: "force-cache" }}
+          style={{ width: size, height: size }}
+          resizeMode="contain"
+          fadeDuration={0}
+          onLoad={() => {
+            if (!shown.has(uri)) {
+              shown.add(uri);
+              setSeen((n) => n + 1);
+            }
+            onReady?.();
+          }}
+          onError={onReady}
+        />
+      </View>
+    );
+  }
+  return <StampedCoin size={size} tier={tier} initials={initials} blur={blur} />;
+}
+
+function StampedCoin({ size, tier, initials, blur }: { size: number; tier: Tier; initials?: string; blur?: number }) {
   const [ink, light] = ENGRAVE[tier ?? "none"]!;
   return (
     <View style={box(size)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

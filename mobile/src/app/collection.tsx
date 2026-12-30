@@ -78,13 +78,13 @@ export default function Collection() {
     };
     const metal = (c: Bagged) => c.tier ?? "bronze";
     const bagged = [...(clubs ?? [])].sort((a, b) => RANK[metal(a)] - RANK[metal(b)] || by[sort](a, b));
-    shelf("club", "Clubs", bagged.map((c) => <ClubCoin key={c.clubId} c={c} tier={metal(c)} size={size} />), bagged.slice(0, PEEK).map((c) => <MetalCoin key={c.clubId} size={38} tier={metal(c)} initials={initialsOf(c.name)} />));
+    shelf("club", "Clubs", bagged.map((c) => <ClubCoin key={c.clubId} c={c} tier={metal(c)} size={size} />), bagged.slice(0, PEEK).map((c) => <MetalCoin key={c.clubId} size={38} tier={metal(c)} initials={initialsOf(c.name)} club={c.slug} />));
     shelf(
       "next",
       area ? `Next in ${area}` : "Next near you",
       (next ?? []).map((c) => (
         <Coin key={c.id} label={`${c.name}, not bagged yet`} name={c.name} sub="Not bagged" onPress={() => router.push({ pathname: "/club/[slug]", params: { slug: c.slug } })}>
-          <MetalCoin size={size} tier={null} />
+          <MetalCoin size={size} tier={null} club={c.slug} />
         </Coin>
       )),
       [],
@@ -192,7 +192,7 @@ function ClubCoin({ c, tier, size }: { c: Bagged; tier: "gold" | "silver" | "bro
   const visits = `${c.visits} ${c.visits === 1 ? "visit" : "visits"}`;
   return (
     <Coin label={`${c.name}, ${tier}, ${inWords(c.visits)} ${c.visits === 1 ? "visit" : "visits"}`} name={c.name} sub={visits} onPress={() => router.push({ pathname: "/club/[slug]/coin", params: { slug: c.slug } })}>
-      <MetalCoin size={size} tier={tier} initials={initialsOf(c.name)} />
+      <MetalCoin size={size} tier={tier} initials={initialsOf(c.name)} club={c.slug} />
     </Coin>
   );
 }

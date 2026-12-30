@@ -116,7 +116,7 @@ function Plan({ p, q, pins }: { p: Extract<QuestPlan, { result: "ok" }>; q: Ques
                   accessibilityLabel={[v.club.name, awayLine(v.club.town, v.club.metres), visitWhy(v)].filter(Boolean).join(". ")}
                   style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
                 >
-                  <Thumb photo={photoOf(pins, v.club.slug)} name={v.club.name} size={68} />
+                  <Thumb photo={photoOf(pins, v.club.slug)} name={v.club.name} slug={v.club.slug} size={68} />
                   <View style={{ flex: 1 }}>
                     <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 17 }} numberOfLines={2}>
                       {v.club.name}
@@ -215,7 +215,7 @@ function SwapLift({ v, clubs, step, pins, onClose, onPick }: { v: Visit | null; 
       <Txt style={{ color: SOFT, marginTop: -12, marginBottom: 16 }}>{noWidow(clubs.length ? `These all count towards ${step ?? "it"}.` : "There’s nowhere else near you that would count.")}</Txt>
       <ScrollView style={{ maxHeight: height * 0.46, marginBottom: 14 }} contentContainerStyle={{ gap: 10 }}>
         {clubs.map((c) => (
-          <ClubRow key={c.slug} name={c.name} photo={photoOf(pins, c.slug)} line={awayLine(c.town, c.metres)} why={clubWhy(c)} picked={at === c.slug} onPress={() => setAt(c.slug)} />
+          <ClubRow key={c.slug} name={c.name} slug={c.slug} photo={photoOf(pins, c.slug)} line={awayLine(c.town, c.metres)} why={clubWhy(c)} picked={at === c.slug} onPress={() => setAt(c.slug)} />
         ))}
       </ScrollView>
       {clubs.length ? <Button label={chosen ? `Swap to ${chosen.name}` : "Pick a club"} disabled={!chosen} onPress={() => chosen && onPick(chosen)} style={{ borderRadius: 28 }} /> : null}

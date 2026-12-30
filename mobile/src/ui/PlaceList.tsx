@@ -192,7 +192,7 @@ export function ClubCard({ r, tier, from, boosted, friends = 0 }: { r: Ranked<Pi
         pointerEvents="none"
       />
       <View style={s.coin} pointerEvents="none">
-        <MetalCoin size={54} tier={tier} initials={initialsOf(c.name)} />
+        <MetalCoin size={54} tier={tier} initials={initialsOf(c.name)} club={c.slug} />
       </View>
     </>
   );
@@ -237,7 +237,7 @@ export function ClubCard({ r, tier, from, boosted, friends = 0 }: { r: Ranked<Pi
         ) : (
           <>
             <Ribbed />
-            <MetalCoin size={138} tier={tier} initials={initialsOf(c.name)} />
+            <MetalCoin size={138} tier={tier} initials={initialsOf(c.name)} club={c.slug} />
           </>
         )}
         {labels}
@@ -309,7 +309,7 @@ function WantedCard({ r, from }: { r: Ranked<Pin>; from: string | null }) {
       >
         <View style={s.wantedCoin}>
           <Ribbed />
-          <MetalCoin size={60} tier={null} initials={initialsOf(c.name)} />
+          <MetalCoin size={60} tier={null} initials={initialsOf(c.name)} club={c.slug} />
         </View>
         <View style={{ flex: 1, gap: 3 }}>
           <Txt style={{ fontFamily: fonts.display, fontSize: 18, lineHeight: 22, letterSpacing: -0.4 }} numberOfLines={2}>

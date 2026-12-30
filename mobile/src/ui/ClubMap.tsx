@@ -156,8 +156,8 @@ function useSettled(live = true, ms = 800) {
 
 /** A club's pin. The chosen one shows its coin. Plain grey dots are a single layer, so they can freeze at once. */
 function ClubMarker({ pin, kind, tier, note, selected, onPress }: { pin: Pin; kind: PinKind; tier: "bronze" | "silver" | "gold" | null; note?: PinNote; selected: boolean; onPress: () => void }) {
-  // A friend's face comes over the network, so that pin waits longer before it freezes.
-  const settled = useSettled(selected || !!note || kind !== "other", note?.kind === "friend" ? 3000 : 800);
+  // A friend's face and a club's own coin come over the network, so those pins wait longer before they freeze.
+  const settled = useSettled(selected || !!note || kind !== "other", selected || note?.kind === "friend" ? 3000 : 800);
   return (
     <Marker
       {...settled}
@@ -167,7 +167,7 @@ function ClubMarker({ pin, kind, tier, note, selected, onPress }: { pin: Pin; ki
       zIndex={selected ? 3 : note ? 2 : 1}
       accessibilityLabel={noteWords(note, pin.name)}
     >
-      <PinMark kind={kind} selected={selected} name={pin.name} tier={tier} note={note} />
+      <PinMark kind={kind} selected={selected} name={pin.name} slug={pin.slug} tier={tier} note={note} />
     </Marker>
   );
 }

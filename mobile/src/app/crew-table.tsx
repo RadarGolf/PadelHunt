@@ -9,7 +9,8 @@ import { openTab } from "@/lib/nav";
 import { londonToday } from "@/lib/streak";
 import { colors, fonts } from "@/theme";
 import { ChevronRight, Face } from "@/ui/club";
-import { Board, CrewBadge, HeatPage, MatchRow, PairCard, ShareGlass, Split, Switch, Versus } from "@/ui/compete";
+import { CrewBadge } from "@/ui/CrewBadge";
+import { Board, HeatPage, MatchRow, PairCard, ShareGlass, Split, Switch, Versus } from "@/ui/compete";
 import { FriendsIcon, TrophyIcon } from "@/ui/icons";
 import { Button, ErrorNote, Loading, Txt, tap } from "@/ui/kit";
 import { Card, Label, Row, Rule } from "@/ui/Page";
@@ -186,7 +187,7 @@ function RivalsView({ r }: { r: Rival[] }) {
                   </Txt>
                   <Txt style={{ fontSize: 14.5, color: SAND }}>{line}</Txt>
                 </View>
-                <CrewBadge level={x.crew.level} />
+                <CrewBadge level={x.crew.level} initials={x.crew.initials} size={40} small />
                 <ChevronRight color={SAND} />
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6, marginBottom: 8 }}>

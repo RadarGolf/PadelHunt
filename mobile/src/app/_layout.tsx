@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { enablePush, listenForTaps } from "@/lib/push";
+import { keepClubCoins } from "@/lib/club-coins";
 import { sawScreen, startWatching } from "@/lib/watch";
 import { GrowLayer } from "@/ui/grow";
 import { SendSavedScans } from "@/ui/SavedScan";
@@ -49,6 +50,7 @@ function Watch() {
 }
 
 export default function RootLayout() {
+  useEffect(() => keepClubCoins(), []);
   const [loaded, error] = useFonts({
     HankenGrotesk_400Regular,
     HankenGrotesk_500Medium,
@@ -134,6 +136,7 @@ export default function RootLayout() {
               <Stack.Screen name="head-crew/[id]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="crew-record" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="crew-level" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-badge" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="season" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="my-season" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="league" options={{ animation: "slide_from_right" }} />

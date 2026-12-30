@@ -14,8 +14,8 @@ export const noteWords = (n: PinNote | undefined, club: string) => (!n ? club : 
  * Map pin. Clubs you can collect are small lights: orange, or gold for Gold clubs. Bagged ones carry
  * a tick, everything else is a grey dot. The chosen club shows its coin.
  */
-export function PinMark({ kind, selected, name, tier, note }: { kind: PinKind; selected?: boolean; name: string; tier: "bronze" | "silver" | "gold" | null; note?: PinNote }) {
-  if (selected) return <MetalCoin size={PIN.coin} tier={tier} initials={initialsOf(name)} />;
+export function PinMark({ kind, selected, name, slug, tier, note }: { kind: PinKind; slug: string; selected?: boolean; name: string; tier: "bronze" | "silver" | "gold" | null; note?: PinNote }) {
+  if (selected) return <MetalCoin size={PIN.coin} tier={tier} initials={initialsOf(name)} club={slug} />;
   if (note?.kind === "game")
     return (
       <View style={s.game}>

@@ -1,3 +1,4 @@
+import { useClubCoins } from "@/lib/club-coins";
 import * as Sharing from "expo-sharing";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Image, StyleSheet, useWindowDimensions, View, type HostInstance, type ImageSourcePropType, type TextStyle } from "react-native";
@@ -23,9 +24,9 @@ import { Wordmark } from "@/ui/Wordmark";
 /** Something worth sharing, with everything the picture says about it. */
 export type Moment =
   /** One club's coin. `visits` is which visit this is; `kept` means a coin from the collection, not a scan just now. */
-  | { kind: "club"; club: string; visits: number | null; clubs?: number | null; kept?: boolean }
+  | { kind: "club"; club: string; slug: string; visits: number | null; clubs?: number | null; kept?: boolean }
   | { kind: "quest"; slug: string; title: string; metal?: Metal; tier?: string | null; with?: string | null; owners?: number | null }
-  | { kind: "crew"; crew: string; club: string; visits: number | null; others: { handle: string; full_path: string | null }[] }
+  | { kind: "crew"; crew: string; club: string; slug: string; visits: number | null; others: { handle: string; full_path: string | null }[] }
   | { kind: "crown"; month: string; club: string; visits: number; margin: number }
   | { kind: "level"; level: number; clubs: number }
   /** Where you are in the crew table, or your crew among its rivals. */
@@ -101,9 +102,10 @@ function Picture({ m, me, w, onReady }: { m: Moment; me: Me; w: number; onReady:
   const others: Other[] = m.kind === "crew" ? m.others.slice(0, 7) : m.kind === "fixture" || m.kind === "season" ? m.people.slice(0, 4).map((p) => ({ handle: p.handle, full_path: p.full, uri: p.full ?? undefined, me: p.me })) : [];
   const group = m.kind === "fixture" || m.kind === "season";
 
+  const own = useClubCoins(m.kind === "club" || m.kind === "crew" ? m.slug : null);
   const [loaded, setLoaded] = useState<string[]>([]);
   // In a group you're drawn from your saved picture like everyone else, so the row matches.
-  const need = 2 + (look && !group ? 1 : 0) + others.filter((o) => o.full_path).length + digits.length + (m.kind === "crown" || (m.kind === "quest" && hasCoinArt(m.slug)) ? 1 : 0);
+  const need = 2 + (look && !group ? 1 : 0) + others.filter((o) => o.full_path).length + digits.length + (m.kind === "crown" || (m.kind === "quest" && hasCoinArt(m.slug)) || own ? 1 : 0);
   const [gone, setGone] = useState<string[]>([]);
   const done = (key: string) => setLoaded((l) => (l.includes(key) ? l : [...l, key]));
   const all = loaded.length >= need;
@@ -220,7 +222,7 @@ function Picture({ m, me, w, onReady }: { m: Moment; me: Me; w: number; onReady:
               <QuestCoin slug={m.slug} metal={m.metal} size={coin.w * 2 * u} label="✓" onReady={() => done("coin")} />
             </View>
           ) : m.kind === "club" || m.kind === "crew" ? (
-            <MetalCoin size={coin.w * u} tier={tierAt(m.visits ?? 1)} initials={initialsOf(m.club)} />
+            <MetalCoin size={coin.w * u} tier={tierAt(m.visits ?? 1)} initials={initialsOf(m.club)} club={m.slug} onReady={() => done("coin")} />
           ) : null}
         </View>
       ) : null}

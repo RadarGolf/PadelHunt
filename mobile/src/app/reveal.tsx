@@ -60,9 +60,9 @@ export default function RevealScreen() {
   const [seen, setSeen] = useState(0);
   // Back at a club that won nothing else, these pages say it all.
   const more = !!r && !!msg && (r.result === "collected" || r.result === "visited") && revealBeats(msg).length + (r.result === "collected" ? 1 : 0) > 1;
-  if (match && r && seen < 1 && "club" in r) return <MatchIn m={match} club={r.club ?? ""} fresh={r.result === "collected"} more={more || !!event} onDone={more || event ? () => setSeen(1) : done} />;
+  if (match && r && seen < 1 && "club" in r) return <MatchIn m={match} club={r.club ?? ""} slug={reveal?.slug ?? ""} fresh={r.result === "collected"} more={more || !!event} onDone={more || event ? () => setSeen(1) : done} />;
   if (event && r && msg && seen < 2) {
-    return <EventIn e={event} fresh={r.result === "collected"} more={more} onDone={more ? () => setSeen(2) : done} />;
+    return <EventIn slug={reveal?.slug ?? ""} e={event} fresh={r.result === "collected"} more={more} onDone={more ? () => setSeen(2) : done} />;
   }
   if (reveal && r && msg && (r.result === "collected" || r.result === "visited")) return <WinReveal r={r as Win} msg={msg} slug={reveal.slug} visits={reveal.visits} done={done} />;
   // A stand opened from the phone's own camera, so there's no scanner behind the panel.
@@ -179,8 +179,8 @@ function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; s
 
   /* What this page's picture says. The last page shares the crew's one if they were here too, or else the club's. */
   const [sharing, setSharing] = useState<Moment | null>(null);
-  const clubMoment: Moment = { kind: "club", club: r.club, visits: back ? visits : 1, clubs: back ? null : r.collection_count };
-  const crewMoment: Moment | null = msg.crew?.together.length ? { kind: "crew", crew: msg.crew.name, club: r.club, visits: back ? visits : 1, others: msg.crew.together } : null;
+  const clubMoment: Moment = { kind: "club", club: r.club, slug, visits: back ? visits : 1, clubs: back ? null : r.collection_count };
+  const crewMoment: Moment | null = msg.crew?.together.length ? { kind: "crew", crew: msg.crew.name, club: r.club, slug, visits: back ? visits : 1, others: msg.crew.together } : null;
   const moment: Moment | null =
     beat.kind === "club"
       ? clubMoment
@@ -245,7 +245,7 @@ function WinReveal({ r, msg, slug, visits, done }: { r: Win; msg: ScanMessage; s
         <WonCoin key={i} size={big} at={place(n, i)} scroll={scroll} first={i === 0}>
           {b.kind === "club" ? (
             <View style={{ width: big, height: big, alignItems: "center", justifyContent: "center" }}>
-              <MetalCoin size={clubSize} tier={back ? tierAt(visits ?? 1) : "bronze"} initials={initialsOf(r.club)} />
+              <MetalCoin size={clubSize} tier={back ? tierAt(visits ?? 1) : "bronze"} initials={initialsOf(r.club)} club={slug} />
               {landed ? <Sheen size={clubSize * COIN_FACE} delay={80} duration={1100} /> : null}
             </View>
           ) : b.kind === "quest" ? (
@@ -406,7 +406,7 @@ function InRow({ front, title, right, line, value }: { front: ReactNode; title: 
 }
 
 /** Scanned in at a Crew Match: it counts, and what that gave your Crew. */
-function MatchIn({ m, club, fresh, more, onDone }: { m: ScanMatch; club: string; fresh: boolean; more: boolean; onDone: () => void }) {
+function MatchIn({ m, club, slug, fresh, more, onDone }: { m: ScanMatch; club: string; slug: string; fresh: boolean; more: boolean; onDone: () => void }) {
   const level = useLoad(() => (m.level ? getCrewLevel().catch(() => null) : Promise.resolve(null)), [m.level]);
   const l = level.data;
   return (
@@ -424,19 +424,19 @@ function MatchIn({ m, club, fresh, more, onDone }: { m: ScanMatch; club: string;
           value={l ? (l.next_xp ? (l.xp - l.from) / (l.next_xp - l.from) : 1) : 0}
         />
       ) : null}
-      {m.club_xp || fresh ? <InRow front={<MetalCoin size={62} tier="bronze" initials={initialsOf(club)} />} title={m.club_xp?.new ? "New for your Crew" : fresh ? "A new club for you" : "Here together"} line={m.club_xp ? `${m.club_xp.amount} XP for your Crew` : "It’s in your collection"} /> : null}
+      {m.club_xp || fresh ? <InRow front={<MetalCoin size={62} tier="bronze" initials={initialsOf(club)} club={slug} />} title={m.club_xp?.new ? "New for your Crew" : fresh ? "A new club for you" : "Here together"} line={m.club_xp ? `${m.club_xp.amount} XP for your Crew` : "It’s in your collection"} /> : null}
     </YoureIn>
   );
 }
 
 /** Scanned in at a club event: you're in, and what it did for your event Quest. */
-function EventIn({ e, fresh, more, onDone }: { e: ScanEvent; fresh: boolean; more: boolean; onDone: () => void }) {
+function EventIn({ e, slug, fresh, more, onDone }: { e: ScanEvent; slug: string; fresh: boolean; more: boolean; onDone: () => void }) {
   const q = e.quest;
   const left = q ? q.goal - q.progress : 0;
   return (
     <YoureIn place={[e.club, e.town].filter(Boolean).join(", ")} title={e.title} done={more ? "See what you won" : "Go and play"} onDone={onDone}>
       {q ? <InRow front={<QuestCoin slug={q.slug} size={62} label="✓" metal={q.done ? "gold" : "bronze"} />} title={q.title} right={q.done ? "Done" : `${q.progress} of ${q.goal}`} line={q.done ? "Quest complete" : left === 1 ? "One more to go" : `${left} more to go`} value={q.done ? 1 : q.goal ? q.progress / q.goal : 0} /> : null}
-      <InRow front={<MetalCoin size={62} tier={tierAt(Math.max(1, e.visits))} initials={initialsOf(e.club)} />} title={fresh ? "A new club for you" : `Your ${nthWord(e.visits).toLowerCase()} visit here`} line={e.again ? "You’d already scanned in today" : `${e.xp} XP for ${fresh ? "bagging it" : "scanning in"}`} />
+      <InRow front={<MetalCoin size={62} tier={tierAt(Math.max(1, e.visits))} initials={initialsOf(e.club)} club={slug} />} title={fresh ? "A new club for you" : `Your ${nthWord(e.visits).toLowerCase()} visit here`} line={e.again ? "You’d already scanned in today" : `${e.xp} XP for ${fresh ? "bagging it" : "scanning in"}`} />
     </YoureIn>
   );
 }

@@ -131,7 +131,7 @@ function Row({ x, crew, photo }: { x: CrewClub; crew: Crew; photo: string | null
         ) : (
           <>
             <Ribbed />
-            <MetalCoin size={50} tier={x.been.length ? "bronze" : null} initials={initialsOf(x.name)} />
+            <MetalCoin size={50} tier={x.been.length ? "bronze" : null} initials={initialsOf(x.name)} club={x.slug} />
           </>
         )}
       </View>

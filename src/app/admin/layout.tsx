@@ -8,6 +8,7 @@ const nav: { href: string; label: string; soon?: string }[] = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/health", label: "Health" },
   { href: "/admin/clubs", label: "Clubs" },
+  { href: "/admin/club-coins", label: "Club Coins" },
   { href: "/admin/claims", label: "Claims" },
   { href: "/admin/invites", label: "Club invites" },
   { href: "/admin/rewards", label: "Rewards" },

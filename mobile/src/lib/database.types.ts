@@ -289,6 +289,38 @@ isOneToOne: false
       referencedColumns: ["club_id"]
     }
                   ]
+                },"club_coins": {
+                  Row: {
+                    "club_id": number,"design": number,"folder": string | null,"logo_path": string,"made_at": string,"notes": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": number,"design"?: number,"folder"?: string | null,"logo_path": string,"made_at"?: string,"notes"?: (string)[]
+                  }
+                  Update: {
+                    "club_id"?: number,"design"?: number,"folder"?: string | null,"logo_path"?: string,"made_at"?: string,"notes"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_coins_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "club_map_pins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_coins_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_coins_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "waitlist_report"
+      referencedColumns: ["club_id"]
+    }
+                  ]
                 },"club_contacts": {
                   Row: {
                     "club_id": number,"contact_name": string | null,"email": string | null,"last_contacted_at": string | null,"notes": string | null,"phone": string | null,"updated_at": string
@@ -1323,14 +1355,14 @@ isOneToOne: false
                   ]
                 },"crews": {
                   Row: {
-                    "banner": string,"captain": string | null,"created_at": string,"id": number,"name": string | null,"updated_at": string
+                    "banner": string,"captain": string | null,"created_at": string,"id": number,"initials": string | null,"name": string | null,"updated_at": string,"crew_initials": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "crew_initials"
                   Insert: {
-                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
+                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"initials"?: string | null,"name"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
+                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"initials"?: string | null,"name"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -3337,6 +3369,16 @@ isOneToOne: false
               "booking_url": string,"club_id": number,"logo_path": string,"photos": Json,"tier": string
             }[]
                            },
+"club_coin_pictures":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "folder": string,"slug": string
+            }[]
+                           },
+"club_coins_due":
+{ Args: { "current_design"?: number }; Returns: {
+              "club_id": number,"logo_path": string,"old_folder": string
+            }[]
+                           },
 "club_country":
 { Args: { "target_club": number }; Returns: string
                            },
@@ -3520,6 +3562,9 @@ isOneToOne: false
                            },
 "crew_home":
 { Args: { "target_crew": number }; Returns: unknown
+                           },
+"crew_initials":
+{ Args: { "c": Omit<Database["public"]['Tables']["crews"]['Row'], Database["public"]['Tables']["crews"]['ComputedFields']> }; Returns: string
                            },
 "crew_join_block":
 { Args: { "player": string,"target_crew": number }; Returns: string
@@ -3799,6 +3844,9 @@ isOneToOne: false
                            },
 "import_clubs":
 { Args: { "rows": Json }; Returns: Json
+                           },
+"initials_problem":
+{ Args: { "initials": string }; Returns: string
                            },
 "invite_preview":
 { Args: { "token": string }; Returns: Json
@@ -4295,6 +4343,9 @@ isOneToOne: false
 "release_held_rewards":
 { Args: { "target_user": string }; Returns: number
                            },
+"remake_club_coins":
+{ Args: { "target_club": number }; Returns: undefined
+                           },
 "remove_club_media":
 { Args: { "media_id": number }; Returns: string
                            },
@@ -4502,6 +4553,9 @@ isOneToOne: false
                            },
 "set_crew_banner":
 { Args: { "colour": string }; Returns: string
+                           },
+"set_crew_initials":
+{ Args: { "letters": string }; Returns: string
                            },
 "set_crown_prize":
 { Args: { "club_slug": string,"offer": boolean,"prize_details"?: string,"prize_kind"?: string,"prize_title"?: string }; Returns: Json

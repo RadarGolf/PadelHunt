@@ -142,6 +142,7 @@ function Form({ had }: { had: Game | null }) {
       {slug && (club || had) ? (
         <ClubRow
           name={club?.name ?? had!.club.name}
+          slug={slug}
           photo={photoOf(pins.data, slug)}
           line={club ? whereLine(club, near) : (had!.club.town ?? "")}
           right={<Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }}>Change</Txt>}
