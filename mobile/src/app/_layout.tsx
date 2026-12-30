@@ -136,6 +136,7 @@ export default function RootLayout() {
               <Stack.Screen name="head-crew/[id]" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="crew-record" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="crew-level" options={{ animation: "slide_from_right" }} />
+              <Stack.Screen name="crew-badge" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="season" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="my-season" options={{ animation: "slide_from_right" }} />
               <Stack.Screen name="league" options={{ animation: "slide_from_right" }} />

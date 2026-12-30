@@ -1355,14 +1355,14 @@ isOneToOne: false
                   ]
                 },"crews": {
                   Row: {
-                    "banner": string,"captain": string | null,"created_at": string,"id": number,"name": string | null,"updated_at": string
+                    "banner": string,"captain": string | null,"created_at": string,"id": number,"initials": string | null,"name": string | null,"updated_at": string,"crew_initials": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "crew_initials"
                   Insert: {
-                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
+                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"initials"?: string | null,"name"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"name"?: string | null,"updated_at"?: string
+                    "banner"?: string,"captain"?: string | null,"created_at"?: string,"id"?: never,"initials"?: string | null,"name"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -3563,6 +3563,9 @@ isOneToOne: false
 "crew_home":
 { Args: { "target_crew": number }; Returns: unknown
                            },
+"crew_initials":
+{ Args: { "c": Omit<Database["public"]['Tables']["crews"]['Row'], Database["public"]['Tables']["crews"]['ComputedFields']> }; Returns: string
+                           },
 "crew_join_block":
 { Args: { "player": string,"target_crew": number }; Returns: string
                            },
@@ -3841,6 +3844,9 @@ isOneToOne: false
                            },
 "import_clubs":
 { Args: { "rows": Json }; Returns: Json
+                           },
+"initials_problem":
+{ Args: { "initials": string }; Returns: string
                            },
 "invite_preview":
 { Args: { "token": string }; Returns: Json
@@ -4547,6 +4553,9 @@ isOneToOne: false
                            },
 "set_crew_banner":
 { Args: { "colour": string }; Returns: string
+                           },
+"set_crew_initials":
+{ Args: { "letters": string }; Returns: string
                            },
 "set_crown_prize":
 { Args: { "club_slug": string,"offer": boolean,"prize_details"?: string,"prize_kind"?: string,"prize_title"?: string }; Returns: Json

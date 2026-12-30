@@ -107,7 +107,7 @@ export const getCrewBoard = (): Promise<CrewBoard | null> => get(supabase.rpc("c
 export const crewSeasonSeen = (): Promise<void> => ask(supabase.rpc("season_seen"));
 
 export type Banner = string | null;
-export type CrewCard = { id: number; name: string; level: number; banner: Banner; hunters: number; town: string | null; people: Figure[] };
+export type CrewCard = { id: number; name: string; level: number; initials: string; banner: Banner; hunters: number; town: string | null; people: Figure[] };
 export type Rival = { crew: CrewCard; ours: number; theirs: number; played: number; next: string | null };
 export const getRivals = (): Promise<Rival[]> => get(supabase.rpc("my_rivals"));
 export type RivalBoard = { season: Season | null; us: CrewCard; them: CrewCard; ours: number; theirs: number; played: number; form: Form; rows: BoardRow[]; next: Match | null; recent: Match[] };
@@ -179,8 +179,10 @@ export const getSeasonCoins = (handle?: string): Promise<SeasonCoin[]> => get(su
 
 /* ---------- Crew Levels ---------- */
 
-export type CrewLevel = { level: number; xp: number; from: number; next_xp: number | null; to_go: number | null; next_unlock: string | null; banner: Banner; banners: string[]; earns: { quest: number; rival: number; new_club: number; together: number }; captain: boolean };
+export type CrewLevel = { level: number; xp: number; from: number; next_xp: number | null; to_go: number | null; next_unlock: string | null; initials: string; banner: Banner; banners: string[]; earns: { quest: number; rival: number; new_club: number; together: number }; captain: boolean };
 export const getCrewLevel = (): Promise<CrewLevel | null> => get(supabase.rpc("my_crew_level"));
+/** The captain only: what the Crew badge says. */
+export const setInitials = (letters: string): Promise<string> => ask(supabase.rpc("set_crew_initials", { letters }));
 export const setBanner = (colour: string | null): Promise<string> => ask(supabase.rpc("set_crew_banner", { colour: colour as string }));
 
 /* ---------- normal games, and head-to-heads ---------- */
