@@ -42,11 +42,15 @@ export default function SeasonTable() {
         right={moment ? <ShareGlass label="Share your place" onPress={() => setShare(moment)} /> : undefined}
         lit={680}
         at={0.22}
-        bar={b?.needs_home ? <Button label="Pick your home town" onPress={() => router.push("/home-town")} style={{ borderRadius: 28 }} /> : <Button label="See your Season" onPress={() => router.push("/my-season")} style={{ borderRadius: 28 }} />}
+        bar={!b ? undefined : b.needs_home ? <Button label="Pick your home town" onPress={() => router.push("/home-town")} style={{ borderRadius: 28 }} /> : <Button label="See your Season" onPress={() => router.push("/my-season")} style={{ borderRadius: 28 }} />}
       >
         {load.error ? <ErrorNote message={load.error} onRetry={load.reload} /> : null}
         {!b && load.loading ? <Loading /> : null}
-        {b?.needs_home ? (
+        {load.data === null && !load.loading && !load.error ? (
+          <Txt v="title" style={{ textAlign: "center", marginTop: 80 }}>
+            Seasons haven’t started yet
+          </Txt>
+        ) : b?.needs_home ? (
           <Txt v="title" style={{ textAlign: "center", marginTop: 80 }}>
             {noWidow("Pick your home town to join your county’s table")}
           </Txt>
