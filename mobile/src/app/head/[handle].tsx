@@ -134,7 +134,8 @@ function Hunt({ h, them }: { h: HeadToHead; them: string }) {
   if (!x) return <Txt v="title" style={{ textAlign: "center", marginTop: 60 }}>{noWidow(`${them} keeps their Hunt private`)}</Txt>;
   const rows: [string, number, number][] = [
     ["Level", x.me.level, x.them.level],
-    ["Season points", x.me.season, x.them.season],
+    // Nobody has any until Seasons start.
+    ...(x.me.season || x.them.season ? [["Season points", x.me.season, x.them.season] as [string, number, number]] : []),
     ["Clubs", x.me.clubs, x.them.clubs],
     ["Quests", x.me.quests, x.them.quests],
     ["Crowns", x.me.crowns, x.them.crowns],

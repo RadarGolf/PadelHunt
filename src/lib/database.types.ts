@@ -4432,6 +4432,9 @@ isOneToOne: false
 "season_finish":
 { Args: { "which": string }; Returns: number
                            },
+"season_first":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "season_group_counties":
 { Args: { "which": string }; Returns: undefined
                            },
@@ -4444,8 +4447,14 @@ isOneToOne: false
 "season_message":
 { Args: { "extra": Json,"note": string,"player": string }; Returns: Json
                            },
+"season_on":
+{ Args: { "day"?: string }; Returns: boolean
+                           },
 "season_prizes_from":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"season_ran":
+{ Args: { "starts": string }; Returns: boolean
                            },
 "season_ranks":
 { Args: { "for_table"?: number,"which": string }; Returns: {

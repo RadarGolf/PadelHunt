@@ -69,7 +69,7 @@ export default function RivalScreen() {
         {b.rows.length ? (
           <Board style={{ marginTop: 22 }} rows={b.rows} after={(r) => (r.ours ? "Your Crew" : "Their Crew")} onPick={(r) => (r.me ? router.push({ pathname: "/head-crew/[id]", params: { id: String(id) } }) : router.push({ pathname: "/head/[handle]", params: { handle: r.handle } }))} />
         ) : (
-          <Txt style={{ color: SOFT, textAlign: "center", marginVertical: 40 }}>No scores yet this Season.</Txt>
+          <Txt style={{ color: SOFT, textAlign: "center", marginVertical: 40 }}>No scores yet.</Txt>
         )}
         {b.next ? <MatchRow m={b.next} today={today} style={{ marginTop: 12 }} /> : null}
         {b.recent.length ? (

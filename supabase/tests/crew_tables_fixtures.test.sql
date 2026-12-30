@@ -1,6 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
+-- Seasons are off until Sam starts them. Here they've been on all along.
+update public.settings set value = '"2026-01-01"' where key = 'season.first';
 
 -- Crew one: a (captain), b, c, d. Crew two: e (captain), f, g, h. Crew three: i on their own. a and f are friends; a and i are not.
 create function pg_temp.id(who text) returns uuid language sql immutable as $$

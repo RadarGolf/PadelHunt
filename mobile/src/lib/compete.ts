@@ -118,7 +118,8 @@ export const findCrews = (words: string, at: { lat: number; lng: number } | null
 
 /* ---------- Compete ---------- */
 
-export type SeasonCard = { points: number; area: string | null; rank: number | null; private: boolean; ahead: (Figure & { by: number }) | null; behind: (Figure & { by: number }) | null };
+/** `on` is false until the first Season starts, and the app then says nothing about Seasons. */
+export type SeasonCard = { on?: boolean; points: number; area: string | null; rank: number | null; private: boolean; ahead: (Figure & { by: number }) | null; behind: (Figure & { by: number }) | null };
 export type Compete = {
   season: SeasonCard;
   intro_seen: boolean;

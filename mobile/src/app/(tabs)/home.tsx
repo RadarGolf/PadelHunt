@@ -155,9 +155,11 @@ function Main({ h, pins, near }: { h: HomeFeed; pins: Pin[]; near: Near }) {
           />
         </Animated.View>
       ) : null}
-      <Animated.View entering={rise(cascade(3))}>
-        <SeasonRow c={h.season} />
-      </Animated.View>
+      {h.season.on === false ? null : (
+        <Animated.View entering={rise(cascade(3))}>
+          <SeasonRow c={h.season} />
+        </Animated.View>
+      )}
       {near.homeClub === null ? (
         <Animated.View entering={rise(cascade(4))}>
           <OpenRow front={<View style={s.icon}><HomeIcon color={colors.sand} size={22} /></View>} title="Pick your home club" line="It opens five extra Quests" onPress={() => router.push("/home-club")} />

@@ -1,6 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
+-- Seasons are off until Sam starts them. Here they've been on all along.
+update public.settings set value = '"2026-01-01"' where key = 'season.first';
 
 create function pg_temp.id(who text) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-0000000e2' || lpad(ascii(who)::text, 3, '0'))::uuid $$;
 create function pg_temp.act(who text) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(who), 'role', 'authenticated')::text, true) $$;

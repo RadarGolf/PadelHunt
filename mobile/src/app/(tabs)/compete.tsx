@@ -37,7 +37,8 @@ export default function CompeteScreen() {
   if (pulled && !load.loading) setPulled(false);
   const c = load.data;
   // The first visit explains Seasons, and a finished Season shows how you did. Each opens by itself once.
-  const first = c && !c.intro_seen ? "/season-intro" : c?.ending ? "/season-won" : null;
+  const on = c?.season.on !== false;
+  const first = c && on && !c.intro_seen ? "/season-intro" : c?.ending ? "/season-won" : null;
   const shown = useRef<string | null>(null);
   useFocusEffect(
     useCallback(() => {
@@ -76,7 +77,7 @@ export default function CompeteScreen() {
             </Txt>
             <CoinPill coins={c?.coins} />
           </View>
-          <View style={{ height: 282, paddingTop: 16 }}>{c ? <Season c={c} /> : null}</View>
+          <View style={{ height: 282, paddingTop: 16 }}>{c ? on ? <Season c={c} /> : <CrewTop c={c} /> : null}</View>
           {/* The hunter's feet sink into the dark behind the first card. */}
           <LinearGradient pointerEvents="none" colors={["rgba(20,6,3,0)", "rgba(12,5,4,0.92)", "rgba(12,5,4,0.92)", "rgba(12,5,4,0)"]} locations={[0, 0.15, 0.45, 1]} style={[s.foot, { top: insets.top + 294 }]} />
           {c ? <Rest c={c} /> : load.error ? <ErrorNote message={load.error} onRetry={load.reload} /> : <Loading />}
@@ -118,6 +119,41 @@ function Season({ c }: { c: Compete }) {
         style={({ pressed }) => [s.pill, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
       >
         <Txt style={{ fontFamily: fonts.bodySemi, color: colors.black }}>{started ? "See the table" : "Find a club"}</Txt>
+      </Pressable>
+    </View>
+  );
+}
+
+/** The top of the page until Seasons start: your place in your Crew. */
+function CrewTop({ c }: { c: Compete }) {
+  const b = c.board;
+  const placed = !!c.crew && !!b?.played && !!b.rank;
+  const gap = !placed ? null : b!.level ? "All level" : b!.lead != null ? `${plural(b!.lead, "point")} ahead` : `${plural(b!.behind ?? 0, "point")} behind`;
+  return (
+    <View style={{ width: "62%" }}>
+      {placed ? (
+        <Txt style={s.big} accessibilityRole="header">
+          {place(b!.rank!)}
+        </Txt>
+      ) : (
+        <Txt v="display" style={{ fontSize: 33, lineHeight: 39, marginTop: 8 }} accessibilityRole="header">
+          {"Play your\nfriends"}
+        </Txt>
+      )}
+      {placed ? (
+        <Txt style={s.where} numberOfLines={2}>{`in ${c.crew!.name}`}</Txt>
+      ) : null}
+      <Txt style={[s.line, { marginTop: placed ? 3 : 8 }]}>{gap ?? "Two against two,\nand keep the score"}</Txt>
+      <Pressable
+        onPress={() => {
+          tap();
+          if (placed) router.push("/crew-table");
+          else router.push("/plan");
+        }}
+        accessibilityRole="button"
+        style={({ pressed }) => [s.pill, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+      >
+        <Txt style={{ fontFamily: fonts.bodySemi, color: colors.black }}>{placed ? "See the table" : "Plan a game"}</Txt>
       </Pressable>
     </View>
   );
