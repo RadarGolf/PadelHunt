@@ -156,6 +156,8 @@ export function crewNameProblem(result: string): string | null {
       return "That name’s blocked. Try a cleaner one.";
     case "reserved":
       return "That name’s taken by PadelHunt. Try another.";
+    case "pro":
+      return "Crews come with Hunter Pro.";
     case "already_in_crew":
       return "You’re already in a Crew.";
     case "not_captain":
@@ -340,6 +342,8 @@ export function crewJoinProblem(result: string): string | null {
       return "That Crew’s full now.";
     case "wait":
       return "You left this Crew less than a week ago.";
+    case "pro":
+      return "Crews come with Hunter Pro.";
     case "not_found":
       return "That invite’s gone.";
     case "held":
