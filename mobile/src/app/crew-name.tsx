@@ -42,6 +42,7 @@ export default function CrewName() {
     setBusy(true);
     const said = await saveCrewName(clean, !crew).catch(() => "failed");
     setBusy(false);
+    if (said === "pro") return router.replace("/crew-pro");
     const problem = crewNameProblem(said);
     if (problem) return setWrong(problem);
     tap("success");

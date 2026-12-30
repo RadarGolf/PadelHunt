@@ -1,12 +1,16 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { Tabs } from "expo-router/tabs";
 import { useEffect } from "react";
 import { useUserId } from "@/lib/auth";
 import { getUnseenCrownWin } from "@/lib/data";
+import { tabsShowing } from "@/lib/nav";
 import { TabBar } from "@/ui/TabBar";
 import { colors } from "@/theme";
 
 export default function TabsLayout() {
+  // openTab() works differently on a tab and on a page above the tabs, so it needs to know which this is.
+  useFocusEffect(tabsShowing);
+
   // A Club Crown won last month: the win screen opens once (it marks itself seen).
   const uid = useUserId();
   useEffect(() => {

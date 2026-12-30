@@ -36,6 +36,7 @@ export default function CrewInviteScreen() {
     setBusy(yes ? "yes" : "no");
     const r = await answerCrewInvite(i.crewId, yes, yes && !!mine).catch(() => "failed");
     setBusy(null);
+    if (r === "pro") return router.push("/crew-pro");
     const problem = crewJoinProblem(r);
     if (problem) {
       setSaid(problem);
