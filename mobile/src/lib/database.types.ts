@@ -4467,11 +4467,17 @@ isOneToOne: false
 "season_start":
 { Args: { "day": string }; Returns: string
                            },
+"season_starts_on":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "season_table_of":
 { Args: { "player": string,"which": string }; Returns: number
                            },
 "season_view":
 { Args: { "starts": string }; Returns: Json
+                           },
+"seasons_on":
+{ Args: { "day"?: string }; Returns: boolean
                            },
 "seed_standin_wardrobe":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -4622,6 +4628,9 @@ isOneToOne: false
                            },
 "sync_player_progress_core":
 { Args: { "target_user": string }; Returns: undefined
+                           },
+"table_season":
+{ Args: { "day": string }; Returns: string
                            },
 "take_off_unowned":
 { Args: { "player": string }; Returns: undefined

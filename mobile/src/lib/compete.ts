@@ -102,7 +102,7 @@ export const matchFromGame = (game: string): Promise<{ result: string; id?: stri
 export type Season = { starts: string; ends: string; name: string; last_day: boolean };
 export type Form = { r: R; counts: boolean }[];
 export type BoardRow = Figure & { ours: boolean; rank: number; pts: number; played: number; form: Form };
-export type CrewBoard = { crew: CrewName; season: Season; played: number; rows: BoardRow[]; recent: Match[]; ended: (Season & { rows: BoardRow[] }) | null };
+export type CrewBoard = { crew: CrewName; season: Season | null; played: number; rows: BoardRow[]; recent: Match[]; ended: (Season & { rows: BoardRow[] }) | null };
 export const getCrewBoard = (): Promise<CrewBoard | null> => get(supabase.rpc("crew_board"));
 export const crewSeasonSeen = (): Promise<void> => ask(supabase.rpc("season_seen"));
 
@@ -110,7 +110,7 @@ export type Banner = string | null;
 export type CrewCard = { id: number; name: string; level: number; banner: Banner; hunters: number; town: string | null; people: Figure[] };
 export type Rival = { crew: CrewCard; ours: number; theirs: number; played: number; next: string | null };
 export const getRivals = (): Promise<Rival[]> => get(supabase.rpc("my_rivals"));
-export type RivalBoard = { season: Season; us: CrewCard; them: CrewCard; ours: number; theirs: number; played: number; form: Form; rows: BoardRow[]; next: Match | null; recent: Match[] };
+export type RivalBoard = { season: Season | null; us: CrewCard; them: CrewCard; ours: number; theirs: number; played: number; form: Form; rows: BoardRow[]; next: Match | null; recent: Match[] };
 export const getRivalBoard = (crew: number): Promise<RivalBoard | null> => get(supabase.rpc("rival_board", { crew }));
 /** `known`: a friend is in it, or we've played it before. */
 export type CrewFound = CrewCard & { known: boolean };
@@ -120,7 +120,8 @@ export const findCrews = (words: string, at: { lat: number; lng: number } | null
 
 export type SeasonCard = { points: number; area: string | null; rank: number | null; private: boolean; ahead: (Figure & { by: number }) | null; behind: (Figure & { by: number }) | null };
 export type Compete = {
-  season: SeasonCard;
+  /** Null until the first Season starts. */
+  season: SeasonCard | null;
   intro_seen: boolean;
   ending: boolean;
   coins: number;
@@ -152,7 +153,7 @@ export type SeasonBoard = {
   shop_coins: number[];
   prizes: boolean;
 };
-export const getSeasonBoard = (scope: "county" | "app"): Promise<SeasonBoard> => get(supabase.rpc("season_board", { scope }));
+export const getSeasonBoard = (scope: "county" | "app"): Promise<SeasonBoard | null> => get(supabase.rpc("season_board", { scope }));
 export type MySeason = {
   season: Season;
   resets: string;
@@ -168,7 +169,7 @@ export type MySeason = {
   prizes: boolean;
   intro_seen: boolean;
 };
-export const getMySeason = (): Promise<MySeason> => get(supabase.rpc("my_season"));
+export const getMySeason = (): Promise<MySeason | null> => get(supabase.rpc("my_season"));
 export const introSeen = (): Promise<void> => ask(supabase.rpc("season_intro_seen"));
 export type SeasonEnding = Season & { year: number; points: number; clubs: number; county: string | null; county_rank: number | null; app_rank: number | null; shop_coins: number; trophy: "gold" | "silver" | "bronze" | null; season_coins: number };
 export const getSeasonEnding = (onlyNew: boolean): Promise<SeasonEnding | null> => get(supabase.rpc("season_ending", { only_new: onlyNew }));
@@ -194,7 +195,7 @@ export const getGameAfter = (game: string): Promise<GameAfter | null> => get(sup
 export const scoreGame = (game: string, partner: string | null, against: string[], sets: Sets, finished: boolean): Promise<string> =>
   ask(supabase.rpc("score_game", { game, partner: partner as string, against, sets, finished }));
 
-type Hunt = { level: number; season: number; clubs: number; quests: number; crowns: number };
+type Hunt = { level: number; season: number | null; clubs: number; quests: number; crowns: number };
 export type HeadToHead = {
   me: Figure;
   them: Figure & { friend: boolean };

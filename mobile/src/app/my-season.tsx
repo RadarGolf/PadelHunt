@@ -29,7 +29,7 @@ export default function MySeasonScreen() {
       }
       bar={<Button label="Find a new club" onPress={() => router.navigate("/map")} style={{ borderRadius: 28 }} />}
     >
-      {m ? <Mine m={m} /> : load.error ? <ErrorNote message={load.error} onRetry={load.reload} /> : <Loading />}
+      {m ? <Mine m={m} /> : load.error ? <ErrorNote message={load.error} onRetry={load.reload} /> : load.loading ? <Loading /> : <Txt v="title" style={{ textAlign: "center", marginTop: 80 }}>Seasons haven’t started yet</Txt>}
     </Page>
   );
 }
